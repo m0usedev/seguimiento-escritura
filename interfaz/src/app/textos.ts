@@ -1,11 +1,69 @@
 /** Todos los textos que se ven en la interfaz, separados del código. */
 export const TEXTOS = {
-  widget: {
+  comun: {
+    cancelar: 'Cancelar',
+    guardar: 'Guardar',
     palabras: 'palabras',
+  },
+  widget: {
     contando: 'Contando',
     noContando: 'No contando',
     iniciar: 'Iniciar',
     finalizar: 'Finalizar',
-    error: 'No se pudo completar. Prueba otra vez.',
+    escritas: 'escritas',
+    borradas: 'borradas',
+    sinProyecto: 'Elegir proyecto',
+    abrir: 'Abrir la ventana principal',
+    falloAlGuardar: 'No se ha podido guardar. Se volverá a intentar.',
+  },
+  principal: {
+    titulo: 'Seguimiento de escritura',
+    proyectos: 'Proyectos',
+    aplicaciones: 'Aplicaciones',
+    copias: 'Copias',
+    haySesion: 'Hay una sesión en marcha. Finalízala para cambiar de proyecto o de aplicaciones.',
+  },
+  proyectos: {
+    vacio: 'Aún no hay proyectos. Crea el primero para poder iniciar una sesión.',
+    nuevo: 'Nuevo proyecto',
+    nombre: 'Nombre',
+    color: 'Color',
+    iniciales: 'Palabras que ya lleva',
+    enUso: 'En uso',
+    usar: 'Usar este',
+    editar: 'Editar',
+    aMano: 'Añadir a mano',
+    archivar: 'Archivar',
+    recuperar: 'Recuperar',
+    archivados: 'Archivados',
+    dia: 'Día',
+    cantidad: 'Palabras',
+    ayudaCantidad: 'Para restar, escribe un número negativo.',
+  },
+  aplicaciones: {
+    explicacion:
+      'Las palabras se cuentan en las aplicaciones de escritura. Las de apoyo no cuentan, y en la próxima fase tampoco pausarán la sesión.',
+    vacio: 'No has elegido ninguna: ahora mismo cuenta lo que escribas en cualquier programa.',
+    papel: 'Papel de',
+    escritura: 'Escritura',
+    apoyo: 'Apoyo',
+    quitar: 'Quitar',
+    confirmarQuitar: 'Sí, quitar',
+    avisoQuitar:
+      'Sus palabras se conservan, pero dejará de saberse en qué aplicación se escribieron.',
+    abiertos: 'Programas abiertos',
+    sinAbiertos:
+      'No hay más programas abiertos. Abre el que uses para escribir y actualiza la lista.',
+    actualizar: 'Actualizar lista',
+    anadir: 'Añadir',
+  },
+  copias: {
+    explicacion: 'Se hace una copia al día y se conservan las 30 últimas.',
+    carpeta: 'Carpeta',
+    ultima: 'Última copia',
+    ninguna: 'Todavía ninguna',
+    fallo: 'La última copia ha fallado.',
+    copiar: 'Copiar ahora',
+    cambiar: 'Cambiar carpeta',
   },
 } as const;

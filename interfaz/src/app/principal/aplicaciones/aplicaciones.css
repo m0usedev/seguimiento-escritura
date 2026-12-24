@@ -1,0 +1,12 @@
+.abiertos {
+  margin-top: 28px;
+}
+
+.programa {
+  padding: 8px 0;
+  border-bottom: 1px solid #e3e9e7;
+}
+
+.programa .ayuda {
+  margin-left: 8px;
+}

@@ -1,0 +1,45 @@
+.tarjeta {
+  border-left: 5px solid var(--color, #1f6f5c);
+}
+
+.datos p {
+  margin: 2px 0 0;
+  color: #51625c;
+}
+
+.datos strong {
+  color: #1d2925;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.en-uso {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #d9f0e8;
+  color: #14503f;
+  font-weight: 600;
+}
+
+input[type='number'] {
+  width: 130px;
+}
+
+input[type='color'] {
+  width: 56px;
+  height: 32px;
+  padding: 2px;
+}
+
+details {
+  margin-top: 24px;
+}
+
+summary {
+  color: #51625c;
+  cursor: pointer;
+}
+
+details li {
+  padding: 6px 0;
+}

@@ -1,8 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { conMillares } from '../formato';
 import { NucleoService } from '../nucleo.service';
+import { Peticion } from '../peticion';
 import { TEXTOS } from '../textos';
 
-/** Widget del escritorio: palabras de la sesión, si se está contando y un botón. */
+/** Widget del escritorio: proyecto, avance de la sesión, si se cuenta y un botón. */
 @Component({
   selector: 'app-widget',
   templateUrl: './widget.html',
@@ -12,32 +14,23 @@ export class Widget implements OnInit {
   private readonly nucleo = inject(NucleoService);
 
   protected readonly textos = TEXTOS.widget;
+  protected readonly comun = TEXTOS.comun;
+  protected readonly conMillares = conMillares;
   protected readonly sesion = this.nucleo.sesion;
-  protected readonly ocupado = signal(false);
-  protected readonly fallo = signal(false);
+  protected readonly peticion = new Peticion();
 
   ngOnInit(): void {
-    void this.ejecutar(() => this.nucleo.conectar());
+    void this.peticion.ejecutar(() => this.nucleo.conectar());
   }
 
   /** Inicia la sesión si no hay ninguna, o la finaliza. */
-  protected alternarSesion(): Promise<void> {
-    return this.ejecutar(() =>
+  protected alternarSesion(): void {
+    void this.peticion.ejecutar(() =>
       this.sesion().activa ? this.nucleo.finalizar() : this.nucleo.iniciar(),
     );
   }
 
-  /** Lanza una petición al núcleo, bloquea el botón mientras dura y enseña el fallo. */
-  private async ejecutar(peticion: () => Promise<void>): Promise<void> {
-    this.ocupado.set(true);
-    this.fallo.set(false);
-    try {
-      await peticion();
-    } catch (error) {
-      console.error(error);
-      this.fallo.set(true);
-    } finally {
-      this.ocupado.set(false);
-    }
+  protected abrirPrincipal(): void {
+    void this.peticion.ejecutar(() => this.nucleo.abrirPrincipal());
   }
 }

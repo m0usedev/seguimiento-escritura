@@ -1,0 +1,69 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { NucleoService } from '../../nucleo.service';
+import { Peticion } from '../../peticion';
+import { TEXTOS } from '../../textos';
+import { Aplicacion, DatosService, Papel, ProgramaAbierto } from '../datos.service';
+
+/** Elige en qué programas se escribe y cuáles son de apoyo. */
+@Component({
+  selector: 'app-aplicaciones',
+  templateUrl: './aplicaciones.html',
+  styleUrl: './aplicaciones.css',
+})
+export class Aplicaciones implements OnInit {
+  private readonly datos = inject(DatosService);
+  private readonly nucleo = inject(NucleoService);
+
+  protected readonly textos = TEXTOS.aplicaciones;
+  protected readonly comun = TEXTOS.comun;
+  protected readonly peticion = new Peticion();
+  protected readonly haySesion = computed(() => this.nucleo.sesion().activa);
+
+  protected readonly elegidas = signal<Aplicacion[] | null>(null);
+  private readonly abiertos = signal<ProgramaAbierto[]>([]);
+
+  /** Programas abiertos que todavía no están en la lista. */
+  protected readonly disponibles = computed(() => {
+    const ya = new Set((this.elegidas() ?? []).map((app) => app.ejecutable.toLowerCase()));
+    return this.abiertos().filter((programa) => !ya.has(programa.ejecutable.toLowerCase()));
+  });
+
+  /** Aplicación que se ha pedido quitar y está sin confirmar. */
+  protected readonly porQuitar = signal<number | null>(null);
+
+  ngOnInit(): void {
+    this.actualizar();
+  }
+
+  /** Vuelve a leer la lista y los programas abiertos. */
+  protected actualizar(): void {
+    this.cambiar(() => Promise.resolve());
+  }
+
+  protected anadir(programa: ProgramaAbierto): void {
+    this.cambiar(() => this.datos.anadirAplicacion(programa, 'escritura'));
+  }
+
+  protected cambiarPapel(id: number, suceso: Event): void {
+    const papel = (suceso.target as HTMLSelectElement).value as Papel;
+    this.cambiar(() => this.datos.cambiarPapel(id, papel));
+  }
+
+  protected quitar(id: number): void {
+    this.porQuitar.set(null);
+    this.cambiar(() => this.datos.quitarAplicacion(id));
+  }
+
+  /** Hace un cambio y lee de nuevo las dos listas. */
+  private cambiar(accion: () => Promise<void>): void {
+    void this.peticion.ejecutar(async () => {
+      await accion();
+      const [elegidas, abiertos] = await Promise.all([
+        this.datos.aplicaciones(),
+        this.datos.programasAbiertos(),
+      ]);
+      this.elegidas.set(elegidas);
+      this.abiertos.set(abiertos);
+    });
+  }
+}

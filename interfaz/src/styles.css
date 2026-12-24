@@ -7,3 +7,154 @@ body {
   font-family: 'Segoe UI', system-ui, sans-serif;
   user-select: none;
 }
+
+/* Piezas que se repiten en los apartados de la ventana principal */
+app-principal main {
+  ul {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    flex: none;
+    padding: 6px 14px;
+    border: 1px solid #b9c8c2;
+    border-radius: 6px;
+    background: #fff;
+    color: #1d2925;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:hover:enabled {
+    border-color: #1f6f5c;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  button.destacado {
+    border-color: #1f6f5c;
+    background: #1f6f5c;
+    color: #fff;
+  }
+
+  button.destacado:hover:enabled {
+    background: #195a4b;
+  }
+
+  button.enlace {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: #1a6251;
+  }
+
+  button.enlace:hover:enabled {
+    text-decoration: underline;
+  }
+
+  input,
+  select {
+    box-sizing: border-box;
+    height: 32px;
+    padding: 4px 8px;
+    border: 1px solid #b9c8c2;
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
+
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+  }
+
+  form .acciones,
+  form .ayuda {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .tarjeta form:not(:first-child) {
+    margin-top: 12px;
+  }
+
+  label {
+    display: grid;
+    gap: 4px;
+    color: #51625c;
+    font-size: 13px;
+  }
+
+  label.ancho {
+    flex: 1 1 220px;
+  }
+
+  .tarjeta {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+  }
+
+  .fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+  }
+
+  .tarjeta > .acciones {
+    margin-top: 10px;
+  }
+
+  .ayuda {
+    margin: 0 0 12px;
+    color: #51625c;
+    font-size: 13px;
+  }
+
+  .tarjeta .ayuda {
+    margin: 0;
+  }
+
+  .aviso,
+  .fallo {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: 6px;
+  }
+
+  .aviso {
+    background: #fdf3d7;
+    color: #5c4508;
+  }
+
+  .fallo {
+    background: #fde6e1;
+    color: #7c2214;
+    user-select: text;
+  }
+}

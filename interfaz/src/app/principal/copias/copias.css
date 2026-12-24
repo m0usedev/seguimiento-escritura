@@ -1,0 +1,19 @@
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 20px;
+  margin: 0 0 16px;
+}
+
+dt {
+  color: #51625c;
+}
+
+dd {
+  margin: 0;
+}
+
+.ruta {
+  overflow-wrap: anywhere;
+  user-select: text;
+}

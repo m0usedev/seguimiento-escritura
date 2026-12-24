@@ -1,17 +1,36 @@
 <main data-tauri-drag-region>
-  <p class="cifra" data-tauri-drag-region>
-    <strong data-tauri-drag-region>{{ sesion().palabras }}</strong> {{ textos.palabras }}
-  </p>
+  <button
+    type="button"
+    class="proyecto"
+    [title]="textos.abrir"
+    [style.--color]="sesion().proyecto?.color"
+    (click)="abrirPrincipal()"
+  >
+    {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+  </button>
+
+  <div data-tauri-drag-region>
+    <p class="cifra" data-tauri-drag-region>
+      <strong data-tauri-drag-region>{{ conMillares(sesion().avance) }}</strong>
+      {{ comun.palabras }}
+    </p>
+    <p class="detalle" data-tauri-drag-region>
+      {{ conMillares(sesion().escritas) }} {{ textos.escritas }} ·
+      {{ conMillares(sesion().borradas) }} {{ textos.borradas }}
+    </p>
+  </div>
 
   <footer data-tauri-drag-region>
-    @if (fallo()) {
-      <span class="fallo" role="alert">{{ textos.error }}</span>
+    @if (peticion.fallo(); as fallo) {
+      <span class="fallo" role="alert" [title]="fallo">{{ fallo }}</span>
+    } @else if (sesion().fallo_al_guardar) {
+      <span class="fallo" role="alert">{{ textos.falloAlGuardar }}</span>
     } @else {
       <span class="estado" [class.contando]="sesion().contando" data-tauri-drag-region>
         {{ sesion().contando ? textos.contando : textos.noContando }}
       </span>
     }
-    <button type="button" [disabled]="ocupado()" (click)="alternarSesion()">
+    <button type="button" class="sesion" [disabled]="peticion.ocupado()" (click)="alternarSesion()">
       {{ sesion().activa ? textos.finalizar : textos.iniciar }}
     </button>
   </footer>
