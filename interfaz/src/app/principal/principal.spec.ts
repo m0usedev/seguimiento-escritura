@@ -1,7 +1,9 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
-import { DatosService, Proyecto } from './datos.service';
+import type { Mocked } from 'vitest';
+import { Aplicacion, DatosService, FichaSesion, Plantilla, Proyecto } from './datos.service';
+import { opcionesNormales } from './formularios';
 import { Principal } from './principal';
 
 describe('Principal', () => {
@@ -12,28 +14,60 @@ describe('Principal', () => {
     archivado: false,
     palabras_iniciales: 100,
     total: 1100,
+    etiquetas: [3],
   };
-  const obsidian = { id: 5, nombre: 'Obsidian', ejecutable: 'Obsidian.exe', papel: 'escritura' };
+  const obsidian: Aplicacion = {
+    id: 5,
+    nombre: 'Obsidian',
+    ejecutable: 'Obsidian.exe',
+    papel: 'escritura',
+  };
+
+  const mananas: Plantilla = {
+    id: 7,
+    nombre: 'Mañanas',
+    proyecto_id: null,
+    ...opcionesNormales([5]),
+    meta_minutos: 30,
+    meta_palabras: 500,
+  };
+  const ficha: FichaSesion = {
+    id: 9,
+    proyecto: 'Novela',
+    color: '#1f6f5c',
+    plantilla: 'Mañanas',
+    inicio: 1_798_102_800,
+    fin: 1_798_105_700,
+    trabajado_s: 2560,
+    pausa_s: 340,
+    salidas: 1,
+    escritas: 620,
+    borradas: 20,
+    modificadas: 0,
+    pegadas: 0,
+    ajuste: 0,
+    avance: 600,
+    meta_minutos: 30,
+    meta_palabras: 1000,
+    meta_tiempo_en: 1_798_104_600,
+    meta_palabras_en: null,
+    nota: 'Capítulo 3',
+    etiquetas: [3],
+  };
 
   const sesion = signal<VistaSesion>(SIN_SESION);
-  const nucleo = { sesion, conectar: vi.fn() };
-  const datos = {
-    proyectos: vi.fn(),
-    crearProyecto: vi.fn(),
-    editarProyecto: vi.fn(),
-    archivarProyecto: vi.fn(),
-    elegirProyecto: vi.fn(),
-    anadirAMano: vi.fn(),
-    aplicaciones: vi.fn(),
-    programasAbiertos: vi.fn(),
-    anadirAplicacion: vi.fn(),
-    cambiarPapel: vi.fn(),
-    quitarAplicacion: vi.fn(),
-    copias: vi.fn(),
-    copiarAhora: vi.fn(),
-    cambiarCarpetaCopias: vi.fn(),
-    elegirCarpeta: vi.fn(),
+  const nucleo = {
+    sesion,
+    conectar: vi.fn(),
+    iniciar: vi.fn(),
+    pausar: vi.fn(),
+    seguir: vi.fn(),
+    abrirResumen: vi.fn(),
   };
+  /** Un doble por cada función del servicio, para no repetir la lista. */
+  const datos = Object.fromEntries(
+    Object.getOwnPropertyNames(DatosService.prototype).map((nombre) => [nombre, vi.fn()]),
+  ) as unknown as Mocked<DatosService>;
   let pantalla: ComponentFixture<Principal>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
@@ -49,7 +83,7 @@ describe('Principal', () => {
     await esperar();
   };
   const rellenar = (nombre: string, valor: string) => {
-    elemento().querySelector<HTMLInputElement>(`input[name=${nombre}]`)!.value = valor;
+    elemento().querySelector<HTMLInputElement>(`[name=${nombre}]`)!.value = valor;
   };
 
   beforeEach(async () => {
@@ -61,6 +95,12 @@ describe('Principal', () => {
       { nombre: 'Obsidian', ejecutable: 'OBSIDIAN.EXE' },
       { nombre: 'Bloc de notas', ejecutable: 'Notepad.exe' },
     ]);
+    datos.plantillas.mockResolvedValue([mananas]);
+    datos.etiquetas.mockResolvedValue([{ id: 3, nombre: 'borrador' }]);
+    datos.sonidos.mockResolvedValue([{ archivo: 'Alarm01', nombre: 'Alarma 1' }]);
+    datos.guardaProgramas.mockResolvedValue(true);
+    datos.historial.mockResolvedValue([ficha]);
+    datos.ficha.mockResolvedValue(ficha);
     datos.copias.mockResolvedValue({ carpeta: 'D:\\copias', ultima: '2026-12-24', fallo: null });
     TestBed.configureTestingModule({
       providers: [
@@ -72,12 +112,15 @@ describe('Principal', () => {
     await esperar();
   });
 
-  it('enseña los proyectos con su total', () => {
+  it('enseña los proyectos con su total y sus etiquetas', async () => {
+    await pulsar('Proyectos');
+    expect(elemento().textContent).toContain('Etiquetas: borrador');
     expect(elemento().textContent).toContain('Novela');
     expect(elemento().textContent).toContain('1.100');
   });
 
   it('crea un proyecto con lo que se ha rellenado', async () => {
+    await pulsar('Proyectos');
     await pulsar('Nuevo proyecto');
     rellenar('nombre', 'Cuentos');
     rellenar('iniciales', '250');
@@ -86,13 +129,15 @@ describe('Principal', () => {
       nombre: 'Cuentos',
       color: '#1f6f5c',
       palabras_iniciales: 250,
+      etiquetas: [],
     });
-    expect(elemento().querySelector('form')).toBeNull();
+    expect(elemento().querySelector('input[name=iniciales]')).toBeNull();
   });
 
   it('conserva el formulario y explica el fallo si no se puede guardar', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     datos.crearProyecto.mockRejectedValueOnce('Ya existe');
+    await pulsar('Proyectos');
     await pulsar('Nuevo proyecto');
     rellenar('nombre', 'Novela');
     await pulsar('Guardar');
@@ -101,6 +146,7 @@ describe('Principal', () => {
   });
 
   it('resta palabras a mano en un día', async () => {
+    await pulsar('Proyectos');
     await pulsar('Añadir a mano');
     rellenar('dia', '2026-12-20');
     rellenar('palabras', '-50');
@@ -109,11 +155,11 @@ describe('Principal', () => {
   });
 
   it('durante una sesión no deja cambiar de proyecto', async () => {
-    sesion.set({ ...SIN_SESION, activa: true });
-    await pantalla.whenStable();
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa' });
+    await pulsar('Proyectos');
     expect(boton('Usar este').disabled).toBe(true);
     expect(boton('Archivar').disabled).toBe(true);
-    expect(elemento().textContent).toContain('Hay una sesión en marcha');
+    expect(elemento().textContent).toContain('Hay una sesión sin finalizar');
   });
 
   it('ofrece los programas abiertos que aún no están y los añade', async () => {
@@ -145,5 +191,115 @@ describe('Principal', () => {
     datos.elegirCarpeta.mockResolvedValueOnce('E:\\otra');
     await pulsar('Cambiar carpeta');
     expect(datos.cambiarCarpetaCopias).toHaveBeenCalledWith('E:\\otra');
+  });
+
+  it('crea una plantilla con todo lo que se ha rellenado', async () => {
+    await pulsar('Plantillas');
+    expect(elemento().textContent).toContain('30 min · 500 palabras');
+    await pulsar('Nueva plantilla');
+    rellenar('nombre', 'Tardes');
+    rellenar('meta_palabras', '200');
+    elemento().querySelector<HTMLInputElement>('[name=alarma_tiempo]')!.checked = false;
+    elemento().querySelector<HTMLInputElement>('[name=etiquetas]')!.checked = true;
+    await pulsar('Guardar');
+    expect(datos.guardarPlantilla).toHaveBeenCalledWith(null, {
+      nombre: 'Tardes',
+      proyecto_id: null,
+      ...opcionesNormales([5]),
+      etiquetas: [3],
+      meta_palabras: 200,
+      alarma_tiempo: false,
+      sonido: 'Alarm01',
+    });
+  });
+
+  it('duplica una plantilla sin tocar la original', async () => {
+    await pulsar('Plantillas');
+    await pulsar('Duplicar');
+    await pulsar('Guardar');
+    const [numero, copia] = datos.guardarPlantilla.mock.calls[0];
+    expect(numero).toBeNull();
+    expect(copia.nombre).toBe('Copia de Mañanas');
+    expect(copia.meta_minutos).toBe(30);
+  });
+
+  it('inicia a mano con el proyecto y las opciones elegidas', async () => {
+    sesion.set({ ...SIN_SESION, proyecto: { id: 1, nombre: 'Novela', color: '#1f6f5c' } });
+    await esperar();
+    await pulsar('Configurar a mano');
+    rellenar('meta_minutos', '25');
+    rellenar('margen', '10');
+    await pulsar('Iniciar');
+    const [proyecto, opciones] = datos.iniciarAMano.mock.calls[0];
+    expect(proyecto).toBe(1);
+    expect(opciones.meta_minutos).toBe(25);
+    expect(opciones.margen_salida_s).toBe(10);
+    expect(opciones.aplicaciones).toEqual([5]);
+  });
+
+  it('en pausa deja anotar el motivo', async () => {
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa', pausa: 'manual', trabajado_s: 65 });
+    await esperar();
+    expect(elemento().textContent).toContain('1:05');
+    rellenar('motivo', 'café');
+    await pulsar('Guardar');
+    expect(datos.anotarMotivo).toHaveBeenCalledWith('café');
+    expect(elemento().textContent).toContain('Motivo guardado');
+  });
+
+  it('abre el resumen esté donde esté y finaliza con la nota y el total', async () => {
+    await pulsar('Copias');
+    sesion.set({
+      ...SIN_SESION,
+      situacion: 'resumen',
+      numero: 9,
+      proyecto: { id: 1, nombre: 'Novela', color: '#1f6f5c' },
+    });
+    await esperar();
+    expect(elemento().textContent).toContain('30:00 + 12:40');
+    expect(elemento().textContent).toContain('no alcanzada');
+    expect(elemento().textContent).toContain('el proyecto lleva 1.100');
+    expect(elemento().querySelector('[name=fin]')).toBeNull();
+    rellenar('nota', 'Fin del capítulo');
+    rellenar('total', '1120');
+    await pulsar('Guardar y finalizar');
+    expect(datos.finalizar).toHaveBeenCalledWith(
+      { nota: 'Fin del capítulo', etiquetas: [3], total: 1120 },
+      null,
+    );
+  });
+
+  it('en una interrumpida propone la última señal y deja corregirla', async () => {
+    sesion.set({
+      ...SIN_SESION,
+      situacion: 'resumen',
+      numero: 9,
+      fin: ficha.fin,
+      fin_editable: true,
+    });
+    await esperar();
+    await pulsar('Guardar y finalizar');
+    expect(datos.finalizar.mock.calls[0]).toEqual([
+      { nota: 'Capítulo 3', etiquetas: [3], total: null },
+      ficha.fin,
+    ]);
+  });
+
+  it('enseña el historial y el detalle de cada sesión', async () => {
+    datos.detalle.mockResolvedValue({
+      pausas: [
+        { inicio: ficha.inicio, fin: ficha.inicio + 340, origen: 'salida', motivo: 'llamada' },
+      ],
+      salidas: [{ inicio: ficha.inicio, fin: ficha.inicio + 340, programa: 'WhatsApp' }],
+      aplicaciones: [{ aplicacion: null, avance: 600 }],
+    });
+    await pulsar('Historial');
+    expect(elemento().textContent).toContain('Capítulo 3');
+    await pulsar('Ver detalle');
+    const texto = elemento().textContent!.replace(/\s+/g, ' ');
+    expect(texto).toContain('5:40 · por salida · llamada');
+    expect(texto).toContain('5:40 · WhatsApp');
+    expect(texto).toContain('Cualquier programa: 600');
+    expect(texto).toContain('844 palabras por hora');
   });
 });

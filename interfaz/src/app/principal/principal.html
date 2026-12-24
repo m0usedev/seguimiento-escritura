@@ -17,10 +17,19 @@
   @if (peticion.fallo(); as fallo) {
     <p class="fallo" role="alert">{{ fallo }}</p>
   }
-  @if (sesion().activa && actual() !== 'copias') {
+  @if (bloqueado()) {
     <p class="aviso">{{ textos.haySesion }}</p>
   }
   @switch (actual()) {
+    @case ('sesion') {
+      <app-sesion (irAProyectos)="actual.set('proyectos')" />
+    }
+    @case ('historial') {
+      <app-historial />
+    }
+    @case ('plantillas') {
+      <app-plantillas />
+    }
     @case ('proyectos') {
       <app-proyectos />
     }

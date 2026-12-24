@@ -4,34 +4,120 @@
     class="proyecto"
     [title]="textos.abrir"
     [style.--color]="sesion().proyecto?.color"
-    (click)="abrirPrincipal()"
+    (click)="pedir('abrirPrincipal')"
   >
     {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
   </button>
 
-  <div data-tauri-drag-region>
-    <p class="cifra" data-tauri-drag-region>
-      <strong data-tauri-drag-region>{{ conMillares(sesion().avance) }}</strong>
-      {{ comun.palabras }}
-    </p>
-    <p class="detalle" data-tauri-drag-region>
-      {{ conMillares(sesion().escritas) }} {{ textos.escritas }} ·
-      {{ conMillares(sesion().borradas) }} {{ textos.borradas }}
-    </p>
-  </div>
-
-  <footer data-tauri-drag-region>
-    @if (peticion.fallo(); as fallo) {
-      <span class="fallo" role="alert" [title]="fallo">{{ fallo }}</span>
-    } @else if (sesion().fallo_al_guardar) {
-      <span class="fallo" role="alert">{{ textos.falloAlGuardar }}</span>
-    } @else {
-      <span class="estado" [class.contando]="sesion().contando" data-tauri-drag-region>
-        {{ sesion().contando ? textos.contando : textos.noContando }}
-      </span>
+  @if (sesion().situacion === 'ninguna') {
+    @if (sesion().hay_plantillas) {
+      <div class="plantilla" data-tauri-drag-region>
+        <button
+          type="button"
+          class="flecha"
+          [attr.aria-label]="textos.anterior"
+          [title]="textos.anterior"
+          (click)="pasarPlantilla(false)"
+        >
+          ‹
+        </button>
+        <span class="nombre" data-tauri-drag-region>
+          {{ sesion().plantilla?.nombre ?? deSesion.sinPlantilla }}
+        </span>
+        <button
+          type="button"
+          class="flecha"
+          [attr.aria-label]="textos.siguiente"
+          [title]="textos.siguiente"
+          (click)="pasarPlantilla(true)"
+        >
+          ›
+        </button>
+      </div>
     }
-    <button type="button" class="sesion" [disabled]="peticion.ocupado()" (click)="alternarSesion()">
-      {{ sesion().activa ? textos.finalizar : textos.iniciar }}
-    </button>
-  </footer>
+  } @else {
+    <div class="cifras" data-tauri-drag-region>
+      <p class="tiempo" data-tauri-drag-region>
+        <strong data-tauri-drag-region>{{ marcador().tiempo }}</strong>
+        @if (!marcador().tiempo.includes('+')) {
+          <span data-tauri-drag-region>{{ marcador().faltaTiempo }}</span>
+        }
+      </p>
+      <p class="palabras" data-tauri-drag-region>
+        <strong data-tauri-drag-region>{{ marcador().avance }}</strong>
+        {{ comun.palabras }}
+        <span data-tauri-drag-region>{{ marcador().faltaPalabras }}</span>
+      </p>
+      <p class="detalle" data-tauri-drag-region>
+        {{ conMillares(sesion().escritas) }} {{ deSesion.escritas }} ·
+        {{ conMillares(sesion().borradas) }} {{ deSesion.borradas }}
+      </p>
+    </div>
+  }
+
+  <div data-tauri-drag-region>
+    @if (peticion.fallo(); as fallo) {
+      <p class="fallo" role="alert" [title]="fallo">{{ fallo }}</p>
+    } @else if (sesion().fallo_al_guardar) {
+      <p class="fallo" role="alert">{{ deSesion.falloAlGuardar }}</p>
+    } @else {
+      <p
+        class="estado"
+        [class.contando]="sesion().contando"
+        [title]="marcador().estado"
+        data-tauri-drag-region
+      >
+        {{ marcador().estado }}
+      </p>
+    }
+    <footer data-tauri-drag-region>
+      @switch (sesion().situacion) {
+        @case ('ninguna') {
+          <button
+            type="button"
+            class="destacado"
+            [disabled]="peticion.ocupado()"
+            (click)="pedir('iniciar')"
+          >
+            {{ deSesion.iniciar }}
+          </button>
+        }
+        @case ('activa') {
+          <button type="button" [disabled]="peticion.ocupado()" (click)="pedir('pausar')">
+            {{ deSesion.pausar }}
+          </button>
+        }
+        @case ('en_pausa') {
+          <button
+            type="button"
+            class="destacado"
+            [disabled]="peticion.ocupado()"
+            (click)="pedir('seguir')"
+          >
+            {{ deSesion.reanudar }}
+          </button>
+        }
+        @default {
+          <button
+            type="button"
+            class="destacado"
+            [disabled]="peticion.ocupado()"
+            (click)="pedir('seguir')"
+          >
+            {{ deSesion.continuar }}
+          </button>
+        }
+      }
+      @if (sesion().situacion !== 'ninguna') {
+        <button
+          type="button"
+          class="finalizar"
+          [disabled]="peticion.ocupado()"
+          (click)="pedir('abrirResumen')"
+        >
+          {{ sesion().situacion === 'resumen' ? deSesion.verResumen : deSesion.finalizar }}
+        </button>
+      }
+    </footer>
+  </div>
 </main>

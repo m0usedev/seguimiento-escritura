@@ -5,7 +5,7 @@ import { NucleoService, SIN_SESION, VistaSesion } from './nucleo.service';
 
 describe('NucleoService', () => {
   const ordenes: string[] = [];
-  const inicial: VistaSesion = { ...SIN_SESION, activa: true, escritas: 7, avance: 7 };
+  const inicial: VistaSesion = { ...SIN_SESION, situacion: 'activa', escritas: 7, avance: 7 };
 
   beforeEach(() => {
     ordenes.length = 0;
@@ -33,8 +33,18 @@ describe('NucleoService', () => {
   it('traduce cada petición a su orden de Rust', async () => {
     const nucleo = TestBed.inject(NucleoService);
     await nucleo.iniciar();
-    await nucleo.finalizar();
+    await nucleo.pausar();
+    await nucleo.seguir();
+    await nucleo.abrirResumen();
+    await nucleo.pasarPlantilla(true);
     await nucleo.abrirPrincipal();
-    expect(ordenes).toEqual(['iniciar_sesion', 'finalizar_sesion', 'abrir_principal']);
+    expect(ordenes).toEqual([
+      'iniciar_sesion',
+      'pausar_sesion',
+      'seguir_sesion',
+      'abrir_resumen',
+      'pasar_plantilla',
+      'abrir_principal',
+    ]);
   });
 });

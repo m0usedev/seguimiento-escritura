@@ -50,33 +50,74 @@ p {
   margin: 0;
 }
 
-.cifra {
-  font-size: 14px;
-  line-height: 1.1;
+/* La plantilla de la próxima sesión, entre dos flechas */
+.plantilla {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.cifra strong {
-  font-size: 34px;
-  font-weight: 600;
+.plantilla .nombre {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flecha {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  background: #24322d;
+  color: #e8f1ee;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.flecha:hover {
+  background: #30423c;
+}
+
+.cifras p {
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.detalle {
+.cifras strong {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* Lo que falta para la meta, a la derecha */
+.cifras span {
+  float: right;
+  margin-top: 9px;
   color: #a9bab4;
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
+}
+
+.cifras .detalle {
+  color: #a9bab4;
+  font-size: 12px;
 }
 
 footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 /* El punto indica si se está contando; el texto lo dice también sin color */
 .estado {
+  overflow: hidden;
   color: #a9bab4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .estado::before {
@@ -106,20 +147,28 @@ footer {
   -webkit-line-clamp: 2;
 }
 
-.sesion {
-  flex: none;
+footer button {
   padding: 5px 14px;
   border-radius: 6px;
-  background: #9fe3cf;
-  color: #10201b;
+  background: #30423c;
+  color: #e8f1ee;
   font-weight: 600;
 }
 
-.sesion:hover {
+footer button:hover {
+  background: #3d544c;
+}
+
+footer button.destacado {
+  background: #9fe3cf;
+  color: #10201b;
+}
+
+footer button.destacado:hover {
   background: #b9eddd;
 }
 
-.sesion:disabled {
+footer button:disabled {
   opacity: 0.6;
   cursor: default;
 }

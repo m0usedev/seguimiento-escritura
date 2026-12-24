@@ -9,13 +9,21 @@ describe('Widget', () => {
     sesion,
     conectar: vi.fn(),
     iniciar: vi.fn(),
-    finalizar: vi.fn(),
+    pausar: vi.fn(),
+    seguir: vi.fn(),
+    abrirResumen: vi.fn(),
+    pasarPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
   };
   let pantalla: ComponentFixture<Widget>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
-  const boton = () => elemento().querySelector<HTMLButtonElement>('button.sesion')!;
+  const boton = (texto: string) =>
+    [...elemento().querySelectorAll('button')].find((b) => b.textContent!.trim() === texto)!;
+  const pulsar = async (texto: string) => {
+    boton(texto).click();
+    await pantalla.whenStable();
+  };
   const texto = (selector: string) =>
     elemento().querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
 
@@ -29,30 +37,73 @@ describe('Widget', () => {
 
   it('sin sesión pone «No contando» y ofrece iniciar', async () => {
     expect(texto('.estado')).toBe('No contando');
-    boton().click();
-    await pantalla.whenStable();
+    await pulsar('Iniciar');
     expect(nucleo.iniciar).toHaveBeenCalledOnce();
-    expect(nucleo.finalizar).not.toHaveBeenCalled();
+    expect(boton('Finalizar')).toBeUndefined();
   });
 
-  it('en sesión enseña el avance en grande y ofrece finalizar', async () => {
+  it('deja cambiar de plantilla con las flechas', async () => {
+    expect(elemento().querySelector('.plantilla')).toBeNull();
+    sesion.set({ ...SIN_SESION, hay_plantillas: true, plantilla: { id: 7, nombre: 'Mañanas' } });
+    await pantalla.whenStable();
+    expect(texto('.plantilla .nombre')).toBe('Mañanas');
+    await pulsar('›');
+    await pulsar('‹');
+    expect(nucleo.pasarPlantilla.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('en sesión enseña el tiempo, el avance y lo que falta', async () => {
     sesion.set({
       ...SIN_SESION,
-      activa: true,
+      situacion: 'activa',
       contando: true,
+      corre_desde: Math.floor(Date.now() / 1000) - 600,
       escritas: 1002,
       borradas: 2,
       avance: 1000,
+      meta_minutos: 30,
+      meta_palabras: 1500,
       proyecto: { id: 1, nombre: 'Novela', color: '#1f6f5c' },
     });
     await pantalla.whenStable();
-    expect(texto('strong')).toBe('1.000');
+    expect(texto('.tiempo')).toMatch(/^10:0\d ?faltan (19:5\d|20:00)$/);
+    expect(texto('.palabras')).toBe('1.000 palabras faltan 500');
     expect(texto('.detalle')).toBe('1.002 escritas · 2 borradas');
     expect(texto('.estado')).toBe('Contando');
     expect(texto('.proyecto')).toBe('Novela');
-    boton().click();
+    await pulsar('Pausar');
+    await pulsar('Finalizar');
+    expect(nucleo.pausar).toHaveBeenCalledOnce();
+    expect(nucleo.abrirResumen).toHaveBeenCalledOnce();
+  });
+
+  it('pasada la meta enseña el tiempo de más', async () => {
+    sesion.set({
+      ...SIN_SESION,
+      situacion: 'en_pausa',
+      pausa: 'salida',
+      salido_a: 'WhatsApp',
+      trabajado_s: 2560,
+      meta_minutos: 30,
+      avance: 520,
+      meta_palabras: 500,
+    });
     await pantalla.whenStable();
-    expect(nucleo.finalizar).toHaveBeenCalledOnce();
+    expect(texto('.tiempo')).toBe('30:00 + 12:40');
+    expect(texto('.palabras')).toBe('520 palabras meta cumplida');
+    expect(texto('.estado')).toBe('En pausa: estás en WhatsApp');
+    await pulsar('Reanudar');
+    expect(nucleo.seguir).toHaveBeenCalledOnce();
+  });
+
+  it('ofrece continuar o finalizar una sesión interrumpida', async () => {
+    sesion.set({ ...SIN_SESION, situacion: 'interrumpida', trabajado_s: 65 });
+    await pantalla.whenStable();
+    expect(texto('.estado')).toBe('Sesión interrumpida');
+    expect(texto('.tiempo')).toBe('1:05');
+    await pulsar('Continuar');
+    expect(nucleo.seguir).toHaveBeenCalledOnce();
+    expect(boton('Finalizar')).toBeDefined();
   });
 
   it('sin proyecto ofrece elegirlo en la ventana principal', async () => {
@@ -65,14 +116,13 @@ describe('Widget', () => {
   it('avisa si el núcleo falla y deja volver a intentarlo', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     nucleo.iniciar.mockRejectedValueOnce('No se puede escuchar');
-    boton().click();
-    await pantalla.whenStable();
+    await pulsar('Iniciar');
     expect(texto('[role=alert]')).toBe('No se puede escuchar');
-    expect(boton().disabled).toBe(false);
+    expect(boton('Iniciar').disabled).toBe(false);
   });
 
   it('avisa si no se han podido guardar las palabras', async () => {
-    sesion.set({ ...SIN_SESION, activa: true, fallo_al_guardar: true });
+    sesion.set({ ...SIN_SESION, situacion: 'activa', fallo_al_guardar: true });
     await pantalla.whenStable();
     expect(texto('[role=alert]')).toContain('No se ha podido guardar');
   });

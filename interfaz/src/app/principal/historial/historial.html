@@ -1,0 +1,73 @@
+@if (peticion.fallo(); as fallo) {
+  <p class="fallo" role="alert">{{ fallo }}</p>
+}
+
+@if (sesiones(); as sesiones) {
+  <p class="ayuda">{{ sesiones.length ? textos.ayuda : textos.vacio }}</p>
+  <ul>
+    @for (sesion of sesiones; track sesion.id) {
+      <li class="tarjeta" [style.--color]="sesion.color">
+        <div class="fila">
+          <div>
+            <h2>{{ sesion.proyecto }}</h2>
+            <p class="ayuda">
+              {{ fechaYHora(sesion.inicio) }} – {{ hora(sesion.fin) }}
+              @if (sesion.plantilla) {
+                · {{ sesion.plantilla }}
+              }
+            </p>
+          </div>
+          <p class="cifras">
+            <strong>{{ conMillares(sesion.avance) }}</strong> {{ comun.palabras }} ·
+            {{ duracion(sesion.trabajado_s) }}
+          </p>
+        </div>
+        @if (nombres(sesion); as nombres) {
+          <p class="ayuda">{{ comun.etiquetas }}: {{ nombres }}</p>
+        }
+        @if (sesion.nota) {
+          <p class="nota">{{ sesion.nota }}</p>
+        }
+        @if (abierta()?.id === sesion.id && abierta(); as abierta) {
+          <app-cifras-sesion [ficha]="sesion" />
+          <h3>{{ textos.pausas }}</h3>
+          <ul class="lista">
+            @for (pausa of abierta.detalle.pausas; track $index) {
+              <li>
+                {{ tramo(pausa.inicio, pausa.fin) }} · {{ textos.origenes[pausa.origen] }}
+                @if (pausa.motivo) {
+                  · {{ pausa.motivo }}
+                }
+              </li>
+            } @empty {
+              <li>{{ textos.ninguna }}</li>
+            }
+          </ul>
+          <h3>{{ textos.salidas }}</h3>
+          <ul class="lista">
+            @for (salida of abierta.detalle.salidas; track $index) {
+              <li>
+                {{ tramo(salida.inicio, salida.fin) }} · {{ salida.programa ?? textos.sinNombre }}
+              </li>
+            } @empty {
+              <li>{{ textos.ninguna }}</li>
+            }
+          </ul>
+          <h3>{{ textos.aplicaciones }}</h3>
+          <ul class="lista">
+            @for (parte of abierta.detalle.aplicaciones; track $index) {
+              <li>{{ parte.aplicacion ?? textos.cualquiera }}: {{ conMillares(parte.avance) }}</li>
+            } @empty {
+              <li>{{ textos.ninguna }}</li>
+            }
+          </ul>
+        }
+        <div class="acciones">
+          <button type="button" class="enlace" (click)="alternar(sesion.id)">
+            {{ abierta()?.id === sesion.id ? textos.ocultar : textos.detalle }}
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+}

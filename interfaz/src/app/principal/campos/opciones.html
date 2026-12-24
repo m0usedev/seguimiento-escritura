@@ -1,0 +1,93 @@
+@if (peticion.fallo(); as fallo) {
+  <p class="fallo" role="alert">{{ fallo }}</p>
+}
+
+<label>
+  {{ textos.metaMinutos }}
+  <input
+    name="meta_minutos"
+    type="number"
+    min="1"
+    step="1"
+    [placeholder]="textos.sinMeta"
+    [value]="opciones().meta_minutos ?? ''"
+  />
+</label>
+<label>
+  {{ textos.metaPalabras }}
+  <input
+    name="meta_palabras"
+    type="number"
+    min="1"
+    step="1"
+    [placeholder]="textos.sinMeta"
+    [value]="opciones().meta_palabras ?? ''"
+  />
+</label>
+
+<app-casillas
+  campo="aplicaciones"
+  [titulo]="textos.aplicaciones"
+  [elementos]="conPapel()"
+  [marcados]="opciones().aplicaciones"
+/>
+<p class="ayuda">{{ textos.ayudaAplicaciones }}</p>
+
+<label>
+  {{ textos.alSalir }}
+  <select name="al_salir">
+    <option value="pausar" [selected]="opciones().pausar_al_salir">{{ textos.pausar }}</option>
+    <option value="registrar" [selected]="!opciones().pausar_al_salir">
+      {{ textos.registrar }}
+    </option>
+  </select>
+</label>
+<label>
+  {{ textos.margen }}
+  <input
+    name="margen"
+    type="number"
+    min="0"
+    max="600"
+    step="1"
+    required
+    [value]="opciones().margen_salida_s"
+  />
+</label>
+<label class="casilla">
+  <input name="reanudar" type="checkbox" [checked]="opciones().reanudar_al_volver" />
+  {{ textos.reanudar }}
+</label>
+
+<div class="alarma">
+  <label class="casilla">
+    <input name="alarma_tiempo" type="checkbox" [checked]="opciones().alarma_tiempo" />
+    {{ textos.alarmaTiempo }}
+  </label>
+  <label class="casilla">
+    <input name="alarma_palabras" type="checkbox" [checked]="opciones().alarma_palabras" />
+    {{ textos.alarmaPalabras }}
+  </label>
+</div>
+<label>
+  {{ textos.sonido }}
+  <select name="sonido" #sonido>
+    @for (opcion of sonidos(); track opcion.archivo) {
+      <option [value]="opcion.archivo" [selected]="opcion.archivo === opciones().sonido">
+        {{ opcion.nombre }}
+      </option>
+    }
+  </select>
+</label>
+<label>
+  {{ textos.volumen }}
+  <input name="volumen" type="range" min="0" max="100" [value]="opciones().volumen" #volumen />
+</label>
+<button type="button" (click)="probar(sonido.value, volumen.value)">{{ textos.probar }}</button>
+
+<app-casillas
+  campo="etiquetas"
+  [titulo]="comun.etiquetas"
+  [elementos]="etiquetas()"
+  [marcados]="opciones().etiquetas"
+/>

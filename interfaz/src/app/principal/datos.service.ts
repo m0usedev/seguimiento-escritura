@@ -10,6 +10,7 @@ export interface Proyecto {
   archivado: boolean;
   palabras_iniciales: number;
   total: number;
+  etiquetas: number[];
 }
 
 /** Lo que se rellena al crear o editar un proyecto. */
@@ -17,6 +18,85 @@ export interface FichaProyecto {
   nombre: string;
   color: string;
   palabras_iniciales: number;
+  etiquetas: number[];
+}
+
+export interface Etiqueta {
+  id: number;
+  nombre: string;
+}
+
+/** Lo que se elige al empezar. Coincide con `Opciones` en `crates/datos/src/plantillas.rs`. */
+export interface Opciones {
+  aplicaciones: number[];
+  etiquetas: number[];
+  pausar_al_salir: boolean;
+  margen_salida_s: number;
+  reanudar_al_volver: boolean;
+  meta_minutos: number | null;
+  meta_palabras: number | null;
+  alarma_tiempo: boolean;
+  alarma_palabras: boolean;
+  sonido: string | null;
+  volumen: number;
+}
+
+/** Lo que se rellena al crear o editar una plantilla. */
+export interface FichaPlantilla extends Opciones {
+  nombre: string;
+  proyecto_id: number | null;
+}
+
+export interface Plantilla extends FichaPlantilla {
+  id: number;
+}
+
+/** Un sonido de Windows. */
+export interface Sonido {
+  archivo: string;
+  nombre: string;
+}
+
+/** Lo que se rellena en el resumen. */
+export interface Cierre {
+  nota: string;
+  etiquetas: number[];
+  /** Total del proyecto según el editor. Vacío si no se corrige. */
+  total: number | null;
+}
+
+/** Una sesión con sus totales. Coincide con `FichaSesion` en `historial.rs`. */
+export interface FichaSesion {
+  id: number;
+  proyecto: string;
+  color: string;
+  plantilla: string | null;
+  inicio: number;
+  fin: number;
+  trabajado_s: number;
+  pausa_s: number;
+  salidas: number;
+  escritas: number;
+  borradas: number;
+  modificadas: number;
+  pegadas: number;
+  ajuste: number;
+  avance: number;
+  meta_minutos: number | null;
+  meta_palabras: number | null;
+  meta_tiempo_en: number | null;
+  meta_palabras_en: number | null;
+  nota: string | null;
+  etiquetas: number[];
+}
+
+export type OrigenPausa = 'manual' | 'salida' | 'inactividad' | 'suspension' | 'cierre';
+
+/** Las pausas, las salidas y las palabras por aplicación de una sesión. */
+export interface DetalleSesion {
+  pausas: { inicio: number; fin: number | null; origen: OrigenPausa; motivo: string | null }[];
+  salidas: { inicio: number; fin: number | null; programa: string | null }[];
+  aplicaciones: { aplicacion: string | null; avance: number }[];
 }
 
 export type Papel = 'escritura' | 'apoyo';
@@ -66,6 +146,84 @@ export class DatosService {
   /** Suma palabras en un día, o las resta si el número es negativo. */
   anadirAMano(proyecto: number, dia: string, palabras: number): Promise<void> {
     return invoke('anadir_a_mano', { proyecto, dia, palabras });
+  }
+
+  /** Inicia una sesión con lo que se ha rellenado a mano. */
+  iniciarAMano(proyecto: number, opciones: Opciones): Promise<void> {
+    return invoke('iniciar_a_mano', { proyecto, opciones });
+  }
+
+  /** Guarda el resumen y finaliza. La hora solo se indica en una sesión interrumpida. */
+  finalizar(cierre: Cierre, fin: number | null): Promise<void> {
+    return invoke('finalizar_sesion', { cierre, fin });
+  }
+
+  /** Anota por qué se ha hecho la última pausa. */
+  anotarMotivo(motivo: string): Promise<void> {
+    return invoke('anotar_motivo', { motivo });
+  }
+
+  ficha(id: number): Promise<FichaSesion> {
+    return invoke('consultar_ficha', { id });
+  }
+
+  detalle(id: number): Promise<DetalleSesion> {
+    return invoke('consultar_detalle', { id });
+  }
+
+  historial(): Promise<FichaSesion[]> {
+    return invoke('listar_historial');
+  }
+
+  plantillas(): Promise<Plantilla[]> {
+    return invoke('listar_plantillas');
+  }
+
+  /** Crea una plantilla o, si se indica cuál, guarda sus cambios. */
+  guardarPlantilla(id: number | null, ficha: FichaPlantilla): Promise<void> {
+    return invoke('guardar_plantilla', { id, ficha });
+  }
+
+  borrarPlantilla(id: number): Promise<void> {
+    return invoke('borrar_plantilla', { id });
+  }
+
+  /** Elige la plantilla de la próxima sesión, o ninguna. */
+  elegirPlantilla(id: number | null): Promise<void> {
+    return invoke('elegir_plantilla', { id });
+  }
+
+  sonidos(): Promise<Sonido[]> {
+    return invoke('listar_sonidos');
+  }
+
+  probarSonido(sonido: string | null, volumen: number): Promise<void> {
+    return invoke('probar_sonido', { sonido, volumen });
+  }
+
+  etiquetas(): Promise<Etiqueta[]> {
+    return invoke('listar_etiquetas');
+  }
+
+  crearEtiqueta(nombre: string): Promise<number> {
+    return invoke('crear_etiqueta', { nombre });
+  }
+
+  renombrarEtiqueta(id: number, nombre: string): Promise<void> {
+    return invoke('renombrar_etiqueta', { id, nombre });
+  }
+
+  borrarEtiqueta(id: number): Promise<void> {
+    return invoke('borrar_etiqueta', { id });
+  }
+
+  /** Si se guarda a qué programa se sale. */
+  guardaProgramas(): Promise<boolean> {
+    return invoke('consultar_guardar_programas');
+  }
+
+  cambiarGuardarProgramas(guardar: boolean): Promise<void> {
+    return invoke('cambiar_guardar_programas', { guardar });
   }
 
   aplicaciones(): Promise<Aplicacion[]> {

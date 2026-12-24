@@ -1,0 +1,52 @@
+import { Opciones } from './datos.service';
+
+/** Evita que el navegador recargue la página y devuelve lo que se ha rellenado. */
+export function leerFormulario(suceso: SubmitEvent): FormData {
+  suceso.preventDefault();
+  return new FormData(suceso.target as HTMLFormElement);
+}
+
+/** Un número opcional: vacío es `null`. */
+export function numeroOpcional(campos: FormData, nombre: string): number | null {
+  const valor = campos.get(nombre);
+  return valor === null || valor === '' ? null : Number(valor);
+}
+
+/** Los números de las casillas marcadas con ese nombre. */
+export function marcadas(campos: FormData, nombre: string): number[] {
+  return campos.getAll(nombre).map(Number);
+}
+
+/** Lee lo que se ha rellenado en `<app-campos-opciones>`. */
+export function leerOpciones(campos: FormData): Opciones {
+  return {
+    aplicaciones: marcadas(campos, 'aplicaciones'),
+    etiquetas: marcadas(campos, 'etiquetas'),
+    pausar_al_salir: campos.get('al_salir') === 'pausar',
+    margen_salida_s: Number(campos.get('margen')),
+    reanudar_al_volver: campos.has('reanudar'),
+    meta_minutos: numeroOpcional(campos, 'meta_minutos'),
+    meta_palabras: numeroOpcional(campos, 'meta_palabras'),
+    alarma_tiempo: campos.has('alarma_tiempo'),
+    alarma_palabras: campos.has('alarma_palabras'),
+    sonido: String(campos.get('sonido') ?? '') || null,
+    volumen: Number(campos.get('volumen')),
+  };
+}
+
+/** Las opciones con las que empieza un formulario nuevo. */
+export function opcionesNormales(aplicaciones: number[]): Opciones {
+  return {
+    aplicaciones,
+    etiquetas: [],
+    pausar_al_salir: true,
+    margen_salida_s: 5,
+    reanudar_al_volver: true,
+    meta_minutos: null,
+    meta_palabras: null,
+    alarma_tiempo: true,
+    alarma_palabras: true,
+    sonido: null,
+    volumen: 70,
+  };
+}

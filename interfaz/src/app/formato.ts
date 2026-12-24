@@ -16,3 +16,42 @@ export function hoy(ahora = new Date()): string {
   const dia = String(ahora.getDate()).padStart(2, '0');
   return `${ahora.getFullYear()}-${mes}-${dia}`;
 }
+
+/** Escribe una duración en segundos: 30:00, o 1:05:09 a partir de una hora. */
+export function duracion(segundos: number): string {
+  const horas = Math.floor(segundos / 3600);
+  const minutos = Math.floor((segundos % 3600) / 60);
+  const resto = String(segundos % 60).padStart(2, '0');
+  return horas ? `${horas}:${String(minutos).padStart(2, '0')}:${resto}` : `${minutos}:${resto}`;
+}
+
+/** Tiempo trabajado. Pasada la meta, separa el extra: «30:00 + 12:40». */
+export function tiempoConExtra(segundos: number, metaMinutos: number | null): string {
+  const meta = (metaMinutos ?? 0) * 60;
+  if (!meta || segundos <= meta) return duracion(segundos);
+  return `${duracion(meta)} + ${duracion(segundos - meta)}`;
+}
+
+/** La hora de un momento en segundos desde 1970: 9:05. */
+export function hora(momento: number): string {
+  const fecha = new Date(momento * 1000);
+  return `${fecha.getHours()}:${String(fecha.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Día y hora de un momento: 24/12/2026, 9:05. */
+export function fechaYHora(momento: number): string {
+  return `${fechaCorta(hoy(new Date(momento * 1000)))}, ${hora(momento)}`;
+}
+
+/** Un momento en hora local, como lo pide un campo de fecha: 2026-12-24T09:05:00. */
+export function paraCampo(momento: number): string {
+  const fecha = new Date(momento * 1000);
+  const dos = (numero: number) => String(numero).padStart(2, '0');
+  const partes = [fecha.getHours(), fecha.getMinutes(), fecha.getSeconds()];
+  return `${hoy(fecha)}T${partes.map(dos).join(':')}`;
+}
+
+/** Lo contrario de `paraCampo`. */
+export function desdeCampo(valor: string): number {
+  return Math.floor(new Date(valor).getTime() / 1000);
+}

@@ -1,0 +1,15 @@
+/* Sus campos se colocan como si estuvieran directamente en el formulario */
+:host {
+  display: contents;
+}
+
+input[type='number'] {
+  width: 150px;
+}
+
+.alarma {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}

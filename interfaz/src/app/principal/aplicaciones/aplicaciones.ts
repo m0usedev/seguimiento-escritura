@@ -17,7 +17,7 @@ export class Aplicaciones implements OnInit {
   protected readonly textos = TEXTOS.aplicaciones;
   protected readonly comun = TEXTOS.comun;
   protected readonly peticion = new Peticion();
-  protected readonly haySesion = computed(() => this.nucleo.sesion().activa);
+  protected readonly haySesion = computed(() => this.nucleo.sesion().situacion !== 'ninguna');
 
   protected readonly elegidas = signal<Aplicacion[] | null>(null);
   private readonly abiertos = signal<ProgramaAbierto[]>([]);
@@ -27,6 +27,8 @@ export class Aplicaciones implements OnInit {
     const ya = new Set((this.elegidas() ?? []).map((app) => app.ejecutable.toLowerCase()));
     return this.abiertos().filter((programa) => !ya.has(programa.ejecutable.toLowerCase()));
   });
+
+  protected readonly guardaProgramas = signal(true);
 
   /** Aplicación que se ha pedido quitar y está sin confirmar. */
   protected readonly porQuitar = signal<number | null>(null);
@@ -49,6 +51,11 @@ export class Aplicaciones implements OnInit {
     this.cambiar(() => this.datos.cambiarPapel(id, papel));
   }
 
+  protected cambiarGuardarProgramas(suceso: Event): void {
+    const guardar = (suceso.target as HTMLInputElement).checked;
+    this.cambiar(() => this.datos.cambiarGuardarProgramas(guardar));
+  }
+
   protected quitar(id: number): void {
     this.porQuitar.set(null);
     this.cambiar(() => this.datos.quitarAplicacion(id));
@@ -58,12 +65,14 @@ export class Aplicaciones implements OnInit {
   private cambiar(accion: () => Promise<void>): void {
     void this.peticion.ejecutar(async () => {
       await accion();
-      const [elegidas, abiertos] = await Promise.all([
+      const [elegidas, abiertos, guardaProgramas] = await Promise.all([
         this.datos.aplicaciones(),
         this.datos.programasAbiertos(),
+        this.datos.guardaProgramas(),
       ]);
       this.elegidas.set(elegidas);
       this.abiertos.set(abiertos);
+      this.guardaProgramas.set(guardaProgramas);
     });
   }
 }

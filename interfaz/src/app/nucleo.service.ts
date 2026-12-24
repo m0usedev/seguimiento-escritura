@@ -2,35 +2,60 @@ import { Injectable, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
-/** El proyecto elegido, tal como se enseña en el widget. */
+/** El proyecto de la sesión o de la próxima. */
 export interface ProyectoElegido {
   id: number;
   nombre: string;
   color: string;
 }
 
-/** Cómo está la sesión. Coincide con `Vista` en `src-tauri/src/estado.rs`. */
+export type Situacion = 'ninguna' | 'activa' | 'en_pausa' | 'resumen' | 'interrumpida';
+
+/** Cómo está la sesión. Coincide con `Vista` en `src-tauri/src/vista.rs`. */
 export interface VistaSesion {
-  activa: boolean;
+  situacion: Situacion;
+  numero: number | null;
   contando: boolean;
+  /** Hora desde la que contar, en segundos desde 1970. Vacía si el tiempo está parado. */
+  corre_desde: number | null;
+  trabajado_s: number;
   escritas: number;
   borradas: number;
   avance: number;
+  meta_minutos: number | null;
+  meta_palabras: number | null;
+  pausa: 'manual' | 'salida' | 'suspension' | null;
+  salido_a: string | null;
+  fin: number | null;
+  fin_editable: boolean;
   proyecto: ProyectoElegido | null;
+  plantilla: { id: number; nombre: string } | null;
+  hay_plantillas: boolean;
   fallo_al_guardar: boolean;
 }
 
 export const SIN_SESION: VistaSesion = {
-  activa: false,
+  situacion: 'ninguna',
+  numero: null,
   contando: false,
+  corre_desde: null,
+  trabajado_s: 0,
   escritas: 0,
   borradas: 0,
   avance: 0,
+  meta_minutos: null,
+  meta_palabras: null,
+  pausa: null,
+  salido_a: null,
+  fin: null,
+  fin_editable: false,
   proyecto: null,
+  plantilla: null,
+  hay_plantillas: false,
   fallo_al_guardar: false,
 };
 
-/** La sesión: la sigue en directo y permite iniciarla y finalizarla. */
+/** La sesión: la sigue en directo y permite manejarla. Los cambios llegan como avisos. */
 @Injectable({ providedIn: 'root' })
 export class NucleoService {
   private readonly vista = signal<VistaSesion>(SIN_SESION);
@@ -45,17 +70,30 @@ export class NucleoService {
     this.vista.set(await invoke<VistaSesion>('consultar_sesion'));
   }
 
-  /** Inicia una sesión. Si no hay proyecto, el núcleo abre la ventana principal. */
+  /** Inicia con la plantilla elegida. Sin proyecto, el núcleo abre la ventana principal. */
   iniciar(): Promise<void> {
     return invoke('iniciar_sesion');
   }
 
-  /** Finaliza la sesión. El resultado llega como aviso. */
-  finalizar(): Promise<void> {
-    return invoke('finalizar_sesion');
+  pausar(): Promise<void> {
+    return invoke('pausar_sesion');
   }
 
-  /** Abre la ventana principal. */
+  /** Reanuda, continúa una sesión interrumpida o vuelve del resumen a escribir. */
+  seguir(): Promise<void> {
+    return invoke('seguir_sesion');
+  }
+
+  /** Para el tiempo y abre el resumen en la ventana principal. */
+  abrirResumen(): Promise<void> {
+    return invoke('abrir_resumen');
+  }
+
+  /** Cambia la plantilla de la próxima sesión por la siguiente o la anterior. */
+  pasarPlantilla(adelante: boolean): Promise<void> {
+    return invoke('pasar_plantilla', { adelante });
+  }
+
   abrirPrincipal(): Promise<void> {
     return invoke('abrir_principal');
   }
