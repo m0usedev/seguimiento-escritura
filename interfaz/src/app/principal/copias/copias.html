@@ -1,0 +1,31 @@
+@if (peticion.fallo(); as fallo) {
+  <p class="fallo" role="alert">{{ fallo }}</p>
+}
+
+<p class="ayuda">{{ textos.explicacion }}</p>
+
+@if (copias(); as copias) {
+  @if (copias.fallo) {
+    <p class="fallo" role="alert">{{ textos.fallo }} {{ copias.fallo }}</p>
+  }
+  <div class="tarjeta">
+    <dl>
+      <dt>{{ textos.carpeta }}</dt>
+      <dd class="ruta">{{ copias.carpeta }}</dd>
+      <dt>{{ textos.ultima }}</dt>
+      <dd>{{ copias.ultima ? fechaCorta(copias.ultima) : textos.ninguna }}</dd>
+    </dl>
+    <div class="acciones">
+      <button type="button" class="destacado" [disabled]="peticion.ocupado()" (click)="copiar()">
+        {{ textos.copiar }}
+      </button>
+      <button
+        type="button"
+        [disabled]="peticion.ocupado()"
+        (click)="cambiarCarpeta(copias.carpeta)"
+      >
+        {{ textos.cambiar }}
+      </button>
+    </div>
+  </div>
+}

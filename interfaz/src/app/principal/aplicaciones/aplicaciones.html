@@ -1,0 +1,76 @@
+@if (peticion.fallo(); as fallo) {
+  <p class="fallo" role="alert">{{ fallo }}</p>
+}
+
+<p class="ayuda">{{ textos.explicacion }}</p>
+
+@if (elegidas()?.length === 0) {
+  <p class="aviso">{{ textos.vacio }}</p>
+}
+
+<ul>
+  @for (aplicacion of elegidas(); track aplicacion.id) {
+    <li class="tarjeta">
+      <div class="fila">
+        <div>
+          <h2>{{ aplicacion.nombre }}</h2>
+          <p class="ayuda">{{ aplicacion.ejecutable }}</p>
+        </div>
+        <div class="acciones">
+          <select
+            [attr.aria-label]="textos.papel + ' ' + aplicacion.nombre"
+            [disabled]="haySesion()"
+            (change)="cambiarPapel(aplicacion.id, $event)"
+          >
+            <option value="escritura" [selected]="aplicacion.papel === 'escritura'">
+              {{ textos.escritura }}
+            </option>
+            <option value="apoyo" [selected]="aplicacion.papel === 'apoyo'">
+              {{ textos.apoyo }}
+            </option>
+          </select>
+          <button
+            type="button"
+            class="enlace"
+            [disabled]="haySesion()"
+            (click)="porQuitar.set(aplicacion.id)"
+          >
+            {{ textos.quitar }}
+          </button>
+        </div>
+      </div>
+      @if (porQuitar() === aplicacion.id) {
+        <p>{{ textos.avisoQuitar }}</p>
+        <div class="acciones">
+          <button type="button" (click)="quitar(aplicacion.id)">
+            {{ textos.confirmarQuitar }}
+          </button>
+          <button type="button" class="enlace" (click)="porQuitar.set(null)">
+            {{ comun.cancelar }}
+          </button>
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+<div class="fila abiertos">
+  <h2>{{ textos.abiertos }}</h2>
+  <button type="button" [disabled]="peticion.ocupado()" (click)="actualizar()">
+    {{ textos.actualizar }}
+  </button>
+</div>
+<ul>
+  @for (programa of disponibles(); track programa.ejecutable) {
+    <li class="fila programa">
+      <span>
+        {{ programa.nombre }} <span class="ayuda">{{ programa.ejecutable }}</span>
+      </span>
+      <button type="button" [disabled]="haySesion()" (click)="anadir(programa)">
+        {{ textos.anadir }}
+      </button>
+    </li>
+  } @empty {
+    <li class="ayuda">{{ textos.sinAbiertos }}</li>
+  }
+</ul>

@@ -2,16 +2,35 @@ import { Injectable, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
+/** El proyecto elegido, tal como se enseña en el widget. */
+export interface ProyectoElegido {
+  id: number;
+  nombre: string;
+  color: string;
+}
+
 /** Cómo está la sesión. Coincide con `Vista` en `src-tauri/src/estado.rs`. */
 export interface VistaSesion {
   activa: boolean;
   contando: boolean;
-  palabras: number;
+  escritas: number;
+  borradas: number;
+  avance: number;
+  proyecto: ProyectoElegido | null;
+  fallo_al_guardar: boolean;
 }
 
-const SIN_SESION: VistaSesion = { activa: false, contando: false, palabras: 0 };
+export const SIN_SESION: VistaSesion = {
+  activa: false,
+  contando: false,
+  escritas: 0,
+  borradas: 0,
+  avance: 0,
+  proyecto: null,
+  fallo_al_guardar: false,
+};
 
-/** Única puerta entre la interfaz y el núcleo en Rust. */
+/** La sesión: la sigue en directo y permite iniciarla y finalizarla. */
 @Injectable({ providedIn: 'root' })
 export class NucleoService {
   private readonly vista = signal<VistaSesion>(SIN_SESION);
@@ -26,7 +45,7 @@ export class NucleoService {
     this.vista.set(await invoke<VistaSesion>('consultar_sesion'));
   }
 
-  /** Inicia una sesión. El resultado llega como aviso. */
+  /** Inicia una sesión. Si no hay proyecto, el núcleo abre la ventana principal. */
   iniciar(): Promise<void> {
     return invoke('iniciar_sesion');
   }
@@ -34,5 +53,10 @@ export class NucleoService {
   /** Finaliza la sesión. El resultado llega como aviso. */
   finalizar(): Promise<void> {
     return invoke('finalizar_sesion');
+  }
+
+  /** Abre la ventana principal. */
+  abrirPrincipal(): Promise<void> {
+    return invoke('abrir_principal');
   }
 }

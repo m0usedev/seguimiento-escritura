@@ -1,10 +1,24 @@
 import { Component } from '@angular/core';
+import { Principal } from './principal/principal';
 import { Widget } from './widget/widget';
 
-/** Componente raíz. En la fase 0 solo existe el widget. */
+/**
+ * Componente raíz. Las dos ventanas cargan la misma página, y Rust indica con «#principal»
+ * cuál es. `@defer` deja la ventana principal en un archivo aparte que el widget no carga.
+ */
 @Component({
   selector: 'app-root',
-  imports: [Widget],
-  template: '<app-widget />',
+  imports: [Principal, Widget],
+  template: `
+    @if (esPrincipal) {
+      @defer (on immediate) {
+        <app-principal />
+      }
+    } @else {
+      <app-widget />
+    }
+  `,
 })
-export class App {}
+export class App {
+  protected readonly esPrincipal = location.hash === '#principal';
+}

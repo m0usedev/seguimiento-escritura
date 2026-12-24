@@ -1,0 +1,34 @@
+<header>
+  <h1>{{ textos.titulo }}</h1>
+  <nav>
+    @for (apartado of apartados; track apartado) {
+      <button
+        type="button"
+        [attr.aria-current]="apartado === actual() ? 'page' : null"
+        (click)="actual.set(apartado)"
+      >
+        {{ textos[apartado] }}
+      </button>
+    }
+  </nav>
+</header>
+
+<main>
+  @if (peticion.fallo(); as fallo) {
+    <p class="fallo" role="alert">{{ fallo }}</p>
+  }
+  @if (sesion().activa && actual() !== 'copias') {
+    <p class="aviso">{{ textos.haySesion }}</p>
+  }
+  @switch (actual()) {
+    @case ('proyectos') {
+      <app-proyectos />
+    }
+    @case ('aplicaciones') {
+      <app-aplicaciones />
+    }
+    @case ('copias') {
+      <app-copias />
+    }
+  }
+</main>

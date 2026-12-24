@@ -7,6 +7,7 @@
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
+use nucleo::{Foco, Reglas};
 use sistema::{teclado_conectado, Aviso, Escucha};
 
 #[test]
@@ -16,16 +17,16 @@ fn el_teclado_solo_se_conecta_en_un_programa_elegido() {
 
     // Con un programa que no está en la lista
     let (avisos, _recibidos) = channel();
-    let escucha = Escucha::iniciar(|_| false, avisos).unwrap();
+    let escucha = Escucha::iniciar(Reglas::nuevas([(1, "no-existe.exe".into())]), avisos).unwrap();
     std::thread::sleep(Duration::from_millis(300));
     assert!(!teclado_conectado(), "fuera de la lista no se escucha");
     escucha.detener().unwrap();
 
-    // Con cualquier programa elegido
+    // Sin ninguno elegido cuentan todos
     let (avisos, recibidos) = channel();
-    let escucha = Escucha::iniciar(|_| true, avisos).unwrap();
+    let escucha = Escucha::iniciar(Reglas::default(), avisos).unwrap();
     let primero = recibidos.recv_timeout(Duration::from_secs(2)).unwrap();
-    assert_eq!(primero, Aviso::Foco(true));
+    assert!(matches!(primero, Aviso::Foco(Foco::Dentro(None))));
     assert!(teclado_conectado(), "en un programa elegido se escucha");
     escucha.detener().unwrap();
     assert!(!teclado_conectado(), "al finalizar se desconecta");

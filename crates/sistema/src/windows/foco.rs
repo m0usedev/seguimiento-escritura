@@ -1,6 +1,6 @@
 //! Qué programa está delante y cuándo cambia.
 
-use std::path::Path;
+use std::path::PathBuf;
 
 use windows::core::PWSTR;
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
@@ -67,6 +67,13 @@ unsafe extern "system" fn al_cambiar(
 /// Devuelve `None` si no hay ninguno o Windows no deja saberlo, como ocurre con algunos
 /// programas protegidos del sistema.
 pub fn programa_delante() -> Option<String> {
+    // SAFETY: consulta sin punteros.
+    let ruta = ruta_del_programa(unsafe { GetForegroundWindow() })?;
+    Some(ruta.file_name()?.to_string_lossy().into_owned())
+}
+
+/// Ruta del programa al que pertenece una ventana.
+pub fn ruta_del_programa(ventana: HWND) -> Option<PathBuf> {
     let mut proceso = 0u32;
     let mut ruta = [0u16; 1024];
     let mut longitud = ruta.len() as u32;
@@ -74,7 +81,7 @@ pub fn programa_delante() -> Option<String> {
     // SAFETY: Windows escribe en variables nuestras que siguen vivas hasta el final, y
     // `longitud` le dice cuánto cabe. El acceso al proceso se cierra siempre.
     unsafe {
-        GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut proceso));
+        GetWindowThreadProcessId(ventana, Some(&mut proceso));
         let acceso = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, proceso).ok()?;
         let resultado = QueryFullProcessImageNameW(
             acceso,
@@ -85,9 +92,7 @@ pub fn programa_delante() -> Option<String> {
         let _ = CloseHandle(acceso);
         resultado.ok()?;
     }
-
-    // De la ruta completa solo interesa el nombre del archivo.
-    let ruta = String::from_utf16_lossy(&ruta[..longitud as usize]);
-    let nombre = Path::new(&ruta).file_name()?;
-    Some(nombre.to_string_lossy().into_owned())
+    Some(PathBuf::from(String::from_utf16_lossy(
+        &ruta[..longitud as usize],
+    )))
 }

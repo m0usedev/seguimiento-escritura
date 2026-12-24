@@ -15,14 +15,55 @@ main {
   font-size: 13px;
 }
 
-.cifra {
+button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.proyecto {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  background: none;
+  color: #e8f1ee;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proyecto::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--color, #62736d);
+}
+
+.proyecto:hover {
+  text-decoration: underline;
+}
+
+p {
   margin: 0;
+}
+
+.cifra {
   font-size: 14px;
+  line-height: 1.1;
 }
 
 .cifra strong {
   font-size: 34px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalle {
+  color: #a9bab4;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -57,26 +98,28 @@ footer {
 }
 
 .fallo {
+  display: -webkit-box;
+  overflow: hidden;
   color: #ffb4a6;
-  font-size: 12px;
+  font-size: 11px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-button {
+.sesion {
+  flex: none;
   padding: 5px 14px;
-  border: 0;
   border-radius: 6px;
   background: #9fe3cf;
   color: #10201b;
-  font: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
 
-button:hover {
+.sesion:hover {
   background: #b9eddd;
 }
 
-button:disabled {
+.sesion:disabled {
   opacity: 0.6;
   cursor: default;
 }

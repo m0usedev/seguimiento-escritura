@@ -18,7 +18,7 @@ static SE_QUIERE_VER: AtomicBool = AtomicBool::new(true);
 pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
     let ventana = WebviewWindowBuilder::new(aplicacion, NOMBRE, WebviewUrl::default())
         .title(textos::APLICACION)
-        .inner_size(260.0, 120.0)
+        .inner_size(280.0, 156.0)
         .position(40.0, 40.0)
         .decorations(false)
         .resizable(false)

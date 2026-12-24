@@ -1,0 +1,9 @@
+//! Lo que la interfaz puede pedir al núcleo, un archivo por apartado.
+//!
+//! Las órdenes llevan `async` para que no se ejecuten en el hilo que pinta las ventanas.
+//! Solo traducen: las reglas están en `nucleo` y `datos`.
+
+pub mod aplicaciones;
+pub mod copias;
+pub mod proyectos;
+pub mod sesion;

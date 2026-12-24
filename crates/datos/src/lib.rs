@@ -1,0 +1,18 @@
+//! Todo lo que se guarda: abre la base de datos, la consulta y hace copias.
+//!
+//! No depende de Tauri ni de Windows. Se guardan cifras y horas, nunca textos escritos.
+//!
+//! Los momentos se reciben en segundos desde 1970. SQLite los pasa a UTC para guardarlos
+//! y a la hora local para saber de qué día son.
+
+pub mod ajustes;
+pub mod aplicaciones;
+mod base;
+pub mod copias;
+mod error;
+pub mod proyectos;
+pub mod registros;
+pub mod sesiones;
+
+pub use base::Base;
+pub use error::{ErrorDatos, Resultado};

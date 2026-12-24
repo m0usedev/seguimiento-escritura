@@ -74,6 +74,12 @@ Los objetivos usan el avance por defecto. Ejemplo con un objetivo de 1.500 palab
 - **Tildes:** la tecla de la tilde no suma como letra; «á» es una sola, aunque se pulsen dos teclas.
 - **Palabras a medias:** una palabra que se borra antes de terminarla no cuenta ni como escrita ni como borrada.
 - **Atajos:** las combinaciones con Ctrl, Alt o la tecla Windows no suman letras. AltGr sí, porque escribe símbolos.
+- **Volver y no cambiar nada:** borrar solo el espacio y volver a ponerlo no altera ninguna cifra. Cambiar solo un signo, como una coma, tampoco modifica la palabra.
+- **Mover el cursor:** las flechas, Inicio, Fin, Re Pág, Av Pág, Ctrl + Z, Ctrl + Y, Ctrl + X y Ctrl + A hacen perder la referencia. Si después se teclean letras y se vuelve a mover sin pulsar espacio, cuenta como una palabra modificada.
+- **Borrar hacia delante:** Supr y Ctrl + Supr no dicen qué palabra borran. Supr se estima, a una palabra por cada seis letras, y Ctrl + Supr suma una borrada.
+- **Pegar:** cuentan Ctrl + V, Ctrl + Mayús + V y Mayús + Insert. El portapapeles solo se lee en ese momento y su texto se descarta al contarlo.
+- **Ratón:** los clics no se detectan. Mover el cursor con el ratón y corregir en otro sitio puede desviar algo la cuenta.
+- **Memoria:** se recuerda la forma de las 2.000 últimas palabras de cada sesión. Lo que se borre más atrás se estima.
 - **Punto de partida:** al crear un proyecto se indica cuántas palabras lleva ya. Suman en su total, pero no como escritas ese día.
 - **Correcciones a mano:** se puede añadir o ajustar un registro, por ejemplo para lo escrito en papel. Queda marcado como manual.
 
@@ -82,6 +88,8 @@ Los objetivos usan el avance por defecto. Ejemplo con un objetivo de 1.500 palab
 Cada sesión sabe en qué programas se está trabajando. Pasar a cualquier otro cuenta como una salida y pausa el cronómetro.
 
 Las aplicaciones se añaden una vez en la configuración, eligiéndolas entre los programas abiertos. Después aparecen siempre como opciones al empezar una sesión, y cada plantilla recuerda las suyas.
+
+Lo que se escribe en la propia aplicación no cuenta nunca. La lista no se puede cambiar durante una sesión.
 
 Elegir aplicaciones es opcional. En una sesión sin ninguna no hay salidas ni pausas automáticas por foco, porque todos los programas cuentan.
 
@@ -352,7 +360,9 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 - **Fechas:** las horas se guardan en UTC y se muestran en la hora local. `dia` es la fecha local en que se escribió, con cambio de día a medianoche.
 - **Una fila por minuto:** los registros de la misma aplicación y minuto se agrupan. La fila se corta antes si llega la medianoche, cambia el estado de la sesión o se alcanza una meta, para separar bien el antes y el después.
 - **Sin texto:** la base guarda cifras, nunca lo que se ha escrito.
-- **Copias de seguridad:** una al día, conservando las 30 últimas, en una carpeta a elegir.
+- **Copias de seguridad:** una al día, conservando las 30 últimas, en una carpeta a elegir. Se comprueba si falta al abrir la aplicación y al iniciar o finalizar una sesión.
+- **Proyectos:** se archivan, no se borran, para no perder sus registros.
+- **Una sola aplicación abierta:** al abrirla otra vez se muestra la que ya estaba, para que no escriban dos en la misma base.
 - **Cambios de versión:** el esquema se actualiza con migraciones numeradas y una copia previa automática.
 
 ## Exportación a Excel
@@ -412,6 +422,8 @@ Solo el núcleo escribe en la base de datos. Por eso la ventana principal se pue
 | Teclado en Windows | Raw Input, [más ligero que interceptar las teclas](https://learn.microsoft.com/sv-se/archive/blogs/alejacma/global-hooks-getting-lost-on-windows-7) y sin frenar a otros programas |
 | Programa con foco | El aviso de Windows de [cambio de ventana activa](https://devblogs.microsoft.com/oldnewthing/20131202-00/?p=2503), sin preguntar cada poco |
 | Base de datos | SQLite con `rusqlite` |
+| Elegir carpetas | `tauri-plugin-dialog`, oficial de Tauri |
+| Evitar abrirla dos veces | `tauri-plugin-single-instance`, oficial de Tauri |
 | Excel | [`rust_xlsxwriter`](https://docs.rs/rust_xlsxwriter/), que crea gráficos nativos |
 | Instalador | NSIS, un `.exe` normal |
 | Calidad del código | Pruebas automáticas, `clippy` y `rustfmt` en Rust, ESLint en Angular, todo en GitHub Actions |
