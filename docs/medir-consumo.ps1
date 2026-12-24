@@ -4,11 +4,12 @@
 # Uso, con la aplicación ya abierta en la situación que se quiere medir:
 #   powershell -ExecutionPolicy Bypass -File docs\medir-consumo.ps1 -Situacion bandeja
 #   powershell -ExecutionPolicy Bypass -File docs\medir-consumo.ps1 -Situacion sesion
+#   powershell -ExecutionPolicy Bypass -File docs\medir-consumo.ps1 -Situacion principal
 #
 # Memoria: espacio de trabajo privado, la cifra del Administrador de tareas.
 # CPU: porcentaje sobre todo el equipo, contando todos sus núcleos.
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('bandeja', 'sesion')][string]$Situacion,
+    [Parameter(Mandatory = $true)][ValidateSet('bandeja', 'sesion', 'principal')][string]$Situacion,
     [int]$Segundos = 60
 )
 
@@ -18,6 +19,8 @@ $limites = @{
     # «0 %» se da por bueno por debajo de 0,1 %: es lo que el Administrador redondea a 0.
     bandeja = @{ Memoria = 20; Cpu = 0.1 }
     sesion  = @{ Memoria = 120; Cpu = 1 }
+    # Con la ventana principal abierta: la fila «Panel abierto».
+    principal = @{ Memoria = 300; Cpu = 1 }
 }
 
 # Devuelve los procesos de la aplicación y todos los que cuelgan de ellos.
