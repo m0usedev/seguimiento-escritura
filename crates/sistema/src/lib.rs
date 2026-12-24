@@ -12,6 +12,7 @@ mod windows;
 pub use self::windows::{
     escritorio::{anclar_al_escritorio, enviar_al_fondo},
     escucha::Escucha,
+    explorador::al_reiniciarse_el_explorador,
     teclado::teclado_conectado,
 };
 
