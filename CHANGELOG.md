@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.2.0 (pendiente de publicar)
+## v0.2.0 (24 de diciembre de 2026)
 
 Conteo completo y datos.
 

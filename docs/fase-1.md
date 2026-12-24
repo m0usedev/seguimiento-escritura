@@ -130,11 +130,20 @@ Todo está en `%APPDATA%\com.m0usedev.seguimiento-escritura`: la base es `datos.
 copias van en `copias`, salvo que elijas otra carpeta. Para volver a una copia:
 
 1. Sal de la aplicación desde el icono junto al reloj.
-2. En esa carpeta, cambia el nombre de `datos.sqlite` a `datos-anterior.sqlite`.
-3. Si existen, borra `datos.sqlite-wal` y `datos.sqlite-shm`. Son cambios de la base que
-   vas a sustituir.
-4. Copia allí `seguimiento-AAAA-MM-DD.sqlite` y ponle de nombre `datos.sqlite`.
-5. Abre la aplicación.
+2. Mueve a otra carpeta todos los archivos que empiezan por `datos.sqlite`: puede haber
+   también un `-wal` y un `-shm`. Van juntos, porque los últimos cambios pueden estar en el
+   `-wal`. No los borres hasta comprobar la copia.
+3. Copia allí `seguimiento-AAAA-MM-DD.sqlite` y ponle de nombre `datos.sqlite`.
+4. Abre la aplicación.
+
+### Qué pasa con tus datos al actualizar
+
+Instalar una versión nueva solo cambia el programa. Si el esquema de la base ha cambiado, se
+actualiza al abrir la aplicación, con una copia previa.
+
+El desinstalador tiene una casilla para eliminar los datos de la aplicación, sin marcar. Si
+la marcas, borra esa carpeta entera, **incluidas las copias que estén dentro**. Para que se
+salven, elige en «Copias» una carpeta de otro sitio.
 
 ## Consumo
 
