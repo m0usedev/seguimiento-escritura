@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.1.0 (pendiente de publicar)
+## v0.1.0 (24 de diciembre de 2026)
 
 Primera prueba técnica.
 
