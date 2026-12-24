@@ -1,0 +1,843 @@
+# Seguimiento de escritura: requisitos de la aplicación
+
+Versión del 24 de diciembre de 2026.
+
+Aplicación de escritorio para Windows, local y para un solo usuario, que mide cuánto se escribe y cuánto tiempo se dedica a ello. Tiene cuatro piezas: sesiones de trabajo cronometradas, objetivos con barra de progreso, un panel con calendarios y gráficas, y widgets fijos en el escritorio. Los datos se guardan en SQLite y se exportan a Excel. Se construye pensando en llevarla más adelante a Mac y Linux.
+
+## Decisiones principales
+
+Estas decisiones marcan el resto del documento.
+
+| Tema | Decisión |
+| --- | --- |
+| Cómo se cuentan las palabras | Solo por teclado, en las aplicaciones elegidas y cuando tienen el foco. Si no se elige ninguna, cuenta lo que se escriba en cualquier programa |
+| Salir de la aplicación de escritura | Pausa la sesión por defecto |
+| Escribir sin sesión activa | No se registra nada, aunque la aplicación o un widget estén abiertos |
+| Sesiones que cruzan la medianoche | Aparecen en los dos días. En los objetivos cuentan para el día en que empezaron, y se pueden marcar para que cuenten también en el siguiente |
+| Color del calendario | Configurable: palabras, tiempo u otra medida, sola o combinada, con tantos calendarios como se quiera |
+| Tecnología | Tauri 2, con núcleo en Rust e interfaz en Angular, por su bajo consumo |
+
+## Conceptos básicos
+
+Estos nombres se usan igual en la interfaz, en el código y en la base de datos.
+
+- **Proyecto:** aquello que se escribe, por ejemplo la novela «Pepe Molina». Tiene nombre, color y las palabras que ya llevaba al crearlo.
+- **Etiqueta:** clasificación libre para filtrar, por ejemplo «borrador», «revisión» o «personajes». Se puede poner a proyectos y a sesiones.
+- **Sesión:** un rato de trabajo con principio y fin, asociado a un proyecto. Es lo único que genera datos.
+- **Aplicación:** un programa en el que se escribe, como Obsidian o Word.
+- **Salida:** cada vez que, durante una sesión, se pasa a un programa que no forma parte de ella.
+- **Plantilla:** configuración guardada para empezar una sesión con un clic, por ejemplo «Obsidian, 30 minutos, 500 palabras, con alarma».
+- **Objetivo:** una meta medida sobre los datos filtrados, por ejemplo «100.000 palabras en Pepe Molina». Se muestra como barra de progreso.
+
+## Cómo se cuentan las palabras
+
+Las palabras se cuentan solo por teclado y solo con una sesión activa. Si la sesión tiene aplicaciones elegidas, cuentan únicamente mientras una de ellas tiene el foco. Si no tiene ninguna, cuenta lo que se escriba en cualquier programa.
+
+### Cómo funciona
+
+- Una palabra cuenta al pulsar espacio, Intro o tabulador después de ella, sin importar el idioma. La última se cuenta al pausar o finalizar, aunque no lleve espacio.
+- La aplicación recuerda en memoria cuántas letras tiene cada palabra reciente, no qué letras son. Al retroceder sabe así cuándo ha desaparecido una palabra entera y la anota como borrada.
+- Volver atrás para corregir una palabra la marca como modificada, no como una nueva.
+- Ctrl + Retroceso borra una palabra entera. Con Ctrl + V se cuentan las palabras del portapapeles y se anotan como pegadas.
+- En pausa, sin sesión o con el foco en un programa no elegido, el teclado no se escucha.
+
+### Lo que el teclado no puede saber
+
+- **Seleccionar y borrar:** se sabe que se ha borrado algo, pero no cuántas palabras había seleccionadas.
+- **Deshacer y rehacer:** Ctrl + Z cambia el texto sin decir cuánto.
+- **Borrar en otro punto del texto:** al mover el cursor se pierde la referencia. Se estima una palabra por cada seis letras borradas.
+- **Entradas sin teclas:** pegar con el ratón, dictar o aceptar un autocompletado.
+
+Por eso el avance es una estimación, muy cercana si se borra con Retroceso y menos si se borran selecciones grandes. Al finalizar se puede escribir, de forma opcional, el total real que marca el editor: la aplicación guarda la diferencia como un ajuste y el total del proyecto vuelve a cuadrar.
+
+### Las cinco cifras
+
+| Cifra | Qué mide |
+| --- | --- |
+| Escritas | Todas las palabras tecleadas, aunque luego se borren |
+| Borradas | Todas las palabras eliminadas |
+| Modificadas | Palabras cambiadas en el sitio, como corregir «cassa» por «casa» |
+| Pegadas | Palabras que entran de golpe al pegar un bloque |
+| Avance | Escritas + pegadas − borradas: lo que ha crecido el texto |
+
+Los objetivos usan el avance por defecto. Ejemplo con un objetivo de 1.500 palabras:
+
+| Momento | Escritas | Borradas | Avance |
+| --- | --- | --- | --- |
+| Se llega a 1.000 palabras | 1.000 | 0 | 1.000 de 1.500 |
+| Se borran 2 | 1.000 | 2 | 998 de 1.500 |
+| Se escriben otras 2 | 1.002 | 2 | 1.000 de 1.500 |
+
+### Reglas de conteo
+
+- **Qué es una palabra:** un tramo entre espacios con al menos una letra o un número. Un guion o un signo suelto no cuenta.
+- **Tildes:** la tecla de la tilde no suma como letra; «á» es una sola, aunque se pulsen dos teclas.
+- **Palabras a medias:** una palabra que se borra antes de terminarla no cuenta ni como escrita ni como borrada.
+- **Atajos:** las combinaciones con Ctrl, Alt o la tecla Windows no suman letras. AltGr sí, porque escribe símbolos.
+- **Punto de partida:** al crear un proyecto se indica cuántas palabras lleva ya. Suman en su total, pero no como escritas ese día.
+- **Correcciones a mano:** se puede añadir o ajustar un registro, por ejemplo para lo escrito en papel. Queda marcado como manual.
+
+## Aplicaciones y foco
+
+Cada sesión sabe en qué programas se está trabajando. Pasar a cualquier otro cuenta como una salida y pausa el cronómetro.
+
+Las aplicaciones se añaden una vez en la configuración, eligiéndolas entre los programas abiertos. Después aparecen siempre como opciones al empezar una sesión, y cada plantilla recuerda las suyas.
+
+Elegir aplicaciones es opcional. En una sesión sin ninguna no hay salidas ni pausas automáticas por foco, porque todos los programas cuentan.
+
+| Papel | ¿Cuenta palabras? | ¿Cuenta como salida? | Ejemplo |
+| --- | --- | --- | --- |
+| Escritura | Sí | No | Obsidian, Word |
+| Apoyo | No | No | Diccionario, navegador para documentarse |
+| Fuera | No | Sí | WhatsApp y todo lo que no esté en la lista |
+
+### Qué pasa al salir
+
+Se elige en cada plantilla o al empezar:
+
+- **Pausar** (por defecto): el cronómetro se para al momento y se anota la salida. Se puede poner un margen de unos segundos para ignorar los cambios rápidos; si se supera, la pausa cuenta desde el momento de salir.
+- **Solo registrar:** el cronómetro sigue y se anota la salida.
+
+Al volver, la sesión se reanuda sola. También se puede configurar para que espere a un clic. Una pausa hecha a mano nunca se reanuda sola.
+
+Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Tampoco lo es usar los widgets o la propia aplicación. Bloquear el equipo sí lo es.
+
+### Qué se registra
+
+- Número de salidas, hora y duración de cada una, y a qué programa se fue.
+- Tiempo con el foco en cada aplicación y palabras escritas en cada una.
+- Rato más largo de concentración sin ninguna salida.
+
+Se conoce el programa, no su contenido: si se abre YouTube, consta como «Chrome». Guardar el nombre del programa se puede desactivar.
+
+## Sesiones de trabajo
+
+Una sesión mide tiempo y palabras a la vez, y no se cierra hasta que se pulsa «Finalizar». Alcanzar la meta puede hacer sonar una alarma, pero nunca detiene el contador.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Activa: iniciar
+  Activa --> EnPausa: pausar o salir de la aplicación
+  EnPausa --> Activa: reanudar o volver
+  Activa --> Interrumpida: cierre inesperado
+  Interrumpida --> Activa: continuar
+  Activa --> Finalizada: finalizar
+  EnPausa --> Finalizada: finalizar
+  Interrumpida --> Finalizada: finalizar
+  Finalizada --> [*]
+```
+
+Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la aplicación se puede continuar o finalizar.
+
+### Al empezar
+
+- Se elige una plantilla o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
+- Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
+- Cada meta tiene su propia alarma, que se puede activar o silenciar, con sonido y volumen a elegir.
+- Las plantillas se crean, editan, duplican y borran. Cambiar una plantilla no altera las sesiones ya hechas con ella.
+
+### Durante la sesión
+
+- Se ven el tiempo trabajado, el avance de palabras y lo que falta para cada meta.
+- Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
+- «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
+- Lo escrito durante una pausa no se cuenta.
+- Solo puede haber una sesión abierta a la vez.
+
+### Al finalizar
+
+Se muestra un resumen antes de cerrar, con sitio para una nota y, si se quiere, para corregir el total de palabras con el que marca el editor. Se puede finalizar antes de llegar a la meta: queda como «no alcanzada», sin perder ningún dato.
+
+### Qué se guarda de cada sesión
+
+| Dato | Detalle |
+| --- | --- |
+| Inicio y fin | Fecha y hora exactas |
+| Pausas | Hora de inicio, hora de reanudación, duración, motivo y origen: manual o automática por salida, inactividad, suspensión o cierre |
+| Salidas | Cuántas, cuándo, cuánto duró cada una y a qué programa |
+| Tiempo total, en pausa y trabajado | Trabajado = total − pausas |
+| Metas fijadas | Minutos y palabras que se marcaron al empezar |
+| Resultado de cada meta | Si se alcanzó y en qué momento exacto |
+| Palabras | Escritas, borradas, modificadas, pegadas y avance, por aplicación |
+| Antes y después de la meta | Palabras hasta cumplirse el tiempo, y palabras y minutos de más |
+| Ritmo | Palabras por hora de tiempo trabajado, también minuto a minuto |
+| Contexto | Proyecto, etiquetas, plantilla, aplicaciones y nota |
+
+### Recuperación tras un cierre inesperado
+
+1. El inicio, las pausas y las metas alcanzadas se guardan en cuanto ocurren. Las palabras se guardan cada 10 segundos, junto con la señal de que la sesión sigue viva.
+2. Al volver a abrir, la sesión aparece como «Interrumpida» en la aplicación y en el widget.
+3. El tiempo con el ordenador apagado se convierte en una pausa automática y no cuenta como trabajado.
+4. Se puede continuar, o finalizar con la hora de la última señal de vida. Esa hora se puede corregir.
+
+La suspensión del equipo se trata igual. El tiempo se calcula siempre con las horas guardadas, no sumando segundos, para que no se desvíe.
+
+### Sesiones que cruzan la medianoche
+
+Una sesión que empieza un día y termina al siguiente pertenece a los dos.
+
+- **En estadísticas y calendarios:** cada día recibe las palabras y los minutos hechos en él, y la sesión aparece en ambos. En los totales se cuenta una sola vez.
+- **En los objetivos diarios:** la sesión entera cuenta para el día en que empezó. El segundo día no queda cumplido por ella, aunque tenga palabras.
+- **Para que cuente también el segundo día:** se abre el objetivo en ese día y se marca la sesión compartida. El objetivo suma entonces la parte hecha después de medianoche. El primer día no cambia.
+
+| Sesión de 23:30 a 00:30 | Primer día | Segundo día |
+| --- | --- | --- |
+| Palabras en estadísticas | 600 | 200 |
+| Objetivo diario, por defecto | 800 | 0 |
+| Objetivo diario, con la sesión marcada | 800 | 200 |
+
+La misma regla se aplica a los objetivos semanales y mensuales cuando la sesión cruza de una semana o un mes a otro. Al finalizar una sesión así, el resumen ofrece marcarla directamente.
+
+## Objetivos y barras de progreso
+
+Un objetivo es una medida, unos filtros y una meta. La barra se rellena de izquierda a derecha y se actualiza sola mientras se escribe.
+
+| Campo | Opciones | Ejemplo |
+| --- | --- | --- |
+| Nombre | El que se quiera poner a la barra | Acabar Pepe Molina |
+| Medida | Total de palabras del proyecto, avance, palabras escritas, tiempo trabajado, sesiones o días escritos | Total de palabras del proyecto |
+| Filtros | Proyecto, etiquetas, plantilla, aplicación, fechas | Proyecto = Pepe Molina |
+| Meta | Un número en la unidad de la medida | 100.000 |
+| Periodo | Único, diario, semanal o mensual | Único |
+| Plazo | Ninguno, uno o varios, solo en los de periodo único | 30 de junio de 2027 |
+| Días de escritura | Qué días de la semana se escribe, más los días libres | De lunes a viernes |
+| Se muestra como | Porcentaje, cantidad o ambos | 42.300 de 100.000 · 42 % |
+| Color | Libre; por defecto, el del proyecto | Verde |
+
+- «Total de palabras del proyecto» incluye las palabras que ya llevaba al crearlo. «Avance» cuenta solo desde la fecha de inicio del objetivo.
+- Los objetivos con periodo vuelven a cero al empezar cada día, semana o mes y guardan el historial de cumplidos.
+- Al llegar al 100 % la barra no se corta: muestra el exceso, por ejemplo 104 %.
+- Un objetivo se puede archivar sin borrar su historial.
+
+### Plazos
+
+El plazo es el límite para llegar a la meta. No tiene por qué ser una fecha:
+
+| Plazo | Cómo se gasta | Ejemplo |
+| --- | --- | --- |
+| Fecha límite | Pasan los días; se elige en un calendario o como duración («en 90 días») | Antes del 30 de junio |
+| Tiempo invertido | Suma el tiempo trabajado de las sesiones, sin pausas | En 100 horas de escritura |
+| Número de sesiones | Cada sesión finalizada gasta una | En 150 sesiones |
+| Días de escritura | Solo gastan los días en que se escribe; los demás no cuentan | En 120 días de escritura |
+| Ritmo fijo | No hay límite: se dice cuánto se quiere hacer y la aplicación calcula la fecha final | 500 palabras al día |
+
+- El tiempo, las sesiones y los días se cuentan desde el inicio del objetivo y con sus mismos filtros.
+- Se pueden combinar varios, como «antes del 30 de junio y en menos de 100 horas». La barra muestra el más exigente y el detalle los muestra todos.
+- Un plazo no puede medir lo mismo que la meta. Si la meta son 50 horas, el plazo puede ser una fecha, pero no otras horas.
+- La fecha límite aparece marcada en los calendarios del panel.
+
+### El plan: cuánto hay que hacer
+
+Con lo que falta para la meta y lo que queda de plazo, la aplicación reparte el trabajo. Se ve a la vez por día de escritura, por semana, por mes, por hora y por sesión de la duración que se elija.
+
+Ejemplo a 24 de diciembre de 2026: faltan 57.700 palabras, se escribe de lunes a viernes, el ritmo habitual es de 600 palabras por hora y las sesiones son de 30 minutos.
+
+| Plazo | Queda | Hay que hacer |
+| --- | --- | --- |
+| 30 de junio de 2027 | 135 días de escritura | 428 palabras al día (43 minutos), 2.138 a la semana, o 193 sesiones |
+| 100 horas, 36 ya gastadas | 64 horas | 902 palabras por hora, 451 por sesión |
+| 150 sesiones, 40 ya hechas | 110 sesiones | 525 palabras por sesión |
+| 120 días de escritura, 30 ya gastados | 90 días de escritura | 642 palabras al día (65 minutos) |
+| Ritmo fijo de 500 al día | 116 días de escritura | Se acaba el 3 de junio de 2027 |
+
+- **Cuota de hoy:** se calcula al empezar el día y no se mueve mientras se escribe. Lo que falte o sobre se reparte entre los días siguientes.
+- **Días libres:** se marcan pulsando en el calendario, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
+- **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 5 sesiones se pide un ritmo a mano.
+- **Metas que no son palabras:** funciona igual. Para 50 horas antes de una fecha, el plan se da en minutos al día y en sesiones.
+- **Empezar con la cuota:** un botón abre una sesión con la meta de palabras o de tiempo ya puesta.
+- **Probar antes de guardar:** al mover la fecha, las horas o los días de escritura, el plan cambia al momento.
+
+### Saber si se va bien
+
+La barra lleva una marca en el punto donde se debería ir hoy, y el objetivo muestra uno de estos estados:
+
+| Estado | Cuándo | Qué se muestra |
+| --- | --- | --- |
+| Por delante | Se va por encima de la marca | Cuánto se lleva de ventaja |
+| Al día | Se está en la marca, con un 5 % de margen | La cuota de hoy |
+| Con retraso | Se va por debajo, pero el ritmo necesario es asumible | La nueva cuota para recuperarlo |
+| En riesgo | El ritmo necesario supera el habitual en más de un 50 % | La fecha realista y las opciones: ampliar el plazo, bajar la meta o añadir días |
+| Plazo agotado | Se acaba el plazo sin llegar | Cuánto faltó; se puede ampliar, seguir sin plazo o cerrar |
+
+Junto al estado aparece la previsión con el ritmo real. En el ejemplo, escribiendo 350 palabras al día en vez de 428, Pepe Molina se acabaría el 11 de agosto de 2027, 42 días tarde.
+
+Nada se cierra solo: al agotarse el plazo se avisa y decide el usuario.
+
+## Panel: calendario y gráficas
+
+Es la pantalla que se ve al abrir la aplicación: calendarios arriba y gráficas configurables debajo. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel.
+
+### Calendarios
+
+Se pueden tener varios a la vez, cada uno con su nombre, su color, sus filtros y su forma de calcular la intensidad. Por ejemplo, uno de palabras y otro de tiempo.
+
+- Cuadrícula de días como la de GitHub, con vista de semana, mes y año.
+- Al pasar el ratón por un día se ven sus palabras, minutos y sesiones.
+- Un clic selecciona un día. Arrastrar selecciona un rango y Ctrl + clic añade días sueltos.
+- La selección filtra todas las gráficas de debajo y abre el detalle: sesiones, pausas y salidas de esos días.
+
+La intensidad tiene cinco niveles. En cada calendario se elige una o varias medidas: palabras escritas, avance, tiempo trabajado, sesiones, metas alcanzadas o porcentaje de un objetivo. Cada medida trae unos umbrales editables:
+
+| Nivel | Palabras escritas en el día | Minutos trabajados en el día |
+| --- | --- | --- |
+| 0 · vacío | 0 | 0 |
+| 1 · muy claro | 1 a 249 | 1 a 14 |
+| 2 · claro | 250 a 499 | 15 a 29 |
+| 3 · medio | 500 a 999 | 30 a 59 |
+| 4 · intenso | 1.000 o más | 60 o más |
+
+Con dos o más medidas en el mismo calendario, se calcula el nivel de cada una y se combinan de la forma elegida. Ejemplo de un día con 1.200 palabras (nivel 4) y 20 minutos (nivel 2):
+
+| Combinación | Cuándo sirve | Resultado |
+| --- | --- | --- |
+| Media (por defecto, redondeada hacia arriba) | Valorar el día en conjunto | 3 |
+| La más baja | Exigir que se cumplan todas | 2 |
+| La más alta | Que baste con una | 4 |
+
+Cambiar la medida o los umbrales repinta todo el calendario al momento, porque los datos guardados no cambian. Al pasar el ratón se ve el valor de cada medida y el nivel resultante.
+
+### Gráficas
+
+Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplicarlas y borrarlas. Cada una se define con cinco elecciones:
+
+1. **Tipo:** barras, líneas, área, circular, dispersión, mapa de calor, cifra destacada o tabla.
+2. **Medida:** cualquiera de las cifras de palabras, tiempo trabajado, tiempo en pausa, número de sesiones, salidas, tiempo fuera, ritmo o porcentaje de metas alcanzadas.
+3. **Agrupación:** hora del día, día de la semana, día, semana, mes, proyecto, etiqueta, plantilla o aplicación.
+4. **Filtros propios:** se suman a los del panel, o la gráfica se desvincula de ellos.
+5. **Cálculo:** suma, media, máximo o acumulado.
+
+El panel trae cuatro gráficas de partida: palabras por día, tiempo por semana, ritmo por hora del día y metas alcanzadas.
+
+## Widgets de escritorio
+
+Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocadas sobre el escritorio. No usan el panel de widgets de Windows 11, porque ese panel [solo aparece al abrirlo](https://learn.microsoft.com/windows/apps/design/widgets) y aquí la barra debe estar siempre visible.
+
+| Widget | Qué muestra | Qué permite hacer |
+| --- | --- | --- |
+| Objetivos | Una o varias barras de progreso, a elegir, con la cuota de hoy y el estado si tienen plazo | Abrir el objetivo en la aplicación o empezar una sesión con la cuota |
+| Sesión | Tiempo, palabras y metas de la sesión abierta | Iniciar desde plantilla, pausar, reanudar y finalizar |
+| Calendario | Uno o varios de los calendarios configurados | Abrir ese día en el panel |
+
+- Se pueden poner varios a la vez, cada uno con su configuración.
+- Cada widget elige su capa: pegado al escritorio, detrás de las demás ventanas, o siempre por encima.
+- Se arrastran y se redimensionan. Después se bloquean para no moverlos sin querer.
+- Recuerdan posición, tamaño y monitor. Si ese monitor no está conectado, pasan al principal.
+- La opacidad y el tema claro u oscuro son configurables.
+- Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema y puede arrancar con Windows.
+- Todo lo que hace un widget se puede hacer también desde la aplicación.
+
+Tener la aplicación en segundo plano o un widget visible no registra nada. Solo se cuenta desde que se inicia una sesión hasta que se pausa o finaliza.
+
+## Datos: modelo SQLite
+
+Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausas, palabras) y los totales se calculan al consultar, así nunca se contradicen. El SQL completo está en el anexo.
+
+| Tabla | Qué guarda |
+| --- | --- |
+| `proyecto`, `etiqueta` | Proyectos y etiquetas |
+| `aplicacion` | Programas configurados y su papel: escritura o apoyo |
+| `plantilla` | Configuraciones para empezar sesiones |
+| `sesion` | Inicio, fin, días que toca, estado, metas, momento en que se alcanzó cada una y qué hacer al salir |
+| `pausa` | Inicio, fin, origen y motivo de cada pausa |
+| `tramo_foco` | Cada rato con el foco en un programa; de aquí salen las salidas |
+| `registro_palabras` | Palabras escritas, borradas, modificadas y pegadas, por aplicación y minuto |
+| `objetivo` | Medida, filtros, meta, periodo y días de escritura de cada barra |
+| `objetivo_plazo` | Los plazos de cada objetivo: fecha, horas, sesiones, días o ritmo |
+| `dia_libre` | Días sin trabajo asignado, para un objetivo o para todos |
+| `objetivo_sesion` | Sesiones de dos días marcadas para contar también en el segundo |
+| `calendario`, `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
+| `ajuste` | Preferencias generales |
+
+- **Fechas:** las horas se guardan en UTC y se muestran en la hora local. `dia` es la fecha local en que se escribió, con cambio de día a medianoche.
+- **Una fila por minuto:** los registros de la misma aplicación y minuto se agrupan. La fila se corta antes si llega la medianoche, cambia el estado de la sesión o se alcanza una meta, para separar bien el antes y el después.
+- **Sin texto:** la base guarda cifras, nunca lo que se ha escrito.
+- **Copias de seguridad:** una al día, conservando las 30 últimas, en una carpeta a elegir.
+- **Cambios de versión:** el esquema se actualiza con migraciones numeradas y una copia previa automática.
+
+## Exportación a Excel
+
+Hay dos exportaciones, juntas en un mismo `.xlsx` o por separado.
+
+**Datos completos.** Una hoja por tabla, con nombres legibles en lugar de identificadores, fechas y números con formato real, y filtros activados. Incluye dos hojas ya calculadas: una fila por sesión y una fila por día.
+
+**Informe a medida.** Se elige qué entra y en qué orden:
+
+- Tablas de resumen con su medida, agrupación y filtros, igual que las gráficas del panel.
+- Gráficos nativos de Excel, editables después, no imágenes.
+- Los calendarios elegidos, como celdas coloreadas.
+- El estado de los objetivos seleccionados.
+- El rango de fechas, los proyectos y las etiquetas.
+
+Cada informe se puede guardar con nombre y repetir con un clic. Cualquier gráfica del panel tiene además un botón «Añadir a un informe».
+
+La exportación va en un solo sentido: cambiar el Excel no modifica los datos de la aplicación.
+
+## Tecnología y requisitos técnicos
+
+La aplicación se construye con Tauri 2: un núcleo en Rust que está siempre encendido y pesa poco, e interfaz en Angular que solo se carga cuando hace falta. Pasa muchas horas abierta, así que el consumo manda sobre la comodidad de usar un solo lenguaje.
+
+| Criterio | Tauri + Angular | Electron + Angular |
+| --- | --- | --- |
+| En segundo plano, sin ventanas | Solo el núcleo en Rust | Node y procesos de Chromium siempre cargados |
+| Con ventanas abiertas | Usa el navegador del sistema; la ventaja se reduce | Usa su propio navegador |
+| Tamaño del instalador | Pocos megas | Más de 80 MB |
+| Widget pegado al escritorio | [Viene de serie](https://v2.tauri.app/release/@tauri-apps/api/v2.0.0-alpha.9/) | Hay que programarlo |
+| Lenguajes | TypeScript y Rust | TypeScript |
+| Mac y Linux | Sí | Sí |
+
+El precio es Rust. Se compensa dejando el núcleo pequeño, probado y explicado, y toda la parte visual en Angular.
+
+```mermaid
+flowchart LR
+  T[Teclado, solo en sesión] --> N
+  F[Programa con foco, solo en sesión] --> N
+  subgraph N[Núcleo en Rust]
+    C[Conteo de palabras]
+    S[Sesiones y alarmas]
+    Q[Consultas e informes]
+  end
+  N <--> P[Panel en Angular]
+  N <--> W[Widgets en Angular]
+  N --> X[Excel .xlsx]
+  N <--> D[(SQLite local)]
+```
+
+Solo el núcleo escribe en la base de datos. Por eso la ventana principal se puede cerrar sin que se pare nada.
+
+| Pieza | Propuesta |
+| --- | --- |
+| Base | Tauri 2 en su versión estable, no la 3, que sigue en pruebas |
+| Interfaz | Angular sin `zone.js`, y ECharts cargando solo los tipos de gráfica usados |
+| Teclado en Windows | Raw Input, [más ligero que interceptar las teclas](https://learn.microsoft.com/sv-se/archive/blogs/alejacma/global-hooks-getting-lost-on-windows-7) y sin frenar a otros programas |
+| Programa con foco | El aviso de Windows de [cambio de ventana activa](https://devblogs.microsoft.com/oldnewthing/20131202-00/?p=2503), sin preguntar cada poco |
+| Base de datos | SQLite con `rusqlite` |
+| Excel | [`rust_xlsxwriter`](https://docs.rs/rust_xlsxwriter/), que crea gráficos nativos |
+| Instalador | NSIS, un `.exe` normal |
+| Calidad del código | Pruebas automáticas, `clippy` y `rustfmt` en Rust, ESLint en Angular, todo en GitHub Actions |
+
+### Consumo
+
+Estos límites son objetivos, no mediciones. Se comprueban en la fase 0 y antes de cada versión, sumando todos los procesos de la aplicación, incluidos los del navegador del sistema.
+
+| Situación | Memoria | CPU |
+| --- | --- | --- |
+| En la bandeja, sin ventanas ni sesión | Menos de 20 MB | 0 % |
+| Sesión activa con widgets visibles | Menos de 120 MB | Menos del 1 % |
+| Panel abierto | Menos de 300 MB | Menos del 1 % en reposo |
+
+Para cumplirlos:
+
+- **Nada pregunta en bucle.** El teclado y el foco llegan por avisos del sistema, y fuera de sesión están desconectados.
+- **Cerrar el panel lo destruye**, no lo esconde. Su memoria se libera y al reabrirlo tarda un instante más.
+- **Los widgets comparten proceso** y no cargan ni el panel ni la librería de gráficas. Solo se redibujan cuando cambia un dato, como mucho una vez por segundo.
+- **Las palabras se acumulan en memoria** y se guardan juntas cada 10 segundos, y siempre al pausar o finalizar.
+- **Los cálculos se hacen en SQLite**, que devuelve a la interfaz solo el resultado.
+
+El widget es la pieza crítica, porque está visible todo el día. Si en la fase 0 supera su límite, se dibuja directamente desde Rust, sin navegador: son barras, números y cuadritos.
+
+### Cómo se organiza el código para entenderlo
+
+- **`nucleo` (Rust):** las reglas de conteo, sesiones, objetivos y calendarios. Sin nada de Tauri ni de Windows, y con pruebas que sirven de ejemplo.
+- **`sistema` (Rust):** lo que cambia según el sistema operativo: teclado y foco. Portar la aplicación es escribir otra versión de esta carpeta.
+- **`datos` (Rust):** SQLite, migraciones, consultas y Excel.
+- **`interfaz` (Angular):** el panel y los widgets.
+
+El Rust se escribe sencillo y con comentarios, aunque quede algo más largo. Cada fase termina con una explicación corta en `docs/`: qué hace cada archivo nuevo, por qué se ha hecho así, qué conceptos de Rust aparecen y cómo seguir un dato desde la tecla hasta la gráfica.
+
+### Privacidad del teclado
+
+Escuchar el teclado de todo el sistema es delicado, así que estas reglas no son opcionales:
+
+- Solo se escucha con una sesión activa y, si hay aplicaciones elegidas, con una de ellas delante. El resto del tiempo la escucha está desconectada, no ignorada.
+- Cada tecla se clasifica al llegar como letra, separador, borrado o movimiento, y se descarta. Nunca se guarda ni se escribe en registros de errores.
+- El widget y la bandeja muestran siempre si se está contando.
+
+Hay dos riesgos que probar pronto. Un antivirus puede desconfiar de un programa sin firmar que lee el teclado, y Windows puede impedir la lectura si el editor se abre como administrador.
+
+### Llevarla a Mac y Linux
+
+| Sistema | Qué cambia |
+| --- | --- |
+| Mac | Otra versión de `sistema`. El usuario debe dar [permiso de accesibilidad](https://github.com/narsil/rdev) para leer el teclado |
+| Linux con X11 | Otra versión de `sistema`, sin permisos especiales |
+| Linux con Wayland | [No permite saber qué ventana está activa](https://www.npmjs.com/package/get-windows), y leer el teclado global también está restringido |
+
+Wayland es una limitación del sistema que afecta igual a cualquier tecnología. Allí haría falta otra vía, como un complemento de Obsidian que avise a la aplicación.
+
+### Dónde desarrollar
+
+Lo más cómodo es hacerlo en Windows, con Claude Code instalado en Windows y no dentro de WSL, porque el teclado, el foco, los widgets y el consumo solo se pueden probar allí. En Linux se puede avanzar con el núcleo, los datos y la interfaz, simulando las pulsaciones.
+
+En Windows hacen falta Git, GitHub CLI, Node.js, Rust y las [herramientas de compilación de C++ de Microsoft](https://v2.tauri.app/start/prerequisites), con la opción «Desarrollo para el escritorio con C++».
+
+### Requisitos
+
+- Funciona sin internet, sin cuenta y sin enviar datos a ningún sitio.
+- Un corte de luz no pierde más de los últimos 10 segundos de sesión.
+- El widget refleja cada palabra en menos de 1 segundo, sin retrasar la escritura.
+- El panel abre en menos de 2 segundos con cinco años de datos.
+- Cumple los límites de memoria y CPU de la tabla de consumo.
+- Interfaz en español, con los textos separados del código por si se traduce.
+- Windows 11 como sistema de referencia, sin nada de Windows fuera de la carpeta `sistema`.
+
+## Repositorio e instaladores
+
+Todo el proyecto vive en una sola carpeta, que es también el repositorio de GitHub: [m0usedev/seguimiento-escritura](https://github.com/m0usedev/seguimiento-escritura). Es público, así que no puede contener datos personales, claves ni textos propios.
+
+```text
+seguimiento-escritura/
+  CLAUDE.md             normas para Claude Code
+  README.md             qué es y cómo se arranca
+  CHANGELOG.md          qué trae cada versión
+  docs/                 requisitos.md y la explicación de cada fase
+  interfaz/             Angular: panel y widgets
+  src-tauri/            ventanas, bandeja y configuración del instalador
+  crates/
+    nucleo/             reglas de conteo, sesiones y objetivos
+    sistema/            teclado y foco de cada sistema operativo
+    datos/              SQLite, consultas y Excel
+  .github/workflows/    pruebas y publicación automáticas
+```
+
+La base de datos y las copias de seguridad no están aquí: se guardan en la carpeta de datos del usuario de Windows y nunca se suben a GitHub.
+
+### Qué se genera
+
+| Archivo | Para qué |
+| --- | --- |
+| Instalador `.exe` | La forma normal de instalar: accesos directos, arranque con Windows y desinstalador |
+| `.exe` portable | Abrir la aplicación sin instalarla; necesita WebView2, que Windows 11 ya trae |
+| `.dmg`, `.deb` o AppImage | Mac y Linux, cuando se porte |
+
+### Ramas, commits y versiones
+
+Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el visto bueno; con ese único «vale» se integra, se etiqueta y se publica.
+
+- **`main`** siempre funciona. Nunca se trabaja directamente en ella.
+- **Una rama por fase**, como `fase-1-conteo`, y una por arreglo suelto, como `arreglo-pausa-al-salir`.
+- **Commits pequeños**, uno por cambio con sentido, con las pruebas pasadas y el mensaje en español: `nuevo: pausa automática al salir de la aplicación`.
+- **Una pull request por fase**, con qué cambia, qué se ha comprobado y qué hay que probar a mano.
+- **`CHANGELOG.md`** cuenta en lenguaje normal qué trae cada versión.
+
+| Momento | Versión |
+| --- | --- |
+| Fase 0 aprobada | `v0.1.0` |
+| Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
+| Fase 6 aprobada | `v1.0.0` |
+| Un arreglo entre fases | Sube el último número, como `v0.2.1` |
+
+### Cómo se publica una versión
+
+1. Claude Code genera el instalador desde la rama de la fase y el usuario lo prueba.
+2. Con el visto bueno, integra la rama en `main`, actualiza el número de versión y crea la etiqueta.
+3. GitHub Actions pasa las pruebas y compila en Windows con [`tauri-action`](https://github.com/tauri-apps/tauri-action).
+4. Claude Code comprueba que ha terminado bien y publica la versión con sus `.exe`.
+
+También se puede generar el instalador en el propio ordenador con `tauri build`.
+
+### Aviso de Windows al instalar
+
+Sin firma digital, Windows muestra una advertencia al abrir un `.exe` descargado y hay que elegir «Ejecutar de todas formas». Para uso propio basta con eso. Hay una excepción: si está activado el Control inteligente de aplicaciones de Windows 11, [bloquea los programas desconocidos sin firmar](https://v2.tauri.app/distribute/sign/windows/) y no permite excepciones. Conviene comprobarlo en la fase 0. La firma cuesta dinero y solo compensa si se reparte a más gente.
+
+## Ideas añadidas
+
+Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al resto.
+
+### Recomendadas para la primera versión
+
+- **Modo revisión:** para sesiones de corregir. La meta es de tiempo o de palabras modificadas, y borrar no resta.
+- **Aviso de inactividad:** tras 5 minutos sin cambios, pregunta si se quiere pausar y ofrece descontar ese rato.
+- **Racha con descansos:** días seguidos escribiendo; los días libres no la rompen.
+- **Atajo de teclado global:** iniciar, pausar y finalizar sin salir de Obsidian.
+
+### Para más adelante
+
+- **Progreso por capítulo:** una barra por capítulo con su propia meta, eligiendo el capítulo al empezar la sesión.
+- **Curva de objetivo:** línea ideal frente a línea real hasta la fecha límite, útil para retos de un mes.
+- **Sesiones por ciclos:** bloques de trabajo y descanso encadenados, tipo pomodoro.
+- **Valoración de la sesión:** nota de energía o ánimo del 1 al 5, para cruzarla con el ritmo.
+- **Comparativas y récords:** esta semana frente a la anterior, mejor día y sesión más larga.
+- **Resumen semanal:** una notificación el domingo con lo escrito y lo que falta.
+- **Hitos:** metas intermedias dentro de un objetivo, cada una con su plazo, como «primer acto, 30.000 palabras, antes de marzo».
+
+## Plan por fases para Claude Code
+
+Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cumplir su condición. La fase 0 va primero porque los widgets y la lectura del teclado en Windows son los mayores riesgos técnicos.
+
+| Fase | Qué se construye | Terminada cuando |
+| --- | --- | --- |
+| 0. Prueba técnica | Una ventana sin marco pegada al escritorio que cuenta las palabras tecleadas en Obsidian, y el primer instalador | El número sube al escribir en Obsidian y no al escribir en WhatsApp; la ventana sigue visible tras Win + D; el antivirus no la bloquea; el consumo medido está dentro de los límites; se instala y se desinstala con el .exe |
+| 1. Conteo y datos | Proyectos, aplicaciones, conteo por teclado, base de datos y copias | Escribir 1.000 palabras, borrar 2 y escribir 2 da 1.002 escritas y 1.000 de avance. Sin sesión activa no se guarda nada |
+| 2. Sesiones | Plantillas, cronómetro, pausas, salidas, alarmas, tiempo extra y recuperación | Salir a otro programa pausa y volver reanuda. Si se mata el proceso a mitad de sesión, se puede continuar o finalizar sin perder más de 10 segundos |
+| 3. Objetivos y widgets | Barras de progreso, plazos, plan y estados, widgets de objetivos y de sesión, bandeja y arranque con Windows | Los widgets vuelven a su sitio al reiniciar. Los ejemplos del plan y de la sesión de 23:30 a 00:30 dan las cifras de este documento |
+| 4. Panel | Varios calendarios configurables, selección de días, filtros y gráficas | Las gráficas cuadran con las sesiones para los mismos filtros, y un calendario de palabras y otro de tiempo conviven con los mismos datos |
+| 5. Excel | Datos completos e informes a medida | El archivo abre en Excel sin avisos y sus totales coinciden con el panel |
+| 6. Remates | Ideas recomendadas, widget de calendario, instalador y tema oscuro | Se instala y actualiza en un Windows limpio conservando los datos |
+
+### Cómo empezar
+
+1. Crear la carpeta del proyecto en Windows, con este documento en `docs/requisitos.md` y las normas en `CLAUDE.md`.
+2. Instalar GitHub CLI e iniciar sesión con `gh auth login`. Este paso es personal: Claude Code nunca pide la contraseña ni una clave.
+3. Abrir una terminal en la carpeta y ejecutar `claude`.
+4. Entrar en modo plan y pegar el mensaje de abajo, que pide solo la fase 0.
+5. Revisar el plan, aprobarlo y probar el resultado antes de pedir la fase 1.
+
+Primer mensaje sugerido:
+
+```text
+Lee CLAUDE.md y docs/requisitos.md enteros. Vamos a hacer solo la fase 0.
+
+Primero comprueba qué herramientas me faltan en este ordenador y si tengo
+la sesión de GitHub iniciada, y dime cómo resolver lo que falte. Después
+propón un plan con los archivos que vas a crear, siguiendo la estructura
+de carpetas del documento, y cómo comprobaré en Windows que se cumple la
+condición de terminada. No escribas código hasta que lo apruebe. Si algo
+del documento es ambiguo, pregúntame.
+
+El repositorio, las ramas, los commits y las versiones los gestionas tú,
+según CLAUDE.md. Ya existe, está vacío y es público:
+https://github.com/m0usedev/seguimiento-escritura
+Cuando apruebe el plan, conéctalo a esta carpeta, sube estos archivos como
+primer commit en main y abre la rama de la fase 0.
+
+Al terminar quiero:
+- Un instalador .exe que pueda probar.
+- docs/fase-0.md, con qué hace cada archivo, por qué, y los conceptos de
+  Rust que aparezcan.
+- Cómo medir la memoria y la CPU de todos los procesos de la aplicación
+  para compararlas con la tabla de consumo.
+```
+
+## Anexo: esquema SQL
+
+Es el punto de partida para la primera migración. `v_sesion` calcula los totales de cada sesión.
+
+```sql
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE proyecto (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE,
+  color TEXT NOT NULL,
+  archivado INTEGER NOT NULL DEFAULT 0,
+  palabras_iniciales INTEGER NOT NULL DEFAULT 0, -- ya escritas al crearlo
+  creado_en TEXT NOT NULL
+);
+
+CREATE TABLE aplicacion (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,          -- p. ej. "Obsidian"
+  ejecutable TEXT NOT NULL UNIQUE,
+  papel TEXT NOT NULL DEFAULT 'escritura'
+    CHECK (papel IN ('escritura', 'apoyo'))
+);
+
+CREATE TABLE etiqueta (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE,
+  color TEXT
+);
+
+CREATE TABLE plantilla (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  proyecto_id INTEGER REFERENCES proyecto(id),
+  modo TEXT NOT NULL DEFAULT 'escritura'
+    CHECK (modo IN ('escritura', 'revision')),
+  al_salir TEXT NOT NULL DEFAULT 'pausar'
+    CHECK (al_salir IN ('pausar', 'registrar')),
+  margen_salida_s INTEGER NOT NULL DEFAULT 0,
+  reanudar_al_volver INTEGER NOT NULL DEFAULT 1,
+  meta_minutos INTEGER,
+  meta_palabras INTEGER,
+  alarma_tiempo INTEGER NOT NULL DEFAULT 1,
+  alarma_palabras INTEGER NOT NULL DEFAULT 1,
+  sonido TEXT
+);
+
+CREATE TABLE sesion (
+  id INTEGER PRIMARY KEY,
+  proyecto_id INTEGER NOT NULL REFERENCES proyecto(id),
+  plantilla_id INTEGER REFERENCES plantilla(id) ON DELETE SET NULL,
+  modo TEXT NOT NULL DEFAULT 'escritura'
+    CHECK (modo IN ('escritura', 'revision')),
+  al_salir TEXT NOT NULL DEFAULT 'pausar'
+    CHECK (al_salir IN ('pausar', 'registrar')),
+  margen_salida_s INTEGER NOT NULL DEFAULT 0,
+  reanudar_al_volver INTEGER NOT NULL DEFAULT 1,
+  estado TEXT NOT NULL CHECK (estado IN
+    ('activa', 'en_pausa', 'interrumpida', 'finalizada')),
+  inicio TEXT NOT NULL,          -- UTC
+  fin TEXT,
+  dia_inicio TEXT NOT NULL,      -- fecha local en que empezó
+  dia_fin TEXT,                  -- distinta si cruzó la medianoche
+  ultima_senal TEXT NOT NULL,    -- se actualiza cada 10 s
+  meta_minutos INTEGER,          -- copiadas de la plantilla
+  meta_palabras INTEGER,
+  alarma_tiempo INTEGER NOT NULL DEFAULT 0,
+  alarma_palabras INTEGER NOT NULL DEFAULT 0,
+  meta_tiempo_en TEXT,           -- momento en que se alcanzó
+  meta_palabras_en TEXT,
+  nota TEXT
+);
+
+-- Solo puede haber una sesión sin finalizar
+CREATE UNIQUE INDEX una_sesion_abierta
+  ON sesion ((1)) WHERE estado <> 'finalizada';
+
+CREATE TABLE pausa (
+  id INTEGER PRIMARY KEY,
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  inicio TEXT NOT NULL,
+  fin TEXT,
+  origen TEXT NOT NULL CHECK (origen IN
+    ('manual', 'salida', 'inactividad', 'suspension', 'cierre')),
+  motivo TEXT
+);
+
+-- Un tramo por cada rato seguido con el foco en un programa.
+-- Las salidas son los tramos con papel 'fuera'.
+CREATE TABLE tramo_foco (
+  id INTEGER PRIMARY KEY,
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  aplicacion_id INTEGER REFERENCES aplicacion(id) ON DELETE SET NULL,
+  programa TEXT,                 -- vacío si se desactiva en ajustes
+  papel TEXT NOT NULL CHECK (papel IN ('escritura', 'apoyo', 'fuera')),
+  inicio TEXT NOT NULL,
+  fin TEXT
+);
+CREATE INDEX tramo_por_sesion ON tramo_foco (sesion_id, papel);
+
+CREATE TABLE registro_palabras ( -- por aplicación y minuto
+  id INTEGER PRIMARY KEY,
+  proyecto_id INTEGER NOT NULL REFERENCES proyecto(id),
+  sesion_id INTEGER REFERENCES sesion(id) ON DELETE SET NULL,
+  aplicacion_id INTEGER REFERENCES aplicacion(id) ON DELETE SET NULL,
+  momento TEXT NOT NULL,
+  dia TEXT NOT NULL,             -- fecha local de ese minuto
+  escritas INTEGER NOT NULL DEFAULT 0,
+  borradas INTEGER NOT NULL DEFAULT 0,
+  modificadas INTEGER NOT NULL DEFAULT 0,
+  pegadas INTEGER NOT NULL DEFAULT 0,
+  origen TEXT NOT NULL CHECK (origen IN
+    ('teclado', 'manual', 'ajuste'))
+);
+CREATE INDEX registro_por_dia ON registro_palabras (dia, proyecto_id);
+CREATE INDEX registro_por_sesion ON registro_palabras (sesion_id);
+
+CREATE TABLE objetivo (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  medida TEXT NOT NULL,
+  meta REAL NOT NULL CHECK (meta > 0),
+  filtros TEXT NOT NULL DEFAULT '{}',   -- JSON
+  periodo TEXT NOT NULL DEFAULT 'unico' CHECK (periodo IN
+    ('unico', 'diario', 'semanal', 'mensual')),
+  desde TEXT,
+  dias_semana TEXT NOT NULL DEFAULT '1234567', -- 1 = lunes
+  minutos_sesion INTEGER NOT NULL DEFAULT 30,    -- para el plan
+  formato TEXT NOT NULL DEFAULT 'ambos',
+  color TEXT,
+  archivado INTEGER NOT NULL DEFAULT 0
+);
+
+-- Un objetivo puede tener varios plazos a la vez
+CREATE TABLE objetivo_plazo (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK (tipo IN ('fecha', 'horas', 'sesiones',
+    'dias_escritura', 'ritmo_diario', 'ritmo_semanal')),
+  fecha TEXT,                    -- solo si tipo = 'fecha'
+  cantidad REAL,                 -- en los demás tipos
+  PRIMARY KEY (objetivo_id, tipo),
+  CHECK ((tipo = 'fecha' AND fecha IS NOT NULL AND cantidad IS NULL)
+    OR (tipo <> 'fecha' AND fecha IS NULL AND cantidad > 0))
+);
+
+CREATE TABLE dia_libre (
+  id INTEGER PRIMARY KEY,
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE, -- vacío: todos
+  desde TEXT NOT NULL,
+  hasta TEXT NOT NULL,
+  CHECK (hasta >= desde)
+);
+
+-- Sesiones de dos días que también cuentan para el segundo
+CREATE TABLE objetivo_sesion (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  dia TEXT NOT NULL,             -- día al que se añade su parte
+  PRIMARY KEY (objetivo_id, sesion_id, dia)
+);
+
+CREATE TABLE proyecto_etiqueta (
+  proyecto_id INTEGER NOT NULL REFERENCES proyecto(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (proyecto_id, etiqueta_id)
+);
+
+CREATE TABLE sesion_etiqueta (
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (sesion_id, etiqueta_id)
+);
+
+-- Sin filas para una sesión: cuenta en cualquier programa
+CREATE TABLE sesion_aplicacion (
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  aplicacion_id INTEGER NOT NULL REFERENCES aplicacion(id) ON DELETE CASCADE,
+  PRIMARY KEY (sesion_id, aplicacion_id)
+);
+
+CREATE TABLE plantilla_aplicacion (
+  plantilla_id INTEGER NOT NULL REFERENCES plantilla(id) ON DELETE CASCADE,
+  aplicacion_id INTEGER NOT NULL REFERENCES aplicacion(id) ON DELETE CASCADE,
+  PRIMARY KEY (plantilla_id, aplicacion_id)
+);
+
+CREATE TABLE plantilla_etiqueta (
+  plantilla_id INTEGER NOT NULL REFERENCES plantilla(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (plantilla_id, etiqueta_id)
+);
+
+-- Configuración de la interfaz, guardada como JSON
+CREATE TABLE calendario (
+  id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
+CREATE TABLE grafica (
+  id INTEGER PRIMARY KEY, orden INTEGER NOT NULL, config TEXT NOT NULL);
+CREATE TABLE widget (
+  id INTEGER PRIMARY KEY, tipo TEXT NOT NULL, config TEXT NOT NULL);
+CREATE TABLE exportacion (
+  id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
+CREATE TABLE ajuste (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+
+CREATE VIEW v_sesion AS
+SELECT s.id, s.proyecto_id, s.modo, s.estado, s.inicio, s.fin,
+  s.meta_minutos, s.meta_palabras, s.meta_tiempo_en, s.meta_palabras_en,
+  t.total_s, t.pausa_s, t.total_s - t.pausa_s AS trabajado_s,
+  (SELECT count(*) FROM tramo_foco f
+    WHERE f.sesion_id = s.id AND f.papel = 'fuera') AS salidas,
+  p.escritas, p.borradas, p.modificadas, p.pegadas,
+  p.escritas + p.pegadas - p.borradas AS avance
+FROM sesion s
+JOIN (
+  SELECT s2.id,
+    unixepoch(coalesce(s2.fin, s2.ultima_senal))
+      - unixepoch(s2.inicio) AS total_s,
+    coalesce((SELECT sum(
+        unixepoch(coalesce(pa.fin, s2.fin, s2.ultima_senal))
+          - unixepoch(pa.inicio))
+      FROM pausa pa WHERE pa.sesion_id = s2.id), 0) AS pausa_s
+  FROM sesion s2
+) t ON t.id = s.id
+JOIN (
+  SELECT s3.id,
+    coalesce(sum(r.escritas), 0) AS escritas,
+    coalesce(sum(r.borradas), 0) AS borradas,
+    coalesce(sum(r.modificadas), 0) AS modificadas,
+    coalesce(sum(r.pegadas), 0) AS pegadas
+  FROM sesion s3
+  LEFT JOIN registro_palabras r ON r.sesion_id = s3.id
+  GROUP BY s3.id
+) p ON p.id = s.id;
+```

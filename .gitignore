@@ -1,0 +1,27 @@
+# Dependencias y compilación
+node_modules/
+target/
+dist/
+.angular/
+src-tauri/gen/schemas/
+
+# Datos del usuario: nunca se suben
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Secretos y certificados
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+
+# Ajustes personales
+.claude/settings.local.json
+CLAUDE.local.md
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

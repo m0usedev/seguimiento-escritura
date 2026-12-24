@@ -1,0 +1,92 @@
+# Seguimiento de escritura
+
+Aplicación de escritorio para Windows que mide palabras y tiempo de escritura.
+Local, sin internet y para un solo usuario. Tauri 2 estable, núcleo en Rust,
+interfaz en Angular y datos en SQLite.
+
+**`docs/requisitos.md` es la fuente de verdad.** Léelo antes de planificar. Si algo
+es ambiguo o se contradice, pregunta. Si una decisión cambia, actualiza ese documento
+en el mismo cambio.
+
+## Forma de trabajar
+
+- Una sola fase cada vez. No empieces la siguiente sin mi visto bueno.
+- Propón primero un plan y espera a que lo apruebe.
+- Una fase está terminada cuando se cumple su condición de la tabla de fases. Dime qué
+  has comprobado tú y qué tengo que probar yo en Windows.
+- Quiero poder entender todo el código. Trabajo con Angular, Python y SQL; el Rust
+  escríbelo sencillo y con comentarios, aunque quede más largo.
+- Al cerrar cada fase, escribe `docs/fase-N.md`: qué hace cada archivo nuevo, por qué,
+  qué conceptos de Rust aparecen y cómo se sigue un dato de la tecla a la pantalla.
+- Pide permiso antes de añadir una dependencia que no esté en el documento.
+
+## Git, GitHub y versiones: los gestionas tú
+
+No me preguntes por cada rama, commit o subida: hazlo y resume lo hecho en una línea.
+Solo necesitas mi visto bueno una vez por fase, después de que la pruebe en Windows.
+
+Repositorio: https://github.com/m0usedev/seguimiento-escritura. Es **público**: ni datos
+personales, ni claves, ni textos míos, tampoco en capturas o datos de prueba.
+
+**Ramas**
+- `main` siempre funciona. No trabajes nunca directamente en ella, salvo el primer
+  commit del repositorio.
+- Una rama por fase (`fase-1-conteo`) y una por arreglo suelto (`arreglo-pausa-al-salir`).
+- Sube la rama a GitHub al menos al acabar cada bloque de trabajo.
+
+**Commits**
+- Pequeños, uno por cambio con sentido, y con las pruebas pasadas.
+- Mensaje en español: `tipo: qué cambia`. Tipos: `nuevo`, `arreglo`, `mejora`, `pruebas`,
+  `docs`, `config`. Si el porqué no es evidente, explícalo en el cuerpo.
+- Antes de cada commit revisa qué archivos entran. Nada de claves, bases de datos ni
+  archivos compilados.
+
+**Cerrar una fase**
+1. Abre una pull request con qué cambia, qué has comprobado y qué tengo que probar yo.
+2. Genera el instalador desde esa rama y dime dónde está.
+3. Espera a que lo pruebe. Si algo falla, arréglalo en la misma rama.
+4. Con mi visto bueno: integra en `main`, sube el número de versión en todos los archivos
+   donde aparezca, actualiza `CHANGELOG.md`, crea la etiqueta y borra la rama ya integrada.
+5. Comprueba que GitHub Actions termina bien y publica la versión con sus `.exe`. Si
+   falla, arréglalo antes de seguir.
+
+**Versiones**
+- Fase 0: `v0.1.0`. Fases 1 a 5: `v0.2.0` a `v0.6.0`. Fase 6: `v1.0.0`.
+- Un arreglo entre fases sube el último número: `v0.2.1`. También espera a que lo pruebe.
+- No muevas ni reutilices una etiqueta ya publicada: saca una versión nueva.
+
+**Pregúntame antes de**
+- Cambiar la visibilidad, los accesos o la configuración del repositorio, o añadir licencia.
+- Reescribir el historial ya subido, forzar una subida o borrar trabajo sin integrar.
+- Borrar una versión publicada.
+
+**Lo que hago yo.** Avísame con los pasos exactos cuando haga falta: iniciar sesión con
+`gh auth login`, instalar programas que pidan permisos de administrador, probar en
+Windows y dar el visto bueno. No me pidas nunca contraseñas ni claves.
+
+## Reglas que no se pueden romper
+
+- **Privacidad:** las teclas se clasifican al llegar y se descartan. Nunca se guardan ni
+  se escriben en registros, tampoco en modo de depuración.
+- **Escucha:** el teclado y el foco solo están conectados con una sesión activa.
+- **Sin archivos del usuario:** la aplicación no pide ni abre los documentos en los que
+  se escribe.
+- **Consumo:** cumple los límites de la tabla de consumo. Nada de bucles que pregunten
+  cada poco; usa los avisos del sistema.
+- **Portabilidad:** el código propio de Windows va solo en `crates/sistema`.
+  `crates/nucleo` no depende de Tauri ni de Windows.
+- **Datos:** la base de datos y las copias van en la carpeta de datos del usuario, nunca
+  en el repositorio.
+
+## Código
+
+- Nombres de dominio en español, como en el documento: `sesion`, `pausa`, `objetivo`.
+- Las reglas de conteo, sesiones, plazos y medianoche llevan pruebas con los ejemplos
+  numéricos del documento.
+- Los cambios de esquema se hacen con migraciones numeradas.
+- Textos de la interfaz en español y separados del código.
+
+## Comandos
+
+Rellena esta sección en la fase 0: arrancar en desarrollo, pasar las pruebas, revisar el
+estilo y generar el instalador.
