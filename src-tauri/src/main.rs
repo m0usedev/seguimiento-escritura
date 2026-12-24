@@ -12,8 +12,9 @@ mod widget;
 
 use std::process;
 use std::thread;
+use std::time::Duration;
 
-use tauri::{App, DeviceEventFilter, Manager, RunEvent};
+use tauri::{App, AppHandle, DeviceEventFilter, Manager, RunEvent};
 
 use crate::estado::Estado;
 use crate::ordenes::{aplicaciones, copias, proyectos, sesion};
@@ -51,7 +52,7 @@ fn main() {
         .setup(|aplicacion| {
             aplicacion.manage(abrir_datos(aplicacion)?);
             bandeja::crear(aplicacion)?;
-            widget::crear(aplicacion.handle())?;
+            mostrar_widget(aplicacion.handle());
 
             let copia = aplicacion.handle().clone();
             sistema::al_reiniciarse_el_explorador(move || widget::recuperar(&copia));
@@ -80,15 +81,33 @@ fn main() {
     });
 }
 
-/// Abre los datos. Si no se puede, lo explica y cierra: sin ellos no hay nada que hacer.
+/// Abre los datos. Sin ellos no hay nada que hacer: si falla, lo explica y cierra.
 fn abrir_datos(aplicacion: &App) -> tauri::Result<Estado> {
     let carpeta = aplicacion.path().app_data_dir()?;
-    match Estado::abrir(&carpeta) {
-        Ok(estado) => Ok(estado),
-        Err(error) => {
-            let texto = format!("{}\n\n{error}", textos::NO_SE_PUEDE_ABRIR);
-            sistema::mostrar_error(textos::APLICACION, &texto);
-            process::exit(1);
+    Ok(Estado::abrir(&carpeta)
+        .unwrap_or_else(|error| cerrar_con_error(textos::NO_SE_PUEDE_ABRIR, &error)))
+}
+
+/// Muestra el widget al arrancar.
+///
+/// Tras un cierre brusco, el motor web anterior puede tardar un poco en soltar su carpeta
+/// y rechazar al nuevo, así que se intenta durante unos segundos.
+fn mostrar_widget(aplicacion: &AppHandle) {
+    let mut resultado = widget::crear(aplicacion);
+    for _ in 0..10 {
+        if resultado.is_ok() {
+            return;
         }
+        thread::sleep(Duration::from_millis(300));
+        resultado = widget::crear(aplicacion);
     }
+    if let Err(error) = resultado {
+        cerrar_con_error(textos::NO_SE_PUEDE_MOSTRAR, &error);
+    }
+}
+
+/// Explica un error que impide usar la aplicación y la cierra. El «!» indica que no vuelve.
+fn cerrar_con_error(que_ha_pasado: &str, error: &str) -> ! {
+    sistema::mostrar_error(textos::APLICACION, &format!("{que_ha_pasado}\n\n{error}"));
+    process::exit(1);
 }

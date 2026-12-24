@@ -8,3 +8,4 @@ pub const MOSTRAR_U_OCULTAR: &str = "Mostrar u ocultar el widget";
 pub const SALIR: &str = "Salir";
 pub const HAY_SESION: &str = "Finaliza la sesión antes de hacer este cambio.";
 pub const NO_SE_PUEDE_ABRIR: &str = "No se pueden abrir los datos.";
+pub const NO_SE_PUEDE_MOSTRAR: &str = "No se puede mostrar el widget.";
