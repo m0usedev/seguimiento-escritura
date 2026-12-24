@@ -3,8 +3,9 @@
 Aplicación de escritorio para Windows 11 que mide cuánto escribes y cuánto tiempo le
 dedicas. Funciona sin internet y guarda los datos solo en tu ordenador.
 
-**Estado:** fase 1, conteo y datos. Un widget pegado al escritorio enseña el avance de la
-sesión, y una ventana permite gestionar proyectos, aplicaciones y copias de seguridad.
+**Estado:** fase 2, sesiones. Cada sesión mide tiempo y palabras, se pausa sola al salir de
+la aplicación de escritura y puede tener metas con alarma. Un widget pegado al escritorio
+la maneja, y una ventana guarda plantillas, historial, proyectos, aplicaciones y copias.
 
 ## Privacidad
 
@@ -34,4 +35,5 @@ instalada.
 - [Requisitos](docs/requisitos.md)
 - [Fase 0: cómo está hecha](docs/fase-0.md)
 - [Fase 1: conteo y datos](docs/fase-1.md)
+- [Fase 2: sesiones](docs/fase-2.md)
 - [Cambios de cada versión](CHANGELOG.md)

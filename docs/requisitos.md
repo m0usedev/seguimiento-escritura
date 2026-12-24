@@ -22,7 +22,7 @@ Estas decisiones marcan el resto del documento.
 Estos nombres se usan igual en la interfaz, en el código y en la base de datos.
 
 - **Proyecto:** aquello que se escribe, por ejemplo la novela «Pepe Molina». Tiene nombre, color y las palabras que ya llevaba al crearlo.
-- **Etiqueta:** clasificación libre para filtrar, por ejemplo «borrador», «revisión» o «personajes». Se puede poner a proyectos y a sesiones.
+- **Etiqueta:** clasificación libre para filtrar, por ejemplo «borrador», «revisión» o «personajes». Se puede poner a proyectos, plantillas y sesiones.
 - **Sesión:** un rato de trabajo con principio y fin, asociado a un proyecto. Es lo único que genera datos.
 - **Aplicación:** un programa en el que se escribe, como Obsidian o Word.
 - **Salida:** cada vez que, durante una sesión, se pasa a un programa que no forma parte de ella.
@@ -103,12 +103,16 @@ Elegir aplicaciones es opcional. En una sesión sin ninguna no hay salidas ni pa
 
 Se elige en cada plantilla o al empezar:
 
-- **Pausar** (por defecto): el cronómetro se para al momento y se anota la salida. Se puede poner un margen de unos segundos para ignorar los cambios rápidos; si se supera, la pausa cuenta desde el momento de salir.
+- **Pausar** (por defecto): el cronómetro se para al momento y se anota la salida. Hay un margen para ignorar los cambios rápidos, de 5 segundos si no se cambia: el tiempo sigue corriendo y, si se supera, la pausa cuenta desde el momento de salir. Si se vuelve antes, no consta como salida.
 - **Solo registrar:** el cronómetro sigue y se anota la salida.
 
 Al volver, la sesión se reanuda sola. También se puede configurar para que espere a un clic. Una pausa hecha a mano nunca se reanuda sola.
 
-Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Tampoco lo es usar los widgets o la propia aplicación. Bloquear el equipo sí lo es.
+Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Tampoco lo es usar los widgets o la propia aplicación. Bloquear el equipo sí lo es, y sin margen.
+
+- **Al empezar:** si se inicia sin estar en una aplicación de la sesión, pasado el margen se pausa hasta entrar en ella. Esa espera no es una salida.
+- **Aplicaciones de apoyo:** entrar en una no pausa, y reanuda una pausa por salida.
+- **La propia aplicación:** usarla no pausa ni reanuda.
 
 ### Qué se registra
 
@@ -141,7 +145,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 - Se elige una plantilla o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
 - Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
-- Cada meta tiene su propia alarma, que se puede activar o silenciar, con sonido y volumen a elegir.
+- Cada meta tiene su propia alarma, que se puede activar o silenciar. El sonido, de los que trae Windows, y el volumen se eligen una vez para las dos.
 - Las plantillas se crean, editan, duplican y borran. Cambiar una plantilla no altera las sesiones ya hechas con ella.
 
 ### Durante la sesión
@@ -154,7 +158,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Al finalizar
 
-Se muestra un resumen antes de cerrar, con sitio para una nota y, si se quiere, para corregir el total de palabras con el que marca el editor. Se puede finalizar antes de llegar a la meta: queda como «no alcanzada», sin perder ningún dato.
+«Finalizar» para el tiempo y muestra un resumen en la ventana principal, con sitio para una nota, etiquetas y, si se quiere, el total de palabras del proyecto que marca el editor. Desde ahí se guarda o se sigue escribiendo. La diferencia con el total del editor es un ajuste: cambia el avance, no las palabras escritas ni borradas. Se puede finalizar antes de llegar a la meta: queda como «no alcanzada», sin perder ningún dato.
 
 ### Qué se guarda de cada sesión
 
@@ -178,7 +182,9 @@ Se muestra un resumen antes de cerrar, con sitio para una nota y, si se quiere, 
 3. El tiempo con el ordenador apagado se convierte en una pausa automática y no cuenta como trabajado.
 4. Se puede continuar, o finalizar con la hora de la última señal de vida. Esa hora se puede corregir.
 
-La suspensión del equipo se trata igual. El tiempo se calcula siempre con las horas guardadas, no sumando segundos, para que no se desvíe.
+«Salir» en la bandeja con una sesión abierta la deja guardada, y al volver aparece también como interrumpida.
+
+La suspensión del equipo queda como una pausa, y la sesión se reanuda sola al volver a la aplicación de escritura. El tiempo se calcula siempre con las horas guardadas, no sumando segundos, para que no se desvíe.
 
 ### Sesiones que cruzan la medianoche
 
@@ -465,7 +471,8 @@ El Rust se escribe sencillo y con comentarios, aunque quede algo más largo. Cad
 
 Escuchar el teclado de todo el sistema es delicado, así que estas reglas no son opcionales:
 
-- Solo se escucha con una sesión activa y, si hay aplicaciones elegidas, con una de ellas delante. El resto del tiempo la escucha está desconectada, no ignorada.
+- Solo se escucha con una sesión activa y, si hay aplicaciones elegidas, con una de ellas delante. El resto del tiempo el teclado está desconectado, no ignorado.
+- En una pausa por salida, bloqueo o suspensión se sigue atendiendo a qué programa está delante, para poder reanudar. En una pausa a mano, o si hay que esperar a un clic, no se escucha nada.
 - Cada tecla se clasifica al llegar como letra, separador, borrado o movimiento, y se descarta. Nunca se guarda ni se escribe en registros de errores.
 - El widget y la bandeja muestran siempre si se está contando.
 
@@ -669,7 +676,8 @@ CREATE TABLE plantilla (
   meta_palabras INTEGER,
   alarma_tiempo INTEGER NOT NULL DEFAULT 1,
   alarma_palabras INTEGER NOT NULL DEFAULT 1,
-  sonido TEXT
+  sonido TEXT,                   -- uno de los que trae Windows
+  volumen INTEGER NOT NULL DEFAULT 70
 );
 
 CREATE TABLE sesion (
@@ -695,7 +703,9 @@ CREATE TABLE sesion (
   alarma_palabras INTEGER NOT NULL DEFAULT 0,
   meta_tiempo_en TEXT,           -- momento en que se alcanzó
   meta_palabras_en TEXT,
-  nota TEXT
+  nota TEXT,
+  sonido TEXT,                   -- copiados al empezar
+  volumen INTEGER NOT NULL DEFAULT 70
 );
 
 -- Solo puede haber una sesión sin finalizar
@@ -834,8 +844,8 @@ SELECT s.id, s.proyecto_id, s.modo, s.estado, s.inicio, s.fin,
   t.total_s, t.pausa_s, t.total_s - t.pausa_s AS trabajado_s,
   (SELECT count(*) FROM tramo_foco f
     WHERE f.sesion_id = s.id AND f.papel = 'fuera') AS salidas,
-  p.escritas, p.borradas, p.modificadas, p.pegadas,
-  p.escritas + p.pegadas - p.borradas AS avance
+  p.escritas, p.borradas, p.modificadas, p.pegadas, p.ajuste,
+  p.escritas + p.pegadas - p.borradas + p.ajuste AS avance
 FROM sesion s
 JOIN (
   SELECT s2.id,
@@ -849,10 +859,11 @@ JOIN (
 ) t ON t.id = s.id
 JOIN (
   SELECT s3.id,
-    coalesce(sum(r.escritas), 0) AS escritas,
-    coalesce(sum(r.borradas), 0) AS borradas,
+    coalesce(sum(r.escritas) FILTER (WHERE r.origen <> 'ajuste'), 0) AS escritas,
+    coalesce(sum(r.borradas) FILTER (WHERE r.origen <> 'ajuste'), 0) AS borradas,
     coalesce(sum(r.modificadas), 0) AS modificadas,
-    coalesce(sum(r.pegadas), 0) AS pegadas
+    coalesce(sum(r.pegadas), 0) AS pegadas,
+    coalesce(sum(r.escritas - r.borradas) FILTER (WHERE r.origen = 'ajuste'), 0) AS ajuste
   FROM sesion s3
   LEFT JOIN registro_palabras r ON r.sesion_id = s3.id
   GROUP BY s3.id
