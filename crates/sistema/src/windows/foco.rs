@@ -83,14 +83,17 @@ pub enum Delante {
     Programa(Option<PathBuf>),
 }
 
-/// Mira qué programa está delante.
-pub fn mirar() -> Delante {
+/// La ventana que está delante ahora mismo. Es una consulta inmediata.
+pub fn ventana_delante() -> HWND {
+    // SAFETY: función sin parámetros que solo consulta.
+    unsafe { GetForegroundWindow() }
+}
+
+/// Averigua de qué programa es una ventana.
+pub fn mirar(ventana: HWND) -> Delante {
     let mut clase = [0u16; 64];
     // SAFETY: Windows escribe en `clase`, que es nuestra, y sabe cuánto cabe.
-    let (ventana, longitud) = unsafe {
-        let ventana = GetForegroundWindow();
-        (ventana, GetClassNameW(ventana, &mut clase))
-    };
+    let longitud = unsafe { GetClassNameW(ventana, &mut clase) };
     let clase = String::from_utf16_lossy(&clase[..longitud.max(0) as usize]);
     if ventana.is_invalid() || DE_PASO.contains(&clase.as_str()) {
         return Delante::DePaso;

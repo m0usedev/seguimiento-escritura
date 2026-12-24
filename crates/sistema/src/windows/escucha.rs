@@ -59,6 +59,7 @@ impl Escucha {
                 avisar: Box::new(avisar),
                 propio: env::current_exe().ok(),
                 bloqueado: false,
+                ventana: 0,
                 lugar: None,
             });
         });
@@ -89,6 +90,8 @@ struct Vigilancia {
     propio: Option<PathBuf>,
     /// Si está la pantalla de bloqueo. Entonces no importa qué programa haya delante.
     bloqueado: bool,
+    /// La última ventana que se ha mirado, como número.
+    ventana: isize,
     /// Lo último que se ha avisado.
     lugar: Option<Lugar>,
 }
@@ -112,11 +115,16 @@ impl Vigilancia {
         }
     }
 
-    /// Si en el último lugar avisado se cuentan palabras.
+    /// Si una tecla que llega ahora se debe contar.
+    ///
+    /// Se comprueba también que siga delante la misma ventana. Si un programa colgado
+    /// pasa delante, Windows puede no avisar, y contaríamos lo que se teclea en él.
     fn cuenta(&self) -> bool {
-        self.lugar
+        let en_escritura = self
+            .lugar
             .as_ref()
-            .is_some_and(|lugar| matches!(lugar.foco, Foco::Escritura(_)))
+            .is_some_and(|lugar| matches!(lugar.foco, Foco::Escritura(_)));
+        en_escritura && foco::ventana_delante().0 as isize == self.ventana
     }
 }
 
@@ -170,10 +178,11 @@ impl Conexion {
                     vigilancia.lugar = None;
                     self.revisar_foco(&mut vigilancia);
                 }
-                // Puede quedar alguna tecla en la cola justo después de salir.
                 WM_INPUT if vigilancia.cuenta() => {
                     self.avisar_tecla(&vigilancia, mensaje.lParam);
                 }
+                // Tecla de otra ventana: se descarta sin leerla y se mira qué hay delante.
+                WM_INPUT => self.revisar_foco(&mut vigilancia),
                 _ => {}
             }
             // SAFETY: devuelve el mensaje a Windows para que libere sus datos.
@@ -203,7 +212,9 @@ impl Conexion {
         if vigilancia.bloqueado {
             return;
         }
-        if let Delante::Programa(ruta) = foco::mirar() {
+        let ventana = foco::ventana_delante();
+        if let Delante::Programa(ruta) = foco::mirar(ventana) {
+            vigilancia.ventana = ventana.0 as isize;
             let lugar = vigilancia.lugar_de(ruta.as_deref());
             self.pasar_a(vigilancia, lugar);
         }
