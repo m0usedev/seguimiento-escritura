@@ -4,8 +4,10 @@
   "private": true,
   "description": "Órdenes comunes del proyecto. La interfaz tiene su propio package.json.",
   "scripts": {
-    "preparar": "npm --prefix interfaz install",
+    "preparar": "npm install && npm --prefix interfaz install",
     "desarrollo": "tauri dev",
+    "pruebas": "cargo test --workspace -- --include-ignored && npm --prefix interfaz test",
+    "estilo": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && npm --prefix interfaz run lint && npm --prefix interfaz run formato",
     "instalador": "tauri build"
   },
   "devDependencies": {

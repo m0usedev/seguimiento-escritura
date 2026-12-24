@@ -88,5 +88,15 @@ Windows y dar el visto bueno. No me pidas nunca contraseñas ni claves.
 
 ## Comandos
 
-Rellena esta sección en la fase 0: arrancar en desarrollo, pasar las pruebas, revisar el
-estilo y generar el instalador.
+Desde la carpeta del proyecto:
+
+| Orden | Qué hace |
+| --- | --- |
+| `npm run preparar` | Instala las dependencias de la raíz y de `interfaz/` |
+| `npm run desarrollo` | Abre la aplicación y recarga la interfaz al guardar |
+| `npm run pruebas` | Pruebas de Rust y Angular, incluida la de privacidad |
+| `npm run estilo` | `rustfmt`, `clippy`, ESLint y Prettier |
+| `npm run instalador` | Genera el `.exe` en `target/release/bundle/nsis/` |
+
+La prueba de privacidad necesita un escritorio con alguna ventana delante; en GitHub
+Actions se omite. El consumo se mide con `docs/medir-consumo.ps1`.
