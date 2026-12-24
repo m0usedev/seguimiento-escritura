@@ -1,0 +1,683 @@
+//! El hilo de la sesión. Es su único dueño: nadie más la toca.
+//!
+//! Recibe por un canal los avisos de la escucha (teclas, cambios de programa...) y los
+//! encargos de la interfaz (iniciar, pausar...), y los atiende de uno en uno, en orden.
+//! Entre medias duerme hasta el próximo mensaje o hasta lo próximo que toque hacer.
+
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use datos::aplicaciones::Papel;
+use datos::plantillas::Opciones;
+use datos::sesiones::Cierre;
+use nucleo::{Lugar, Meta, OrigenPausa, Reglas, Sesion};
+use sistema::{Aviso, Escucha};
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::estado::{ahora, Estado};
+use crate::vista::{Situacion, Vista, VistaPlantilla, VistaProyecto};
+use crate::{bandeja, textos};
+
+/// Nombre del aviso que recibe la interfaz cuando algo cambia.
+const AVISO_SESION: &str = "sesion";
+
+/// Las cifras se envían a la interfaz una vez por segundo como mucho.
+const ENTRE_AVISOS: Duration = Duration::from_secs(1);
+
+/// Cada cuánto se guardan las palabras y la señal de que la sesión sigue viva.
+const ENTRE_GUARDADOS: Duration = Duration::from_secs(10);
+
+/// Lo que llega al hilo.
+pub enum Mensaje {
+    /// Algo que ha visto la escucha.
+    Aviso(Aviso),
+    /// Algo que pide la interfaz. La respuesta se envía por el canal que lo acompaña.
+    /// `Box` lo guarda aparte, para que los avisos de cada tecla ocupen poco.
+    Encargo(Box<Encargo>, Sender<Result<Respuesta, String>>),
+}
+
+/// Lo que se le puede pedir a la sesión.
+pub enum Encargo {
+    /// Empezar con la plantilla y el proyecto elegidos.
+    Iniciar,
+    /// Empezar con lo que se ha rellenado a mano.
+    IniciarAMano {
+        proyecto: i64,
+        opciones: Opciones,
+    },
+    Pausar,
+    /// Reanudar una pausa, cerrar el resumen sin finalizar o continuar una interrumpida.
+    Seguir,
+    /// Parar el tiempo para enseñar el resumen.
+    AbrirResumen,
+    /// Guardar el resumen y finalizar. La hora solo se elige en una interrumpida.
+    Finalizar {
+        cierre: Cierre,
+        fin: Option<i64>,
+    },
+    /// Volver a leer el proyecto y la plantilla, porque pueden haber cambiado.
+    Refrescar,
+    /// Guardarlo todo porque la aplicación se cierra.
+    Cerrar,
+}
+
+/// Cómo ha ido un encargo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Respuesta {
+    Hecho,
+    /// No se ha iniciado porque no hay ningún proyecto elegido.
+    FaltaProyecto,
+}
+
+/// Una sesión en marcha o en pausa.
+struct Abierta {
+    numero: i64,
+    sesion: Sesion,
+    opciones: Opciones,
+    reglas: Reglas,
+    /// Vacía en las pausas en las que no hace falta escuchar.
+    escucha: Option<Escucha>,
+    /// Hora a la que se pulsó «Finalizar», mientras se rellena el resumen.
+    resumen: Option<i64>,
+}
+
+/// Lo que hay entre manos.
+enum Fase {
+    Ninguna,
+    Abierta(Box<Abierta>),
+    /// Quedó a medias al cerrarse la aplicación.
+    Interrumpida {
+        numero: i64,
+        resumen: bool,
+    },
+}
+
+/// Lo que recuerda el hilo.
+struct Hilo {
+    aplicacion: AppHandle,
+    fase: Fase,
+    /// El proyecto y la plantilla de la sesión, o de la próxima si no hay.
+    proyecto: Option<VistaProyecto>,
+    plantilla: Option<VistaPlantilla>,
+    hay_plantillas: bool,
+
+    fallo_al_guardar: bool,
+    ultimo_guardado: Instant,
+    ultima_publicacion: Instant,
+}
+
+/// Arranca el hilo. Vive mientras la aplicación está abierta, casi siempre dormido.
+pub fn arrancar(aplicacion: &AppHandle, mensajes: Receiver<Mensaje>) -> Result<(), String> {
+    let mut hilo = Hilo {
+        aplicacion: aplicacion.clone(),
+        fase: Fase::Ninguna,
+        proyecto: None,
+        plantilla: None,
+        hay_plantillas: false,
+        fallo_al_guardar: false,
+        ultimo_guardado: Instant::now(),
+        ultima_publicacion: Instant::now(),
+    };
+    if let Some(abierta) = hilo.estado().con_base(|base| base.sesion_abierta())? {
+        hilo.fase = Fase::Interrumpida {
+            numero: abierta.numero,
+            resumen: false,
+        };
+    }
+    hilo.releer()?;
+    hilo.publicar();
+    thread::spawn(move || hilo.atender(&mensajes));
+    Ok(())
+}
+
+impl Hilo {
+    fn estado(&self) -> tauri::State<'_, Estado> {
+        self.aplicacion.state::<Estado>()
+    }
+
+    /// Atiende los mensajes hasta que se cierra la aplicación.
+    fn atender(mut self, mensajes: &Receiver<Mensaje>) {
+        loop {
+            let mensaje = match self.espera() {
+                Some(tiempo) => mensajes.recv_timeout(tiempo),
+                None => mensajes.recv().map_err(|_| RecvTimeoutError::Disconnected),
+            };
+            match mensaje {
+                Ok(Mensaje::Aviso(aviso)) => self.aplicar(aviso),
+                Ok(Mensaje::Encargo(encargo, respuesta)) => {
+                    let resultado = self.cumplir(*encargo);
+                    self.poner_al_dia();
+                    self.publicar();
+                    // Falla si quien lo pidió ya no espera, que no es un problema.
+                    let _ = respuesta.send(resultado);
+                    continue;
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+            self.poner_al_dia();
+            self.publicar_si_toca();
+        }
+    }
+
+    /// Cuánto se puede dormir. `None` si no hay nada previsto.
+    fn espera(&self) -> Option<Duration> {
+        let Fase::Abierta(abierta) = &self.fase else {
+            return None;
+        };
+        let sesion = &abierta.sesion;
+        let guardado = (sesion.corre() || hay_pendientes(sesion))
+            .then(|| ENTRE_GUARDADOS.saturating_sub(self.ultimo_guardado.elapsed()));
+        let revision = sesion
+            .proximo_aviso(ahora())
+            .map(|segundos| Duration::from_secs(segundos as u64));
+        let publicacion = (self.vista() != self.estado().vista())
+            .then(|| ENTRE_AVISOS.saturating_sub(self.ultima_publicacion.elapsed()));
+        // `flatten` se salta los que no hay y `min` se queda con el más cercano.
+        [guardado, revision, publicacion]
+            .into_iter()
+            .flatten()
+            .min()
+    }
+
+    // --- Avisos de la escucha ---
+
+    fn aplicar(&mut self, aviso: Aviso) {
+        let guarda_programas = self.estado().guarda_programas();
+        let Fase::Abierta(abierta) = &mut self.fase else {
+            return;
+        };
+        // Al dejar de escuchar puede quedar algún aviso en la cola. Ya no vale: podría
+        // reanudar una sesión que se acaba de pausar.
+        if abierta.escucha.is_none() {
+            return;
+        }
+        let sesion = &mut abierta.sesion;
+        match aviso {
+            Aviso::Lugar(lugar) => {
+                sesion.cambiar_lugar(sin_nombre_si_toca(lugar, guarda_programas), ahora());
+            }
+            Aviso::Suspension => sesion.suspender(ahora()),
+            Aviso::Tecla(clase) => sesion.pulsar(clase, ahora()),
+            Aviso::Pegado(texto) => sesion.pegar(texto, ahora()),
+        }
+    }
+
+    /// Revisa el tiempo, hace sonar las alarmas, guarda y ajusta la escucha.
+    fn poner_al_dia(&mut self) {
+        let Fase::Abierta(abierta) = &mut self.fase else {
+            return;
+        };
+        abierta.sesion.avanzar(ahora());
+        let alarmas = abierta.sesion.tomar_alarmas();
+        tocar_alarmas(&abierta.opciones, &alarmas);
+        if !abierta.sesion.escucha() {
+            dejar_de_escuchar(abierta);
+        }
+
+        // Lo que ocurre se guarda al momento. Si ha fallado, se espera al siguiente turno.
+        let hechos = !abierta.sesion.hechos_pendientes().is_empty() && !self.fallo_al_guardar;
+        let turno = self.ultimo_guardado.elapsed() >= ENTRE_GUARDADOS
+            && (abierta.sesion.corre() || hay_pendientes(&abierta.sesion));
+        if hechos || turno {
+            if let Err(error) = self.guardar() {
+                eprintln!("no se pudo guardar la sesión: {error}");
+            }
+        }
+    }
+
+    /// Guarda lo pendiente y la señal de vida. Si falla, sigue en memoria.
+    fn guardar(&mut self) -> Result<(), String> {
+        self.ultimo_guardado = Instant::now();
+        let estado = self.aplicacion.state::<Estado>();
+        let Fase::Abierta(abierta) = &mut self.fase else {
+            return Ok(());
+        };
+        let sesion = &mut abierta.sesion;
+        let resultado = estado.con_base(|base| {
+            base.guardar_avance(
+                abierta.numero,
+                sesion.palabras_pendientes(),
+                sesion.hechos_pendientes(),
+                ahora(),
+            )
+        });
+        if resultado.is_ok() {
+            sesion.dar_por_guardado();
+        }
+        self.fallo_al_guardar = resultado.is_err();
+        resultado
+    }
+
+    // --- Encargos de la interfaz ---
+
+    fn cumplir(&mut self, encargo: Encargo) -> Result<Respuesta, String> {
+        match encargo {
+            Encargo::Iniciar => return self.iniciar_con_plantilla(),
+            Encargo::IniciarAMano { proyecto, opciones } => {
+                self.iniciar(proyecto, None, opciones)?;
+            }
+            Encargo::Pausar => {
+                if let Fase::Abierta(abierta) = &mut self.fase {
+                    abierta.sesion.pausar(ahora());
+                }
+            }
+            Encargo::Seguir => self.seguir()?,
+            Encargo::AbrirResumen => self.abrir_resumen()?,
+            Encargo::Finalizar { cierre, fin } => self.finalizar(&cierre, fin)?,
+            Encargo::Refrescar => self.releer()?,
+            Encargo::Cerrar => self.cerrar()?,
+        }
+        Ok(Respuesta::Hecho)
+    }
+
+    /// Empieza con la última plantilla usada o, si no hay, con las opciones normales.
+    fn iniciar_con_plantilla(&mut self) -> Result<Respuesta, String> {
+        let (proyecto, plantilla, opciones) = self.estado().con_base(|base| {
+            let actual = base.plantilla_actual()?;
+            let plantilla = base
+                .plantillas()?
+                .into_iter()
+                .find(|plantilla| Some(plantilla.id) == actual);
+            let proyecto = proyecto_de(base, plantilla.as_ref().and_then(|p| p.ficha.proyecto_id))?;
+            let opciones = match plantilla {
+                Some(plantilla) => plantilla.ficha.opciones,
+                None => {
+                    let todas = base.aplicaciones()?;
+                    Opciones::por_defecto(todas.iter().map(|aplicacion| aplicacion.id).collect())
+                }
+            };
+            Ok((proyecto, actual, opciones))
+        })?;
+        let Some(proyecto) = proyecto else {
+            return Ok(Respuesta::FaltaProyecto);
+        };
+        self.iniciar(proyecto, plantilla, opciones)?;
+        Ok(Respuesta::Hecho)
+    }
+
+    /// Empieza una sesión. Si ya hay una, no hace nada.
+    fn iniciar(
+        &mut self,
+        proyecto: i64,
+        plantilla: Option<i64>,
+        opciones: Opciones,
+    ) -> Result<(), String> {
+        if !matches!(self.fase, Fase::Ninguna) {
+            return Ok(());
+        }
+        self.estado().copia_diaria();
+        let reglas = self.preparar_reglas(&opciones)?;
+
+        // La escucha arranca antes de apuntar la sesión: si falla, no queda nada escrito.
+        // Sus avisos esperan en el canal hasta que termine este encargo.
+        let escucha = self.escuchar(&reglas)?;
+        let momento = ahora();
+        let guardada = self.estado().con_base(|base| {
+            let numero = base.iniciar_sesion(proyecto, plantilla, &opciones, momento)?;
+            base.elegir_proyecto(proyecto)?;
+            Ok(numero)
+        });
+        let numero = match guardada {
+            Ok(numero) => numero,
+            Err(error) => {
+                let _ = escucha.detener();
+                return Err(error);
+            }
+        };
+        self.fase = Fase::Abierta(Box::new(Abierta {
+            numero,
+            sesion: Sesion::iniciar(opciones.condiciones(), opciones.metas(), momento),
+            opciones,
+            reglas,
+            escucha: Some(escucha),
+            resumen: None,
+        }));
+        self.ultimo_guardado = Instant::now();
+        self.releer()
+    }
+
+    /// Reanuda una pausa o continúa una sesión interrumpida.
+    fn seguir(&mut self) -> Result<(), String> {
+        if let Fase::Interrumpida { numero, .. } = self.fase {
+            return self.continuar(numero);
+        }
+        let Fase::Abierta(abierta) = &mut self.fase else {
+            return Ok(());
+        };
+        if abierta.sesion.corre() {
+            return Ok(());
+        }
+        // Se escucha de nuevo desde cero, para saber qué hay delante en este momento.
+        dejar_de_escuchar(abierta);
+        let reglas = abierta.reglas.clone();
+        let escucha = self.escuchar(&reglas)?;
+        if let Fase::Abierta(abierta) = &mut self.fase {
+            abierta.escucha = Some(escucha);
+            abierta.resumen = None;
+            abierta.sesion.reanudar(ahora());
+        }
+        Ok(())
+    }
+
+    /// Continúa una sesión que quedó a medias, con el tiempo y las palabras que tenía.
+    fn continuar(&mut self, numero: i64) -> Result<(), String> {
+        let momento = ahora();
+        let Some(guardada) = self.estado().con_base(|base| base.sesion_abierta())? else {
+            self.fase = Fase::Ninguna;
+            return self.releer();
+        };
+        let reglas = self.preparar_reglas(&guardada.opciones)?;
+        let escucha = self.escuchar(&reglas)?;
+
+        // Al continuarla, el tiempo que ha estado cerrada se suma a sus pausas.
+        let continuada = self.estado().con_base(|base| {
+            base.continuar_sesion(numero, momento)?;
+            base.sesion_abierta()
+        });
+        let continuada = match continuada {
+            Ok(Some(continuada)) => continuada,
+            otro => {
+                let _ = escucha.detener();
+                return Err(otro.err().unwrap_or_else(|| textos::SESION_PARADA.into()));
+            }
+        };
+        let opciones = continuada.opciones;
+        self.fase = Fase::Abierta(Box::new(Abierta {
+            numero,
+            sesion: Sesion::continuar(
+                opciones.condiciones(),
+                continuada.metas,
+                continuada.anterior,
+                momento,
+            ),
+            opciones,
+            reglas,
+            escucha: Some(escucha),
+            resumen: None,
+        }));
+        self.ultimo_guardado = Instant::now();
+        Ok(())
+    }
+
+    /// Para el tiempo y lo guarda todo, para que el resumen salga completo.
+    fn abrir_resumen(&mut self) -> Result<(), String> {
+        match &mut self.fase {
+            Fase::Ninguna => return Ok(()),
+            Fase::Interrumpida { resumen, .. } => {
+                *resumen = true;
+                return Ok(());
+            }
+            Fase::Abierta(abierta) => {
+                if abierta.resumen.is_none() {
+                    abierta.sesion.pausar(ahora());
+                    abierta.resumen = Some(ahora());
+                }
+                dejar_de_escuchar(abierta);
+            }
+        }
+        self.guardar()
+    }
+
+    /// Finaliza la sesión con lo que se ha rellenado en el resumen.
+    fn finalizar(&mut self, cierre: &Cierre, elegido: Option<i64>) -> Result<(), String> {
+        let (numero, fin) = match &self.fase {
+            Fase::Abierta(abierta) => match abierta.resumen {
+                Some(fin) => (abierta.numero, fin),
+                None => return Err(textos::FALTA_RESUMEN.into()),
+            },
+            Fase::Interrumpida { numero, .. } => {
+                let guardada = self.estado().con_base(|base| base.sesion_abierta())?;
+                let ultima = guardada.map_or_else(ahora, |sesion| sesion.ultima_senal);
+                (*numero, elegido.unwrap_or(ultima))
+            }
+            Fase::Ninguna => return Ok(()),
+        };
+        self.guardar()?;
+        self.estado()
+            .con_base(|base| base.finalizar_sesion(numero, fin, cierre, ahora()))?;
+        self.fase = Fase::Ninguna;
+        self.estado().copia_diaria();
+        self.releer()
+    }
+
+    /// Lo deja todo guardado antes de cerrar la aplicación.
+    ///
+    /// La sesión no se finaliza: al volver a abrir aparece como interrumpida.
+    fn cerrar(&mut self) -> Result<(), String> {
+        if let Fase::Abierta(abierta) = &mut self.fase {
+            dejar_de_escuchar(abierta);
+            abierta.sesion.cerrar_palabra(ahora());
+        }
+        self.guardar()
+    }
+
+    // --- Ayudas ---
+
+    /// Empieza a escuchar y manda los avisos a este mismo hilo.
+    fn escuchar(&self, reglas: &Reglas) -> Result<Escucha, String> {
+        let canal = self.estado().canal();
+        Escucha::iniciar(reglas.clone(), move |aviso| {
+            let _ = canal.send(Mensaje::Aviso(aviso));
+        })
+    }
+
+    /// Las aplicaciones de la sesión, separadas por papel.
+    fn preparar_reglas(&self, opciones: &Opciones) -> Result<Reglas, String> {
+        let (escritura, apoyo): (Vec<_>, Vec<_>) = self
+            .estado()
+            .con_base(|base| base.aplicaciones())?
+            .into_iter()
+            .filter(|aplicacion| opciones.aplicaciones.contains(&aplicacion.id))
+            .partition(|aplicacion| aplicacion.papel == Papel::Escritura);
+        let parejas = |lista: Vec<datos::aplicaciones::Aplicacion>| {
+            lista
+                .into_iter()
+                .map(|aplicacion| (aplicacion.id, aplicacion.ejecutable))
+                .collect()
+        };
+        Ok(Reglas::nuevas(parejas(escritura), parejas(apoyo)))
+    }
+
+    /// Vuelve a leer el proyecto y la plantilla que se enseñan.
+    fn releer(&mut self) -> Result<(), String> {
+        let (proyecto, plantilla, hay_plantillas) = self.estado().con_base(|base| {
+            let actual = base.plantilla_actual()?;
+            let plantillas = base.plantillas()?;
+            let hay_plantillas = !plantillas.is_empty();
+            let plantilla = plantillas
+                .into_iter()
+                .find(|plantilla| Some(plantilla.id) == actual);
+            // Con una sesión abierta manda su proyecto, no el de la plantilla.
+            let proyecto = match base.sesion_abierta()? {
+                Some(sesion) => Some(sesion.proyecto),
+                None => proyecto_de(base, plantilla.as_ref().and_then(|p| p.ficha.proyecto_id))?,
+            };
+            let proyecto = base
+                .proyectos()?
+                .into_iter()
+                .find(|candidato| Some(candidato.id) == proyecto);
+            Ok((proyecto, plantilla, hay_plantillas))
+        })?;
+        self.proyecto = proyecto.map(|proyecto| VistaProyecto {
+            id: proyecto.id,
+            nombre: proyecto.nombre,
+            color: proyecto.color,
+        });
+        self.plantilla = plantilla.map(|plantilla| VistaPlantilla {
+            id: plantilla.id,
+            nombre: plantilla.ficha.nombre,
+        });
+        self.hay_plantillas = hay_plantillas;
+        Ok(())
+    }
+
+    // --- Lo que se ve ---
+
+    fn vista(&self) -> Vista {
+        let comun = Vista {
+            proyecto: self.proyecto.clone(),
+            plantilla: self.plantilla.clone(),
+            hay_plantillas: self.hay_plantillas,
+            fallo_al_guardar: self.fallo_al_guardar,
+            ..Vista::default()
+        };
+        match &self.fase {
+            Fase::Ninguna => comun,
+            Fase::Interrumpida { numero, resumen } => Vista {
+                situacion: if *resumen {
+                    Situacion::Resumen
+                } else {
+                    Situacion::Interrumpida
+                },
+                ..self.vista_interrumpida(*numero, comun)
+            },
+            Fase::Abierta(abierta) => vista_abierta(abierta, comun),
+        }
+    }
+
+    /// Una interrumpida solo está en la base de datos. No cambia, así que se lee una vez
+    /// y después se repite lo que ya se enseñó.
+    fn vista_interrumpida(&self, numero: i64, comun: Vista) -> Vista {
+        let anterior = self.estado().vista();
+        if anterior.numero == Some(numero) && anterior.fin.is_some() {
+            return Vista {
+                proyecto: comun.proyecto,
+                plantilla: comun.plantilla,
+                hay_plantillas: comun.hay_plantillas,
+                ..anterior
+            };
+        }
+        match self.estado().con_base(|base| base.ficha_sesion(numero)) {
+            Ok(ficha) => Vista {
+                numero: Some(numero),
+                trabajado_s: ficha.trabajado_s,
+                escritas: ficha.escritas as u32,
+                borradas: ficha.borradas as u32,
+                avance: ficha.avance,
+                meta_minutos: ficha.meta_minutos,
+                meta_palabras: ficha.meta_palabras,
+                fin: Some(ficha.fin),
+                fin_editable: true,
+                ..comun
+            },
+            Err(error) => {
+                eprintln!("no se pudo leer la sesión interrumpida: {error}");
+                Vista {
+                    numero: Some(numero),
+                    ..comun
+                }
+            }
+        }
+    }
+
+    /// Publica si algo ha cambiado: las cifras esperan su turno; lo demás, al momento.
+    fn publicar_si_toca(&mut self) {
+        let vista = self.vista();
+        let publicada = self.estado().vista();
+        if vista == publicada {
+            return;
+        }
+        let solo_cifras = Vista {
+            escritas: publicada.escritas,
+            borradas: publicada.borradas,
+            avance: publicada.avance,
+            ..vista
+        } == publicada;
+        if !solo_cifras || self.ultima_publicacion.elapsed() >= ENTRE_AVISOS {
+            self.publicar();
+        }
+    }
+
+    /// Envía el estado a la interfaz y a la bandeja.
+    fn publicar(&mut self) {
+        let vista = self.vista();
+        self.ultima_publicacion = Instant::now();
+        self.estado().guardar_vista(vista.clone());
+        // Falla si no hay ninguna ventana abierta, que no es un problema.
+        let _ = self.aplicacion.emit(AVISO_SESION, &vista);
+        bandeja::mostrar_si_cuenta(&self.aplicacion, vista.contando);
+    }
+}
+
+fn vista_abierta(abierta: &Abierta, comun: Vista) -> Vista {
+    let sesion = &abierta.sesion;
+    let momento = ahora();
+    let cifras = sesion.cifras();
+    let trabajado = sesion.trabajado(momento);
+    let situacion = if abierta.resumen.is_some() {
+        Situacion::Resumen
+    } else if sesion.corre() {
+        Situacion::Activa
+    } else {
+        Situacion::EnPausa
+    };
+    Vista {
+        situacion,
+        numero: Some(abierta.numero),
+        contando: sesion.contando(),
+        corre_desde: sesion.corre().then(|| momento - trabajado),
+        trabajado_s: if sesion.corre() { 0 } else { trabajado },
+        escritas: cifras.escritas,
+        borradas: cifras.borradas,
+        avance: cifras.avance(),
+        meta_minutos: abierta.opciones.meta_minutos,
+        meta_palabras: abierta.opciones.meta_palabras,
+        pausa: sesion.pausa().map(|pausa| match pausa.origen {
+            OrigenPausa::Manual | OrigenPausa::Cierre => "manual",
+            OrigenPausa::Salida => "salida",
+            OrigenPausa::Suspension => "suspension",
+        }),
+        salido_a: sesion
+            .pausa()
+            .and_then(|_| sesion.salido_a().map(str::to_string)),
+        fin: abierta.resumen,
+        ..comun
+    }
+}
+
+fn hay_pendientes(sesion: &Sesion) -> bool {
+    !sesion.palabras_pendientes().is_empty() || !sesion.hechos_pendientes().is_empty()
+}
+
+/// Quita el nombre de los programas de fuera si el usuario no quiere guardarlo.
+fn sin_nombre_si_toca(mut lugar: Lugar, guardar: bool) -> Lugar {
+    if !guardar && lugar.foco.aplicacion().is_none() {
+        lugar.programa = None;
+    }
+    lugar
+}
+
+/// Hace sonar la alarma si alguna de las metas alcanzadas la tiene activada.
+fn tocar_alarmas(opciones: &Opciones, metas: &[Meta]) {
+    let suena = metas.iter().any(|meta| match meta {
+        Meta::Tiempo => opciones.alarma_tiempo,
+        Meta::Palabras => opciones.alarma_palabras,
+    });
+    if suena {
+        sistema::tocar(opciones.sonido.as_deref(), opciones.volumen as u8);
+    }
+}
+
+/// Desconecta el teclado y el foco, si estaban conectados.
+fn dejar_de_escuchar(abierta: &mut Abierta) {
+    if let Some(escucha) = abierta.escucha.take() {
+        if let Err(error) = escucha.detener() {
+            eprintln!("{error}");
+        }
+    }
+}
+
+/// El proyecto de una plantilla o, si no tiene o está archivado, el último usado.
+fn proyecto_de(base: &datos::Base, de_plantilla: Option<i64>) -> datos::Resultado<Option<i64>> {
+    let vale = base
+        .proyectos()?
+        .iter()
+        .any(|proyecto| Some(proyecto.id) == de_plantilla && !proyecto.archivado);
+    if vale {
+        Ok(de_plantilla)
+    } else {
+        base.proyecto_actual()
+    }
+}

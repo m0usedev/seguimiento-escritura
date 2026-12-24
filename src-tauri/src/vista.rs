@@ -1,0 +1,67 @@
+//! Lo que la interfaz necesita para pintar la sesión.
+
+use serde::Serialize;
+
+/// En qué punto está la sesión.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Situacion {
+    #[default]
+    Ninguna,
+    Activa,
+    EnPausa,
+    /// Se ha pulsado «Finalizar» y falta guardar el resumen.
+    Resumen,
+    /// La aplicación se cerró con ella abierta.
+    Interrumpida,
+}
+
+/// Un proyecto, como se enseña en el widget.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VistaProyecto {
+    pub id: i64,
+    pub nombre: String,
+    pub color: String,
+}
+
+/// La plantilla con la que empezaría la próxima sesión.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VistaPlantilla {
+    pub id: i64,
+    pub nombre: String,
+}
+
+/// Todo lo que se ve de la sesión. Se envía solo cuando algo cambia.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Vista {
+    pub situacion: Situacion,
+    pub numero: Option<i64>,
+    pub contando: bool,
+
+    /// Con el tiempo corriendo: la hora desde la que hay que contar. La interfaz resta y
+    /// avanza sola, sin recibir un aviso por segundo.
+    pub corre_desde: Option<i64>,
+    /// Con el tiempo parado: los segundos trabajados.
+    pub trabajado_s: i64,
+
+    pub escritas: u32,
+    pub borradas: u32,
+    pub avance: i64,
+    pub meta_minutos: Option<i64>,
+    pub meta_palabras: Option<i64>,
+
+    /// Por qué está en pausa: «manual», «salida» o «suspension».
+    pub pausa: Option<&'static str>,
+    /// Programa al que se ha salido.
+    pub salido_a: Option<String>,
+    /// Hora a la que se finalizaría.
+    pub fin: Option<i64>,
+    /// Si esa hora se puede corregir, porque la sesión se interrumpió.
+    pub fin_editable: bool,
+
+    /// El proyecto de la sesión o, si no hay ninguna, el de la próxima.
+    pub proyecto: Option<VistaProyecto>,
+    pub plantilla: Option<VistaPlantilla>,
+    pub hay_plantillas: bool,
+    pub fallo_al_guardar: bool,
+}

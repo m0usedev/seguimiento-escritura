@@ -7,7 +7,9 @@ mod bandeja;
 mod estado;
 mod ordenes;
 mod principal;
+mod sesion_en_marcha;
 mod textos;
+mod vista;
 mod widget;
 
 use std::process;
@@ -17,7 +19,7 @@ use std::time::Duration;
 use tauri::{App, AppHandle, DeviceEventFilter, Manager, RunEvent};
 
 use crate::estado::Estado;
-use crate::ordenes::{aplicaciones, copias, proyectos, sesion};
+use crate::ordenes::{aplicaciones, copias, etiquetas, plantillas, proyectos, sesion};
 
 fn main() {
     let aplicacion = tauri::Builder::default()
@@ -32,8 +34,27 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             sesion::consultar_sesion,
             sesion::iniciar_sesion,
+            sesion::iniciar_a_mano,
+            sesion::pausar_sesion,
+            sesion::seguir_sesion,
+            sesion::abrir_resumen,
             sesion::finalizar_sesion,
+            sesion::anotar_motivo,
+            sesion::consultar_ficha,
+            sesion::consultar_detalle,
+            sesion::listar_historial,
             sesion::abrir_principal,
+            plantillas::listar_plantillas,
+            plantillas::guardar_plantilla,
+            plantillas::borrar_plantilla,
+            plantillas::elegir_plantilla,
+            plantillas::pasar_plantilla,
+            plantillas::listar_sonidos,
+            plantillas::probar_sonido,
+            etiquetas::listar_etiquetas,
+            etiquetas::crear_etiqueta,
+            etiquetas::renombrar_etiqueta,
+            etiquetas::borrar_etiqueta,
             proyectos::listar_proyectos,
             proyectos::crear_proyecto,
             proyectos::editar_proyecto,
@@ -45,13 +66,15 @@ fn main() {
             aplicaciones::anadir_aplicacion,
             aplicaciones::cambiar_papel,
             aplicaciones::quitar_aplicacion,
+            aplicaciones::consultar_guardar_programas,
+            aplicaciones::cambiar_guardar_programas,
             copias::consultar_copias,
             copias::copiar_ahora,
             copias::cambiar_carpeta_copias,
         ])
         .setup(|aplicacion| {
-            aplicacion.manage(abrir_datos(aplicacion)?);
             bandeja::crear(aplicacion)?;
+            abrir_datos(aplicacion)?;
             mostrar_widget(aplicacion.handle());
 
             let copia = aplicacion.handle().clone();
@@ -81,11 +104,18 @@ fn main() {
     });
 }
 
-/// Abre los datos. Sin ellos no hay nada que hacer: si falla, lo explica y cierra.
-fn abrir_datos(aplicacion: &App) -> tauri::Result<Estado> {
+/// Abre los datos y arranca el hilo de la sesión. Si no se puede, lo explica y cierra:
+/// sin datos no hay nada que hacer.
+fn abrir_datos(aplicacion: &App) -> tauri::Result<()> {
     let carpeta = aplicacion.path().app_data_dir()?;
-    Ok(Estado::abrir(&carpeta)
-        .unwrap_or_else(|error| cerrar_con_error(textos::NO_SE_PUEDE_ABRIR, &error)))
+    let resultado = Estado::abrir(&carpeta).and_then(|(estado, mensajes)| {
+        aplicacion.manage(estado);
+        sesion_en_marcha::arrancar(aplicacion.handle(), mensajes)
+    });
+    if let Err(error) = resultado {
+        cerrar_con_error(textos::NO_SE_PUEDE_ABRIR, &error);
+    }
+    Ok(())
 }
 
 /// Muestra el widget al arrancar.

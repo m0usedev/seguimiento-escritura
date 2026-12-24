@@ -7,6 +7,7 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{App, AppHandle, Manager};
 
 use crate::estado::Estado;
+use crate::sesion_en_marcha::Encargo;
 use crate::{principal, textos, widget};
 
 const BANDEJA: &str = "bandeja";
@@ -43,13 +44,13 @@ pub fn crear(aplicacion: &App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Finaliza la sesión si la hay y cierra la aplicación.
+/// Deja guardada la sesión, si la hay, y cierra la aplicación.
 ///
-/// Lo hace en otro hilo porque finalizar espera a otros que necesitan este.
+/// Lo hace en otro hilo porque el de la sesión puede necesitar este para terminar.
 fn salir_guardando(aplicacion: &AppHandle) {
     let aplicacion = aplicacion.clone();
     thread::spawn(move || {
-        if let Err(error) = aplicacion.state::<Estado>().finalizar(&aplicacion) {
+        if let Err(error) = aplicacion.state::<Estado>().encargar(Encargo::Cerrar) {
             eprintln!("no se pudo guardar la sesión al salir: {error}");
         }
         aplicacion.exit(0);

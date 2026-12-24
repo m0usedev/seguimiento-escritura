@@ -1,64 +1,11 @@
 //! Las palabras: las del teclado, por aplicación y minuto, y las añadidas a mano.
 
 use nucleo::Lote;
-use rusqlite::params;
+use rusqlite::{params, Connection};
 
 use crate::{Base, ErrorDatos, Resultado};
 
 impl Base {
-    /// Guarda lo pendiente de una sesión junto con su señal de vida, todo o nada.
-    pub fn guardar_palabras(&mut self, sesion: i64, lotes: &[Lote], ahora: i64) -> Resultado<()> {
-        let transaccion = self.conexion.transaction()?;
-        for lote in lotes {
-            let cifras = lote.cifras;
-            // Si ya hay una fila de ese minuto y aplicación, se le suma. «IS» compara
-            // también cuando no hay aplicación, cosa que «=» no hace.
-            let sumadas = transaccion.execute(
-                "UPDATE registro_palabras SET
-                   escritas = escritas + ?4, borradas = borradas + ?5,
-                   modificadas = modificadas + ?6, pegadas = pegadas + ?7
-                 WHERE sesion_id = ?1 AND aplicacion_id IS ?2 AND origen = 'teclado'
-                   AND momento = strftime('%Y-%m-%dT%H:%M:%SZ', ?3, 'unixepoch')",
-                params![
-                    sesion,
-                    lote.aplicacion,
-                    lote.minuto * 60,
-                    cifras.escritas,
-                    cifras.borradas,
-                    cifras.modificadas,
-                    cifras.pegadas
-                ],
-            )?;
-            if sumadas == 0 {
-                transaccion.execute(
-                    "INSERT INTO registro_palabras (proyecto_id, sesion_id, aplicacion_id,
-                       momento, dia, escritas, borradas, modificadas, pegadas, origen)
-                     SELECT proyecto_id, id, ?2,
-                       strftime('%Y-%m-%dT%H:%M:%SZ', ?3, 'unixepoch'),
-                       date(?3, 'unixepoch', 'localtime'), ?4, ?5, ?6, ?7, 'teclado'
-                     FROM sesion WHERE id = ?1",
-                    params![
-                        sesion,
-                        lote.aplicacion,
-                        lote.minuto * 60,
-                        cifras.escritas,
-                        cifras.borradas,
-                        cifras.modificadas,
-                        cifras.pegadas
-                    ],
-                )?;
-            }
-        }
-        transaccion.execute(
-            "UPDATE sesion SET
-               ultima_senal = strftime('%Y-%m-%dT%H:%M:%SZ', ?2, 'unixepoch')
-             WHERE id = ?1",
-            params![sesion, ahora],
-        )?;
-        transaccion.commit()?;
-        Ok(())
-    }
-
     /// Suma palabras a mano en un día, o las resta si son negativas.
     ///
     /// `dia` es una fecha local como «2026-12-24» y no puede ser posterior a hoy.
@@ -95,13 +42,50 @@ impl Base {
     }
 }
 
+/// Suma un lote a su fila, o la crea si es el primero de ese momento y aplicación.
+pub(crate) fn sumar_lote(conexion: &Connection, sesion: i64, lote: &Lote) -> Resultado<()> {
+    let cifras = lote.cifras;
+    let valores = params![
+        sesion,
+        lote.aplicacion,
+        lote.momento,
+        cifras.escritas,
+        cifras.borradas,
+        cifras.modificadas,
+        cifras.pegadas
+    ];
+    // «IS» compara también cuando no hay aplicación, cosa que «=» no hace.
+    let sumadas = conexion.execute(
+        "UPDATE registro_palabras SET
+           escritas = escritas + ?4, borradas = borradas + ?5,
+           modificadas = modificadas + ?6, pegadas = pegadas + ?7
+         WHERE sesion_id = ?1 AND aplicacion_id IS ?2 AND origen = 'teclado'
+           AND momento = strftime('%Y-%m-%dT%H:%M:%SZ', ?3, 'unixepoch')",
+        valores,
+    )?;
+    if sumadas == 0 {
+        conexion.execute(
+            "INSERT INTO registro_palabras (proyecto_id, sesion_id, aplicacion_id,
+               momento, dia, escritas, borradas, modificadas, pegadas, origen)
+             SELECT proyecto_id, id, ?2,
+               strftime('%Y-%m-%dT%H:%M:%SZ', ?3, 'unixepoch'),
+               date(?3, 'unixepoch', 'localtime'), ?4, ?5, ?6, ?7, 'teclado'
+             FROM sesion WHERE id = ?1",
+            valores,
+        )?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
     use crate::aplicaciones::Papel;
     use crate::base::pruebas::en_memoria;
+    use crate::plantillas::Opciones;
     use crate::proyectos::pruebas::ficha;
-    use nucleo::{Cifras, ClaseTecla, Foco, Sesion, TextoPegado};
+    use crate::sesiones::Cierre;
+    use nucleo::{Cifras, ClaseTecla, Foco, Lugar, Metas, Sesion};
 
     /// 24 de diciembre de 2026 a las 12:00 UTC.
     const MEDIODIA: i64 = 1_798_113_600;
@@ -114,16 +98,38 @@ mod pruebas {
             .unwrap()
     }
 
-    fn teclear(sesion: &mut Sesion, tecla: ClaseTecla, veces: usize, minuto: i64) {
+    fn teclear(sesion: &mut Sesion, tecla: ClaseTecla, veces: usize, ahora: i64) {
         for _ in 0..veces {
-            sesion.pulsar(tecla, minuto);
+            sesion.pulsar(tecla, ahora);
         }
     }
 
-    fn escribir_palabras(sesion: &mut Sesion, cuantas: usize, minuto: i64) {
+    fn escribir_palabras(sesion: &mut Sesion, cuantas: usize, ahora: i64) {
         for _ in 0..cuantas {
-            teclear(sesion, ClaseTecla::Letra, 4, minuto);
-            sesion.pulsar(ClaseTecla::Separador, minuto);
+            teclear(sesion, ClaseTecla::Letra, 4, ahora);
+            sesion.pulsar(ClaseTecla::Separador, ahora);
+        }
+    }
+
+    fn guardar(base: &mut Base, numero: i64, sesion: &mut Sesion, ahora: i64) {
+        base.guardar_avance(
+            numero,
+            sesion.palabras_pendientes(),
+            sesion.hechos_pendientes(),
+            ahora,
+        )
+        .unwrap();
+        sesion.dar_por_guardado();
+    }
+
+    fn lote(momento: i64, escritas: u32) -> Lote {
+        Lote {
+            momento,
+            aplicacion: None,
+            cifras: Cifras {
+                escritas,
+                ..Cifras::default()
+            },
         }
     }
 
@@ -135,29 +141,31 @@ mod pruebas {
         let obsidian = base
             .anadir_aplicacion("Obsidian", "Obsidian.exe", Papel::Escritura)
             .unwrap();
+        let opciones = Opciones::por_defecto(vec![obsidian]);
         let numero = base
-            .iniciar_sesion(proyecto, &[obsidian], MEDIODIA)
+            .iniciar_sesion(proyecto, None, &opciones, MEDIODIA)
             .unwrap();
-        let minuto = MEDIODIA / 60;
 
-        let mut sesion = Sesion::iniciar();
-        sesion.cambiar_foco(Foco::Dentro(Some(obsidian)), minuto);
-        for bloque in 0..10 {
-            // Cien palabras por minuto, guardando dos veces en cada uno
-            for _ in 0..2 {
-                escribir_palabras(&mut sesion, 50, minuto + bloque);
-                base.guardar_palabras(numero, sesion.pendientes(), MEDIODIA + bloque * 60)
-                    .unwrap();
-                sesion.dar_por_guardado();
-            }
+        let mut sesion = Sesion::iniciar(opciones.condiciones(), Metas::default(), MEDIODIA);
+        let en_obsidian = Lugar {
+            foco: Foco::Escritura(Some(obsidian)),
+            programa: None,
+        };
+        sesion.cambiar_lugar(en_obsidian, MEDIODIA);
+        // Diez palabras cada seis segundos y un guardado tras cada tanda
+        for tanda in 0..100 {
+            let ahora = MEDIODIA + tanda * 6;
+            escribir_palabras(&mut sesion, 10, ahora);
+            guardar(&mut base, numero, &mut sesion, ahora);
         }
         // Dos palabras de cuatro letras con su espacio
-        teclear(&mut sesion, ClaseTecla::Retroceso, 10, minuto + 10);
-        escribir_palabras(&mut sesion, 2, minuto + 10);
-        sesion.finalizar(minuto + 10);
-        base.guardar_palabras(numero, sesion.pendientes(), MEDIODIA + 600)
+        let final_ = MEDIODIA + 600;
+        teclear(&mut sesion, ClaseTecla::Retroceso, 10, final_);
+        escribir_palabras(&mut sesion, 2, final_);
+        sesion.pausar(final_);
+        guardar(&mut base, numero, &mut sesion, final_);
+        base.finalizar_sesion(numero, final_, &Cierre::default(), final_)
             .unwrap();
-        base.finalizar_sesion(numero, MEDIODIA + 600).unwrap();
 
         let (escritas, borradas, avance): (i64, i64, i64) = base
             .conexion
@@ -177,31 +185,16 @@ mod pruebas {
     }
 
     #[test]
-    fn terminada_la_sesion_no_queda_nada_que_guardar() {
-        let mut sesion = Sesion::iniciar();
-        sesion.cambiar_foco(Foco::Dentro(None), 0);
-        sesion.finalizar(0);
-        escribir_palabras(&mut sesion, 5, 0);
-        sesion.pegar(TextoPegado::medir("uno dos"), 0);
-        assert!(sesion.pendientes().is_empty());
-    }
-
-    #[test]
-    fn sin_aplicaciones_elegidas_tambien_se_agrupa_por_minuto() {
+    fn sin_aplicaciones_elegidas_tambien_se_suma_a_la_misma_fila() {
         let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
-        let sesion = base.iniciar_sesion(proyecto, &[], MEDIODIA).unwrap();
-        let lote = Lote {
-            minuto: MEDIODIA / 60,
-            aplicacion: None,
-            cifras: Cifras {
-                escritas: 3,
-                ..Cifras::default()
-            },
-        };
-        base.guardar_palabras(sesion, &[lote], MEDIODIA).unwrap();
-        base.guardar_palabras(sesion, &[lote], MEDIODIA + 10)
+        let sesion = base
+            .iniciar_sesion(proyecto, None, &Opciones::por_defecto(vec![]), MEDIODIA)
             .unwrap();
+        for ahora in [MEDIODIA, MEDIODIA + 10] {
+            base.guardar_avance(sesion, &[lote(MEDIODIA, 3)], &[], ahora)
+                .unwrap();
+        }
         assert_eq!(cuantas_filas(&base, "registro_palabras"), 1);
         assert_eq!(base.proyectos().unwrap()[0].total, 6);
     }
@@ -219,20 +212,13 @@ mod pruebas {
                 |fila| fila.get(0),
             )
             .unwrap();
+        let opciones = Opciones::por_defecto(vec![]);
         let sesion = base
-            .iniciar_sesion(proyecto, &[], medianoche - 1_800)
+            .iniciar_sesion(proyecto, None, &opciones, medianoche - 1_800)
             .unwrap();
-        let lote = |minuto, escritas| Lote {
-            minuto,
-            aplicacion: None,
-            cifras: Cifras {
-                escritas,
-                ..Cifras::default()
-            },
-        };
         // Se guardan juntas, ya pasada la medianoche
-        let lotes = [lote(medianoche / 60 - 1, 600), lote(medianoche / 60, 200)];
-        base.guardar_palabras(sesion, &lotes, medianoche + 5)
+        let lotes = [lote(medianoche - 1, 600), lote(medianoche, 200)];
+        base.guardar_avance(sesion, &lotes, &[], medianoche + 5)
             .unwrap();
 
         let mut consulta = base
@@ -252,7 +238,7 @@ mod pruebas {
 
     #[test]
     fn a_mano_se_suma_o_se_resta_y_queda_marcado() {
-        let base = en_memoria();
+        let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 100), 0).unwrap();
         base.anadir_a_mano(proyecto, "2026-12-20", 50, MEDIODIA)
             .unwrap();
@@ -272,7 +258,7 @@ mod pruebas {
 
     #[test]
     fn a_mano_no_acepta_fechas_malas_ni_futuras() {
-        let base = en_memoria();
+        let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
         for dia in ["2026-02-30", "ayer", "", "2027-01-01"] {
             assert!(

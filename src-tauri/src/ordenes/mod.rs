@@ -5,5 +5,7 @@
 
 pub mod aplicaciones;
 pub mod copias;
+pub mod etiquetas;
+pub mod plantillas;
 pub mod proyectos;
 pub mod sesion;

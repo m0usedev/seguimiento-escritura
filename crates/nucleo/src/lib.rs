@@ -1,16 +1,24 @@
-//! Las reglas de la aplicación: qué es una palabra y cuándo se cuenta.
+//! Las reglas de la aplicación: qué es una palabra, cuándo se cuenta y cuándo corre el
+//! tiempo.
 //!
 //! Aquí no hay nada de Tauri ni de Windows, así que todo se puede probar sin abrir
-//! ninguna ventana.
+//! ninguna ventana. Las horas llegan siempre desde fuera, en segundos desde 1970: así las
+//! pruebas pueden simular una sesión de una hora en un instante.
 
 mod cifras;
 mod conteo;
+mod cronometro;
+mod lugar;
+mod metas;
 mod sesion;
 mod tecla;
 mod texto;
 
 pub use cifras::Cifras;
 pub use conteo::Contador;
-pub use sesion::{Foco, Lote, Reglas, Sesion};
+pub use cronometro::{Cronometro, OrigenPausa, Pausa};
+pub use lugar::{Foco, Lugar, Papel, Reglas};
+pub use metas::{Meta, Metas};
+pub use sesion::{AlSalir, Anterior, Condiciones, Hecho, Lote, Sesion};
 pub use tecla::ClaseTecla;
 pub use texto::TextoPegado;

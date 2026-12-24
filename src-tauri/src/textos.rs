@@ -9,3 +9,5 @@ pub const SALIR: &str = "Salir";
 pub const HAY_SESION: &str = "Finaliza la sesión antes de hacer este cambio.";
 pub const NO_SE_PUEDE_ABRIR: &str = "No se pueden abrir los datos.";
 pub const NO_SE_PUEDE_MOSTRAR: &str = "No se puede mostrar el widget.";
+pub const FALTA_RESUMEN: &str = "Pulsa «Finalizar» para ver antes el resumen.";
+pub const SESION_PARADA: &str = "La sesión no responde. Cierra la aplicación y ábrela otra vez.";

@@ -1,0 +1,83 @@
+//! Las metas de una sesión. Alcanzarlas no detiene nada: solo se anota cuándo ha sido.
+
+/// Las dos metas posibles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Meta {
+    Tiempo,
+    Palabras,
+}
+
+/// Lo que se quiere conseguir y en qué momento se consiguió.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Metas {
+    /// Segundos trabajados.
+    pub segundos: Option<i64>,
+    /// Palabras de avance.
+    pub palabras: Option<i64>,
+    pub tiempo_en: Option<i64>,
+    pub palabras_en: Option<i64>,
+}
+
+impl Metas {
+    /// Mira si se acaba de alcanzar la meta de tiempo y anota el momento exacto.
+    ///
+    /// Se puede mirar algo tarde: si se llevan 3 segundos de más, se alcanzó hace 3.
+    pub fn revisar_tiempo(&mut self, trabajado: i64, momento: i64) -> Option<i64> {
+        let de_mas = trabajado - self.segundos?;
+        if self.tiempo_en.is_some() || de_mas < 0 {
+            return None;
+        }
+        self.tiempo_en = Some(momento - de_mas);
+        self.tiempo_en
+    }
+
+    /// Mira si se acaba de alcanzar la meta de palabras.
+    ///
+    /// Si después se borra y se vuelve a pasar, no se anota otra vez.
+    pub fn revisar_palabras(&mut self, avance: i64, momento: i64) -> Option<i64> {
+        if self.palabras_en.is_some() || avance < self.palabras? {
+            return None;
+        }
+        self.palabras_en = Some(momento);
+        self.palabras_en
+    }
+
+    /// Segundos que faltan para la meta de tiempo, si está pendiente.
+    pub fn falta(&self, trabajado: i64) -> Option<i64> {
+        match self.tiempo_en {
+            Some(_) => None,
+            None => Some((self.segundos? - trabajado).max(0)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn anota_el_momento_exacto_y_solo_una_vez() {
+        let mut metas = Metas {
+            segundos: Some(60),
+            palabras: Some(20),
+            ..Metas::default()
+        };
+        assert_eq!(metas.revisar_tiempo(59, 1_059), None);
+        assert_eq!(metas.falta(59), Some(1));
+        assert_eq!(metas.revisar_tiempo(63, 1_063), Some(1_060));
+        assert_eq!(metas.revisar_tiempo(70, 1_070), None);
+        assert_eq!(metas.falta(70), None);
+
+        assert_eq!(metas.revisar_palabras(19, 1_000), None);
+        assert_eq!(metas.revisar_palabras(25, 1_010), Some(1_010));
+        assert_eq!(metas.revisar_palabras(30, 1_020), None);
+    }
+
+    #[test]
+    fn sin_metas_no_hay_nada_que_alcanzar() {
+        let mut metas = Metas::default();
+        assert_eq!(metas.revisar_tiempo(99_999, 0), None);
+        assert_eq!(metas.revisar_palabras(99_999, 0), None);
+        assert_eq!(metas.falta(0), None);
+    }
+}

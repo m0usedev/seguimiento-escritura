@@ -1,4 +1,4 @@
-//! La ventana principal: proyectos, aplicaciones y copias.
+//! La ventana principal: sesión, historial, plantillas, proyectos, aplicaciones y copias.
 
 use std::thread;
 

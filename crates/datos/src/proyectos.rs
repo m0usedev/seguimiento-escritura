@@ -4,6 +4,7 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use crate::error::si_se_repite;
+use crate::etiquetas::ETIQUETAS_DE_PROYECTO;
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Un proyecto con su total ya calculado.
@@ -16,6 +17,7 @@ pub struct Proyecto {
     pub palabras_iniciales: i64,
     /// Palabras iniciales más todo el avance.
     pub total: i64,
+    pub etiquetas: Vec<i64>,
 }
 
 /// Lo que se rellena al crear o editar un proyecto.
@@ -24,6 +26,7 @@ pub struct FichaProyecto {
     pub nombre: String,
     pub color: String,
     pub palabras_iniciales: i64,
+    pub etiquetas: Vec<i64>,
 }
 
 impl FichaProyecto {
@@ -68,34 +71,46 @@ impl Base {
                 archivado: fila.get(3)?,
                 palabras_iniciales: fila.get(4)?,
                 total: fila.get(5)?,
+                etiquetas: Vec::new(),
             })
         })?;
-        Ok(filas.collect::<Result<_, _>>()?)
+        let mut proyectos: Vec<Proyecto> = filas.collect::<Result<_, _>>()?;
+        for proyecto in &mut proyectos {
+            proyecto.etiquetas = ETIQUETAS_DE_PROYECTO.leer(&self.conexion, proyecto.id)?;
+        }
+        Ok(proyectos)
     }
 
     /// Crea un proyecto y devuelve su número.
-    pub fn crear_proyecto(&self, ficha: &FichaProyecto, ahora: i64) -> Resultado<i64> {
+    pub fn crear_proyecto(&mut self, ficha: &FichaProyecto, ahora: i64) -> Resultado<i64> {
         let nombre = ficha.nombre_valido()?;
-        self.conexion
+        let transaccion = self.conexion.transaction()?;
+        transaccion
             .execute(
                 "INSERT INTO proyecto (nombre, color, palabras_iniciales, creado_en)
                  VALUES (?1, ?2, ?3, strftime('%Y-%m-%dT%H:%M:%SZ', ?4, 'unixepoch'))",
                 params![nombre, ficha.color, ficha.palabras_iniciales, ahora],
             )
             .map_err(|error| si_se_repite(error, NOMBRE_REPETIDO))?;
-        Ok(self.conexion.last_insert_rowid())
+        let numero = transaccion.last_insert_rowid();
+        ETIQUETAS_DE_PROYECTO.cambiar(&transaccion, numero, &ficha.etiquetas)?;
+        transaccion.commit()?;
+        Ok(numero)
     }
 
     /// Cambia los datos de un proyecto.
-    pub fn editar_proyecto(&self, id: i64, ficha: &FichaProyecto) -> Resultado<()> {
+    pub fn editar_proyecto(&mut self, id: i64, ficha: &FichaProyecto) -> Resultado<()> {
         let nombre = ficha.nombre_valido()?;
-        self.conexion
+        let transaccion = self.conexion.transaction()?;
+        transaccion
             .execute(
                 "UPDATE proyecto SET nombre = ?2, color = ?3, palabras_iniciales = ?4
                  WHERE id = ?1",
                 params![id, nombre, ficha.color, ficha.palabras_iniciales],
             )
             .map_err(|error| si_se_repite(error, NOMBRE_REPETIDO))?;
+        ETIQUETAS_DE_PROYECTO.cambiar(&transaccion, id, &ficha.etiquetas)?;
+        transaccion.commit()?;
         Ok(())
     }
 
@@ -119,12 +134,13 @@ pub(crate) mod pruebas {
             nombre: nombre.into(),
             color: "#1f6f5c".into(),
             palabras_iniciales,
+            etiquetas: Vec::new(),
         }
     }
 
     #[test]
     fn el_total_incluye_las_palabras_iniciales() {
-        let base = en_memoria();
+        let mut base = en_memoria();
         base.crear_proyecto(&ficha("  Novela  ", 100), 0).unwrap();
         let proyectos = base.proyectos().unwrap();
         assert_eq!(proyectos[0].nombre, "Novela");
@@ -133,7 +149,7 @@ pub(crate) mod pruebas {
 
     #[test]
     fn no_acepta_fichas_mal_rellenas_ni_nombres_repetidos() {
-        let base = en_memoria();
+        let mut base = en_memoria();
         base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
         assert!(base.crear_proyecto(&ficha(" ", 0), 0).is_err());
         assert!(base.crear_proyecto(&ficha("Otra", -1), 0).is_err());
@@ -147,7 +163,7 @@ pub(crate) mod pruebas {
 
     #[test]
     fn editar_y_archivar() {
-        let base = en_memoria();
+        let mut base = en_memoria();
         let id = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
         base.elegir_proyecto(id).unwrap();
         base.editar_proyecto(id, &ficha("Cuento", 50)).unwrap();

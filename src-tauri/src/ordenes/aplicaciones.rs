@@ -59,3 +59,15 @@ pub fn quitar_aplicacion(estado: State<'_, Estado>, id: i64) -> Result<(), Strin
     estado.exigir_sin_sesion()?;
     estado.con_base(|base| base.quitar_aplicacion(id))
 }
+
+/// Si se guarda a qué programa se sale.
+#[tauri::command(async)]
+pub fn consultar_guardar_programas(estado: State<'_, Estado>) -> bool {
+    estado.guarda_programas()
+}
+
+/// Activa o desactiva guardar a qué programa se sale.
+#[tauri::command(async)]
+pub fn cambiar_guardar_programas(estado: State<'_, Estado>, guardar: bool) -> Result<(), String> {
+    estado.cambiar_guardar_programas(guardar)
+}

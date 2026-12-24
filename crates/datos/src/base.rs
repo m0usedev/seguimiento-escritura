@@ -8,7 +8,10 @@ use rusqlite::Connection;
 use crate::{copias, ErrorDatos, Resultado};
 
 /// Cambios del esquema, en orden. La posición en la lista más uno es su número.
-const MIGRACIONES: &[&str] = &[include_str!("../migraciones/001_inicial.sql")];
+const MIGRACIONES: &[&str] = &[
+    include_str!("../migraciones/001_inicial.sql"),
+    include_str!("../migraciones/002_sesiones.sql"),
+];
 
 /// La base de datos abierta.
 pub struct Base {
@@ -111,20 +114,72 @@ pub(crate) mod pruebas {
         assert!(!copias.exists(), "sin migrar no hace falta copia");
     }
 
+    /// Lo que se ve de los datos: totales por proyecto, sesión y día.
+    fn totales(conexion: &Connection) -> Vec<String> {
+        let mut consulta = conexion
+            .prepare(
+                "SELECT 'sesion ' || id || ' ' || inicio || ' ' || coalesce(fin, '-') || ' '
+                   || trabajado_s || ' ' || escritas || ' ' || borradas || ' ' || avance
+                 FROM v_sesion
+                 UNION ALL
+                 SELECT 'dia ' || dia || ' ' || origen || ' ' || sum(escritas - borradas)
+                 FROM registro_palabras GROUP BY dia, origen
+                 UNION ALL
+                 SELECT 'proyecto ' || nombre || ' ' || palabras_iniciales FROM proyecto",
+            )
+            .unwrap();
+        let filas = consulta.query_map([], |fila| fila.get(0)).unwrap();
+        filas.map(Result::unwrap).collect()
+    }
+
+    /// Una base de la versión 0.2.0, con sesiones, registros a mano y una aplicación.
     #[test]
-    fn migrar_una_base_con_datos_deja_antes_una_copia() {
+    fn actualizar_desde_la_fase_1_conserva_todo_y_deja_una_copia() {
         let carpeta = Carpeta::nueva();
         let ruta = carpeta.0.join("datos.sqlite");
         let copias = carpeta.0.join("copias");
-        drop(Base::abrir(&ruta, &copias).unwrap());
-
-        let con_otra = [MIGRACIONES[0], "CREATE TABLE nueva (id INTEGER);"];
         let conexion = Connection::open(&ruta).unwrap();
-        let base = Base::preparar(conexion, &con_otra, &copias).unwrap();
-        base.conexion
-            .execute("INSERT INTO nueva VALUES (1)", [])
+        let antigua = Base::preparar(conexion, &MIGRACIONES[..1], &copias).unwrap();
+        antigua
+            .conexion
+            .execute_batch(
+                "INSERT INTO proyecto VALUES
+                   (1, 'Novela', '#1f6f5c', 0, 100, '2026-12-20T10:00:00Z');
+                 INSERT INTO aplicacion VALUES (1, 'Obsidian', 'Obsidian.exe', 'escritura');
+                 INSERT INTO sesion (id, proyecto_id, estado, inicio, fin, dia_inicio,
+                   dia_fin, ultima_senal) VALUES
+                   (1, 1, 'finalizada', '2026-12-20T10:00:00Z', '2026-12-20T10:30:00Z',
+                    '2026-12-20', '2026-12-20', '2026-12-20T10:30:00Z'),
+                   (2, 1, 'activa', '2026-12-21T10:00:00Z', NULL,
+                    '2026-12-21', NULL, '2026-12-21T10:05:00Z');
+                 INSERT INTO sesion_aplicacion VALUES (1, 1), (2, 1);
+                 INSERT INTO registro_palabras (proyecto_id, sesion_id, aplicacion_id,
+                   momento, dia, escritas, borradas, origen) VALUES
+                   (1, 1, 1, '2026-12-20T10:01:00Z', '2026-12-20', 1002, 2, 'teclado'),
+                   (1, 2, 1, '2026-12-21T10:01:00Z', '2026-12-21', 40, 0, 'teclado'),
+                   (1, NULL, NULL, '2026-12-19T11:00:00Z', '2026-12-19', 50, 0, 'manual');
+                 INSERT INTO ajuste VALUES ('proyecto_actual', '1');",
+            )
             .unwrap();
-        assert_eq!(fs::read_dir(&copias).unwrap().count(), 1);
+        let antes = totales(&antigua.conexion);
+        assert_eq!(antes.len(), 6);
+        drop(antigua);
+
+        let base = Base::abrir(&ruta, &copias).unwrap();
+        assert_eq!(totales(&base.conexion), antes);
+        assert_eq!(base.proyectos().unwrap()[0].total, 1_190);
+        assert_eq!(base.proyecto_actual().unwrap(), Some(1));
+        assert_eq!(base.sesion_abierta().unwrap().unwrap().numero, 2);
+        assert_eq!(base.historial(10).unwrap()[0].avance, 1_000);
+
+        // La copia es la base de antes, entera
+        let copia = fs::read_dir(&copias).unwrap().next().unwrap().unwrap();
+        let copia = Connection::open(copia.path()).unwrap();
+        assert_eq!(totales(&copia), antes);
+        let esquema: u32 = copia
+            .query_row("PRAGMA user_version", [], |fila| fila.get(0))
+            .unwrap();
+        assert_eq!(esquema, 1);
     }
 
     #[test]

@@ -1,9 +1,17 @@
-//! Órdenes de la sesión.
+//! Órdenes de la sesión en marcha.
 
+use datos::historial::{DetalleSesion, FichaSesion};
+use datos::plantillas::Opciones;
+use datos::sesiones::Cierre;
 use tauri::{AppHandle, State};
 
-use crate::estado::{Estado, Vista};
+use crate::estado::Estado;
 use crate::principal;
+use crate::sesion_en_marcha::{Encargo, Respuesta};
+use crate::vista::Vista;
+
+/// Sesiones que se enseñan en el historial.
+const EN_EL_HISTORIAL: i64 = 50;
 
 /// Devuelve cómo está la sesión. La interfaz lo pide al abrirse.
 #[tauri::command(async)]
@@ -11,19 +19,83 @@ pub fn consultar_sesion(estado: State<'_, Estado>) -> Vista {
     estado.vista()
 }
 
-/// Inicia una sesión. Si no hay proyecto elegido, abre la ventana para elegirlo.
+/// Inicia con la plantilla elegida. Si no hay proyecto, abre la ventana para elegirlo.
 #[tauri::command(async)]
 pub fn iniciar_sesion(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {
-    if !estado.iniciar(&aplicacion)? {
+    if estado.encargar(Encargo::Iniciar)? == Respuesta::FaltaProyecto {
         principal::abrir(&aplicacion);
     }
     Ok(())
 }
 
-/// Finaliza la sesión.
+/// Inicia con lo que se ha rellenado a mano.
 #[tauri::command(async)]
-pub fn finalizar_sesion(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {
-    estado.finalizar(&aplicacion)
+pub fn iniciar_a_mano(
+    estado: State<'_, Estado>,
+    proyecto: i64,
+    opciones: Opciones,
+) -> Result<(), String> {
+    estado.encargar(Encargo::IniciarAMano { proyecto, opciones })?;
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn pausar_sesion(estado: State<'_, Estado>) -> Result<(), String> {
+    estado.encargar(Encargo::Pausar)?;
+    Ok(())
+}
+
+/// Reanuda, continúa una interrumpida o vuelve del resumen a la sesión.
+#[tauri::command(async)]
+pub fn seguir_sesion(estado: State<'_, Estado>) -> Result<(), String> {
+    estado.encargar(Encargo::Seguir)?;
+    Ok(())
+}
+
+/// Para el tiempo y abre el resumen en la ventana principal.
+#[tauri::command(async)]
+pub fn abrir_resumen(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {
+    let resultado = estado.encargar(Encargo::AbrirResumen);
+    principal::abrir(&aplicacion);
+    resultado.map(|_| ())
+}
+
+/// Guarda el resumen y finaliza. `fin` solo se usa en una sesión interrumpida.
+#[tauri::command(async)]
+pub fn finalizar_sesion(
+    estado: State<'_, Estado>,
+    cierre: Cierre,
+    fin: Option<i64>,
+) -> Result<(), String> {
+    estado.encargar(Encargo::Finalizar { cierre, fin })?;
+    Ok(())
+}
+
+/// Anota por qué se ha hecho la última pausa.
+#[tauri::command(async)]
+pub fn anotar_motivo(estado: State<'_, Estado>, motivo: String) -> Result<(), String> {
+    let Some(sesion) = estado.vista().numero else {
+        return Ok(());
+    };
+    estado.con_base(|base| base.anotar_motivo(sesion, &motivo))
+}
+
+/// Los totales de una sesión.
+#[tauri::command(async)]
+pub fn consultar_ficha(estado: State<'_, Estado>, id: i64) -> Result<FichaSesion, String> {
+    estado.con_base(|base| base.ficha_sesion(id))
+}
+
+/// Las pausas, las salidas y las palabras por aplicación de una sesión.
+#[tauri::command(async)]
+pub fn consultar_detalle(estado: State<'_, Estado>, id: i64) -> Result<DetalleSesion, String> {
+    estado.con_base(|base| base.detalle_sesion(id))
+}
+
+/// Las últimas sesiones finalizadas.
+#[tauri::command(async)]
+pub fn listar_historial(estado: State<'_, Estado>) -> Result<Vec<FichaSesion>, String> {
+    estado.con_base(|base| base.historial(EN_EL_HISTORIAL))
 }
 
 /// Abre la ventana principal.

@@ -10,8 +10,8 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowThreadProcessId, PostThreadMessageW, EVENT_SYSTEM_FOREGROUND,
-    WINEVENT_OUTOFCONTEXT, WM_APP,
+    GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId, PostThreadMessageW,
+    EVENT_SYSTEM_FOREGROUND, WINEVENT_OUTOFCONTEXT, WM_APP,
 };
 
 /// Mensaje propio: «ha cambiado la ventana que está delante».
@@ -62,14 +62,40 @@ unsafe extern "system" fn al_cambiar(
     }
 }
 
-/// Nombre del programa que está delante, por ejemplo «Obsidian.exe».
-///
-/// Devuelve `None` si no hay ninguno o Windows no deja saberlo, como ocurre con algunos
-/// programas protegidos del sistema.
-pub fn programa_delante() -> Option<String> {
-    // SAFETY: consulta sin punteros.
-    let ruta = ruta_del_programa(unsafe { GetForegroundWindow() })?;
-    Some(ruta.file_name()?.to_string_lossy().into_owned())
+/// Ventanas de Windows que solo están delante un instante o de paso: el selector de
+/// Alt + Tab, la vista de tareas y la barra de tareas. Pasar por ellas no es ir a ningún
+/// sitio.
+const DE_PASO: [&str; 6] = [
+    "ForegroundStaging",
+    "MultitaskingViewFrame",
+    "Shell_SecondaryTrayWnd",
+    "Shell_TrayWnd",
+    "TaskSwitcherWnd",
+    "XamlExplorerHostIslandWindow",
+];
+
+/// Qué hay delante.
+pub enum Delante {
+    /// Nada, o una ventana de paso: hay que seguir como si no hubiera cambiado.
+    DePaso,
+    /// Un programa. Sin ruta si Windows no deja saber cuál, como ocurre con algunos
+    /// programas protegidos del sistema.
+    Programa(Option<PathBuf>),
+}
+
+/// Mira qué programa está delante.
+pub fn mirar() -> Delante {
+    let mut clase = [0u16; 64];
+    // SAFETY: Windows escribe en `clase`, que es nuestra, y sabe cuánto cabe.
+    let (ventana, longitud) = unsafe {
+        let ventana = GetForegroundWindow();
+        (ventana, GetClassNameW(ventana, &mut clase))
+    };
+    let clase = String::from_utf16_lossy(&clase[..longitud.max(0) as usize]);
+    if ventana.is_invalid() || DE_PASO.contains(&clase.as_str()) {
+        return Delante::DePaso;
+    }
+    Delante::Programa(ruta_del_programa(ventana))
 }
 
 /// Ruta del programa al que pertenece una ventana.
