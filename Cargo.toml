@@ -2,7 +2,7 @@
 # versión, dependencias compiladas y un único Cargo.lock.
 [workspace]
 resolver = "2"
-members = ["crates/sistema", "src-tauri"]
+members = ["crates/nucleo", "crates/sistema", "src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
