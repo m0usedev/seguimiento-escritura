@@ -133,8 +133,7 @@ Mediciones del 24 de diciembre de 2026 en el ordenador de desarrollo:
 | --- | --- | --- | --- | --- |
 | En la bandeja, sin ventanas ni sesión | 3,5 MB | 20 MB | 0,00 % | 0 % |
 | Sesión activa con el widget visible, sin escribir | 82,9 MB | 120 MB | 0,00 % | 1 % |
-
-Falta medir la CPU mientras se escribe en Obsidian.
+| Sesión activa con el widget visible, escribiendo en Obsidian | 88,1 MB | 120 MB | 0,09 % | 1 % |
 
 ## Lo que aún no hace
 
