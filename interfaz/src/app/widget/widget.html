@@ -1,5 +1,18 @@
 <main data-tauri-drag-region>
   <p class="cifra" data-tauri-drag-region>
-    <strong data-tauri-drag-region>{{ palabras() }}</strong> {{ textos.palabras }}
+    <strong data-tauri-drag-region>{{ sesion().palabras }}</strong> {{ textos.palabras }}
   </p>
+
+  <footer data-tauri-drag-region>
+    @if (fallo()) {
+      <span class="fallo" role="alert">{{ textos.error }}</span>
+    } @else {
+      <span class="estado" [class.contando]="sesion().contando" data-tauri-drag-region>
+        {{ sesion().contando ? textos.contando : textos.noContando }}
+      </span>
+    }
+    <button type="button" [disabled]="ocupado()" (click)="alternarSesion()">
+      {{ sesion().activa ? textos.finalizar : textos.iniciar }}
+    </button>
+  </footer>
 </main>
