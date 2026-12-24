@@ -1,0 +1,9 @@
+/* Estilos comunes a todas las ventanas */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  user-select: none;
+}

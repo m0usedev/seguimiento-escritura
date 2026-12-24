@@ -1,0 +1,7 @@
+# Los archivos de texto se guardan con LF en el repositorio
+* text=auto eol=lf
+
+# Archivos binarios: no se tocan
+*.ico binary
+*.icns binary
+*.png binary

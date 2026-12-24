@@ -1,0 +1,6 @@
+[package]
+name = "nucleo"
+description = "Reglas de conteo y sesiones, sin nada de Tauri ni de Windows"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

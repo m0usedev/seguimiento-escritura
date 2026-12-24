@@ -320,6 +320,7 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 
 - Se pueden poner varios a la vez, cada uno con su configuración.
 - Cada widget elige su capa: pegado al escritorio, detrás de las demás ventanas, o siempre por encima.
+- Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
 - Se arrastran y se redimensionan. Después se bloquean para no moverlos sin querer.
 - Recuerdan posición, tamaño y monitor. Si ese monitor no está conectado, pasan al principal.
 - La opacidad y el tema claro u oscuro son configurables.
@@ -424,6 +425,10 @@ Estos límites son objetivos, no mediciones. Se comprueban en la fase 0 y antes 
 | En la bandeja, sin ventanas ni sesión | Menos de 20 MB | 0 % |
 | Sesión activa con widgets visibles | Menos de 120 MB | Menos del 1 % |
 | Panel abierto | Menos de 300 MB | Menos del 1 % en reposo |
+
+- **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
+- **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
+- La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
 Para cumplirlos:
 

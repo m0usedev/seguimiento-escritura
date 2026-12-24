@@ -1,0 +1,35 @@
+# Con una etiqueta como v0.1.0 compila el instalador y deja la versión en borrador.
+# El borrador se publica a mano después de comprobarlo.
+name: Publicar
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npm ci
+        working-directory: interfaz
+      - run: npm test
+        working-directory: interfaz
+      - run: cargo test --workspace --locked
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: ${{ github.ref_name }}
+          releaseBody: Los cambios de esta versión están en CHANGELOG.md.
+          releaseDraft: true

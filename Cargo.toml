@@ -1,0 +1,18 @@
+# Espacio de trabajo de Rust: reúne los tres paquetes propios para que compartan
+# versión, dependencias compiladas y un único Cargo.lock.
+[workspace]
+resolver = "2"
+members = ["crates/nucleo", "crates/sistema", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Versión que se instala: se prefiere un ejecutable pequeño a compilar deprisa.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
