@@ -1,0 +1,161 @@
+//! Los proyectos y sus totales.
+
+use rusqlite::params;
+use serde::{Deserialize, Serialize};
+
+use crate::error::si_se_repite;
+use crate::{Base, ErrorDatos, Resultado};
+
+/// Un proyecto con su total ya calculado.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Proyecto {
+    pub id: i64,
+    pub nombre: String,
+    pub color: String,
+    pub archivado: bool,
+    pub palabras_iniciales: i64,
+    /// Palabras iniciales más todo el avance.
+    pub total: i64,
+}
+
+/// Lo que se rellena al crear o editar un proyecto.
+#[derive(Debug, Clone, Deserialize)]
+pub struct FichaProyecto {
+    pub nombre: String,
+    pub color: String,
+    pub palabras_iniciales: i64,
+}
+
+impl FichaProyecto {
+    /// Comprueba la ficha y devuelve el nombre sin espacios a los lados.
+    fn nombre_valido(&self) -> Resultado<&str> {
+        let nombre = self.nombre.trim();
+        if nombre.is_empty() {
+            return Err(ErrorDatos::NoValido("El proyecto necesita un nombre."));
+        }
+        if self.palabras_iniciales < 0 {
+            return Err(ErrorDatos::NoValido(
+                "Las palabras iniciales no pueden ser negativas.",
+            ));
+        }
+        let cifras = self.color.strip_prefix('#').unwrap_or_default();
+        if cifras.len() != 6 || !cifras.chars().all(|cifra| cifra.is_ascii_hexdigit()) {
+            return Err(ErrorDatos::NoValido("El color no es válido."));
+        }
+        Ok(nombre)
+    }
+}
+
+const NOMBRE_REPETIDO: &str = "Ya hay un proyecto con ese nombre.";
+
+impl Base {
+    /// Todos los proyectos por orden alfabético, los archivados al final.
+    pub fn proyectos(&self) -> Resultado<Vec<Proyecto>> {
+        let mut consulta = self.conexion.prepare(
+            "SELECT p.id, p.nombre, p.color, p.archivado, p.palabras_iniciales,
+               p.palabras_iniciales
+                 + coalesce(sum(r.escritas + r.pegadas - r.borradas), 0)
+             FROM proyecto p
+             LEFT JOIN registro_palabras r ON r.proyecto_id = p.id
+             GROUP BY p.id
+             ORDER BY p.archivado, p.nombre COLLATE NOCASE",
+        )?;
+        let filas = consulta.query_map([], |fila| {
+            Ok(Proyecto {
+                id: fila.get(0)?,
+                nombre: fila.get(1)?,
+                color: fila.get(2)?,
+                archivado: fila.get(3)?,
+                palabras_iniciales: fila.get(4)?,
+                total: fila.get(5)?,
+            })
+        })?;
+        Ok(filas.collect::<Result<_, _>>()?)
+    }
+
+    /// Crea un proyecto y devuelve su número.
+    pub fn crear_proyecto(&self, ficha: &FichaProyecto, ahora: i64) -> Resultado<i64> {
+        let nombre = ficha.nombre_valido()?;
+        self.conexion
+            .execute(
+                "INSERT INTO proyecto (nombre, color, palabras_iniciales, creado_en)
+                 VALUES (?1, ?2, ?3, strftime('%Y-%m-%dT%H:%M:%SZ', ?4, 'unixepoch'))",
+                params![nombre, ficha.color, ficha.palabras_iniciales, ahora],
+            )
+            .map_err(|error| si_se_repite(error, NOMBRE_REPETIDO))?;
+        Ok(self.conexion.last_insert_rowid())
+    }
+
+    /// Cambia los datos de un proyecto.
+    pub fn editar_proyecto(&self, id: i64, ficha: &FichaProyecto) -> Resultado<()> {
+        let nombre = ficha.nombre_valido()?;
+        self.conexion
+            .execute(
+                "UPDATE proyecto SET nombre = ?2, color = ?3, palabras_iniciales = ?4
+                 WHERE id = ?1",
+                params![id, nombre, ficha.color, ficha.palabras_iniciales],
+            )
+            .map_err(|error| si_se_repite(error, NOMBRE_REPETIDO))?;
+        Ok(())
+    }
+
+    /// Archiva o recupera un proyecto. Sus registros no se tocan.
+    pub fn archivar_proyecto(&self, id: i64, archivado: bool) -> Resultado<()> {
+        self.conexion.execute(
+            "UPDATE proyecto SET archivado = ?2 WHERE id = ?1",
+            params![id, archivado],
+        )?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod pruebas {
+    use super::*;
+    use crate::base::pruebas::en_memoria;
+
+    pub fn ficha(nombre: &str, palabras_iniciales: i64) -> FichaProyecto {
+        FichaProyecto {
+            nombre: nombre.into(),
+            color: "#1f6f5c".into(),
+            palabras_iniciales,
+        }
+    }
+
+    #[test]
+    fn el_total_incluye_las_palabras_iniciales() {
+        let base = en_memoria();
+        base.crear_proyecto(&ficha("  Novela  ", 100), 0).unwrap();
+        let proyectos = base.proyectos().unwrap();
+        assert_eq!(proyectos[0].nombre, "Novela");
+        assert_eq!(proyectos[0].total, 100);
+    }
+
+    #[test]
+    fn no_acepta_fichas_mal_rellenas_ni_nombres_repetidos() {
+        let base = en_memoria();
+        base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
+        assert!(base.crear_proyecto(&ficha(" ", 0), 0).is_err());
+        assert!(base.crear_proyecto(&ficha("Otra", -1), 0).is_err());
+        let mut sin_color = ficha("Otra", 0);
+        sin_color.color = "verde".into();
+        assert!(base.crear_proyecto(&sin_color, 0).is_err());
+
+        let repetido = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap_err();
+        assert_eq!(repetido.to_string(), NOMBRE_REPETIDO);
+    }
+
+    #[test]
+    fn editar_y_archivar() {
+        let base = en_memoria();
+        let id = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
+        base.elegir_proyecto(id).unwrap();
+        base.editar_proyecto(id, &ficha("Cuento", 50)).unwrap();
+        assert_eq!(base.proyectos().unwrap()[0].nombre, "Cuento");
+        assert_eq!(base.proyecto_actual().unwrap(), Some(id));
+
+        base.archivar_proyecto(id, true).unwrap();
+        assert!(base.proyectos().unwrap()[0].archivado);
+        assert_eq!(base.proyecto_actual().unwrap(), None);
+    }
+}

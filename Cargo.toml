@@ -1,8 +1,8 @@
-# Espacio de trabajo de Rust: reúne los tres paquetes propios para que compartan
+# Espacio de trabajo de Rust: reúne los paquetes propios para que compartan
 # versión, dependencias compiladas y un único Cargo.lock.
 [workspace]
 resolver = "2"
-members = ["crates/nucleo", "crates/sistema", "src-tauri"]
+members = ["crates/datos", "crates/nucleo", "crates/sistema", "src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

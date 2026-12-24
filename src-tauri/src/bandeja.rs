@@ -1,17 +1,22 @@
 //! El icono junto al reloj y su menú.
 
+use std::thread;
+
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{App, AppHandle};
+use tauri::{App, AppHandle, Manager};
 
-use crate::{textos, widget};
+use crate::estado::Estado;
+use crate::{principal, textos, widget};
 
 const BANDEJA: &str = "bandeja";
+const ABRIR: &str = "abrir";
 const MOSTRAR_U_OCULTAR: &str = "mostrar_u_ocultar";
 const SALIR: &str = "salir";
 
 /// Crea el icono con su menú.
 pub fn crear(aplicacion: &App) -> tauri::Result<()> {
+    let abrir = MenuItem::with_id(aplicacion, ABRIR, textos::ABRIR, true, None::<&str>)?;
     let mostrar = MenuItem::with_id(
         aplicacion,
         MOSTRAR_U_OCULTAR,
@@ -20,14 +25,15 @@ pub fn crear(aplicacion: &App) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let salir = MenuItem::with_id(aplicacion, SALIR, textos::SALIR, true, None::<&str>)?;
-    let menu = Menu::with_items(aplicacion, &[&mostrar, &salir])?;
+    let menu = Menu::with_items(aplicacion, &[&abrir, &mostrar, &salir])?;
 
     let mut icono = TrayIconBuilder::with_id(BANDEJA)
         .tooltip(textos::NO_CONTANDO)
         .menu(&menu)
         .on_menu_event(|aplicacion, suceso| match suceso.id().as_ref() {
+            ABRIR => principal::abrir(aplicacion),
             MOSTRAR_U_OCULTAR => widget::mostrar_u_ocultar(aplicacion),
-            SALIR => aplicacion.exit(0),
+            SALIR => salir_guardando(aplicacion),
             _ => {}
         });
     if let Some(imagen) = aplicacion.default_window_icon() {
@@ -35,6 +41,19 @@ pub fn crear(aplicacion: &App) -> tauri::Result<()> {
     }
     icono.build(aplicacion)?;
     Ok(())
+}
+
+/// Finaliza la sesión si la hay y cierra la aplicación.
+///
+/// Lo hace en otro hilo porque finalizar espera a otros que necesitan este.
+fn salir_guardando(aplicacion: &AppHandle) {
+    let aplicacion = aplicacion.clone();
+    thread::spawn(move || {
+        if let Err(error) = aplicacion.state::<Estado>().finalizar(&aplicacion) {
+            eprintln!("no se pudo guardar la sesión al salir: {error}");
+        }
+        aplicacion.exit(0);
+    });
 }
 
 /// Cambia el texto que sale al pasar el ratón por el icono.

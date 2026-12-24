@@ -2,7 +2,7 @@
 
 /// Clase de una tecla pulsada. No dice qué tecla era, solo de qué tipo.
 ///
-/// Las teclas que no cambian el texto (flechas, atajos, la tilde antes de su vocal...)
+/// Las teclas que no afectan al texto (la tilde antes de su vocal, Escape, guardar...)
 /// no tienen clase: se descartan antes de llegar aquí.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClaseTecla {
@@ -12,8 +12,14 @@ pub enum ClaseTecla {
     Signo,
     /// Espacio, Intro o tabulador.
     Separador,
-    /// Retroceso: borra un carácter.
+    /// Retroceso: borra el carácter anterior.
     Retroceso,
-    /// Ctrl + Retroceso: borra la palabra entera.
+    /// Ctrl + Retroceso: borra la palabra anterior.
     BorrarPalabra,
+    /// Supr: borra el carácter siguiente.
+    Suprimir,
+    /// Ctrl + Supr: borra la palabra siguiente.
+    SuprimirPalabra,
+    /// Flechas, Inicio, Fin, deshacer, cortar... Deja de saberse qué hay antes del cursor.
+    Movimiento,
 }

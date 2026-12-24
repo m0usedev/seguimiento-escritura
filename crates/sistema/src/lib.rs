@@ -3,7 +3,7 @@
 //! El resto del programa solo ve lo que se publica aquí. Para llevar la aplicación a
 //! otro sistema se escribe otra carpeta como `windows` con las mismas funciones.
 
-use nucleo::ClaseTecla;
+use nucleo::{ClaseTecla, Foco, TextoPegado};
 
 #[cfg(windows)]
 mod windows;
@@ -13,14 +13,27 @@ pub use self::windows::{
     escritorio::{anclar_al_escritorio, enviar_al_fondo},
     escucha::Escucha,
     explorador::al_reiniciarse_el_explorador,
+    mensaje::mostrar_error,
+    programas::programas_abiertos,
     teclado::teclado_conectado,
 };
 
 /// Lo que la escucha cuenta al resto del programa.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum Aviso {
-    /// Ha cambiado el programa que está delante: `true` si es uno de los elegidos.
-    Foco(bool),
-    /// Se ha pulsado una tecla en un programa elegido. Solo llega su clase.
+    /// Ha cambiado el programa que está delante.
+    Foco(Foco),
+    /// Se ha pulsado una tecla donde se cuenta. Solo llega su clase.
     Tecla(ClaseTecla),
+    /// Se ha pegado un texto donde se cuenta. Solo llega la forma de sus palabras.
+    Pegado(TextoPegado),
+}
+
+/// Un programa abierto, para elegirlo en la configuración.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Programa {
+    /// Nombre para el usuario, como «Microsoft Word».
+    pub nombre: String,
+    /// Archivo del programa, como «WINWORD.EXE».
+    pub ejecutable: String,
 }

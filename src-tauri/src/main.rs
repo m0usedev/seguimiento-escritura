@@ -6,27 +6,59 @@
 mod bandeja;
 mod estado;
 mod ordenes;
+mod principal;
 mod textos;
 mod widget;
 
-use tauri::{DeviceEventFilter, RunEvent};
+use std::process;
+use std::thread;
+
+use tauri::{App, DeviceEventFilter, Manager, RunEvent};
+
+use crate::estado::Estado;
+use crate::ordenes::{aplicaciones, copias, proyectos, sesion};
 
 fn main() {
     let aplicacion = tauri::Builder::default()
+        // Si ya está abierta, la segunda se cierra y la primera enseña su ventana.
+        .plugin(tauri_plugin_single_instance::init(|aplicacion, _, _| {
+            principal::abrir(aplicacion);
+        }))
+        .plugin(tauri_plugin_dialog::init())
         // Tauri registra el teclado y el ratón al arrancar. «Always» significa «descarta
         // siempre esos avisos»: los desconecta. El teclado solo se escucha en sesión.
         .device_event_filter(DeviceEventFilter::Always)
-        .manage(estado::Estado::nuevo())
         .invoke_handler(tauri::generate_handler![
-            ordenes::consultar_sesion,
-            ordenes::iniciar_sesion,
-            ordenes::finalizar_sesion,
+            sesion::consultar_sesion,
+            sesion::iniciar_sesion,
+            sesion::finalizar_sesion,
+            sesion::abrir_principal,
+            proyectos::listar_proyectos,
+            proyectos::crear_proyecto,
+            proyectos::editar_proyecto,
+            proyectos::archivar_proyecto,
+            proyectos::elegir_proyecto,
+            proyectos::anadir_a_mano,
+            aplicaciones::listar_aplicaciones,
+            aplicaciones::listar_programas_abiertos,
+            aplicaciones::anadir_aplicacion,
+            aplicaciones::cambiar_papel,
+            aplicaciones::quitar_aplicacion,
+            copias::consultar_copias,
+            copias::copiar_ahora,
+            copias::cambiar_carpeta_copias,
         ])
         .setup(|aplicacion| {
+            aplicacion.manage(abrir_datos(aplicacion)?);
             bandeja::crear(aplicacion)?;
             widget::crear(aplicacion.handle())?;
+
             let copia = aplicacion.handle().clone();
             sistema::al_reiniciarse_el_explorador(move || widget::recuperar(&copia));
+
+            // En otro hilo, para no retrasar la apertura.
+            let copia = aplicacion.handle().clone();
+            thread::spawn(move || copia.state::<Estado>().copia_diaria());
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -46,4 +78,17 @@ fn main() {
         } => api.prevent_exit(),
         _ => {}
     });
+}
+
+/// Abre los datos. Si no se puede, lo explica y cierra: sin ellos no hay nada que hacer.
+fn abrir_datos(aplicacion: &App) -> tauri::Result<Estado> {
+    let carpeta = aplicacion.path().app_data_dir()?;
+    match Estado::abrir(&carpeta) {
+        Ok(estado) => Ok(estado),
+        Err(error) => {
+            let texto = format!("{}\n\n{error}", textos::NO_SE_PUEDE_ABRIR);
+            sistema::mostrar_error(textos::APLICACION, &texto);
+            process::exit(1);
+        }
+    }
 }

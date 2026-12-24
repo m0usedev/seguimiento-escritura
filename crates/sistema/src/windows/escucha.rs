@@ -3,9 +3,11 @@
 //! Un hilo es una parte del programa que corre a la vez que el resto. Este pasa casi
 //! todo el tiempo dormido: `GetMessageW` lo despierta cuando Windows tiene un aviso.
 
+use std::env;
 use std::sync::mpsc::{channel, Sender};
 use std::thread::{self, JoinHandle};
 
+use nucleo::{Foco, Reglas};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -14,7 +16,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     HWND_MESSAGE, MSG, WINDOW_EX_STYLE, WINDOW_STYLE, WM_INPUT, WM_QUIT,
 };
 
-use super::{foco, teclado};
+use super::teclado::Pulsacion;
+use super::{foco, portapapeles, teclado};
 use crate::Aviso;
 
 /// Una escucha en marcha. Para terminarla hay que llamar a `detener`.
@@ -28,12 +31,9 @@ pub struct Escucha {
 impl Escucha {
     /// Arranca el hilo y espera a que esté escuchando.
     ///
-    /// `es_elegido` dice si en un programa se cuentan palabras. `avisos` es el canal por
-    /// el que se envía lo que ocurre.
-    pub fn iniciar(
-        es_elegido: impl Fn(&str) -> bool + Send + 'static,
-        avisos: Sender<Aviso>,
-    ) -> Result<Self, String> {
+    /// `reglas` dice en qué programas se cuenta. `avisos` es el canal por el que se envía
+    /// lo que ocurre.
+    pub fn iniciar(reglas: Reglas, avisos: Sender<Aviso>) -> Result<Self, String> {
         // Por este segundo canal el hilo dice si ha podido arrancar.
         let (arranque, espera) = channel();
 
@@ -47,7 +47,13 @@ impl Escucha {
             };
             // SAFETY: consulta sin punteros.
             let _ = arranque.send(Ok(unsafe { GetCurrentThreadId() }));
-            conexion.atender(es_elegido, avisos);
+            conexion.atender(Vigilancia {
+                reglas,
+                avisos,
+                propio: programa_propio(),
+                programa: None,
+                foco: Foco::Fuera,
+            });
         });
 
         let numero_hilo = espera
@@ -65,6 +71,33 @@ impl Escucha {
             .join()
             .map_err(|_| "la escucha ha terminado con un error".to_string())
     }
+}
+
+/// Lo que el hilo recuerda mientras escucha.
+struct Vigilancia {
+    reglas: Reglas,
+    avisos: Sender<Aviso>,
+    /// Ejecutable de esta aplicación: lo que se escribe en ella no cuenta nunca.
+    propio: Option<String>,
+    /// Último programa visto delante.
+    programa: Option<String>,
+    foco: Foco,
+}
+
+impl Vigilancia {
+    /// Decide si se cuenta en un programa.
+    fn foco_en(&self, programa: Option<&str>) -> Foco {
+        match programa {
+            Some(nombre) if self.propio.as_deref() != Some(nombre) => self.reglas.foco(nombre),
+            _ => Foco::Fuera,
+        }
+    }
+}
+
+/// Nombre del ejecutable de esta aplicación.
+fn programa_propio() -> Option<String> {
+    let ruta = env::current_exe().ok()?;
+    Some(ruta.file_name()?.to_string_lossy().into_owned())
 }
 
 /// Lo que el hilo tiene abierto en Windows.
@@ -110,24 +143,19 @@ impl Conexion {
     }
 
     /// Atiende los avisos hasta que llega WM_QUIT y después lo desconecta todo.
-    fn atender(self, es_elegido: impl Fn(&str) -> bool, avisos: Sender<Aviso>) {
+    fn atender(self, mut vigilancia: Vigilancia) {
         // El programa que ya estaba delante no genera aviso: se mira una vez al empezar.
-        let mut dentro = false;
-        self.revisar_foco(&es_elegido, &avisos, &mut dentro);
+        self.revisar_foco(&mut vigilancia);
 
         let mut mensaje = MSG::default();
         // SAFETY: `mensaje` es nuestro. GetMessageW duerme el hilo hasta que hay algo;
         // devuelve 0 con WM_QUIT y -1 si falla.
         while unsafe { GetMessageW(&mut mensaje, None, 0, 0) }.0 > 0 {
             match mensaje.message {
-                foco::MENSAJE_FOCO => self.revisar_foco(&es_elegido, &avisos, &mut dentro),
-                WM_INPUT => {
-                    // Puede quedar alguna tecla en la cola justo después de salir.
-                    if dentro {
-                        if let Some(clase) = teclado::leer_tecla(mensaje.lParam) {
-                            let _ = avisos.send(Aviso::Tecla(clase));
-                        }
-                    }
+                foco::MENSAJE_FOCO => self.revisar_foco(&mut vigilancia),
+                // Puede quedar alguna tecla en la cola justo después de salir.
+                WM_INPUT if vigilancia.foco != Foco::Fuera => {
+                    self.avisar_tecla(&vigilancia, mensaje.lParam);
                 }
                 _ => {}
             }
@@ -140,25 +168,41 @@ impl Conexion {
         self.cerrar();
     }
 
-    /// Conecta el teclado al entrar en un programa elegido y lo desconecta al salir.
-    fn revisar_foco(
-        &self,
-        es_elegido: &impl Fn(&str) -> bool,
-        avisos: &Sender<Aviso>,
-        dentro: &mut bool,
-    ) {
-        let ahora = foco::programa_delante().is_some_and(|programa| es_elegido(&programa));
-        if ahora == *dentro {
+    /// Envía la clase de una tecla o, si se ha pegado algo, la forma de sus palabras.
+    fn avisar_tecla(&self, vigilancia: &Vigilancia, datos: LPARAM) {
+        let aviso = match teclado::leer_tecla(datos) {
+            Some(Pulsacion::Tecla(clase)) => Aviso::Tecla(clase),
+            Some(Pulsacion::Pegar) => match portapapeles::medir(self.ventana) {
+                Some(texto) => Aviso::Pegado(texto),
+                None => return,
+            },
+            None => return,
+        };
+        let _ = vigilancia.avisos.send(aviso);
+    }
+
+    /// Conecta el teclado al entrar en un programa donde se cuenta y lo quita al salir.
+    fn revisar_foco(&self, vigilancia: &mut Vigilancia) {
+        let programa = foco::programa_delante();
+        if programa == vigilancia.programa {
             return;
         }
-        let cambio = if ahora {
-            teclado::conectar(self.ventana)
-        } else {
-            teclado::desconectar()
-        };
-        // Si Windows no deja conectar el teclado, no se está contando y así se avisa.
-        *dentro = ahora && cambio.is_ok();
-        let _ = avisos.send(Aviso::Foco(*dentro));
+        let mut nuevo = vigilancia.foco_en(programa.as_deref());
+
+        let contaba = vigilancia.foco != Foco::Fuera;
+        let cuenta = nuevo != Foco::Fuera;
+        if cuenta && !contaba && teclado::conectar(self.ventana).is_err() {
+            // Si Windows no deja conectar el teclado, no se está contando y así se avisa.
+            nuevo = Foco::Fuera;
+        } else if contaba && !cuenta {
+            let _ = teclado::desconectar();
+        }
+
+        vigilancia.programa = programa;
+        if contaba || nuevo != Foco::Fuera {
+            let _ = vigilancia.avisos.send(Aviso::Foco(nuevo));
+        }
+        vigilancia.foco = nuevo;
     }
 
     /// Desconecta el teclado y el foco, y cierra la ventana invisible.
