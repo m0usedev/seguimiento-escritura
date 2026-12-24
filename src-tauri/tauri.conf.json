@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Seguimiento de escritura",
+  "mainBinaryName": "seguimiento-escritura",
+  "version": "0.1.0",
+  "identifier": "com.m0usedev.seguimiento-escritura",
+  "build": {
+    "beforeDevCommand": { "script": "npm start", "cwd": "../interfaz" },
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../interfaz" },
+    "devUrl": "http://localhost:4200",
+    "frontendDist": "../interfaz/dist/interfaz/browser"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "category": "Productivity",
+    "shortDescription": "Mide cuánto escribes",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["Spanish"] }
+    }
+  }
+}

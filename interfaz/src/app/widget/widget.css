@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  height: 100vh;
+}
+
+main {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 14px 16px;
+  background: #17211e;
+  color: #e8f1ee;
+}
+
+.cifra {
+  margin: 0;
+  font-size: 14px;
+}
+
+.cifra strong {
+  font-size: 34px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,14 @@
+{
+  "name": "seguimiento-escritura",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Órdenes comunes del proyecto. La interfaz tiene su propio package.json.",
+  "scripts": {
+    "preparar": "npm --prefix interfaz install",
+    "desarrollo": "tauri dev",
+    "instalador": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
