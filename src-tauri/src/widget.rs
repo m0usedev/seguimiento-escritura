@@ -31,6 +31,12 @@ static FIJADO: AtomicBool = AtomicBool::new(false);
 /// va a otra ventana.
 static LLAMANDO: AtomicBool = AtomicBool::new(false);
 
+/// Si el widget estaba quitado y ha vuelto solo para dar una noticia. Después se quita.
+static SOLO_NOTICIA: AtomicBool = AtomicBool::new(false);
+
+/// Lo que se espera para quitarlo, ya oculto, para que acabe de sonar el botón pulsado.
+const HASTA_QUITARLO: Duration = Duration::from_millis(500);
+
 /// Cuánto se queda delante una noticia si Windows no le da el foco al widget.
 const DELANTE_SIN_FOCO: Duration = Duration::from_secs(10);
 
@@ -136,6 +142,10 @@ pub fn fijar(aplicacion: &AppHandle, fijado: bool) -> Result<(), String> {
         .state::<Estado>()
         .con_base(|base| base.guardar_ajuste(AJUSTE_FIJADO, valor))?;
     FIJADO.store(fijado, Ordering::Relaxed);
+    if fijado {
+        // Ponerle la chincheta es pedir que se quede.
+        SOLO_NOTICIA.store(false, Ordering::Relaxed);
+    }
     match aplicacion.get_webview_window(NOMBRE) {
         Some(ventana) => ordenar(&ventana),
         None => Ok(()),
@@ -171,6 +181,9 @@ pub fn traer(aplicacion: &AppHandle) {
 /// Trae el widget para dar una noticia y lo deja delante hasta que se va a otra ventana.
 pub fn llamar(aplicacion: &AppHandle) {
     LLAMANDO.store(true, Ordering::Relaxed);
+    if aplicacion.get_webview_window(NOMBRE).is_none() {
+        SOLO_NOTICIA.store(true, Ordering::Relaxed);
+    }
     traer(aplicacion);
     // Si Windows no le da el foco, tampoco avisa de que se pierde. Para que no se quede
     // delante para siempre, se mira una sola vez pasado un rato.
@@ -180,6 +193,23 @@ pub fn llamar(aplicacion: &AppHandle) {
         if !en_uso(&aplicacion) {
             dejar_de_llamar(&aplicacion);
         }
+    });
+}
+
+/// Ya se ha elegido si seguir o finalizar. Si el widget estaba quitado, se vuelve a quitar.
+pub fn terminar_noticia(aplicacion: &AppHandle) {
+    if !SOLO_NOTICIA.load(Ordering::Relaxed) {
+        dejar_de_llamar(aplicacion);
+        return;
+    }
+    LLAMANDO.store(false, Ordering::Relaxed);
+    let aplicacion = aplicacion.clone();
+    thread::spawn(move || {
+        if let Some(ventana) = aplicacion.get_webview_window(NOMBRE) {
+            let _ = ventana.hide();
+            thread::sleep(HASTA_QUITARLO);
+        }
+        quitar(&aplicacion);
     });
 }
 
@@ -209,6 +239,7 @@ fn en_uso(aplicacion: &AppHandle) -> bool {
 /// Quita el widget. Se destruye, para liberar su memoria.
 pub fn quitar(aplicacion: &AppHandle) {
     SE_QUIERE_VER.store(false, Ordering::Relaxed);
+    SOLO_NOTICIA.store(false, Ordering::Relaxed);
     if let Some(ventana) = aplicacion.get_webview_window(NOMBRE) {
         let _ = ventana.destroy();
     }

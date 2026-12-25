@@ -16,7 +16,7 @@ import { celebrar } from '../movimiento/celebrar';
 import { NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
 import { PreferenciasService } from '../preferencias.service';
-import { sonarBoton } from '../sonido-botones';
+import { sonarBoton, sonarCampo } from '../sonido-controles';
 import { SonidoService } from '../sonido.service';
 import { zoomDeTeclas } from '../zoom';
 import { Ajustes } from './ajustes/ajustes';
@@ -45,6 +45,8 @@ import { Sesiones } from './sesiones/sesiones';
   styleUrl: './principal.css',
   host: {
     '(document:click)': 'sonar($event)',
+    '(document:change)': 'sonarCampo($event)',
+    '(document:input)': 'sonarCampo($event)',
     '(document:keydown)': 'atenderTecla($event)',
     '(document:keyup)': 'freno.frenar($event)',
   },
@@ -129,5 +131,9 @@ export class Principal implements OnInit {
 
   protected sonar(suceso: Event): void {
     sonarBoton(this.sonido, suceso);
+  }
+
+  protected sonarCampo(suceso: Event): void {
+    sonarCampo(this.sonido, suceso);
   }
 }

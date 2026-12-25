@@ -1,5 +1,4 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { HlmInputImports } from '@spartan-ng/helm/input';
 import { Peticion } from '../../peticion';
 import { Preferencias, PreferenciasService, Ventana } from '../../preferencias.service';
 import { SonidoService } from '../../sonido.service';
@@ -20,7 +19,7 @@ const GRUPOS = {
 /** Los sonidos y el movimiento de una de las ventanas. Cada cambio se guarda al momento. */
 @Component({
   selector: 'app-sonido-y-movimiento',
-  imports: [Fallo, HlmInputImports],
+  imports: [Fallo],
   templateUrl: './sonido-y-movimiento.html',
   styleUrl: './sonido-y-movimiento.css',
 })
@@ -49,12 +48,6 @@ export class SonidoYMovimiento {
     if (await this.cambiar({ [`volumen_${this.ventana()}`]: volumen })) {
       this.sonido.probar(volumen);
     }
-  }
-
-  /** Vacío o cero desactiva los hitos. */
-  protected cambiarHitos(suceso: Event): void {
-    const palabras = Number((suceso.target as HTMLInputElement).value);
-    void this.cambiar({ palabras_por_hito: palabras });
   }
 
   private cambiar(cambios: Partial<Preferencias>): Promise<boolean> {

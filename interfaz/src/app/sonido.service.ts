@@ -65,6 +65,21 @@ const SONIDOS = {
     nota(440, { dura: 0.14, vol: 0.22, hasta: 220 });
   }),
   volver: receta('botones', ({ nota }) => nota(300, { dura: 0.14, vol: 0.3, hasta: 520 })),
+  marcar: receta('botones', ({ nota, roce }) => {
+    roce(2600, { dura: 0.02, vol: 0.25 });
+    nota(300, { dura: 0.09, vol: 0.28, hasta: 420 });
+  }),
+  desmarcar: receta('botones', ({ nota, roce }) => {
+    roce(2000, { dura: 0.02, vol: 0.25 });
+    nota(300, { dura: 0.09, vol: 0.24, hasta: 210 });
+  }),
+  /** Se ha elegido algo en un desplegable. */
+  elegir: receta('botones', ({ nota, roce }) => {
+    roce(1500, { dura: 0.03, vol: 0.16 });
+    nota(grado(2), { dura: 0.12, vol: 0.24 });
+  }),
+  /** Una barra de nivel ha pasado por uno de sus diez escalones. */
+  nivel: receta('botones', ({ nota }, i) => nota(grado(i), { dura: 0.05, vol: 0.18 })),
   hito: receta('hitos', ({ nota }, i) => {
     nota(grado(i % 8));
     nota(grado((i % 8) + 2), { en: 0.06, vol: 0.3 });

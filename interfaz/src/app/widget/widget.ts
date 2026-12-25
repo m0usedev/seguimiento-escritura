@@ -17,7 +17,7 @@ import { Cifra } from '../movimiento/cifra';
 import { NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
 import { PreferenciasService } from '../preferencias.service';
-import { sonarBoton } from '../sonido-botones';
+import { sonarBoton, sonarCampo } from '../sonido-controles';
 import { SonidoService } from '../sonido.service';
 import { TEXTOS } from '../textos';
 import { zoomDeTeclas } from '../zoom';
@@ -41,6 +41,7 @@ type Orden =
   host: {
     '(pointerdown)': 'usar()',
     '(click)': 'sonar($event)',
+    '(change)': 'sonarCampo($event)',
     '(document:keydown)': 'atenderTecla($event)',
     '(document:keyup)': 'freno.frenar($event)',
   },
@@ -90,6 +91,10 @@ export class Widget implements OnInit {
     sonarBoton(this.sonido, suceso);
   }
 
+  protected sonarCampo(suceso: Event): void {
+    sonarCampo(this.sonido, suceso);
+  }
+
   /** Ctrl con +, - o 0 cambia su tamaño, como en un navegador. */
   protected atenderTecla(suceso: KeyboardEvent): void {
     if (this.freno.frenar(suceso)) return;
@@ -115,7 +120,8 @@ export class Widget implements OnInit {
     void this.peticion.ejecutar(() => this.nucleo.editarPlantilla(id));
   }
 
-  protected pasarPlantilla(adelante: boolean): void {
-    void this.peticion.ejecutar(() => this.nucleo.pasarPlantilla(adelante));
+  protected elegirPlantilla(suceso: Event): void {
+    const valor = (suceso.target as HTMLSelectElement).value;
+    void this.peticion.ejecutar(() => this.nucleo.elegirPlantilla(valor ? Number(valor) : null));
   }
 }

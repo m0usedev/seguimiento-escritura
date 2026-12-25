@@ -70,7 +70,8 @@ pub struct Vista {
     /// El proyecto de la sesión o, si no hay ninguna, el de la próxima.
     pub proyecto: Option<VistaProyecto>,
     pub plantilla: Option<VistaPlantilla>,
-    pub hay_plantillas: bool,
+    /// Las que se pueden elegir. Solo sin sesión, que es cuando hace falta.
+    pub plantillas: Vec<VistaPlantilla>,
     pub fallo_al_guardar: bool,
 }
 

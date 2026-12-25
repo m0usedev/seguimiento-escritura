@@ -468,6 +468,22 @@ describe('Principal', () => {
     expect(tecla.defaultPrevented).toBe(true);
   });
 
+  it('suenan las casillas, los desplegables y las barras de nivel', async () => {
+    await irA('ajustes');
+    const campo = <T extends HTMLElement>(nombre: string) =>
+      elemento().querySelector<T>(`[name=${nombre}]`)!;
+    sonido.tocar.mockClear();
+    campo<HTMLInputElement>('sonido_widget').click();
+    campo('tema_widget').dispatchEvent(new Event('change', { bubbles: true }));
+    const volumen = campo<HTMLInputElement>('volumen_principal');
+    // De 50 a 52 no cambia de escalón: suena una sola vez.
+    for (const valor of ['50', '52', '80']) {
+      volumen.value = valor;
+      volumen.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    expect(sonido.tocar.mock.calls).toEqual([['marcar'], ['elegir'], ['nivel', 5], ['nivel', 8]]);
+  });
+
   it('elige qué ventana da la noticia si el widget está quitado', async () => {
     await irA('ajustes');
     const campo = elemento().querySelector<HTMLSelectElement>('[name=noticia_sin_widget]')!;

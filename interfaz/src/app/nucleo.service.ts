@@ -38,7 +38,8 @@ export interface VistaSesion {
   fin_editable: boolean;
   proyecto: ProyectoElegido | null;
   plantilla: { id: number; nombre: string } | null;
-  hay_plantillas: boolean;
+  /** Las que se pueden elegir. Solo llegan sin sesión. */
+  plantillas: { id: number; nombre: string }[];
   fallo_al_guardar: boolean;
 }
 
@@ -72,7 +73,7 @@ export const SIN_SESION: VistaSesion = {
   fin_editable: false,
   proyecto: null,
   plantilla: null,
-  hay_plantillas: false,
+  plantillas: [],
   fallo_al_guardar: false,
 };
 
@@ -121,9 +122,9 @@ export class NucleoService {
     return invoke('abrir_resumen');
   }
 
-  /** Cambia la plantilla de la próxima sesión por la siguiente o la anterior. */
-  pasarPlantilla(adelante: boolean): Promise<void> {
-    return invoke('pasar_plantilla', { adelante });
+  /** Elige la plantilla de la próxima sesión, o ninguna. */
+  elegirPlantilla(id: number | null): Promise<void> {
+    return invoke('elegir_plantilla', { id });
   }
 
   /** Si el widget está siempre por encima de las demás ventanas. */

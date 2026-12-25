@@ -39,5 +39,5 @@ pub fn dar(aplicacion: &AppHandle) {
 /// Ya se ha decidido si seguir o finalizar: no queda nada que celebrar ni que enseñar.
 pub fn retirar(aplicacion: &AppHandle) {
     aplicacion.state::<Estado>().olvidar_recompensa();
-    widget::dejar_de_llamar(aplicacion);
+    widget::terminar_noticia(aplicacion);
 }

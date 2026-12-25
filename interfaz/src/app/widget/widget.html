@@ -49,44 +49,20 @@
   </header>
 
   @if (sesion().situacion === 'ninguna') {
-    @if (sesion().hay_plantillas) {
-      <div class="plantilla" data-tauri-drag-region>
-        <button
-          type="button"
-          class="flecha"
-          [attr.aria-label]="textos.anterior"
-          [title]="textos.anterior"
-          (click)="pasarPlantilla(false)"
-        >
-          ‹
-        </button>
-        <span class="nombre" data-tauri-drag-region>
-          {{ sesion().plantilla?.nombre ?? deSesion.sinPlantilla }}
-        </span>
-        @if (sesion().plantilla; as plantilla) {
-          <button
-            type="button"
-            class="icono"
-            data-sonido="abrir"
-            [attr.aria-label]="textos.editarPlantilla"
-            [title]="textos.editarPlantilla"
-            (click)="editarPlantilla(plantilla.id)"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" />
-            </svg>
-          </button>
+    @if (sesion().plantillas.length) {
+      <select
+        class="plantilla"
+        [attr.aria-label]="textos.plantilla"
+        [title]="textos.plantilla"
+        (change)="elegirPlantilla($event)"
+      >
+        <option value="">{{ deSesion.sinPlantilla }}</option>
+        @for (plantilla of sesion().plantillas; track plantilla.id) {
+          <option [value]="plantilla.id" [selected]="plantilla.id === sesion().plantilla?.id">
+            {{ plantilla.nombre }}
+          </option>
         }
-        <button
-          type="button"
-          class="flecha"
-          [attr.aria-label]="textos.siguiente"
-          [title]="textos.siguiente"
-          (click)="pasarPlantilla(true)"
-        >
-          ›
-        </button>
-      </div>
+      </select>
     }
   } @else {
     <div class="cifras" data-tauri-drag-region>
@@ -130,6 +106,17 @@
     <footer data-tauri-drag-region>
       @switch (sesion().situacion) {
         @case ('ninguna') {
+          @if (sesion().plantilla; as plantilla) {
+            <button
+              type="button"
+              data-sonido="abrir"
+              [attr.aria-label]="textos.editarPlantilla"
+              [title]="textos.editarPlantilla"
+              (click)="editarPlantilla(plantilla.id)"
+            >
+              {{ comun.editar }}
+            </button>
+          }
           <button
             type="button"
             class="destacado"

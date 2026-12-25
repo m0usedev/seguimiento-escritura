@@ -1,0 +1,36 @@
+import { NombreSonido, SonidoService } from './sonido.service';
+
+/**
+ * El sonido de cualquier botón de la ventana, a partir de un clic en ella. `data-sonido`
+ * dice cuál; si no, el de pulsar.
+ */
+export function sonarBoton(sonido: SonidoService, suceso: Event): void {
+  const boton = (suceso.target as Element).closest<HTMLElement>('button, summary');
+  if (!boton) return;
+  const nombre = (boton.dataset['sonido'] ?? 'pulsar') as NombreSonido;
+  // En una fila de pestañas, cada una suena más aguda que la anterior.
+  const pestanas = [...(boton.parentElement?.querySelectorAll('[data-sonido=pestana]') ?? [])];
+  sonido.tocar(nombre, Math.max(0, pestanas.indexOf(boton)));
+}
+
+/** Por qué escalón iba cada barra de nivel, para que no suene en cada píxel. */
+const escalones = new WeakMap<Element, number>();
+
+/** El sonido de una casilla o de un desplegable al cambiar, y el de una barra al moverla. */
+export function sonarCampo(sonido: SonidoService, suceso: Event): void {
+  const campo = suceso.target;
+  if (campo instanceof HTMLSelectElement) {
+    if (suceso.type === 'change') sonido.tocar('elegir');
+    return;
+  }
+  if (!(campo instanceof HTMLInputElement)) return;
+  if (campo.type === 'checkbox' && suceso.type === 'change') {
+    sonido.tocar(campo.checked ? 'marcar' : 'desmarcar');
+  }
+  if (campo.type === 'range' && suceso.type === 'input') {
+    const [minimo, maximo] = [Number(campo.min || 0), Number(campo.max || 100)];
+    const escalon = Math.round(((campo.valueAsNumber - minimo) / (maximo - minimo)) * 10);
+    if (escalones.get(campo) !== escalon) sonido.tocar('nivel', escalon);
+    escalones.set(campo, escalon);
+  }
+}

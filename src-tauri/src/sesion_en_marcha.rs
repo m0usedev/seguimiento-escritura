@@ -111,7 +111,7 @@ struct Hilo {
     /// El proyecto y la plantilla de la sesión, o de la próxima si no hay.
     proyecto: Option<VistaProyecto>,
     plantilla: Option<VistaPlantilla>,
-    hay_plantillas: bool,
+    plantillas: Vec<VistaPlantilla>,
 
     fallo_al_guardar: bool,
     ultimo_guardado: Instant,
@@ -125,7 +125,7 @@ pub fn arrancar(aplicacion: &AppHandle, mensajes: Receiver<Mensaje>) -> Result<(
         fase: Fase::Ninguna,
         proyecto: None,
         plantilla: None,
-        hay_plantillas: false,
+        plantillas: Vec::new(),
         fallo_al_guardar: false,
         ultimo_guardado: Instant::now(),
         ultima_publicacion: Instant::now(),
@@ -582,12 +582,11 @@ impl Hilo {
             Fase::Guardada { numero } => Some(numero),
             _ => None,
         };
-        let (proyecto, plantilla, hay_plantillas) = self.estado().con_base(|base| {
+        let (proyecto, actual, plantillas) = self.estado().con_base(|base| {
             let actual = base.plantilla_actual()?;
             let plantillas = base.plantillas()?;
-            let hay_plantillas = !plantillas.is_empty();
             let plantilla = plantillas
-                .into_iter()
+                .iter()
                 .find(|plantilla| Some(plantilla.id) == actual);
             // Con una sesión abierta o en el resumen manda su proyecto, no el de la plantilla.
             let de_sesion = match en_resumen {
@@ -596,24 +595,31 @@ impl Hilo {
             };
             let proyecto = match de_sesion {
                 Some(proyecto) => Some(proyecto),
-                None => proyecto_de(base, plantilla.as_ref().and_then(|p| p.ficha.proyecto_id))?,
+                None => proyecto_de(base, plantilla.and_then(|p| p.ficha.proyecto_id))?,
             };
             let proyecto = base
                 .proyectos()?
                 .into_iter()
                 .find(|candidato| Some(candidato.id) == proyecto);
-            Ok((proyecto, plantilla, hay_plantillas))
+            Ok((proyecto, actual, plantillas))
         })?;
         self.proyecto = proyecto.map(|proyecto| VistaProyecto {
             id: proyecto.id,
             nombre: proyecto.nombre,
             color: proyecto.color,
         });
-        self.plantilla = plantilla.map(|plantilla| VistaPlantilla {
-            id: plantilla.id,
-            nombre: plantilla.ficha.nombre,
-        });
-        self.hay_plantillas = hay_plantillas;
+        self.plantillas = plantillas
+            .into_iter()
+            .map(|plantilla| VistaPlantilla {
+                id: plantilla.id,
+                nombre: plantilla.ficha.nombre,
+            })
+            .collect();
+        self.plantilla = self
+            .plantillas
+            .iter()
+            .find(|plantilla| Some(plantilla.id) == actual)
+            .cloned();
         Ok(())
     }
 
@@ -623,12 +629,14 @@ impl Hilo {
         let comun = Vista {
             proyecto: self.proyecto.clone(),
             plantilla: self.plantilla.clone(),
-            hay_plantillas: self.hay_plantillas,
             fallo_al_guardar: self.fallo_al_guardar,
             ..Vista::default()
         };
         match &self.fase {
-            Fase::Ninguna => comun,
+            Fase::Ninguna => Vista {
+                plantillas: self.plantillas.clone(),
+                ..comun
+            },
             Fase::Interrumpida { numero, resumen } => Vista {
                 situacion: if *resumen {
                     Situacion::Resumen
@@ -656,7 +664,6 @@ impl Hilo {
             return Vista {
                 proyecto: comun.proyecto,
                 plantilla: comun.plantilla,
-                hay_plantillas: comun.hay_plantillas,
                 ..anterior
             };
         }

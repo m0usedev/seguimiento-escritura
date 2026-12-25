@@ -42,25 +42,6 @@
       />
     </label>
   }
-  @if (ventana() === 'widget') {
-    <label class="ajuste">
-      <span>
-        {{ textos.palabrasPorHito }}
-        <span class="ayuda block">{{ textos.ayudaHitos }}</span>
-      </span>
-      <input
-        hlmInput
-        class="numero"
-        type="number"
-        name="palabras_por_hito"
-        min="0"
-        max="100000"
-        step="1"
-        [value]="preferencias().palabras_por_hito"
-        (change)="cambiarHitos($event)"
-      />
-    </label>
-  }
   <label class="ajuste">
     <span>
       {{ textos.reducirMovimiento }}

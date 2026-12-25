@@ -58,28 +58,6 @@ pub fn elegir_plantilla(estado: State<'_, Estado>, id: Option<i64>) -> Result<()
     refrescar(&estado)
 }
 
-/// Pasa a la plantilla siguiente o a la anterior. Antes de la primera está «sin plantilla».
-#[tauri::command(async)]
-pub fn pasar_plantilla(estado: State<'_, Estado>, adelante: bool) -> Result<(), String> {
-    estado.con_base(|base| {
-        let mut opciones = vec![None];
-        opciones.extend(
-            base.plantillas()?
-                .iter()
-                .map(|plantilla| Some(plantilla.id)),
-        );
-        let actual = base.plantilla_actual()?;
-        let posicion = opciones
-            .iter()
-            .position(|opcion| *opcion == actual)
-            .unwrap_or(0);
-        // Sumar el total menos uno equivale a retroceder uno; el resto da la vuelta.
-        let paso = if adelante { 1 } else { opciones.len() - 1 };
-        base.elegir_plantilla(opciones[(posicion + paso) % opciones.len()])
-    })?;
-    refrescar(&estado)
-}
-
 #[tauri::command(async)]
 pub fn listar_sonidos() -> Vec<Sonido> {
     sistema::sonidos()

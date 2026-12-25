@@ -15,7 +15,7 @@ describe('Widget', () => {
     pausar: vi.fn(),
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
-    pasarPlantilla: vi.fn(),
+    elegirPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
     abrirInicio: vi.fn(),
     quitarWidget: vi.fn(),
@@ -62,14 +62,23 @@ describe('Widget', () => {
     expect(boton('Finalizar')).toBeUndefined();
   });
 
-  it('deja cambiar de plantilla con las flechas', async () => {
+  it('deja elegir la plantilla y editarla', async () => {
     expect(elemento().querySelector('.plantilla')).toBeNull();
-    sesion.set({ ...SIN_SESION, hay_plantillas: true, plantilla: { id: 7, nombre: 'Mañanas' } });
+    const plantillas = [
+      { id: 7, nombre: 'Mañanas' },
+      { id: 8, nombre: 'Tardes' },
+    ];
+    sesion.set({ ...SIN_SESION, plantillas, plantilla: plantillas[0] });
     await pantalla.whenStable();
-    expect(texto('.plantilla .nombre')).toBe('Mañanas');
-    await pulsar('›');
-    await pulsar('‹');
-    expect(nucleo.pasarPlantilla.mock.calls).toEqual([[true], [false]]);
+    const campo = elemento().querySelector<HTMLSelectElement>('select.plantilla')!;
+    expect(campo.value).toBe('7');
+    for (const valor of ['8', '']) {
+      campo.value = valor;
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    await pantalla.whenStable();
+    expect(nucleo.elegirPlantilla.mock.calls).toEqual([[8], [null]]);
+    expect(sonido.tocar).toHaveBeenLastCalledWith('elegir');
     elemento().querySelector<HTMLElement>('[aria-label="Editar esta plantilla"]')!.click();
     expect(nucleo.editarPlantilla).toHaveBeenCalledWith(7);
   });

@@ -92,40 +92,17 @@ p {
   margin: 0;
 }
 
-/* La plantilla de la próxima sesión, entre dos flechas */
+/* La plantilla de la próxima sesión, a todo lo ancho */
 .plantilla {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.plantilla .nombre {
-  flex: 1;
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.plantilla .icono {
-  margin: 0;
-}
-
-.flecha {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--muted-foreground);
   border-radius: var(--radius);
-  background: var(--heat-0);
+  background: var(--card);
   color: inherit;
-  font-size: 20px;
-  line-height: 1;
-}
-
-.flecha:hover {
-  background: var(--border);
+  font: inherit;
+  text-overflow: ellipsis;
 }
 
 .cifras p {

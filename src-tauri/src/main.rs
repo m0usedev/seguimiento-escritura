@@ -60,7 +60,6 @@ fn main() {
             plantillas::editar_plantilla,
             plantillas::recoger_edicion,
             plantillas::elegir_plantilla,
-            plantillas::pasar_plantilla,
             plantillas::listar_sonidos,
             plantillas::probar_sonido,
             etiquetas::listar_etiquetas,

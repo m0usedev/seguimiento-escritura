@@ -45,8 +45,7 @@ export const TEXTOS = {
     quitar: 'Quitar el widget',
     ayudaQuitar: 'Quitar el widget. Vuelve con el botón derecho en el icono junto al reloj',
     editarPlantilla: 'Editar esta plantilla',
-    anterior: 'Plantilla anterior',
-    siguiente: 'Plantilla siguiente',
+    plantilla: 'Plantilla de la próxima sesión',
     fijar: 'Dejar siempre encima',
     soltar: 'Devolver al escritorio',
   },
@@ -293,10 +292,14 @@ export const TEXTOS = {
       zoom_widget: 'También con Ctrl y las teclas +, − y 0, después de pulsar en él.',
     },
   },
-  noticia: {
-    titulo: 'Al cumplir la meta',
-    sinWidget: 'Qué pasa delante si el widget está quitado',
-    ayuda: 'Solo en las sesiones que se interrumpen al cumplir la meta.',
+  hitosYMetas: {
+    titulo: 'Hitos y metas',
+    palabrasPorHito: 'Palabras por hito',
+    ayudaHitos:
+      'Cada cuántas palabras de avance hay un toque. Con 0 no hay ninguno. Cada plantilla puede tener el suyo.',
+    sinWidget: 'Al cumplir la meta, si el widget está quitado, pasa delante',
+    ayudaSinWidget:
+      'Solo en las sesiones que se interrumpen. Si es el widget, se quita otra vez al elegir si seguir o finalizar.',
     ventanas: { widget: 'El widget', principal: 'La aplicación' },
   },
   sonidoYMovimiento: {
@@ -309,16 +312,16 @@ export const TEXTOS = {
     grupos: {
       premios_principal: { nombre: 'Premios', ayuda: 'En el recuento y al cumplir una meta.' },
       botones_principal: {
-        nombre: 'Botones',
-        ayuda: 'Al pulsar botones y cambiar de apartado.',
+        nombre: 'Botones y controles',
+        ayuda: 'Al pulsar botones, marcar casillas, elegir opciones y mover barras de nivel.',
       },
       hitos_widget: { nombre: 'Hitos', ayuda: 'Un toque breve mientras escribes.' },
       premios_widget: { nombre: 'Premios', ayuda: 'Al cumplir la meta principal.' },
-      botones_widget: { nombre: 'Botones', ayuda: 'Al pulsar los botones del widget.' },
+      botones_widget: {
+        nombre: 'Botones y controles',
+        ayuda: 'Al pulsar los botones y elegir la plantilla.',
+      },
     },
-    palabrasPorHito: 'Palabras por hito',
-    ayudaHitos:
-      'Cada cuántas palabras de avance hay un toque. Con 0 no hay ninguno. Cada plantilla puede tener el suyo.',
     reducirMovimiento: 'Reducir movimiento',
     ayudaMovimiento: {
       principal: 'Todo cambia de golpe, sin deslizarse ni rebotar.',
