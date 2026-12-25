@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
 import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
 import { SonidoService } from '../sonido.service';
 import type { Mocked } from 'vitest';
@@ -85,14 +85,17 @@ describe('Principal', () => {
   const nucleo = {
     sesion,
     conectar: vi.fn(),
+    alPremiar: vi.fn<(celebrar: (recompensa: Recompensa) => void) => Promise<void>>(),
     alPedirInicio: vi.fn<(ir: () => void) => Promise<void>>(),
+    alPedirEdicion: vi.fn<(recoger: () => void) => Promise<void>>(),
+    recogerEdicion: vi.fn<() => Promise<number | null>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
   };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
-  const sonido = { tocar: vi.fn() };
+  const sonido = { tocar: vi.fn(), probar: vi.fn() };
   /** Un doble por cada función del servicio, para no repetir la lista. */
   const datos = Object.fromEntries(
     Object.getOwnPropertyNames(DatosService.prototype).map((nombre) => [nombre, vi.fn()]),
@@ -166,6 +169,7 @@ describe('Principal', () => {
     datos.ficha.mockResolvedValue(ficha);
     datos.detalle.mockResolvedValue(detalle);
     datos.papelera.mockResolvedValue([]);
+    nucleo.recogerEdicion.mockResolvedValue(null);
     datos.copias.mockResolvedValue({ carpeta: 'D:\\copias', ultima: '2026-12-24', fallo: null });
     TestBed.configureTestingModule({
       providers: [
@@ -451,6 +455,39 @@ describe('Principal', () => {
     expect(boton('Historial')).toBeDefined();
   });
 
+  it('da la noticia de la meta cumplida si le toca a esta ventana', async () => {
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa', pausa: 'manual', cumplida: true });
+    const [celebrar] = nucleo.alPremiar.mock.calls[0];
+    celebrar({ tipo: 'meta', hito: 0, en_silencio: false, ventana: 'principal' });
+    await esperar();
+    expect(sonido.tocar).toHaveBeenCalledWith('premio', 0);
+    expect(elemento().querySelector('app-barra-sesion.cumplida [role=alert]')).not.toBeNull();
+    // Lo que se estaba tecleando en el otro programa no llega a ningún campo.
+    const tecla = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
+    document.dispatchEvent(tecla);
+    expect(tecla.defaultPrevented).toBe(true);
+  });
+
+  it('elige qué ventana da la noticia si el widget está quitado', async () => {
+    await irA('ajustes');
+    const campo = elemento().querySelector<HTMLSelectElement>('[name=noticia_sin_widget]')!;
+    campo.value = 'principal';
+    campo.dispatchEvent(new Event('change'));
+    await esperar();
+    expect(preferencias.cambiar).toHaveBeenCalledWith({ noticia_sin_widget: 'principal' });
+  });
+
+  it('abre la plantilla que se ha pedido editar en el widget', async () => {
+    await irA('ajustes');
+    nucleo.recogerEdicion.mockResolvedValueOnce(7);
+    const [recoger] = nucleo.alPedirEdicion.mock.calls[0];
+    recoger();
+    await esperar();
+    await esperar();
+    const nombre = elemento().querySelector<HTMLInputElement>('input[name=nombre]');
+    expect(nombre?.value).toBe('Mañanas');
+  });
+
   it('cambia el tema y el zoom, también con el teclado', async () => {
     await irA('ajustes');
     const tema = elemento().querySelector<HTMLSelectElement>('[name=tema_widget]')!;
@@ -474,9 +511,16 @@ describe('Principal', () => {
 
   it('cambia una preferencia sin tocar las demás', async () => {
     await irA('ajustes');
-    elemento().querySelector<HTMLInputElement>('[name=reducir_movimiento]')!.click();
+    elemento().querySelector<HTMLInputElement>('[name=reducir_movimiento_widget]')!.click();
     await esperar();
-    expect(preferencias.cambiar).toHaveBeenCalledWith({ reducir_movimiento: true });
+    expect(preferencias.cambiar).toHaveBeenCalledWith({ reducir_movimiento_widget: true });
+    // Cada ventana tiene sus sonidos.
+    const volumen = elemento().querySelector<HTMLInputElement>('[name=volumen_widget]')!;
+    volumen.value = '30';
+    volumen.dispatchEvent(new Event('change'));
+    await esperar();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ volumen_widget: 30 });
+    expect(sonido.probar).toHaveBeenCalledWith(30);
   });
 
   it('cada botón suena según lo que hace', async () => {

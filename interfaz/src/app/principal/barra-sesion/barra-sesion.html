@@ -12,7 +12,7 @@
       class="estado"
       [class.contando]="sesion().contando"
       [title]="marcador().estado"
-      role="status"
+      [attr.role]="sesion().cumplida ? 'alert' : 'status'"
     >
       {{ marcador().estado }}
     </p>
@@ -24,7 +24,9 @@
       <span class="ayuda">{{ marcador().faltaTiempo || textos.tiempo }}</span>
     </p>
     <p class="dato">
-      <span class="cifra"><app-cifra [valor]="sesion().avance" /> {{ comun.palabras }}</span>
+      <span #avance class="cifra"
+        ><app-cifra [valor]="sesion().avance" /> {{ comun.palabras }}</span
+      >
       <span class="ayuda">
         {{ marcador().faltaPalabras }}
         @if (!marcador().faltaPalabras) {
@@ -149,7 +151,7 @@
     }
   </app-aviso>
 }
-@if (sesion().situacion === 'en_pausa') {
+@if (sesion().situacion === 'en_pausa' && !sesion().cumplida) {
   <form class="formulario" (submit)="guardarMotivo($event)">
     <label class="campo ancho">
       {{ textos.motivo }}

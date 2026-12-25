@@ -5,6 +5,7 @@
 
 mod bandeja;
 mod estado;
+mod noticia;
 mod ordenes;
 mod principal;
 mod sesion_en_marcha;
@@ -43,6 +44,7 @@ fn main() {
             sesion::confirmar_fin,
             sesion::cerrar_resumen,
             sesion::anotar_motivo,
+            sesion::recoger_recompensa,
             sesion::consultar_ficha,
             sesion::consultar_detalle,
             sesion::listar_historial,

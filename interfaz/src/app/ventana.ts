@@ -1,12 +1,18 @@
-import { Signal, effect } from '@angular/core';
+import { InjectionToken, Signal, effect } from '@angular/core';
 import { FIRME, MUELLE } from './movimiento/muelles';
-import { Preferencias } from './preferencias.service';
+import { Preferencias, Ventana } from './preferencias.service';
+
+/** En qué ventana se está. Rust lo indica con «#principal» en la dirección. */
+export const VENTANA = new InjectionToken<Ventana>('ventana', {
+  providedIn: 'root',
+  factory: () => (location.hash === '#principal' ? 'principal' : 'widget'),
+});
 
 /**
  * Prepara lo común a las dos ventanas: el tema, los muelles y el movimiento reducido. Se
  * llama al construir el componente raíz.
  */
-export function prepararVentana(esPrincipal: boolean, preferencias: Signal<Preferencias>): void {
+export function prepararVentana(ventana: Ventana, preferencias: Signal<Preferencias>): void {
   const raiz = document.documentElement;
   raiz.style.setProperty('--firme', FIRME);
   raiz.style.setProperty('--muelle', MUELLE);
@@ -14,8 +20,7 @@ export function prepararVentana(esPrincipal: boolean, preferencias: Signal<Prefe
   // Cada ventana tiene su tema en los ajustes, que puede ser el de Windows.
   const oscuro = matchMedia('(prefers-color-scheme: dark)');
   const ponerTema = () => {
-    const { tema_principal, tema_widget } = preferencias();
-    const tema = esPrincipal ? tema_principal : tema_widget;
+    const tema = preferencias()[`tema_${ventana}`];
     raiz.classList.toggle('dark', tema === 'sistema' ? oscuro.matches : tema === 'oscuro');
   };
   oscuro.addEventListener('change', ponerTema);
@@ -24,7 +29,10 @@ export function prepararVentana(esPrincipal: boolean, preferencias: Signal<Prefe
   // Basta con que lo pida Windows o los ajustes de la aplicación.
   const reducido = matchMedia('(prefers-reduced-motion: reduce)');
   const ponerMovimiento = () =>
-    raiz.classList.toggle('quieto', reducido.matches || preferencias().reducir_movimiento);
+    raiz.classList.toggle(
+      'quieto',
+      reducido.matches || preferencias()[`reducir_movimiento_${ventana}`],
+    );
   reducido.addEventListener('change', ponerMovimiento);
   effect(ponerMovimiento);
 }

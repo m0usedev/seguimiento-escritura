@@ -5,6 +5,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
+use std::time::Duration;
 
 use tauri::{
     AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -26,9 +27,12 @@ const AJUSTE_FIJADO: &str = "widget_fijado";
 /// Si la chincheta está puesta.
 static FIJADO: AtomicBool = AtomicBool::new(false);
 
-/// Si se ha cumplido la meta de una sesión que se interrumpe, y hay que decidir si seguir.
-/// Mientras tanto el widget se queda delante, tenga o no el foco.
+/// Si el widget está dando una noticia. Se queda delante, tenga o no el foco, hasta que se
+/// va a otra ventana.
 static LLAMANDO: AtomicBool = AtomicBool::new(false);
+
+/// Cuánto se queda delante una noticia si Windows no le da el foco al widget.
+const DELANTE_SIN_FOCO: Duration = Duration::from_secs(10);
 
 /// Lo que mide al 100 %.
 const ANCHO: f64 = 280.0;
@@ -60,7 +64,11 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
 
     let copia = ventana.clone();
     ventana.on_window_event(move |suceso| {
-        if let WindowEvent::Focused(_) = suceso {
+        if let WindowEvent::Focused(con_foco) = suceso {
+            // Se ha ido a otra ventana: la noticia ya está vista.
+            if !con_foco && !en_uso(copia.app_handle()) {
+                LLAMANDO.store(false, Ordering::Relaxed);
+            }
             if let Err(error) = ordenar(&copia) {
                 eprintln!("{error}");
             }
@@ -160,13 +168,24 @@ pub fn traer(aplicacion: &AppHandle) {
     });
 }
 
-/// Trae el widget para dar una noticia y lo deja delante, o lo devuelve a su sitio.
-pub fn llamar(aplicacion: &AppHandle, llamando: bool) {
-    LLAMANDO.store(llamando, Ordering::Relaxed);
-    if llamando {
-        traer(aplicacion);
-        return;
-    }
+/// Trae el widget para dar una noticia y lo deja delante hasta que se va a otra ventana.
+pub fn llamar(aplicacion: &AppHandle) {
+    LLAMANDO.store(true, Ordering::Relaxed);
+    traer(aplicacion);
+    // Si Windows no le da el foco, tampoco avisa de que se pierde. Para que no se quede
+    // delante para siempre, se mira una sola vez pasado un rato.
+    let aplicacion = aplicacion.clone();
+    thread::spawn(move || {
+        thread::sleep(DELANTE_SIN_FOCO);
+        if !en_uso(&aplicacion) {
+            dejar_de_llamar(&aplicacion);
+        }
+    });
+}
+
+/// Devuelve el widget a su sitio, salvo que se esté usando o tenga la chincheta.
+pub fn dejar_de_llamar(aplicacion: &AppHandle) {
+    LLAMANDO.store(false, Ordering::Relaxed);
     // En otro hilo, porque lo pide el de la sesión y no debe esperar a las ventanas.
     let aplicacion = aplicacion.clone();
     thread::spawn(move || {
@@ -177,6 +196,14 @@ pub fn llamar(aplicacion: &AppHandle, llamando: bool) {
             eprintln!("{error}");
         }
     });
+}
+
+/// Si el widget está abierto y tiene el foco.
+fn en_uso(aplicacion: &AppHandle) -> bool {
+    aplicacion
+        .get_webview_window(NOMBRE)
+        .and_then(|ventana| identificador(&ventana).ok())
+        .is_some_and(sistema::esta_en_uso)
 }
 
 /// Quita el widget. Se destruye, para liberar su memoria.

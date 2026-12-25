@@ -8,6 +8,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use datos::ajustes::Ventana;
 use datos::aplicaciones::Papel;
 use datos::plantillas::Opciones;
 use datos::sesiones::Cierre;
@@ -17,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::estado::{ahora, Estado};
 use crate::vista::{Situacion, Vista, VistaPlantilla, VistaProyecto, VistaRecompensa};
-use crate::{bandeja, textos, widget};
+use crate::{bandeja, noticia, textos};
 
 /// Nombre del aviso que recibe la interfaz cuando algo cambia.
 const AVISO_SESION: &str = "sesion";
@@ -236,7 +237,8 @@ impl Hilo {
         // Solo la meta que manda da la sesión por cumplida. La otra, como mucho, suena.
         let principal = abierta.sesion.metas().principal();
         let cumplida = principal.is_some_and(|meta| alarmas.contains(&meta));
-        if cumplida && abierta.opciones.interrumpir {
+        let interrumpe = cumplida && abierta.opciones.interrumpir;
+        if interrumpe {
             abierta.sesion.pausar(ahora());
             abierta.cumplida = true;
             // Al pausar se cuenta la palabra a medias, que puede cumplir la otra meta.
@@ -261,10 +263,22 @@ impl Hilo {
         }
 
         if let Some(recompensa) = recompensa {
+            let ventana = if interrumpe {
+                noticia::ventana(&self.aplicacion)
+            } else {
+                Ventana::Widget
+            };
+            let aviso = VistaRecompensa::nueva(recompensa, ha_sonado, ventana);
+            // Una ventana que todavía hay que abrir no oiría el aviso: lo recoge al cargar.
+            let por_abrir = interrumpe && !noticia::esta_abierta(&self.aplicacion, ventana);
+            if por_abrir {
+                self.estado().dejar_recompensa(aviso);
+            }
             // Primero la cifra nueva: lo que se celebra ya tiene que estar a la vista.
             self.publicar();
-            let aviso = VistaRecompensa::nueva(recompensa, ha_sonado);
-            let _ = self.aplicacion.emit(AVISO_RECOMPENSA, aviso);
+            if !por_abrir {
+                let _ = self.aplicacion.emit(AVISO_RECOMPENSA, aviso);
+            }
         }
     }
 
@@ -696,8 +710,10 @@ impl Hilo {
         self.estado().guardar_vista(vista.clone());
         // Falla si no hay ninguna ventana abierta, que no es un problema.
         let _ = self.aplicacion.emit(AVISO_SESION, &vista);
-        if vista.cumplida != llamaba {
-            widget::llamar(&self.aplicacion, vista.cumplida);
+        if vista.cumplida && !llamaba {
+            noticia::dar(&self.aplicacion);
+        } else if llamaba && !vista.cumplida {
+            noticia::retirar(&self.aplicacion);
         }
         bandeja::mostrar_si_cuenta(&self.aplicacion, vista.contando);
     }

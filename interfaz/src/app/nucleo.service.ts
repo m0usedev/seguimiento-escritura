@@ -1,6 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { Ventana } from './preferencias.service';
+import { VENTANA } from './ventana';
 
 /** El proyecto de la sesión o de la próxima. */
 export interface ProyectoElegido {
@@ -47,6 +49,8 @@ export interface Recompensa {
   hito: number;
   /** Ya ha sonado una alarma: solo se celebra con la vista. */
   en_silencio: boolean;
+  /** La que la celebra. */
+  ventana: Ventana;
 }
 
 export const SIN_SESION: VistaSesion = {
@@ -75,6 +79,7 @@ export const SIN_SESION: VistaSesion = {
 /** La sesión: la sigue en directo y permite manejarla. Los cambios llegan como avisos. */
 @Injectable({ providedIn: 'root' })
 export class NucleoService {
+  private readonly ventana = inject(VENTANA);
   private readonly vista = signal<VistaSesion>(SIN_SESION);
 
   /** Estado de la sesión, siempre al día. */
@@ -87,9 +92,14 @@ export class NucleoService {
     this.vista.set(await invoke<VistaSesion>('consultar_sesion'));
   }
 
-  /** Avisa cada vez que hay un hito o una meta que celebrar. */
+  /** Avisa cada vez que hay un hito o una meta que celebrar en esta ventana. */
   async alPremiar(celebrar: (recompensa: Recompensa) => void): Promise<void> {
-    await listen<Recompensa>('recompensa', (aviso) => celebrar(aviso.payload));
+    await listen<Recompensa>('recompensa', ({ payload }) => {
+      if (payload.ventana === this.ventana) celebrar(payload);
+    });
+    // Si la ventana se ha abierto precisamente para celebrarla, el aviso ya ha pasado.
+    const pendiente = await invoke<Recompensa | null>('recoger_recompensa');
+    if (pendiente) celebrar(pendiente);
   }
 
   /** Inicia con la plantilla elegida. Sin proyecto, el núcleo abre la ventana principal. */
@@ -146,6 +156,21 @@ export class NucleoService {
   /** Abre la ventana principal por su primer apartado. */
   abrirInicio(): Promise<void> {
     return invoke('abrir_inicio');
+  }
+
+  /** Abre la ventana principal con el formulario de una plantilla. */
+  editarPlantilla(id: number): Promise<void> {
+    return invoke('editar_plantilla', { id });
+  }
+
+  /** La plantilla que se ha pedido editar desde el widget. Solo se puede recoger una vez. */
+  recogerEdicion(): Promise<number | null> {
+    return invoke('recoger_edicion');
+  }
+
+  /** Avisa cuando hay una plantilla que recoger. */
+  async alPedirEdicion(recoger: () => void): Promise<void> {
+    await listen('editar_plantilla', recoger);
   }
 
   /** Avisa cuando se pide desde fuera que la ventana principal vuelva al inicio. */

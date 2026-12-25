@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { PreferenciasService } from './preferencias.service';
+import { VENTANA } from './ventana';
 
-/** Los grupos que se apagan por separado en los ajustes. */
+/** Los grupos que se apagan por separado en los ajustes. Los hitos solo suenan en el widget. */
 type Grupo = 'botones' | 'hitos' | 'premios';
 
 /** Cómo suena un golpe. Todo es opcional. */
@@ -93,6 +94,7 @@ const HASTA_APAGAR = 2_000;
 @Injectable({ providedIn: 'root' })
 export class SonidoService {
   private readonly preferencias = inject(PreferenciasService).actuales;
+  private readonly ventana = inject(VENTANA);
 
   private audio: AudioContext | null = null;
   private salida: GainNode | null = null;
@@ -100,11 +102,19 @@ export class SonidoService {
 
   /** Hace sonar algo, si su grupo está activado. `i` sube el tono en los que lo admiten. */
   tocar(nombre: NombreSonido, i = 0): void {
-    const { grupo, tocar } = SONIDOS[nombre];
-    if (!this.permitido(grupo)) return;
+    if (!this.permitido(SONIDOS[nombre].grupo)) return;
+    this.sonar(nombre, i, this.preferencias()[`volumen_${this.ventana}`]);
+  }
+
+  /** Hace sonar un hito con un volumen, para oír cómo queda. */
+  probar(volumen: number): void {
+    this.sonar('hito', 2, volumen);
+  }
+
+  private sonar(nombre: NombreSonido, i: number, volumen: number): void {
     try {
-      const { audio, salida } = this.encender();
-      tocar(instrumentoDe(audio, salida), i);
+      const { audio, salida } = this.encender(volumen);
+      SONIDOS[nombre].tocar(instrumentoDe(audio, salida), i);
     } catch (error) {
       // Sin altavoces, por ejemplo. Todo lo que suena se ve también en pantalla.
       console.error(error);
@@ -114,15 +124,15 @@ export class SonidoService {
   private permitido(grupo: Grupo): boolean {
     const preferencias = this.preferencias();
     const porGrupo = {
-      botones: preferencias.sonido_botones,
-      hitos: preferencias.sonido_hitos,
-      premios: preferencias.sonido_premios,
+      botones: preferencias[`botones_${this.ventana}`],
+      hitos: preferencias.hitos_widget,
+      premios: preferencias[`premios_${this.ventana}`],
     };
-    return preferencias.sonido && preferencias.volumen > 0 && porGrupo[grupo];
+    return preferencias[`sonido_${this.ventana}`] && porGrupo[grupo];
   }
 
   /** Prepara el audio la primera vez y lo despierta las demás. Se apaga solo. */
-  private encender(): { audio: AudioContext; salida: GainNode } {
+  private encender(volumen: number): { audio: AudioContext; salida: GainNode } {
     this.audio ??= new AudioContext();
     if (!this.salida) {
       this.salida = this.audio.createGain();
@@ -131,7 +141,7 @@ export class SonidoService {
     }
     const audio = this.audio;
     void audio.resume();
-    this.salida.gain.value = (this.preferencias().volumen / 100) ** 2;
+    this.salida.gain.value = (volumen / 100) ** 2;
 
     clearTimeout(this.apagado);
     this.apagado = setTimeout(() => void audio.suspend(), HASTA_APAGAR);

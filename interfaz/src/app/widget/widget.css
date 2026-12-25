@@ -101,9 +101,15 @@ p {
 }
 
 .plantilla .nombre {
+  flex: 1;
   overflow: hidden;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.plantilla .icono {
+  margin: 0;
 }
 
 .flecha {

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
 import { SonidoService } from '../sonido.service';
 import { Widget } from './widget';
 
@@ -21,8 +22,10 @@ describe('Widget', () => {
     usarWidget: vi.fn<() => Promise<void>>(),
     fijado: vi.fn(),
     fijar: vi.fn(),
+    editarPlantilla: vi.fn(),
   };
   const sonido = { tocar: vi.fn() };
+  const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
   let pantalla: ComponentFixture<Widget>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
@@ -43,6 +46,7 @@ describe('Widget', () => {
       providers: [
         { provide: NucleoService, useValue: nucleo },
         { provide: SonidoService, useValue: sonido },
+        { provide: PreferenciasService, useValue: preferencias },
       ],
     });
     pantalla = TestBed.createComponent(Widget);
@@ -66,6 +70,8 @@ describe('Widget', () => {
     await pulsar('›');
     await pulsar('‹');
     expect(nucleo.pasarPlantilla.mock.calls).toEqual([[true], [false]]);
+    elemento().querySelector<HTMLElement>('[aria-label="Editar esta plantilla"]')!.click();
+    expect(nucleo.editarPlantilla).toHaveBeenCalledWith(7);
   });
 
   it('en sesión enseña el tiempo, el avance y lo que falta', async () => {
@@ -152,6 +158,12 @@ describe('Widget', () => {
     expect(sonido.tocar).toHaveBeenLastCalledWith('cerrar', 0);
   });
 
+  it('cambia de tamaño con Ctrl y +', async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '+', ctrlKey: true }));
+    await pantalla.whenStable();
+    expect(preferencias.cambiar).toHaveBeenCalledWith({ zoom_widget: 110 });
+  });
+
   it('avisa al núcleo de que se ha pulsado, para que la sesión se pause', () => {
     nucleo.usarWidget.mockResolvedValue();
     elemento().dispatchEvent(new Event('pointerdown'));
@@ -194,11 +206,12 @@ describe('Widget', () => {
     expect(texto('[role=alert]')).toContain('No se ha podido guardar');
   });
 
-  it('hace sonar los hitos y las metas, salvo si ya ha sonado una alarma', () => {
+  it('hace sonar los hitos y las metas, salvo si ya ha sonado una alarma', async () => {
     const [celebrar] = nucleo.alPremiar.mock.calls[0];
-    celebrar({ tipo: 'hito', hito: 3, en_silencio: false });
-    celebrar({ tipo: 'meta', hito: 0, en_silencio: true });
-    celebrar({ tipo: 'meta', hito: 0, en_silencio: false });
+    celebrar({ tipo: 'hito', hito: 3, en_silencio: false, ventana: 'widget' });
+    celebrar({ tipo: 'meta', hito: 0, en_silencio: true, ventana: 'widget' });
+    celebrar({ tipo: 'meta', hito: 0, en_silencio: false, ventana: 'widget' });
+    await pantalla.whenStable();
     expect(sonido.tocar.mock.calls).toEqual([
       ['hito', 3],
       ['premio', 0],

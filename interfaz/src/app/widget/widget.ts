@@ -1,22 +1,26 @@
 import {
   Component,
   ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { conMillares } from '../formato';
+import { FrenoTeclado } from '../freno-teclado.service';
 import { marcadorDe } from '../marcador';
-import { bote, papelitos } from '../movimiento/animar';
+import { celebrar } from '../movimiento/celebrar';
 import { Cifra } from '../movimiento/cifra';
-import { NucleoService, Recompensa } from '../nucleo.service';
+import { NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
+import { PreferenciasService } from '../preferencias.service';
 import { sonarBoton } from '../sonido-botones';
 import { SonidoService } from '../sonido.service';
 import { TEXTOS } from '../textos';
+import { zoomDeTeclas } from '../zoom';
 
 /** Lo que se pide al pulsar cada botón. */
 type Orden =
@@ -28,10 +32,6 @@ type Orden =
   | 'quitarWidget'
   | 'seguir';
 
-/** Cuánto se ignora el teclado al dar una noticia, y cuánto más con cada tecla. */
-const SIN_TECLADO = 1_500;
-const TRAS_CADA_TECLA = 800;
-
 /** Widget del escritorio: proyecto, tiempo, avance, metas y los botones de la sesión. */
 @Component({
   selector: 'app-widget',
@@ -41,16 +41,19 @@ const TRAS_CADA_TECLA = 800;
   host: {
     '(pointerdown)': 'usar()',
     '(click)': 'sonar($event)',
-    '(document:keydown)': 'frenar($event)',
-    '(document:keyup)': 'frenar($event)',
+    '(document:keydown)': 'atenderTecla($event)',
+    '(document:keyup)': 'freno.frenar($event)',
   },
 })
 export class Widget implements OnInit {
   private readonly nucleo = inject(NucleoService);
+  private readonly inyector = inject(Injector);
   private readonly sonido = inject(SonidoService);
+  private readonly preferencias = inject(PreferenciasService);
   /** La cifra del avance, que es la que bota. */
   private readonly avance = viewChild<ElementRef<HTMLElement>>('avance');
 
+  protected readonly freno = inject(FrenoTeclado);
   protected readonly textos = TEXTOS.widget;
   protected readonly comun = TEXTOS.comun;
   protected readonly deSesion = TEXTOS.sesion;
@@ -63,33 +66,19 @@ export class Widget implements OnInit {
 
   /** La sesión se ha parado sola al cumplir la meta: hay que decidir si seguir. */
   protected readonly cumplida = computed(() => this.sesion().cumplida);
-  /** Hasta cuándo se ignora el teclado. */
-  private tecladoDesde = 0;
-
-  constructor() {
-    effect(() => {
-      if (this.cumplida()) this.tecladoDesde = Date.now() + SIN_TECLADO;
-    });
-  }
 
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => {
       await this.nucleo.conectar();
-      await this.nucleo.alPremiar((recompensa) => this.celebrar(recompensa));
+      await this.nucleo.alPremiar((recompensa) => {
+        // Cuando ya se haya pintado la cifra nueva, que es la que bota.
+        const cifra = () => this.avance()?.nativeElement;
+        afterNextRender(() => celebrar(recompensa, cifra(), this.sonido), {
+          injector: this.inyector,
+        });
+      });
       this.fijado.set(await this.nucleo.fijado());
     });
-  }
-
-  /**
-   * Celebra un hito o una meta. Solo lo hace esta ventana: si la principal está abierta,
-   * no suena dos veces.
-   */
-  private celebrar({ tipo, hito, en_silencio }: Recompensa): void {
-    if (!en_silencio) this.sonido.tocar(tipo === 'meta' ? 'premio' : 'hito', hito);
-    const cifra = this.avance()?.nativeElement;
-    if (!cifra) return;
-    void bote(cifra, tipo === 'meta' ? 1.2 : 1.12);
-    if (tipo === 'meta') papelitos(cifra);
   }
 
   /** Al pulsar en cualquier parte. Si falla, quizá la sesión no se pause: no molesta. */
@@ -101,15 +90,13 @@ export class Widget implements OnInit {
     sonarBoton(this.sonido, suceso);
   }
 
-  /**
-   * Al interrumpir, el widget recibe el foco a mitad de una palabra. Las teclas que ya
-   * venían de camino no deben pulsar un botón.
-   */
-  protected frenar(suceso: Event): void {
-    const ahora = Date.now();
-    if (ahora >= this.tecladoDesde) return;
+  /** Ctrl con +, - o 0 cambia su tamaño, como en un navegador. */
+  protected atenderTecla(suceso: KeyboardEvent): void {
+    if (this.freno.frenar(suceso)) return;
+    const zoom = zoomDeTeclas(suceso, this.preferencias.actuales().zoom_widget);
+    if (zoom === null) return;
     suceso.preventDefault();
-    this.tecladoDesde = Math.max(this.tecladoDesde, ahora + TRAS_CADA_TECLA);
+    void this.peticion.ejecutar(() => this.preferencias.cambiar({ zoom_widget: zoom }));
   }
 
   protected pedir(orden: Orden): void {
@@ -122,6 +109,10 @@ export class Widget implements OnInit {
       await this.nucleo.fijar(fijado);
       this.fijado.set(fijado);
     });
+  }
+
+  protected editarPlantilla(id: number): void {
+    void this.peticion.ejecutar(() => this.nucleo.editarPlantilla(id));
   }
 
   protected pasarPlantilla(adelante: boolean): void {

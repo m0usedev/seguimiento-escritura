@@ -1,5 +1,6 @@
 //! Lo que la interfaz necesita para pintar la sesión.
 
+use datos::ajustes::Ventana;
 use datos::plantillas::MetaPrincipal;
 use nucleo::Recompensa;
 use serde::Serialize;
@@ -82,10 +83,12 @@ pub struct VistaRecompensa {
     hito: i64,
     /// Si ya ha sonado una alarma. Entonces la recompensa no hace ruido.
     en_silencio: bool,
+    /// La que la celebra. La otra no hace nada.
+    pub ventana: Ventana,
 }
 
 impl VistaRecompensa {
-    pub fn nueva(recompensa: Recompensa, ha_sonado: bool) -> Self {
+    pub fn nueva(recompensa: Recompensa, ha_sonado: bool, ventana: Ventana) -> Self {
         let (tipo, hito) = match recompensa {
             Recompensa::Hito(numero) => ("hito", numero),
             Recompensa::Meta => ("meta", 0),
@@ -94,6 +97,7 @@ impl VistaRecompensa {
             tipo,
             hito,
             en_silencio: ha_sonado,
+            ventana,
         }
     }
 }

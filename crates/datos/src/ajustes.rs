@@ -29,6 +29,24 @@ impl Tema {
     }
 }
 
+/// Una de las dos ventanas de la aplicación.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ventana {
+    Principal,
+    Widget,
+}
+
+impl Ventana {
+    /// El nombre con el que se guarda, que es también el que le da Tauri.
+    pub fn texto(self) -> &'static str {
+        match self {
+            Self::Principal => "principal",
+            Self::Widget => "widget",
+        }
+    }
+}
+
 /// Lo que se elige en los ajustes sobre cómo se ve y suena la aplicación. La ventana
 /// principal y el widget van por separado. Las alarmas de las metas van en cada plantilla.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,7 +55,7 @@ pub struct Preferencias {
     pub sonido_principal: bool,
     /// De 0 a 100.
     pub volumen_principal: i64,
-    pub recuento_principal: bool,
+    pub premios_principal: bool,
     pub botones_principal: bool,
     pub reducir_movimiento_principal: bool,
     /// Lo mismo, para el widget.
@@ -49,6 +67,8 @@ pub struct Preferencias {
     pub reducir_movimiento_widget: bool,
     /// Cada cuántas palabras hay un hito, si la plantilla no dice otra cosa. Con 0 no hay.
     pub palabras_por_hito: i64,
+    /// La que se abre al interrumpir una sesión por cumplir su meta, si no hay widget.
+    pub noticia_sin_widget: Ventana,
     pub tema_principal: Tema,
     pub tema_widget: Tema,
     /// En tanto por ciento, como en un navegador.
@@ -63,7 +83,7 @@ impl Default for Preferencias {
         Self {
             sonido_principal: true,
             volumen_principal: 60,
-            recuento_principal: true,
+            premios_principal: true,
             botones_principal: false,
             reducir_movimiento_principal: false,
             sonido_widget: true,
@@ -73,6 +93,7 @@ impl Default for Preferencias {
             botones_widget: false,
             reducir_movimiento_widget: false,
             palabras_por_hito: 100,
+            noticia_sin_widget: Ventana::Widget,
             tema_principal: Tema::Sistema,
             tema_widget: Tema::Oscuro,
             zoom_principal: 100,
@@ -111,7 +132,7 @@ impl Base {
         let fabrica = Preferencias::default();
         Ok(Preferencias {
             sonido_principal: self.si_o_no("sonido_principal", fabrica.sonido_principal)?,
-            recuento_principal: self.si_o_no("recuento_principal", fabrica.recuento_principal)?,
+            premios_principal: self.si_o_no("premios_principal", fabrica.premios_principal)?,
             botones_principal: self.si_o_no("botones_principal", fabrica.botones_principal)?,
             reducir_movimiento_principal: self.si_o_no(
                 "reducir_movimiento_principal",
@@ -128,6 +149,11 @@ impl Base {
             volumen_principal: self.numero("volumen_principal", fabrica.volumen_principal)?,
             volumen_widget: self.numero("volumen_widget", fabrica.volumen_widget)?,
             palabras_por_hito: self.numero("palabras_por_hito", fabrica.palabras_por_hito)?,
+            noticia_sin_widget: match self.ajuste("noticia_sin_widget")?.as_deref() {
+                Some("principal") => Ventana::Principal,
+                Some("widget") => Ventana::Widget,
+                _ => fabrica.noticia_sin_widget,
+            },
             tema_principal: self.tema("tema_principal", fabrica.tema_principal)?,
             tema_widget: self.tema("tema_widget", fabrica.tema_widget)?,
             zoom_principal: self.numero("zoom_principal", fabrica.zoom_principal)?,
@@ -158,7 +184,7 @@ impl Base {
         }
         for (clave, valor) in [
             ("sonido_principal", i64::from(nuevas.sonido_principal)),
-            ("recuento_principal", i64::from(nuevas.recuento_principal)),
+            ("premios_principal", i64::from(nuevas.premios_principal)),
             ("botones_principal", i64::from(nuevas.botones_principal)),
             (
                 "reducir_movimiento_principal",
@@ -181,6 +207,7 @@ impl Base {
         ] {
             self.guardar_ajuste(clave, &valor.to_string())?;
         }
+        self.guardar_ajuste("noticia_sin_widget", nuevas.noticia_sin_widget.texto())?;
         self.guardar_ajuste("tema_principal", nuevas.tema_principal.texto())?;
         self.guardar_ajuste("tema_widget", nuevas.tema_widget.texto())
     }
@@ -243,6 +270,7 @@ mod pruebas {
             hitos_widget: false,
             reducir_movimiento_widget: true,
             palabras_por_hito: 250,
+            noticia_sin_widget: Ventana::Principal,
             tema_principal: Tema::Oscuro,
             tema_widget: Tema::Sistema,
             zoom_principal: 120,

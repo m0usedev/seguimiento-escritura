@@ -40,6 +40,8 @@ export interface Opciones {
   meta_principal: MetaPrincipal;
   /** Si al cumplirla se para el tiempo y el widget pasa delante. */
   interrumpir: boolean;
+  /** Vacío: lo que digan los ajustes. Con 0 no hay hitos. */
+  palabras_por_hito: number | null;
   alarma_tiempo: boolean;
   alarma_palabras: boolean;
   /** El de la meta de tiempo. */

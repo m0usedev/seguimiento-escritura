@@ -73,6 +73,8 @@ pub fn abrir(aplicacion: &AppHandle) {
             Ok(ventana) => {
                 ZOOM_DEL_MINIMO.store(100, Ordering::Relaxed);
                 avisar_si_falla(aplicar_aspecto(&aplicacion));
+                // Si se está usando otro programa, Windows la abriría detrás.
+                let _ = ventana.set_focus();
                 ventana.on_window_event(move |suceso| match suceso {
                     WindowEvent::Destroyed => cerrar_resumen(&aplicacion),
                     // Puede haber dejado de ocupar toda la pantalla.

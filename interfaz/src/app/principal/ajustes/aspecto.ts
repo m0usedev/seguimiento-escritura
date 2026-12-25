@@ -30,9 +30,7 @@ import { Fallo } from '../comun/fallo';
         <label class="ajuste">
           <span>
             {{ textos[campo] }}
-            @if (campo === 'zoom_principal') {
-              <span class="ayuda block">{{ textos.ayudaZoom }}</span>
-            }
+            <span class="ayuda block">{{ textos.ayudaZoom[campo] }}</span>
           </span>
           <select hlmInput [name]="campo" (change)="cambiarZoom(campo, $event)">
             @for (zoom of zooms; track zoom) {

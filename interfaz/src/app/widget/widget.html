@@ -39,7 +39,7 @@
       class="icono"
       data-sonido="cerrar"
       [attr.aria-label]="textos.quitar"
-      [title]="textos.quitar"
+      [title]="textos.ayudaQuitar"
       (click)="pedir('quitarWidget')"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -63,6 +63,20 @@
         <span class="nombre" data-tauri-drag-region>
           {{ sesion().plantilla?.nombre ?? deSesion.sinPlantilla }}
         </span>
+        @if (sesion().plantilla; as plantilla) {
+          <button
+            type="button"
+            class="icono"
+            data-sonido="abrir"
+            [attr.aria-label]="textos.editarPlantilla"
+            [title]="textos.editarPlantilla"
+            (click)="editarPlantilla(plantilla.id)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" />
+            </svg>
+          </button>
+        }
         <button
           type="button"
           class="flecha"

@@ -1,10 +1,11 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { Indicador } from '../../movimiento/indicador';
 import { NucleoService } from '../../nucleo.service';
 import { TEXTOS } from '../../textos';
 import { AMano } from '../a-mano/a-mano';
 import { Historial } from '../historial/historial';
+import { PlantillasService } from '../plantillas.service';
 import { Plantillas } from '../plantillas/plantillas';
 import { Resumen } from '../resumen/resumen';
 
@@ -27,4 +28,11 @@ export class Sesiones {
 
   private readonly sesion = inject(NucleoService).sesion;
   protected readonly enResumen = computed(() => this.sesion().situacion === 'resumen');
+
+  constructor() {
+    const { porEditar } = inject(PlantillasService);
+    effect(() => {
+      if (porEditar() !== null) this.pestana.set('plantillas');
+    });
+  }
 }

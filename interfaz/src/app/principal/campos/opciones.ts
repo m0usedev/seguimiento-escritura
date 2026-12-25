@@ -1,7 +1,9 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
+import { conMillares } from '../../formato';
 import { Peticion } from '../../peticion';
+import { PreferenciasService } from '../../preferencias.service';
 import { TEXTOS } from '../../textos';
 import { Fallo } from '../comun/fallo';
 import { Aplicacion, DatosService, Etiqueta, Opciones, Sonido } from '../datos.service';
@@ -19,6 +21,7 @@ import { Casillas } from './casillas';
 })
 export class CamposOpciones implements OnInit {
   private readonly datos = inject(DatosService);
+  private readonly preferencias = inject(PreferenciasService).actuales;
 
   readonly opciones = input.required<Opciones>();
   readonly aplicaciones = input.required<readonly Aplicacion[]>();
@@ -28,6 +31,11 @@ export class CamposOpciones implements OnInit {
   protected readonly comun = TEXTOS.comun;
   protected readonly peticion = new Peticion();
   protected readonly sonidos = signal<Sonido[]>([]);
+
+  /** Lo que vale el campo de los hitos si se deja vacío. */
+  protected readonly hitoDeAjustes = computed(() =>
+    this.textos.deAjustes.replace('{palabras}', conMillares(this.preferencias().palabras_por_hito)),
+  );
 
   /** Las aplicaciones con su papel a la vista, si son de apoyo. */
   protected readonly conPapel = computed(() =>

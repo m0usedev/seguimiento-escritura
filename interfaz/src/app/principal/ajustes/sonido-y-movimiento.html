@@ -1,4 +1,4 @@
-<h2 class="subtitulo mb-2">{{ textos.titulo }}</h2>
+<h2 class="subtitulo mb-2">{{ textos.titulos[ventana()] }}</h2>
 <app-fallo [texto]="peticion.fallo()" />
 
 <div class="tarjeta">
@@ -8,24 +8,24 @@
       type="checkbox"
       role="switch"
       class="interruptor"
-      name="sonido"
-      [checked]="preferencias().sonido"
-      (change)="alternar('sonido', $event)"
+      [name]="'sonido_' + ventana()"
+      [checked]="activado()"
+      (change)="alternar(`sonido_${ventana()}`, $event)"
     />
   </label>
   <label class="ajuste">
     <span>{{ textos.volumen }}</span>
     <input
       type="range"
-      name="volumen"
+      [name]="'volumen_' + ventana()"
       min="0"
       max="100"
-      [disabled]="enSilencio()"
-      [value]="preferencias().volumen"
+      [disabled]="!activado()"
+      [value]="preferencias()[`volumen_${ventana()}`]"
       (change)="cambiarVolumen($event)"
     />
   </label>
-  @for (grupo of grupos; track grupo) {
+  @for (grupo of grupos(); track grupo) {
     <label class="ajuste">
       <span>
         {{ textos.grupos[grupo].nombre }}
@@ -36,41 +36,43 @@
         role="switch"
         class="interruptor"
         [name]="grupo"
-        [disabled]="enSilencio()"
+        [disabled]="!activado()"
         [checked]="preferencias()[grupo]"
         (change)="alternar(grupo, $event)"
       />
     </label>
   }
-  <label class="ajuste">
-    <span>
-      {{ textos.palabrasPorHito }}
-      <span class="ayuda block">{{ textos.ayudaHitos }}</span>
-    </span>
-    <input
-      hlmInput
-      class="numero"
-      type="number"
-      name="palabras_por_hito"
-      min="0"
-      max="100000"
-      step="1"
-      [value]="preferencias().palabras_por_hito"
-      (change)="cambiarHitos($event)"
-    />
-  </label>
+  @if (ventana() === 'widget') {
+    <label class="ajuste">
+      <span>
+        {{ textos.palabrasPorHito }}
+        <span class="ayuda block">{{ textos.ayudaHitos }}</span>
+      </span>
+      <input
+        hlmInput
+        class="numero"
+        type="number"
+        name="palabras_por_hito"
+        min="0"
+        max="100000"
+        step="1"
+        [value]="preferencias().palabras_por_hito"
+        (change)="cambiarHitos($event)"
+      />
+    </label>
+  }
   <label class="ajuste">
     <span>
       {{ textos.reducirMovimiento }}
-      <span class="ayuda block">{{ textos.ayudaMovimiento }}</span>
+      <span class="ayuda block">{{ textos.ayudaMovimiento[ventana()] }}</span>
     </span>
     <input
       type="checkbox"
       role="switch"
       class="interruptor"
-      name="reducir_movimiento"
-      [checked]="preferencias().reducir_movimiento"
-      (change)="alternar('reducir_movimiento', $event)"
+      [name]="'reducir_movimiento_' + ventana()"
+      [checked]="preferencias()[`reducir_movimiento_${ventana()}`]"
+      (change)="alternar(`reducir_movimiento_${ventana()}`, $event)"
     />
   </label>
 </div>

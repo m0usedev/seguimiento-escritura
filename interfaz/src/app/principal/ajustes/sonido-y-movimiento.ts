@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { Peticion } from '../../peticion';
-import { Preferencias, PreferenciasService } from '../../preferencias.service';
+import { Preferencias, PreferenciasService, Ventana } from '../../preferencias.service';
 import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
 import { Fallo } from '../comun/fallo';
@@ -11,7 +11,13 @@ type Interruptor = {
   [Clave in keyof Preferencias]: Preferencias[Clave] extends boolean ? Clave : never;
 }[keyof Preferencias];
 
-/** Los sonidos, los hitos y el movimiento. Cada cambio se guarda al momento. */
+/** Los sonidos que tiene cada ventana, que se apagan por separado. */
+const GRUPOS = {
+  principal: ['premios_principal', 'botones_principal'],
+  widget: ['hitos_widget', 'premios_widget', 'botones_widget'],
+} as const;
+
+/** Los sonidos y el movimiento de una de las ventanas. Cada cambio se guarda al momento. */
 @Component({
   selector: 'app-sonido-y-movimiento',
   imports: [Fallo, HlmInputImports],
@@ -19,6 +25,9 @@ type Interruptor = {
   styleUrl: './sonido-y-movimiento.css',
 })
 export class SonidoYMovimiento {
+  /** De qué ventana son. */
+  readonly ventana = input.required<Ventana>();
+
   private readonly servicio = inject(PreferenciasService);
   private readonly sonido = inject(SonidoService);
 
@@ -26,19 +35,20 @@ export class SonidoYMovimiento {
   protected readonly preferencias = this.servicio.actuales;
   protected readonly peticion = new Peticion();
 
-  /** Los grupos de sonidos, que se apagan por separado. */
-  protected readonly grupos = ['sonido_hitos', 'sonido_premios', 'sonido_botones'] as const;
-  protected readonly enSilencio = computed(() => !this.preferencias().sonido);
+  protected readonly grupos = computed(() => GRUPOS[this.ventana()]);
+  protected readonly activado = computed(() => this.preferencias()[`sonido_${this.ventana()}`]);
 
   protected alternar(clave: Interruptor, suceso: Event): void {
     const activado = (suceso.target as HTMLInputElement).checked;
-    this.cambiar({ [clave]: activado });
+    void this.cambiar({ [clave]: activado });
   }
 
   /** Cambia el volumen y toca un hito, para oír cómo queda. */
   protected async cambiarVolumen(suceso: Event): Promise<void> {
     const volumen = Number((suceso.target as HTMLInputElement).value);
-    if (await this.cambiar({ volumen })) this.sonido.tocar('hito', 2);
+    if (await this.cambiar({ [`volumen_${this.ventana()}`]: volumen })) {
+      this.sonido.probar(volumen);
+    }
   }
 
   /** Vacío o cero desactiva los hitos. */

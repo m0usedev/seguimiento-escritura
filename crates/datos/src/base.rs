@@ -224,7 +224,7 @@ pub(crate) mod pruebas {
             volumen_widget: 35,
             botones_principal: true,
             botones_widget: true,
-            recuento_principal: false,
+            premios_principal: false,
             premios_widget: false,
             ..Preferencias::default()
         };

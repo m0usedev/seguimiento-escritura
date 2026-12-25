@@ -13,7 +13,7 @@ FROM (
   UNION ALL SELECT 'volumen', 'volumen_widget'
   UNION ALL SELECT 'sonido_botones', 'botones_principal'
   UNION ALL SELECT 'sonido_botones', 'botones_widget'
-  UNION ALL SELECT 'sonido_premios', 'recuento_principal'
+  UNION ALL SELECT 'sonido_premios', 'premios_principal'
   UNION ALL SELECT 'sonido_premios', 'premios_widget'
   UNION ALL SELECT 'sonido_hitos', 'hitos_widget'
   UNION ALL SELECT 'reducir_movimiento', 'reducir_movimiento_principal'

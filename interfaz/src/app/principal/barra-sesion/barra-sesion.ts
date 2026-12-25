@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideSettings2 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -23,11 +32,14 @@ import { PlantillasService } from '../plantillas.service';
   viewProviders: [provideIcons({ lucideSettings2 })],
   templateUrl: './barra-sesion.html',
   styleUrl: './barra-sesion.css',
+  host: { '[class.cumplida]': 'sesion().cumplida' },
 })
 export class BarraSesion {
   private readonly datos = inject(DatosService);
   private readonly nucleo = inject(NucleoService);
   private readonly almacen = inject(PlantillasService);
+  /** La cifra del avance, que es la que bota al cumplir la meta. */
+  readonly avance = viewChild<ElementRef<HTMLElement>>('avance');
 
   /** Se ha pedido ir a un apartado. */
   readonly ir = output<Apartado>();

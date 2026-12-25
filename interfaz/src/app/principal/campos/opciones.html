@@ -35,6 +35,19 @@
     </option>
   </select>
 </label>
+<label class="campo">
+  {{ textos.palabrasPorHito }}
+  <input
+    hlmInput
+    name="palabras_por_hito"
+    type="number"
+    min="0"
+    max="100000"
+    step="1"
+    [placeholder]="hitoDeAjustes()"
+    [value]="opciones().palabras_por_hito ?? ''"
+  />
+</label>
 <p class="ayuda">{{ textos.ayudaPrincipal }}</p>
 <label class="casilla interrumpir">
   <input name="interrumpir" type="checkbox" [checked]="opciones().interrumpir" />

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares } from '../../formato';
@@ -41,6 +41,20 @@ export class Plantillas implements OnInit {
   /** Lo que se está rellenando. Sin número es una plantilla nueva. */
   protected readonly formulario = signal<{ id: number | null; ficha: FichaPlantilla } | null>(null);
 
+  /** Si ya está todo lo que necesita el formulario. */
+  private readonly listo = signal(false);
+
+  constructor() {
+    // Abre la plantilla que se ha pedido desde el widget, en cuanto se han leído los datos.
+    effect(() => {
+      const id = this.almacen.porEditar();
+      if (id === null || !this.listo()) return;
+      this.almacen.porEditar.set(null);
+      const plantilla = this.todas()?.find((una) => una.id === id);
+      if (plantilla) this.formulario.set({ id, ficha: plantilla });
+    });
+  }
+
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => {
       const [proyectos, aplicaciones, etiquetas] = await Promise.all([
@@ -52,6 +66,7 @@ export class Plantillas implements OnInit {
       this.aplicaciones.set(aplicaciones);
       this.etiquetas.set(etiquetas);
       await this.almacen.cargar();
+      this.listo.set(true);
     });
   }
 

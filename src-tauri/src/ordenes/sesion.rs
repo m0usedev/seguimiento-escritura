@@ -3,12 +3,12 @@
 use datos::historial::{DetalleSesion, FichaSesion};
 use datos::plantillas::Opciones;
 use datos::sesiones::Cierre;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, State, WebviewWindow};
 
 use crate::estado::Estado;
 use crate::principal;
 use crate::sesion_en_marcha::{Encargo, Respuesta};
-use crate::vista::Vista;
+use crate::vista::{Vista, VistaRecompensa};
 
 /// Sesiones que se enseñan en el historial.
 const EN_EL_HISTORIAL: i64 = 50;
@@ -81,6 +81,15 @@ pub fn anotar_motivo(estado: State<'_, Estado>, motivo: String) -> Result<(), St
         return Ok(());
     };
     estado.con_base(|base| base.anotar_motivo(sesion, &motivo))
+}
+
+/// La recompensa que se dio mientras se abría la ventana que lo pregunta, si hay alguna.
+#[tauri::command(async)]
+pub fn recoger_recompensa(
+    ventana: WebviewWindow,
+    estado: State<'_, Estado>,
+) -> Option<VistaRecompensa> {
+    estado.recoger_recompensa(ventana.label())
 }
 
 /// Los totales de una sesión.

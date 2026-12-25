@@ -15,7 +15,7 @@ use datos::Base;
 
 use crate::sesion_en_marcha::{Encargo, Mensaje, Respuesta};
 use crate::textos;
-use crate::vista::{Situacion, Vista};
+use crate::vista::{Situacion, Vista, VistaRecompensa};
 
 /// Ajuste con la carpeta de copias elegida por el usuario.
 const CARPETA_COPIAS: &str = "carpeta_copias";
@@ -40,6 +40,8 @@ pub struct Estado {
     fallo_de_copia: Mutex<Option<String>>,
     /// La plantilla que se ha pedido editar desde el widget, hasta que la ventana la recoge.
     por_editar: Mutex<Option<i64>>,
+    /// La recompensa de una ventana que aún se está abriendo, hasta que la recoge.
+    por_celebrar: Mutex<Option<VistaRecompensa>>,
     copias_por_defecto: PathBuf,
 }
 
@@ -67,6 +69,7 @@ impl Estado {
             preferencias: Mutex::new(preferencias),
             fallo_de_copia: Mutex::new(None),
             por_editar: Mutex::new(None),
+            por_celebrar: Mutex::new(None),
             copias_por_defecto,
         };
         Ok((estado, recibidos))
@@ -90,6 +93,21 @@ impl Estado {
     /// La recoge, si hay alguna. Solo se puede recoger una vez.
     pub fn recoger_edicion(&self) -> Option<i64> {
         turno(&self.por_editar).take()
+    }
+
+    // --- Recompensa que espera a su ventana ---
+
+    pub fn dejar_recompensa(&self, recompensa: VistaRecompensa) {
+        *turno(&self.por_celebrar) = Some(recompensa);
+    }
+
+    /// La recoge la ventana que se llama así, si es la suya. Solo se puede recoger una vez.
+    pub fn recoger_recompensa(&self, ventana: &str) -> Option<VistaRecompensa> {
+        turno(&self.por_celebrar).take_if(|recompensa| recompensa.ventana.texto() == ventana)
+    }
+
+    pub fn olvidar_recompensa(&self) {
+        *turno(&self.por_celebrar) = None;
     }
 
     // --- Sesión ---

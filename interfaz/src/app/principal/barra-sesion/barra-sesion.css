@@ -118,3 +118,18 @@ app-aviso,
     margin: 0 16px 16px;
   }
 }
+
+/* La noticia de que se ha cumplido la meta y el tiempo está parado */
+:host(.cumplida) {
+  box-shadow: inset 0 0 0 3px var(--prize);
+}
+
+:host(.cumplida) .estado {
+  color: var(--prize);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:host(.cumplida) .estado::before {
+  background: var(--prize);
+}

@@ -9,6 +9,9 @@ export class PlantillasService {
   private readonly borrado = inject(BorradoService);
   private readonly leidas = signal<Plantilla[] | null>(null);
 
+  /** La que hay que abrir en el formulario, porque se ha pedido desde el widget. */
+  readonly porEditar = signal<number | null>(null);
+
   /** `null` mientras se leen. */
   readonly todas = this.leidas.asReadonly();
 
