@@ -6,6 +6,7 @@ import { SonidoService } from '../sonido.service';
 import type { Mocked } from 'vitest';
 import {
   Aplicacion,
+  Borrado,
   DatosService,
   DetalleSesion,
   FichaSesion,
@@ -59,6 +60,7 @@ describe('Principal', () => {
     avance: 600,
     meta_minutos: 30,
     meta_palabras: 1000,
+    meta_principal: 'palabras',
     meta_tiempo_en: 1_798_104_600,
     meta_palabras_en: null,
     nota: 'Capítulo 3',
@@ -83,6 +85,7 @@ describe('Principal', () => {
   const nucleo = {
     sesion,
     conectar: vi.fn(),
+    alPedirInicio: vi.fn<(ir: () => void) => Promise<void>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
     seguir: vi.fn(),
@@ -162,6 +165,7 @@ describe('Principal', () => {
     datos.historial.mockResolvedValue([ficha]);
     datos.ficha.mockResolvedValue(ficha);
     datos.detalle.mockResolvedValue(detalle);
+    datos.papelera.mockResolvedValue([]);
     datos.copias.mockResolvedValue({ carpeta: 'D:\\copias', ultima: '2026-12-24', fallo: null });
     TestBed.configureTestingModule({
       providers: [
@@ -369,22 +373,94 @@ describe('Principal', () => {
     expect(elemento().querySelector('app-recuento')).not.toBeNull();
   });
 
-  it('una plantilla borrada se puede recuperar', async () => {
+  it('una plantilla borrada va a la papelera y se puede deshacer', async () => {
     await pulsar('Plantillas');
+    datos.plantillas.mockResolvedValue([]);
     await pulsar('Borrar');
+    expect(datos.borrar).toHaveBeenCalledWith('plantilla', 7);
     expect(boton('Duplicar')).toBeUndefined();
+    datos.plantillas.mockResolvedValue([mananas]);
     await pulsar('Deshacer');
+    expect(datos.recuperar).toHaveBeenCalledWith('plantilla', 7);
     expect(boton('Duplicar')).toBeDefined();
-    expect(datos.borrarPlantilla).not.toHaveBeenCalled();
   });
 
-  it('antes de iniciar acaba de borrar lo que estaba esperando', async () => {
-    sesion.set({ ...SIN_SESION, proyecto: { id: 1, nombre: 'Novela', color: '#1f6f5c' } });
-    await pulsar('Plantillas');
+  it('una sesión y un proyecto se borran sin preguntar y con «Deshacer»', async () => {
     await pulsar('Borrar');
-    await pulsar('Iniciar');
-    expect(datos.borrarPlantilla).toHaveBeenCalledWith(7);
-    expect(nucleo.iniciar).toHaveBeenCalledOnce();
+    expect(datos.borrar).toHaveBeenLastCalledWith('sesion', 9);
+    expect(boton('Deshacer')).toBeDefined();
+    await irA('proyectos');
+    await pulsar('Borrar');
+    expect(datos.borrar).toHaveBeenLastCalledWith('proyecto', 1);
+    expect(document.body.textContent).toContain('Proyecto en la papelera');
+  });
+
+  it('si no se puede borrar lo explica y no ofrece deshacerlo', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    datos.borrar.mockRejectedValueOnce('Hay una sesión');
+    await irA('proyectos');
+    await pulsar('Borrar');
+    expect(elemento().querySelector('[role=alert]')!.textContent).toContain('Hay una sesión');
+    expect(datos.proyectos).toHaveBeenCalled();
+    expect(elemento().textContent).toContain('Novela');
+  });
+
+  it('la papelera dice qué hay, hasta cuándo, y pide confirmación para eliminar', async () => {
+    const manana = Math.floor(Date.now() / 1000) + 86_400;
+    const borrado: Borrado = {
+      tipo: 'proyecto',
+      id: 1,
+      nombre: 'Novela',
+      color: '#1f6f5c',
+      borrado_en: manana - 5 * 86_400,
+      caduca_en: manana,
+      inicio: null,
+      palabras: 1100,
+      sesiones: 1,
+    };
+    datos.papelera.mockResolvedValue([borrado]);
+    await irA('papelera');
+    const texto = elemento().textContent!;
+    expect(texto).toContain('Proyecto · 1 sesión · 1.100 palabras');
+    expect(texto).toContain('se elimina para siempre a los 5 días');
+    expect(texto).toMatch(/Se elimina el \d\d\/\d\d\/\d{4}/);
+
+    await pulsar('Eliminar');
+    expect(datos.eliminar).not.toHaveBeenCalled();
+    await pulsar('Cancelar');
+    await pulsar('Recuperar');
+    expect(datos.recuperar).toHaveBeenCalledWith('proyecto', 1);
+
+    await pulsar('Vaciar papelera');
+    expect(datos.vaciarPapelera).not.toHaveBeenCalled();
+    const [, confirmar] = [...document.querySelectorAll('button')].filter(
+      (b) => b.textContent!.trim() === 'Vaciar papelera',
+    );
+    datos.papelera.mockResolvedValue([]);
+    confirmar.click();
+    await esperar();
+    expect(datos.vaciarPapelera).toHaveBeenCalledOnce();
+    expect(elemento().textContent).toContain('Aquí aparecerá lo que borres');
+  });
+
+  it('el botón del widget devuelve la ventana al inicio', async () => {
+    await irA('ajustes');
+    const [ir] = nucleo.alPedirInicio.mock.calls[0];
+    ir();
+    await esperar();
+    expect(boton('Historial')).toBeDefined();
+  });
+
+  it('cambia el tema y el zoom, también con el teclado', async () => {
+    await irA('ajustes');
+    const tema = elemento().querySelector<HTMLSelectElement>('[name=tema_widget]')!;
+    tema.value = 'claro';
+    tema.dispatchEvent(new Event('change'));
+    await esperar();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ tema_widget: 'claro' });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '+', ctrlKey: true }));
+    await esperar();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ zoom_principal: 110 });
   });
 
   it('si no se puede leer, deja volver a intentarlo', async () => {
@@ -405,7 +481,7 @@ describe('Principal', () => {
 
   it('cada botón suena según lo que hace', async () => {
     await irA('ajustes');
-    expect(sonido.tocar).toHaveBeenLastCalledWith('pestana', 2);
+    expect(sonido.tocar).toHaveBeenLastCalledWith('pestana', 3);
     await pulsar('Copiar ahora');
     expect(sonido.tocar).toHaveBeenLastCalledWith('pulsar', 0);
   });
@@ -441,13 +517,5 @@ describe('Principal', () => {
       total: 920,
     });
     expect(elemento().querySelector('form')).toBeNull();
-  });
-
-  it('pide confirmación antes de borrar una sesión', async () => {
-    await pulsar('Borrar');
-    expect(datos.borrarSesion).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('No se puede deshacer');
-    await pulsar('Borrar sesión');
-    expect(datos.borrarSesion).toHaveBeenCalledWith(9);
   });
 });

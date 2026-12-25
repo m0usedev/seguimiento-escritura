@@ -1,5 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { TEXTOS } from '../textos';
+import { Injectable, inject, signal } from '@angular/core';
 import { BorradoService } from './borrado.service';
 import { DatosService, FichaPlantilla, Plantilla } from './datos.service';
 
@@ -10,10 +9,8 @@ export class PlantillasService {
   private readonly borrado = inject(BorradoService);
   private readonly leidas = signal<Plantilla[] | null>(null);
 
-  /** Todas menos las que se acaban de borrar. `null` mientras se leen. */
-  readonly todas = computed(
-    () => this.leidas()?.filter(({ id }) => !this.borrado.oculto(claveDe(id))) ?? null,
-  );
+  /** `null` mientras se leen. */
+  readonly todas = this.leidas.asReadonly();
 
   async cargar(): Promise<void> {
     this.leidas.set(await this.datos.plantillas());
@@ -25,15 +22,8 @@ export class PlantillasService {
     await this.cargar();
   }
 
-  /** La borra, con la opción de deshacerlo. */
-  borrar(id: number): void {
-    this.borrado.borrar(claveDe(id), TEXTOS.plantillas.borrada, async () => {
-      await this.datos.borrarPlantilla(id);
-      await this.cargar();
-    });
+  /** La manda a la papelera, con la opción de deshacerlo. */
+  borrar(id: number): Promise<void> {
+    return this.borrado.borrar('plantilla', id, () => this.cargar());
   }
-}
-
-function claveDe(id: number): string {
-  return `plantilla-${id}`;
 }

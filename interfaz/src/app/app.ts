@@ -13,7 +13,7 @@ import { Widget } from './widget/widget';
   imports: [Principal, Widget],
   template: `
     @if (esPrincipal) {
-      @defer (when estilosListos()) {
+      @defer (when lista()) {
         <app-principal />
       }
     } @else {
@@ -23,15 +23,16 @@ import { Widget } from './widget/widget';
 })
 export class App {
   protected readonly esPrincipal = location.hash === '#principal';
-  protected readonly estilosListos = signal(false);
+  /** La ventana principal espera a tener sus estilos y su tema, para no cambiar de color. */
+  protected readonly lista = signal(false);
 
   constructor() {
     const preferencias = inject(PreferenciasService);
     prepararVentana(this.esPrincipal, preferencias.actuales);
-    // Si falla, la ventana funciona igual, pero sin sonidos.
-    preferencias.conectar().catch((error: unknown) => console.error(error));
+    // Si falla, la ventana funciona igual, pero sin sonidos y con el aspecto de fábrica.
+    const conectadas = preferencias.conectar().catch((error: unknown) => console.error(error));
     if (this.esPrincipal) {
-      void cargarEstilosPrincipal().then(() => this.estilosListos.set(true));
+      void Promise.all([cargarEstilosPrincipal(), conectadas]).then(() => this.lista.set(true));
     }
   }
 }

@@ -1,5 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { TEXTOS } from '../textos';
+import { Injectable, inject, signal } from '@angular/core';
 import { BorradoService } from './borrado.service';
 import { DatosService, Etiqueta } from './datos.service';
 
@@ -10,16 +9,11 @@ export class EtiquetasService {
   private readonly borrado = inject(BorradoService);
   private readonly leidas = signal<Etiqueta[]>([]);
 
-  /**
-   * Todas, también las que se acaban de borrar. Los formularios usan esta lista: si se
-   * guarda un proyecto y después se deshace el borrado, la etiqueta sigue en él.
-   */
   readonly todas = this.leidas.asReadonly();
 
-  /** Las que no se están borrando. */
-  readonly visibles = computed(() =>
-    this.leidas().filter(({ id }) => !this.borrado.oculto(claveDe(id))),
-  );
+  private readonly idasYVueltas = signal(0);
+  /** Cambia al borrar una y al recuperarla. Quien las lleva tiene que leerse otra vez. */
+  readonly borradas = this.idasYVueltas.asReadonly();
 
   async cargar(): Promise<void> {
     this.leidas.set(await this.datos.etiquetas());
@@ -35,15 +29,11 @@ export class EtiquetasService {
     await this.cargar();
   }
 
-  /** La borra, con la opción de deshacerlo. */
-  borrar(id: number): void {
-    this.borrado.borrar(claveDe(id), TEXTOS.etiquetas.borrada, async () => {
-      await this.datos.borrarEtiqueta(id);
+  /** La manda a la papelera, con la opción de deshacerlo. */
+  borrar(id: number): Promise<void> {
+    return this.borrado.borrar('etiqueta', id, async () => {
       await this.cargar();
+      this.idasYVueltas.update((veces) => veces + 1);
     });
   }
-}
-
-function claveDe(id: number): string {
-  return `etiqueta-${id}`;
 }

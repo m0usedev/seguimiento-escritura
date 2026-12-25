@@ -9,6 +9,8 @@ export interface ProyectoElegido {
   color: string;
 }
 
+export type MetaPrincipal = 'palabras' | 'tiempo';
+
 export type Situacion = 'ninguna' | 'activa' | 'en_pausa' | 'resumen' | 'interrumpida';
 
 /** Cómo está la sesión. Coincide con `Vista` en `src-tauri/src/vista.rs`. */
@@ -24,6 +26,10 @@ export interface VistaSesion {
   avance: number;
   meta_minutos: number | null;
   meta_palabras: number | null;
+  /** La de la barra y el premio. Si está sin rellenar, manda la otra. */
+  meta_principal: MetaPrincipal;
+  /** Se ha parado sola al cumplir la meta y espera a que se decida si seguir. */
+  cumplida: boolean;
   pausa: 'manual' | 'salida' | 'suspension' | null;
   salido_a: string | null;
   fin: number | null;
@@ -54,6 +60,8 @@ export const SIN_SESION: VistaSesion = {
   avance: 0,
   meta_minutos: null,
   meta_palabras: null,
+  meta_principal: 'palabras',
+  cumplida: false,
   pausa: null,
   salido_a: null,
   fin: null,
@@ -117,7 +125,23 @@ export class NucleoService {
     return invoke('fijar_widget', { fijado });
   }
 
+  /** Quita el widget. La sesión sigue en marcha. */
+  quitarWidget(): Promise<void> {
+    return invoke('quitar_widget');
+  }
+
+  /** Abre la ventana principal o, si ya lo estaba, la trae delante como esté. */
   abrirPrincipal(): Promise<void> {
     return invoke('abrir_principal');
+  }
+
+  /** Abre la ventana principal por su primer apartado. */
+  abrirInicio(): Promise<void> {
+    return invoke('abrir_inicio');
+  }
+
+  /** Avisa cuando se pide desde fuera que la ventana principal vuelva al inicio. */
+  async alPedirInicio(ir: () => void): Promise<void> {
+    await listen('ir_al_inicio', ir);
   }
 }

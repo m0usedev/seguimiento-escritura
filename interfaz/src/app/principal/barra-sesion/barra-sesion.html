@@ -105,7 +105,13 @@
             [disabled]="peticion.ocupado()"
             (click)="seguir()"
           >
-            {{ sesion().situacion === 'en_pausa' ? deSesion.reanudar : deSesion.continuar }}
+            {{
+              sesion().cumplida
+                ? deSesion.seguir
+                : sesion().situacion === 'en_pausa'
+                  ? deSesion.reanudar
+                  : deSesion.continuar
+            }}
           </button>
         }
         <button

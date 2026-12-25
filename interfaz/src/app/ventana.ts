@@ -11,11 +11,15 @@ export function prepararVentana(esPrincipal: boolean, preferencias: Signal<Prefe
   raiz.style.setProperty('--firme', FIRME);
   raiz.style.setProperty('--muelle', MUELLE);
 
-  // El widget es oscuro siempre. La ventana principal sigue el tema de Windows.
+  // Cada ventana tiene su tema en los ajustes, que puede ser el de Windows.
   const oscuro = matchMedia('(prefers-color-scheme: dark)');
-  const ponerTema = () => raiz.classList.toggle('dark', !esPrincipal || oscuro.matches);
+  const ponerTema = () => {
+    const { tema_principal, tema_widget } = preferencias();
+    const tema = esPrincipal ? tema_principal : tema_widget;
+    raiz.classList.toggle('dark', tema === 'sistema' ? oscuro.matches : tema === 'oscuro');
+  };
   oscuro.addEventListener('change', ponerTema);
-  ponerTema();
+  effect(ponerTema);
 
   // Basta con que lo pida Windows o los ajustes de la aplicación.
   const reducido = matchMedia('(prefers-reduced-motion: reduce)');

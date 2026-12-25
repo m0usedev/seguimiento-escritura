@@ -5,7 +5,7 @@ import { TEXTOS } from '../../textos';
 
 /**
  * Un botón que pide confirmación antes de actuar. Solo para lo que no se puede recuperar:
- * lo demás se borra con «Deshacer» (ver `borrado.service.ts`).
+ * lo demás va a la papelera, con «Deshacer» (ver `borrado.service.ts`).
  */
 @Component({
   selector: 'app-confirmar',

@@ -24,6 +24,25 @@
     [value]="opciones().meta_palabras ?? ''"
   />
 </label>
+<label class="campo">
+  {{ textos.metaPrincipal }}
+  <select hlmInput name="meta_principal">
+    <option value="palabras" [selected]="opciones().meta_principal === 'palabras'">
+      {{ textos.lasPalabras }}
+    </option>
+    <option value="tiempo" [selected]="opciones().meta_principal === 'tiempo'">
+      {{ textos.elTiempo }}
+    </option>
+  </select>
+</label>
+<p class="ayuda">{{ textos.ayudaPrincipal }}</p>
+<label class="casilla interrumpir">
+  <input name="interrumpir" type="checkbox" [checked]="opciones().interrumpir" />
+  <span>
+    {{ textos.interrumpir }}
+    <span class="ayuda block">{{ textos.ayudaInterrumpir }}</span>
+  </span>
+</label>
 
 <app-casillas
   campo="aplicaciones"

@@ -27,7 +27,7 @@ import { PlantillasService } from '../plantillas.service';
 })
 export class Plantillas implements OnInit {
   private readonly datos = inject(DatosService);
-  protected readonly almacen = inject(PlantillasService);
+  private readonly almacen = inject(PlantillasService);
 
   protected readonly textos = TEXTOS.plantillas;
   protected readonly comun = TEXTOS.comun;
@@ -73,6 +73,10 @@ export class Plantillas implements OnInit {
     const todas = this.aplicaciones().map(({ id }) => id);
     const ficha = { nombre: '', proyecto_id: null, ...opcionesNormales(todas) };
     this.formulario.set({ id: null, ficha });
+  }
+
+  protected borrar(id: number): void {
+    void this.peticion.ejecutar(() => this.almacen.borrar(id));
   }
 
   /** Abre una plantilla nueva con los mismos datos. */

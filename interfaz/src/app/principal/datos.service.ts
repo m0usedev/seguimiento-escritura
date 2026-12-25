@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
+import { MetaPrincipal } from '../nucleo.service';
 
 /** Coincide con `Proyecto` en `crates/datos/src/proyectos.rs`. */
 export interface Proyecto {
@@ -35,6 +36,10 @@ export interface Opciones {
   reanudar_al_volver: boolean;
   meta_minutos: number | null;
   meta_palabras: number | null;
+  /** La que da la sesión por cumplida. Si está sin rellenar, manda la otra. */
+  meta_principal: MetaPrincipal;
+  /** Si al cumplirla se para el tiempo y el widget pasa delante. */
+  interrumpir: boolean;
   alarma_tiempo: boolean;
   alarma_palabras: boolean;
   /** El de la meta de tiempo. */
@@ -87,6 +92,7 @@ export interface FichaSesion {
   avance: number;
   meta_minutos: number | null;
   meta_palabras: number | null;
+  meta_principal: MetaPrincipal;
   meta_tiempo_en: number | null;
   meta_palabras_en: number | null;
   nota: string | null;
@@ -124,6 +130,24 @@ export interface ProgramaAbierto {
 export interface Aplicacion extends ProgramaAbierto {
   id: number;
   papel: Papel;
+}
+
+export type TipoBorrado = 'sesion' | 'plantilla' | 'etiqueta' | 'proyecto';
+
+/** Algo que está en la papelera. Coincide con `Borrado` en `crates/datos/src/papelera.rs`. */
+export interface Borrado {
+  tipo: TipoBorrado;
+  id: number;
+  /** El suyo o, en una sesión, el de su proyecto. */
+  nombre: string;
+  color: string | null;
+  borrado_en: number;
+  caduca_en: number;
+  /** Cuándo empezó, si es una sesión. */
+  inicio: number | null;
+  /** Lo que volvería al recuperarlo. */
+  palabras: number | null;
+  sesiones: number | null;
 }
 
 /** Dónde están las copias y cómo fue la última. */
@@ -198,9 +222,27 @@ export class DatosService {
     return invoke('editar_sesion', { id, proyecto, cierre });
   }
 
-  /** Borra una sesión finalizada con sus palabras. */
-  borrarSesion(id: number): Promise<void> {
-    return invoke('borrar_sesion', { id });
+  papelera(): Promise<Borrado[]> {
+    return invoke('listar_papelera');
+  }
+
+  /** Manda algo a la papelera. */
+  borrar(tipo: TipoBorrado, id: number): Promise<void> {
+    return invoke('borrar', { tipo, id });
+  }
+
+  /** Lo saca de la papelera y lo deja como estaba. */
+  recuperar(tipo: TipoBorrado, id: number): Promise<void> {
+    return invoke('recuperar', { tipo, id });
+  }
+
+  /** Elimina para siempre algo que está en la papelera. */
+  eliminar(tipo: TipoBorrado, id: number): Promise<void> {
+    return invoke('eliminar', { tipo, id });
+  }
+
+  vaciarPapelera(): Promise<void> {
+    return invoke('vaciar_papelera');
   }
 
   plantillas(): Promise<Plantilla[]> {
@@ -210,10 +252,6 @@ export class DatosService {
   /** Crea una plantilla o, si se indica cuál, guarda sus cambios. */
   guardarPlantilla(id: number | null, ficha: FichaPlantilla): Promise<void> {
     return invoke('guardar_plantilla', { id, ficha });
-  }
-
-  borrarPlantilla(id: number): Promise<void> {
-    return invoke('borrar_plantilla', { id });
   }
 
   /** Elige la plantilla de la próxima sesión, o ninguna. */
@@ -239,10 +277,6 @@ export class DatosService {
 
   renombrarEtiqueta(id: number, nombre: string): Promise<void> {
     return invoke('renombrar_etiqueta', { id, nombre });
-  }
-
-  borrarEtiqueta(id: number): Promise<void> {
-    return invoke('borrar_etiqueta', { id });
   }
 
   /** Si se guarda a qué programa se sale. */

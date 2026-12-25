@@ -16,6 +16,8 @@ describe('Widget', () => {
     abrirResumen: vi.fn(),
     pasarPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
+    abrirInicio: vi.fn(),
+    quitarWidget: vi.fn(),
     fijado: vi.fn(),
     fijar: vi.fn(),
   };
@@ -134,6 +136,41 @@ describe('Widget', () => {
     elemento().querySelector<HTMLButtonElement>('button.proyecto')!.click();
     await pantalla.whenStable();
     expect(nucleo.abrirPrincipal).toHaveBeenCalledOnce();
+  });
+
+  it('se abre la aplicación por el inicio y se quita con sus botones', async () => {
+    const porNombre = (nombre: string) =>
+      elemento().querySelector<HTMLButtonElement>(`[aria-label='${nombre}']`)!;
+    porNombre('Abrir la aplicación por el inicio').click();
+    await pantalla.whenStable();
+    expect(nucleo.abrirInicio).toHaveBeenCalledOnce();
+    expect(sonido.tocar).toHaveBeenLastCalledWith('abrir', 0);
+    porNombre('Quitar el widget').click();
+    await pantalla.whenStable();
+    expect(nucleo.quitarWidget).toHaveBeenCalledOnce();
+    expect(sonido.tocar).toHaveBeenLastCalledWith('cerrar', 0);
+  });
+
+  it('al cumplir la meta deja elegir y no hace caso a las teclas que venían', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa', pausa: 'manual', cumplida: true });
+    await pantalla.whenStable();
+    expect(texto('[role=alert]')).toContain('Meta cumplida');
+    const tecla = () => {
+      const suceso = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+      document.dispatchEvent(suceso);
+      return suceso.defaultPrevented;
+    };
+    vi.advanceTimersByTime(1_400);
+    expect(tecla()).toBe(true);
+    // Mientras se siga tecleando, sigue sin hacer caso.
+    vi.advanceTimersByTime(700);
+    expect(tecla()).toBe(true);
+    vi.advanceTimersByTime(900);
+    expect(tecla()).toBe(false);
+    vi.useRealTimers();
+    await pulsar('Seguir');
+    expect(nucleo.seguir).toHaveBeenCalledOnce();
   });
 
   it('avisa si el núcleo falla y deja volver a intentarlo', async () => {

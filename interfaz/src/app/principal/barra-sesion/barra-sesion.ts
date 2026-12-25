@@ -10,7 +10,6 @@ import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Apartado } from '../barra-lateral/barra-lateral';
-import { BorradoService } from '../borrado.service';
 import { Aviso } from '../comun/aviso';
 import { Fallo } from '../comun/fallo';
 import { DatosService } from '../datos.service';
@@ -29,7 +28,6 @@ export class BarraSesion {
   private readonly datos = inject(DatosService);
   private readonly nucleo = inject(NucleoService);
   private readonly almacen = inject(PlantillasService);
-  private readonly borrado = inject(BorradoService);
 
   /** Se ha pedido ir a un apartado. */
   readonly ir = output<Apartado>();
@@ -64,12 +62,8 @@ export class BarraSesion {
     void this.peticion.ejecutar(() => this.datos.elegirPlantilla(valor ? Number(valor) : null));
   }
 
-  /** Inicia la sesión. Antes acaba lo que se está borrando, por si era su plantilla. */
   protected iniciar(): void {
-    void this.peticion.ejecutar(async () => {
-      await this.borrado.terminarTodo();
-      await this.nucleo.iniciar();
-    });
+    void this.peticion.ejecutar(() => this.nucleo.iniciar());
   }
 
   protected pausar(): void {

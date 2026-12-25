@@ -2,7 +2,10 @@ import { Injectable, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
-/** Sonido, movimiento e hitos. Coincide con `Preferencias` en `crates/datos/src/ajustes.rs`. */
+/** Con qué colores se ve una ventana. «sistema» son los de Windows. */
+export type Tema = 'sistema' | 'claro' | 'oscuro';
+
+/** Sonido, movimiento, hitos, aspecto y papelera. Coincide con `Preferencias` en `crates/datos/src/ajustes.rs`. */
 export interface Preferencias {
   sonido: boolean;
   /** De 0 a 100. */
@@ -13,6 +16,13 @@ export interface Preferencias {
   reducir_movimiento: boolean;
   /** Cada cuántas palabras hay un hito. Con 0 no hay ninguno. */
   palabras_por_hito: number;
+  tema_principal: Tema;
+  tema_widget: Tema;
+  /** En tanto por ciento. */
+  zoom_principal: number;
+  zoom_widget: number;
+  /** Los días que se puede recuperar lo borrado. */
+  dias_papelera: number;
 }
 
 /** Hasta que responde el núcleo, en silencio: es mejor callar que sonar sin permiso. */
@@ -24,6 +34,11 @@ export const EN_SILENCIO: Preferencias = {
   sonido_premios: false,
   reducir_movimiento: false,
   palabras_por_hito: 100,
+  tema_principal: 'sistema',
+  tema_widget: 'oscuro',
+  zoom_principal: 100,
+  zoom_widget: 100,
+  dias_papelera: 5,
 };
 
 /** Las preferencias, siempre al día en las dos ventanas. */

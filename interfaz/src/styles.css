@@ -36,8 +36,8 @@ body {
 .papelito {
   position: fixed;
   z-index: 20;
-  width: 8px;
-  height: 12px;
+  width: 10px;
+  height: 14px;
   border-radius: 2px;
   pointer-events: none;
 }

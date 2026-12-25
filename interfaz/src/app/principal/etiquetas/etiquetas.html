@@ -41,7 +41,8 @@
               variant="ghost"
               size="sm"
               data-sonido="quitar"
-              (click)="almacen.borrar(etiqueta.id)"
+              [disabled]="peticion.ocupado()"
+              (click)="borrar(etiqueta.id)"
             >
               {{ comun.borrar }}
             </button>

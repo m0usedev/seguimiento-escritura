@@ -30,11 +30,15 @@ export class Etiquetas implements OnInit {
   protected readonly textos = TEXTOS.etiquetas;
   protected readonly comun = TEXTOS.comun;
   protected readonly peticion = new Peticion();
-  protected readonly todas = this.almacen.visibles;
+  protected readonly todas = this.almacen.todas;
   protected readonly editando = signal<number | null>(null);
 
   ngOnInit(): void {
     void this.peticion.ejecutar(() => this.almacen.cargar());
+  }
+
+  protected borrar(id: number): void {
+    void this.peticion.ejecutar(() => this.almacen.borrar(id));
   }
 
   protected async crear(suceso: SubmitEvent): Promise<void> {

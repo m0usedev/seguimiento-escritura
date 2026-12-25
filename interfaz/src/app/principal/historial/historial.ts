@@ -9,8 +9,8 @@ import { TEXTOS } from '../../textos';
 import { CamposCierre } from '../campos/cierre';
 import { CifrasSesion } from '../campos/cifras-sesion';
 import { Reparto, nombrePrograma } from '../campos/reparto';
+import { BorradoService } from '../borrado.service';
 import { Cargando } from '../comun/cargando';
-import { Confirmar } from '../comun/confirmar';
 import { Fallo } from '../comun/fallo';
 import { DatosService, DetalleSesion, Etiqueta, FichaSesion, Proyecto } from '../datos.service';
 import { leerCierre, leerFormulario } from '../formularios';
@@ -22,7 +22,6 @@ import { leerCierre, leerFormulario } from '../formularios';
     CamposCierre,
     Cargando,
     CifrasSesion,
-    Confirmar,
     Fallo,
     HlmButtonImports,
     HlmInputImports,
@@ -34,6 +33,7 @@ import { leerCierre, leerFormulario } from '../formularios';
 })
 export class Historial {
   private readonly datos = inject(DatosService);
+  private readonly borrado = inject(BorradoService);
   private readonly nucleo = inject(NucleoService);
 
   protected readonly textos = TEXTOS.historial;
@@ -117,7 +117,7 @@ export class Historial {
   }
 
   protected borrar(id: number): void {
-    void this.cambiar(() => this.datos.borrarSesion(id));
+    void this.peticion.ejecutar(() => this.borrado.borrar('sesion', id, () => this.cargar()));
   }
 
   /** Hace un cambio, vuelve a leer la lista y cierra lo abierto si ha ido bien. */

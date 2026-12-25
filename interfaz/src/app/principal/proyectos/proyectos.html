@@ -115,6 +115,17 @@
             >
               {{ textos.archivar }}
             </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
+              [disabled]="haySesion() || peticion.ocupado()"
+              (click)="borrar(proyecto.id)"
+            >
+              {{ comun.borrar }}
+            </button>
           </div>
         }
       }
@@ -133,17 +144,30 @@
           <span>
             {{ proyecto.nombre }} · {{ conMillares(proyecto.total) }} {{ comun.palabras }}
           </span>
-          <button
-            type="button"
-            hlmBtn
-            variant="ghost"
-            size="sm"
-            data-sonido="volver"
-            [disabled]="haySesion()"
-            (click)="archivar(proyecto.id, false)"
-          >
-            {{ textos.recuperar }}
-          </button>
+          <span class="acciones">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="volver"
+              [disabled]="haySesion()"
+              (click)="archivar(proyecto.id, false)"
+            >
+              {{ textos.desarchivar }}
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
+              [disabled]="haySesion() || peticion.ocupado()"
+              (click)="borrar(proyecto.id)"
+            >
+              {{ comun.borrar }}
+            </button>
+          </span>
         </li>
       }
     </ul>

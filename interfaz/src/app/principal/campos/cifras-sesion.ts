@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { conMillares, duracion, hora, tiempoConExtra } from '../../formato';
+import { mandaElTiempo } from '../../marcador';
 import { TEXTOS } from '../../textos';
 import { FichaSesion } from '../datos.service';
 
@@ -63,14 +64,21 @@ export class CifrasSesion {
       const ritmo = Math.round((ficha.avance * 3600) / ficha.trabajado_s);
       datos.push({ nombre: textos.ritmo, valor: `${conMillares(ritmo)} ${textos.porHora}` });
     }
+    // Con dos metas, se dice cuál es la que daba la sesión por cumplida.
+    const dos = ficha.meta_minutos && ficha.meta_palabras;
+    const manda = dos ? ` ${textos.principal}` : '';
+    const porTiempo = mandaElTiempo(ficha);
     if (ficha.meta_minutos) {
       const meta = `${conMillares(ficha.meta_minutos)} ${textos.minutos}`;
-      datos.push({ nombre: textos.metaTiempo, valor: conResultado(meta, ficha.meta_tiempo_en) });
+      datos.push({
+        nombre: textos.metaTiempo + (porTiempo ? manda : ''),
+        valor: conResultado(meta, ficha.meta_tiempo_en),
+      });
     }
     if (ficha.meta_palabras) {
       const meta = conMillares(ficha.meta_palabras);
       datos.push({
-        nombre: textos.metaPalabras,
+        nombre: textos.metaPalabras + (porTiempo ? '' : manda),
         valor: conResultado(meta, ficha.meta_palabras_en),
       });
     }

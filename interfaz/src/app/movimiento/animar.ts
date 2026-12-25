@@ -37,37 +37,46 @@ export function bote(elemento: Element, fuerza = 1.12): Promise<void> {
   );
 }
 
-const PAPELITOS = 18;
-const COLORES = ['var(--primary)', 'var(--prize)', 'var(--heat-2)'];
+const PAPELITOS = 36;
+const COLORES = ['var(--primary)', 'var(--prize)', 'var(--heat-2)', 'var(--warning)'];
 
-/** Lanza papelitos desde un elemento. Cada uno se quita solo al caer. */
+/**
+ * Lanza papelitos desde un elemento. Suben de golpe, se abren por toda la ventana y caen
+ * despacio, sin salirse por los lados: en el widget hay poco sitio y tienen que verse.
+ * Cada uno se quita solo al caer.
+ */
 export function papelitos(desde: Element): void {
   if (quieto()) return;
   const { left, top, width, height } = desde.getBoundingClientRect();
+  const origen = { x: left + width / 2, y: top + height / 2 };
+  const alAzar = (minimo: number, maximo: number) => minimo + Math.random() * (maximo - minimo);
+
   for (let i = 0; i < PAPELITOS; i++) {
     const papel = document.createElement('span');
     papel.className = 'papelito';
-    papel.style.left = `${left + width / 2}px`;
-    papel.style.top = `${top + height / 2}px`;
+    papel.style.left = `${origen.x}px`;
+    papel.style.top = `${origen.y}px`;
     papel.style.background = COLORES[i % COLORES.length];
     document.body.append(papel);
 
-    // Sube hacia un lado al azar y después cae girando.
-    const x = (Math.random() - 0.5) * 340;
-    const y = -30 - Math.random() * 60;
+    const x = alAzar(8, innerWidth - 16) - origen.x;
+    const arriba = alAzar(4, innerHeight * 0.45) - origen.y;
+    const abajo = innerHeight + 16 - origen.y;
+    const giro = alAzar(-540, 540);
     const vuelo = animar(
       papel,
       [
-        { transform: 'scale(0.3)' },
+        { transform: 'scale(0.4)', easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)' },
         {
-          transform: `translate(${x * 0.8}px, ${y}px) rotate(${x}deg)`,
-          offset: 0.4,
-          easing: 'ease-in',
+          transform: `translate(${x}px, ${arriba}px) rotate(${giro / 2}deg)`,
+          offset: 0.25,
+          easing: 'cubic-bezier(0.4, 0, 0.8, 0.7)',
         },
-        { transform: `translate(${x}px, ${y + 190}px) rotate(${x * 2}deg)`, opacity: 0 },
+        { transform: `translate(${x + alAzar(-20, 20)}px, ${abajo}px) rotate(${giro}deg)` },
       ],
-      850,
-      'cubic-bezier(0.1, 0.8, 0.3, 1)',
+      // No todos a la vez: los últimos papeles tardan un poco más en caer.
+      alAzar(1_700, 2_300),
+      'linear',
     );
     void vuelo.then(() => papel.remove());
   }

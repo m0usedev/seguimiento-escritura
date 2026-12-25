@@ -1,16 +1,22 @@
 import { Component, ElementRef, inject, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBookOpen, lucideClock, lucideSlidersHorizontal } from '@ng-icons/lucide';
+import {
+  lucideBookOpen,
+  lucideClock,
+  lucideSlidersHorizontal,
+  lucideTrash2,
+} from '@ng-icons/lucide';
 import { Indicador } from '../../movimiento/indicador';
 import { TEXTOS } from '../../textos';
 
 /** Los apartados, de arriba abajo. */
-export const APARTADOS = ['sesiones', 'proyectos', 'ajustes'] as const;
+export const APARTADOS = ['sesiones', 'proyectos', 'papelera', 'ajustes'] as const;
 export type Apartado = (typeof APARTADOS)[number];
 
 const ICONOS: Record<Apartado, string> = {
   sesiones: 'lucideClock',
   proyectos: 'lucideBookOpen',
+  papelera: 'lucideTrash2',
   ajustes: 'lucideSlidersHorizontal',
 };
 
@@ -18,7 +24,9 @@ const ICONOS: Record<Apartado, string> = {
 @Component({
   selector: 'app-barra-lateral',
   imports: [Indicador, NgIcon],
-  viewProviders: [provideIcons({ lucideBookOpen, lucideClock, lucideSlidersHorizontal })],
+  viewProviders: [
+    provideIcons({ lucideBookOpen, lucideClock, lucideSlidersHorizontal, lucideTrash2 }),
+  ],
   templateUrl: './barra-lateral.html',
   styleUrl: './barra-lateral.css',
 })

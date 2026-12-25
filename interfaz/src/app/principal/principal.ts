@@ -11,30 +11,42 @@ import {
 import { HlmToasterImports } from '@spartan-ng/helm/sonner';
 import { NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
-import { NombreSonido, SonidoService } from '../sonido.service';
+import { PreferenciasService } from '../preferencias.service';
+import { sonarBoton } from '../sonido-botones';
+import { SonidoService } from '../sonido.service';
+import { zoomDeTeclas } from '../zoom';
 import { Ajustes } from './ajustes/ajustes';
 import { APARTADOS, Apartado, BarraLateral } from './barra-lateral/barra-lateral';
 import { BarraSesion } from './barra-sesion/barra-sesion';
-import { BorradoService } from './borrado.service';
 import { Fallo } from './comun/fallo';
+import { Papelera } from './papelera/papelera';
 import { Proyectos } from './proyectos/proyectos';
 import { Sesiones } from './sesiones/sesiones';
 
 /** Ventana principal: los apartados a la izquierda, la sesión arriba y uno visible cada vez. */
 @Component({
   selector: 'app-principal',
-  imports: [Ajustes, BarraLateral, BarraSesion, Fallo, HlmToasterImports, Proyectos, Sesiones],
+  imports: [
+    Ajustes,
+    BarraLateral,
+    BarraSesion,
+    Fallo,
+    HlmToasterImports,
+    Papelera,
+    Proyectos,
+    Sesiones,
+  ],
   templateUrl: './principal.html',
   styleUrl: './principal.css',
   host: {
     '(document:click)': 'sonar($event)',
-    '(window:pagehide)': 'terminarBorrados()',
+    '(document:keydown)': 'cambiarZoom($event)',
   },
 })
 export class Principal implements OnInit {
   private readonly nucleo = inject(NucleoService);
   private readonly sonido = inject(SonidoService);
-  private readonly borrado = inject(BorradoService);
+  private readonly preferencias = inject(PreferenciasService);
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
 
   protected readonly peticion = new Peticion();
@@ -58,7 +70,10 @@ export class Principal implements OnInit {
   }
 
   ngOnInit(): void {
-    void this.peticion.ejecutar(() => this.nucleo.conectar());
+    void this.peticion.ejecutar(async () => {
+      await this.nucleo.conectar();
+      await this.nucleo.alPedirInicio(() => this.ir('sesiones'));
+    });
   }
 
   protected ir(apartado: Apartado): void {
@@ -72,20 +87,15 @@ export class Principal implements OnInit {
     this.aMano.set(true);
   }
 
-  /** Lo borrado hace menos de seis segundos se borra ya, porque se cierra la ventana. */
-  protected terminarBorrados(): void {
-    void this.borrado.terminarTodo();
+  /** Ctrl con +, - o 0, como en un navegador. */
+  protected cambiarZoom(suceso: KeyboardEvent): void {
+    const zoom = zoomDeTeclas(suceso, this.preferencias.actuales().zoom_principal);
+    if (zoom === null) return;
+    suceso.preventDefault();
+    void this.peticion.ejecutar(() => this.preferencias.cambiar({ zoom_principal: zoom }));
   }
 
-  /** El sonido de cualquier botón. `data-sonido` dice cuál; si no, el de pulsar. */
   protected sonar(suceso: Event): void {
-    const boton = (suceso.target as Element).closest<HTMLElement>(
-      'button, summary, input[role=switch]',
-    );
-    if (!boton) return;
-    const nombre = (boton.dataset['sonido'] ?? 'pulsar') as NombreSonido;
-    // En una fila de pestañas, cada una suena más aguda que la anterior.
-    const pestanas = [...(boton.parentElement?.querySelectorAll('[data-sonido=pestana]') ?? [])];
-    this.sonido.tocar(nombre, Math.max(0, pestanas.indexOf(boton)));
+    sonarBoton(this.sonido, suceso);
   }
 }

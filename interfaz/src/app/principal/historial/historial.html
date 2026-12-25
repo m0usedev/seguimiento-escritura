@@ -128,14 +128,17 @@
             >
               {{ comun.editar }}
             </button>
-            <app-confirmar
-              [boton]="comun.borrar"
-              [titulo]="textos.tituloBorrar"
-              [texto]="textos.avisoBorrar"
-              [accion]="textos.borrarSesion"
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
               [disabled]="peticion.ocupado()"
-              (confirmado)="borrar(sesion.id)"
-            />
+              (click)="borrar(sesion.id)"
+            >
+              {{ comun.borrar }}
+            </button>
           </div>
         }
       </li>

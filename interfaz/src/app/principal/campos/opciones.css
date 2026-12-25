@@ -16,3 +16,8 @@
   align-items: flex-end;
   gap: 8px;
 }
+
+/* Lleva una explicación debajo: ocupa toda la fila */
+.interrumpir {
+  flex-basis: 100%;
+}

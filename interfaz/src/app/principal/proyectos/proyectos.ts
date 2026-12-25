@@ -12,6 +12,7 @@ import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Casillas } from '../campos/casillas';
+import { BorradoService } from '../borrado.service';
 import { Aviso } from '../comun/aviso';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
@@ -49,6 +50,7 @@ const COLOR_INICIAL = '#0f766e';
 })
 export class Proyectos {
   private readonly datos = inject(DatosService);
+  private readonly borrado = inject(BorradoService);
   private readonly nucleo = inject(NucleoService);
 
   protected readonly textos = TEXTOS.proyectos;
@@ -64,14 +66,17 @@ export class Proyectos {
   protected readonly archivados = computed(() => (this.todos() ?? []).filter((p) => p.archivado));
   protected readonly haySesion = computed(() => this.nucleo.sesion().situacion !== 'ninguna');
   protected readonly enUso = computed(() => this.nucleo.sesion().proyecto?.id);
+  private readonly almacen = inject(EtiquetasService);
   /** Las carga la lista de etiquetas, que está en este mismo apartado. */
-  protected readonly etiquetas = inject(EtiquetasService).todas;
+  protected readonly etiquetas = this.almacen.todas;
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {
-    // Se carga al abrir y otra vez al empezar o terminar una sesión, que cambia los totales.
+    // Se carga al abrir y otra vez al empezar o terminar una sesión, que cambia los totales,
+    // y al borrar o recuperar una etiqueta, que cambia quién la lleva.
     effect(() => {
       this.haySesion();
+      this.almacen.borradas();
       void this.peticion.ejecutar(() => this.cargar());
     });
   }
@@ -96,6 +101,10 @@ export class Proyectos {
 
   protected archivar(id: number, archivado: boolean): void {
     void this.cambiar(() => this.datos.archivarProyecto(id, archivado));
+  }
+
+  protected borrar(id: number): void {
+    void this.peticion.ejecutar(() => this.borrado.borrar('proyecto', id, () => this.cargar()));
   }
 
   /** Crea un proyecto o, si se indica cuál, guarda sus cambios. */
