@@ -1,5 +1,21 @@
 # Cambios
 
+## v0.3.1 (25 de diciembre de 2026)
+
+Diseño nuevo, recompensas y sonido.
+
+- Ventana principal nueva: apartados a la izquierda y la sesión siempre a la vista arriba.
+  Sigue el tema claro u oscuro de Windows.
+- «Finalizar» guarda la sesión en el momento. Después puedes añadir la nota y el total, o
+  pulsar «Seguir escribiendo» para volver a la misma sesión.
+- Recuento al finalizar, que se puede saltar con un clic, Intro o Escape.
+- El widget da un toque cada 100 palabras y celebra las metas cumplidas.
+- Sonidos de hitos, premios y botones, cada uno con su interruptor. Los de los botones
+  vienen desactivados.
+- Ajustes para el volumen, las palabras por hito y reducir el movimiento.
+- Las plantillas y las etiquetas se borran con «Deshacer» durante 6 segundos.
+- Si algo no se puede leer, hay un botón para volver a intentarlo.
+
 ## v0.3.0 (25 de diciembre de 2026)
 
 Sesiones con tiempo, pausas y metas.
