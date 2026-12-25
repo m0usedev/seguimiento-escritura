@@ -8,6 +8,8 @@ interfaz en Angular y datos en SQLite.
 es ambiguo o se contradice, pregunta. Si una decisión cambia, actualiza ese documento
 en el mismo cambio.
 
+**`DESIGN.md` manda sobre cómo se ve, se mueve y suena.** Léelo antes de tocar la interfaz.
+
 ## Forma de trabajar
 
 - Una sola fase cada vez. No empieces la siguiente sin mi visto bueno.
@@ -52,7 +54,7 @@ personales, ni claves, ni textos míos, tampoco en capturas o datos de prueba.
 
 **Versiones**
 - Fase 0: `v0.1.0`. Fases 1 a 5: `v0.2.0` a `v0.6.0`. Fase 6: `v1.0.0`.
-- Un arreglo entre fases sube el último número: `v0.2.1`. También espera a que lo pruebe.
+- Un arreglo o un cambio de diseño entre fases sube el último número: `v0.2.1`. También espera a que lo pruebe.
 - No muevas ni reutilices una etiqueta ya publicada: saca una versión nueva.
 
 **Pregúntame antes de**

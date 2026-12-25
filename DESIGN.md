@@ -253,7 +253,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 ## 8. Widgets
 
 - Se entienden en un segundo. Una cifra principal, su progreso y el estado.
-- No quitan el foco al programa en el que se escribe.
+- No toman el foco por su cuenta mientras se escribe. Al pulsarlos sí lo reciben.
 - Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
 
 ## 9. Textos y accesibilidad
