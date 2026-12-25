@@ -386,7 +386,8 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 
 - Se pueden poner varios a la vez, cada uno con su configuración.
 - Un widget está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
-- Un clic en el icono junto al reloj abre la ventana principal. El menú sale con el botón derecho, y desde él se muestra u oculta el widget.
+- Un clic en el icono junto al reloj trae el widget delante o, si está quitado, abre la ventana principal. El menú sale con el botón derecho, y desde él se muestra u oculta el widget.
+- Un botón de silencio, en el widget y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
 - Un botón ✕ lo quita sin cerrar la aplicación ni parar la sesión. Vuelve desde el menú del icono junto al reloj o al abrir de nuevo la aplicación. La ventana principal también tiene un botón para mostrarlo, que lo pone delante, y para ocultarlo.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.

@@ -48,6 +48,7 @@ Reglas:
 - El código que genera spartan va en `interfaz/src/app/ui/` y es nuestro: se puede cambiar.
 - El generador `@spartan-ng/cli` se instala para generar y se desinstala después. Arrastra más de 100 MB de herramientas que no hacen falta en el repositorio.
 - No uses el componente de gráficas de spartan/ui. Se apoya en una versión de TanStack Charts anterior a la 1.0, y los requisitos ya fijan ECharts.
+- Los desplegables son el `<select>` del navegador con `appearance: base-select`, en `interfaz/src/desplegable.css`. Con un WebView2 que no lo admita se ven las opciones de Windows.
 - **El widget no puede engordar.** La hoja de Tailwind solo la carga la ventana principal. Compara «Initial total» de `npm run build` antes y después: no debe crecer por culpa de los componentes.
 - Colores, tamaños y radios salen de las variables de la sección 4, nunca escritos a mano.
 
@@ -64,7 +65,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Papelera | ¿Puedo recuperar lo que he borrado? |
 | Ajustes | Aplicaciones, aspecto, copias, papelera, widgets, sonido y movimiento |
 
-- Al pie de la barra lateral, separado de los apartados, un botón muestra u oculta el widget.
+- Al pie de la barra lateral, separados de los apartados, un botón silencia todo y otro muestra u oculta el widget.
 - Tamaño mínimo de la ventana: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
 - Apartado vacío: una frase que explica qué aparecerá y el botón para empezar.
 - Carga: si tarda menos de 300 ms no se muestra nada; si tarda más, un esqueleto con la forma del contenido.
@@ -205,6 +206,8 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 | Arrastrar una tarjeta | Sigue al puntero sin retraso y se inclina según la velocidad. Las demás le hacen sitio | 420 ms |
 | Soltarla | Cae en su hueco con un rebote pequeño | 520 ms |
 | Borrar, filtrar u ordenar una lista | Lo que sale se va por un lado; el resto se recoloca; lo nuevo llega después | 260 y 460 ms |
+| Mostrar y quitar el widget | Llega desde abajo creciendo un poco, y se va por donde vino | 360 y 200 ms |
+| Abrir un desplegable | Las opciones bajan desde el campo y la flecha da la vuelta | 240 ms |
 | Desplegar un objetivo | Crece la tarjeta y su contenido entra en cascada | 500 ms |
 | Cambiar de mes | El calendario se desliza en el sentido del tiempo | 460 ms |
 | Cambiar datos de una gráfica | Las barras pasan de un valor a otro, sin volver a cero | 650 ms |
@@ -225,7 +228,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 
 - Ajustes, por separado para la ventana principal y para el widget: sonido activado o no, volumen y los grupos de cada una. El widget tiene hitos, premios y botones; la ventana, premios y botones.
 - De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, casillas, desplegables, barras de nivel, arrastrar, seleccionar días y borrar.
-- Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
+- Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Un desplegable suena al abrirlo, al pasar por cada opción y al elegir. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
 - **Nunca** suena cada palabra ni cada tecla.
 - Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.
 - Ningún sonido informa por sí solo: siempre hay algo en pantalla que dice lo mismo.

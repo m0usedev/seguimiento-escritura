@@ -48,8 +48,7 @@ otra. Al cumplirla, `sesion_en_marcha.rs` avisa del premio. Con «Interrumpir» 
 5. El widget se queda por encima hasta que pierde el foco. Si Windows no se lo ha dado,
    `llamar`, en `widget.rs`, lo baja a los 10 segundos.
 6. Si estaba quitado, se vuelve a quitar al pulsar «Seguir» o «Finalizar»:
-   `terminar_noticia`. Primero se oculta y medio segundo después se destruye, para no cortar
-   el sonido del botón.
+   `terminar_noticia`.
 
 ## Editar la plantilla desde el widget
 
@@ -62,8 +61,24 @@ Cada preferencia lleva el nombre de su ventana: `volumen_principal`, `volumen_wi
 interfaz sabe en cuál está con `VENTANA`, en `ventana.ts`, y lee la suya. La migración 005
 copia lo que ya se había elegido a las dos.
 
+El botón de silencio es una preferencia más, `silencio`, común a las dos. Por eso, al pulsarlo
+en una ventana, la otra se entera sola. `sonido.service.ts` la mira antes de cada sonido, y el
+núcleo, antes de cada alarma. Al activarlo se corta también la que esté sonando.
+
 `palabras_por_hito` está en los ajustes y en cada plantilla. En la plantilla puede ir vacía, y
 entonces manda la de los ajustes.
+
+## Mostrar y quitar el widget
+
+Una ventana de Windows aparece y desaparece de golpe. Para animarla, la del widget es
+transparente y el fondo lo pinta la página:
+
+1. `quitar`, en `widget.rs`, avisa con `widget: false`. La página pone la clase `fuera` y se
+   desvanece en 200 ms.
+2. A los 240 ms se oculta la ventana y poco después se destruye, para liberar su memoria.
+3. Si entre medias se pide otra vez, `mostrar` avisa con `widget: true` y vuelve a aparecer.
+
+El mismo aviso le sirve a la ventana principal para saber qué debe decir su botón.
 
 ## Tema y zoom
 
@@ -82,6 +97,7 @@ entonces manda la de los ajustes.
 | `crates/datos/migraciones/004_papelera_y_meta_principal.sql` | Las columnas nuevas y las vistas |
 | `crates/datos/migraciones/005_efectos_por_ventana.sql` | Sonido y movimiento por ventana, y los hitos de cada plantilla |
 | `src-tauri/src/noticia.rs` | Qué ventana dice que se ha cumplido la meta |
+| `interfaz/src/desplegable.css` | El aspecto de las opciones de los desplegables |
 | `freno-teclado.service.ts` | Ignora las teclas que ya venían de camino |
 | `movimiento/celebrar.ts` | El hito y el premio, comunes a las dos ventanas |
 | `crates/datos/src/papelera.rs` | Borrar, recuperar, eliminar y lo que caduca |
@@ -122,4 +138,4 @@ La CPU se queda por debajo del 0,25 % en todas.
 - El widget se crea ya con su tamaño, y no pequeño para agrandarlo después: ahorra unos 10 MB.
 - Los primeros papelitos de esta versión, 36 y con las esquinas redondeadas, gastaban unos
   10 MB. Los de ahora, unos 3.
-- El paquete inicial del widget pasa de 169 a 179 kB.
+- El paquete inicial del widget pasa de 169 a 183 kB.
