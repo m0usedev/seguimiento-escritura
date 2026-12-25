@@ -1,5 +1,27 @@
 # Cambios
 
+## v0.3.2 (25 de diciembre de 2026)
+
+Papelera, meta principal, tema y zoom.
+
+- Papelera: las sesiones, los proyectos, las plantillas y las etiquetas se pueden recuperar
+  durante 5 días, que se cambian en Ajustes. Todo lo que se borra tiene «Deshacer».
+- Ya se pueden borrar proyectos, con sus sesiones y sus palabras.
+- Estar en la ventana principal o en el widget pausa la sesión, y al volver se reanuda.
+- Meta principal: eliges si la sesión se da por cumplida con las palabras o con el tiempo. La
+  barra y el premio siguen la elegida.
+- Opción para interrumpir al cumplir la meta: el tiempo se para y el widget pasa delante
+  para que elijas si seguir o finalizar.
+- El widget tiene un botón para abrir la aplicación por el inicio y otro para quitarlo.
+  Vuelve con un clic en el icono junto al reloj.
+- Los botones del widget suenan, si activas el sonido de los botones.
+- Los papelitos del premio son más grandes y duran unos 2 segundos.
+- Tema claro, oscuro o como Windows, y zoom del 80 al 150 %, por separado para la ventana y
+  para el widget. En la ventana, el zoom cambia también con Ctrl y +, − o 0.
+- Arreglado: al borrar una tarjeta, la siguiente también hacía el gesto de irse.
+
+Al actualizar se conservan los datos, y antes se hace una copia de seguridad.
+
 ## v0.3.1 (25 de diciembre de 2026)
 
 Diseño nuevo, recompensas y sonido.

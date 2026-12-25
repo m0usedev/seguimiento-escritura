@@ -1,6 +1,6 @@
 {
   "name": "interfaz",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "scripts": {
     "start": "ng serve",
     "build": "ng build --configuration production,widget && ng build --configuration production,principal",
