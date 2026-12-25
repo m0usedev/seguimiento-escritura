@@ -108,11 +108,11 @@ Se elige en cada plantilla o al empezar:
 
 Al volver, la sesión se reanuda sola. También se puede configurar para que espere a un clic. Una pausa hecha a mano nunca se reanuda sola.
 
-Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Tampoco lo es usar los widgets o la propia aplicación. Bloquear el equipo sí lo es, y sin margen.
+Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Usar los widgets o la propia aplicación sí lo es, con el mismo margen. Bloquear el equipo también, y sin margen.
 
 - **Al empezar:** si se inicia sin estar en una aplicación de la sesión, pasado el margen se pausa hasta entrar en ella. Esa espera no es una salida, pero se apunta en qué programa se pasa.
 - **Aplicaciones de apoyo:** entrar en una no pausa, y reanuda una pausa por salida.
-- **La propia aplicación:** usarla no pausa ni reanuda.
+- **La propia aplicación:** estar en la ventana principal o en un widget pausa, pasado el margen, y al volver se reanuda. Tras pulsar «Iniciar» o «Reanudar», la sesión arranca al entrar en una de sus aplicaciones, sin otro clic, aunque esté configurada para esperar a uno.
 
 ### Qué se registra
 
@@ -138,7 +138,7 @@ Depende de cómo esté hecho cada navegador, así que la fase 3 empieza con una 
 
 ## Sesiones de trabajo
 
-Una sesión mide tiempo y palabras a la vez, y no se cierra hasta que se pulsa «Finalizar». Alcanzar la meta puede hacer sonar una alarma, pero nunca detiene el contador.
+Una sesión mide tiempo y palabras a la vez, y no se cierra hasta que se pulsa «Finalizar». Alcanzar la meta puede hacer sonar una alarma, pero no detiene el contador, salvo que se pida con «Interrumpir al cumplir la meta».
 
 ```mermaid
 stateDiagram-v2
@@ -160,6 +160,8 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 - Se elige una plantilla o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
 - Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
+- **Meta principal:** con las dos metas puestas se elige cuál da la sesión por cumplida, las palabras o el tiempo. La barra y el premio siguen esa; la otra solo avisa con su alarma. Si solo hay una, es esa.
+- **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Si Windows no le da el foco, al menos se queda visible por encima.
 - Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
 - Las plantillas se crean, editan, duplican y borran. Cambiar una plantilla no altera las sesiones ya hechas con ella.
 
@@ -169,7 +171,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
 - Lo escrito durante una pausa no se cuenta.
-- Cada 100 palabras de avance hay un hito, y al cumplir una meta, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras, los sonidos y el movimiento se cambian en los ajustes. Cómo se ven y suenan está en `DESIGN.md`.
+- Cada 100 palabras de avance hay un hito, y al cumplir la meta principal, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras, los sonidos y el movimiento se cambian en los ajustes. Cómo se ven y suenan está en `DESIGN.md`.
 - Solo puede haber una sesión abierta a la vez.
 
 ### Al finalizar
@@ -184,11 +186,22 @@ El resumen enseña también cuánto tiempo se ha llevado cada programa, trabajan
 
 ### Corregir una sesión finalizada
 
-Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas y el total del editor, o borrar la sesión con sus palabras, previa confirmación.
+Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas y el total del editor, o borrar la sesión con sus palabras, que va a la papelera.
 
 - El total es el que marcaba el editor **al acabar esa sesión**.
 - Si después hay otra sesión con su propio total, ese sigue valiendo: el cambio se descuenta en ella.
 - Cambiar de proyecto se lleva las palabras de la sesión.
+
+### Papelera
+
+Las sesiones, los proyectos, las plantillas y las etiquetas no se borran al momento: van a la papelera, con un aviso para deshacerlo. Tiene su apartado en la barra lateral, donde se recuperan o se eliminan para siempre.
+
+- Lo que está en la papelera no sale en ninguna lista ni suma en ningún total.
+- Se elimina solo a los **5 días**, que se pueden cambiar en los ajustes, de 1 a 365. Se comprueba al abrir la aplicación y al empezar o acabar una sesión.
+- Un proyecto se lleva sus sesiones y sus palabras, y al recuperarlo vuelven con él. No se puede borrar con una sesión abierta.
+- Una etiqueta desaparece de todo lo que la lleva y, al recuperarla, vuelve a su sitio. Al borrar una plantilla, sus sesiones se conservan.
+- Eliminar para siempre y vaciar la papelera piden confirmación. Lo eliminado sigue en las copias de seguridad hasta que caduquen.
+- Quitar una aplicación no pasa por la papelera: pide confirmación.
 
 ### Qué se guarda de cada sesión
 
@@ -379,7 +392,8 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 - Se arrastran y se redimensionan. Después se bloquean para no moverlos sin querer.
 - **Dónde aparecen:** se elige en los ajustes sobre un dibujo del monitor dividido en cuadros: esquinas, bordes y centro. Con varios monitores, también en cuál. Se pueden arrastrar a otro sitio, pero al volver a abrir la aplicación o reiniciar el equipo aparecen en el cuadro elegido. La opción «Donde lo dejé» recuerda en su lugar la última posición.
 - Recuerdan su tamaño. Si el monitor elegido no está conectado, pasan al principal.
-- La opacidad y el tema claro u oscuro son configurables.
+- La opacidad y el tema son configurables. El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal, donde el zoom cambia también con Ctrl y +, − o 0.
+- Un botón abre la ventana principal por su primer apartado.
 - Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema y puede arrancar con Windows.
 - Todo lo que hace un widget se puede hacer también desde la aplicación.
 
@@ -409,7 +423,8 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 - **Una fila por minuto:** los registros de la misma aplicación y minuto se agrupan. La fila se corta antes si llega la medianoche, cambia el estado de la sesión o se alcanza una meta, para separar bien el antes y el después.
 - **Sin texto:** la base guarda cifras, nunca lo que se ha escrito.
 - **Copias de seguridad:** una al día, conservando las 30 últimas, en una carpeta a elegir. Se comprueba si falta al abrir la aplicación y al iniciar o finalizar una sesión.
-- **Proyectos:** se archivan, no se borran, para no perder sus registros.
+- **Proyectos:** se pueden archivar, sin perder nada, o borrar, y entonces van a la papelera con sus registros.
+- **Papelera:** la fecha de borrado es una columna de cada tabla, `borrado_en`. Los totales se suman siempre con vistas que dejan fuera lo borrado.
 - **Una sola aplicación abierta:** al abrirla otra vez se muestra la que ya estaba, para que no escriban dos en la misma base.
 - **Cambios de versión:** el esquema se actualiza con migraciones numeradas y una copia previa automática.
 
@@ -643,7 +658,7 @@ Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cump
 | 3. Objetivos y widgets | Barras de progreso, plazos, plan y estados, widgets de objetivos y de sesión con su posición en pantalla, webs del navegador, bandeja y arranque con Windows | Los widgets aparecen al reiniciar en la posición elegida. Con la opción de webs apagada no se guarda ninguna. Los ejemplos del plan y de la sesión de 23:30 a 00:30 dan las cifras de este documento |
 | 4. Panel | Varios calendarios configurables, selección de días, filtros y gráficas | Las gráficas cuadran con las sesiones para los mismos filtros, y un calendario de palabras y otro de tiempo conviven con los mismos datos |
 | 5. Excel | Datos completos e informes a medida | El archivo abre en Excel sin avisos y sus totales coinciden con el panel |
-| 6. Remates | Ideas recomendadas, widget de calendario, instalador y tema oscuro | Se instala y actualiza en un Windows limpio conservando los datos |
+| 6. Remates | Ideas recomendadas, widget de calendario e instalador | Se instala y actualiza en un Windows limpio conservando los datos |
 
 ### Cómo empezar
 
@@ -692,7 +707,8 @@ CREATE TABLE proyecto (
   color TEXT NOT NULL,
   archivado INTEGER NOT NULL DEFAULT 0,
   palabras_iniciales INTEGER NOT NULL DEFAULT 0, -- ya escritas al crearlo
-  creado_en TEXT NOT NULL
+  creado_en TEXT NOT NULL,
+  borrado_en TEXT                -- en la papelera desde entonces, en UTC
 );
 
 CREATE TABLE aplicacion (
@@ -706,7 +722,8 @@ CREATE TABLE aplicacion (
 CREATE TABLE etiqueta (
   id INTEGER PRIMARY KEY,
   nombre TEXT NOT NULL UNIQUE,
-  color TEXT
+  color TEXT,
+  borrado_en TEXT
 );
 
 CREATE TABLE plantilla (
@@ -725,7 +742,11 @@ CREATE TABLE plantilla (
   alarma_palabras INTEGER NOT NULL DEFAULT 1,
   sonido TEXT,                   -- el del tiempo, uno de los de Windows
   volumen INTEGER NOT NULL DEFAULT 70,
-  sonido_palabras TEXT
+  sonido_palabras TEXT,
+  borrado_en TEXT,
+  meta_principal TEXT NOT NULL DEFAULT 'palabras'
+    CHECK (meta_principal IN ('palabras', 'tiempo')),
+  interrumpir INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE sesion (
@@ -754,7 +775,11 @@ CREATE TABLE sesion (
   nota TEXT,
   sonido TEXT,                   -- copiados al empezar
   volumen INTEGER NOT NULL DEFAULT 70,
-  sonido_palabras TEXT
+  sonido_palabras TEXT,
+  borrado_en TEXT,
+  meta_principal TEXT NOT NULL DEFAULT 'palabras'
+    CHECK (meta_principal IN ('palabras', 'tiempo')),
+  interrumpir INTEGER NOT NULL DEFAULT 0
 );
 
 -- Solo puede haber una sesión sin finalizar
@@ -772,7 +797,7 @@ CREATE TABLE pausa (
 );
 
 -- Un tramo por cada rato seguido con el foco en un programa.
--- «programa» lleva una marca con «@» si no es un programa: '@bloqueo', '@suspension'.
+-- «programa» lleva una marca con «@» si no es un programa: '@bloqueo', '@suspension', '@propia'.
 CREATE TABLE tramo_foco (
   id INTEGER PRIMARY KEY,
   sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
@@ -887,6 +912,13 @@ CREATE TABLE exportacion (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE ajuste (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 
+-- Las palabras que cuentan. Los totales se suman con esta vista, nunca con la tabla
+CREATE VIEW v_registro AS
+SELECT r.* FROM registro_palabras r
+JOIN proyecto p ON p.id = r.proyecto_id AND p.borrado_en IS NULL
+LEFT JOIN sesion s ON s.id = r.sesion_id
+WHERE s.borrado_en IS NULL;
+
 CREATE VIEW v_sesion AS
 SELECT s.id, s.proyecto_id, s.modo, s.estado, s.inicio, s.fin,
   s.meta_minutos, s.meta_palabras, s.meta_tiempo_en, s.meta_palabras_en,
@@ -904,6 +936,7 @@ SELECT s.id, s.proyecto_id, s.modo, s.estado, s.inicio, s.fin,
   p.escritas, p.borradas, p.modificadas, p.pegadas, p.ajuste,
   p.escritas + p.pegadas - p.borradas + p.ajuste AS avance
 FROM sesion s
+JOIN proyecto pr ON pr.id = s.proyecto_id AND pr.borrado_en IS NULL
 JOIN (
   SELECT s2.id,
     unixepoch(coalesce(s2.fin, s2.ultima_senal))
@@ -924,5 +957,6 @@ JOIN (
   FROM sesion s3
   LEFT JOIN registro_palabras r ON r.sesion_id = s3.id
   GROUP BY s3.id
-) p ON p.id = s.id;
+) p ON p.id = s.id
+WHERE s.borrado_en IS NULL;
 ```

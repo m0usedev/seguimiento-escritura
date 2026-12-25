@@ -61,13 +61,14 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Objetivos | ¿Cuánto me toca y llego a tiempo? |
 | Sesiones | ¿Qué he hecho? Historial y plantillas |
 | Proyectos | ¿Qué estoy escribiendo? |
-| Ajustes | Aplicaciones, copias, widgets, sonido y movimiento |
+| Papelera | ¿Puedo recuperar lo que he borrado? |
+| Ajustes | Aplicaciones, aspecto, copias, papelera, widgets, sonido y movimiento |
 
 - Tamaño mínimo de la ventana: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
 - Apartado vacío: una frase que explica qué aparecerá y el botón para empezar.
 - Carga: si tarda menos de 300 ms no se muestra nada; si tarda más, un esqueleto con la forma del contenido.
 - Error: qué ha pasado, si se ha perdido algo y qué hacer.
-- «Deshacer» en lugar de «¿Seguro?». La confirmación se reserva para lo que no se puede recuperar.
+- «Deshacer» en lugar de «¿Seguro?». Lo borrado va a la papelera y el aviso con «Deshacer» dura 6 segundos. La confirmación se reserva para lo que no se puede recuperar.
 
 ## 4. Aspecto visual
 
@@ -136,7 +137,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - Los colores de proyecto, objetivo y calendario los elige el usuario. Acompáñalos siempre del nombre y no escribas texto encima sin comprobar el contraste.
 - Un calendario con color propio calcula sus cinco niveles mezclando ese color con el de la tarjeta (`color-mix`).
 - Ningún significado depende solo del color: siempre va con icono o texto.
-- Los dos temas se definen ya. El selector para cambiarlos llega en la fase 6.
+- El tema se elige en Ajustes, por separado para la ventana principal y el widget: claro, oscuro o como Windows. De fábrica, la ventana sigue a Windows y el widget es oscuro.
 
 ### Estados de un objetivo
 
@@ -166,12 +167,14 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Toque | Pulsar un botón | El botón baja y rebota | 180 ms | Pulsar |
 | Subida | Cambia el avance | La cifra rueda hasta el nuevo valor | 220 ms | Ninguno |
 | Hito | Cada 100 palabras de avance, configurable | La cifra da un pequeño bote | 260 ms | Hito, más agudo cada vez |
-| Premio | Se cumple un objetivo o una meta de sesión | Bote mayor, barra en color de premio y papelitos | 850 ms | Objetivo cumplido |
+| Premio | Se cumple un objetivo o la meta principal de una sesión | Bote mayor, barra en color de premio y papelitos | 2 s | Objetivo cumplido |
 | Recuento | Se finaliza una sesión | La secuencia de abajo | 3 a 4 s | Recuento y sello |
 
 - Un hito o un objetivo se premia una sola vez. Borrar palabras y volver a escribirlas no lo repite.
 - Si coinciden varios premios, solo se muestra el mayor.
 - Mientras se escribe, el widget como mucho hace un hito o un premio.
+- Los papelitos son 24, de 10 x 14 px, sin esquinas redondeadas ni cambios de tamaño: cada detalle de esos cuesta varios megas en el widget.
+- Si la sesión se interrumpe al cumplir la meta, el widget lleva un borde en color de premio hasta que se elige «Seguir» o «Finalizar».
 
 ### El recuento
 
@@ -253,7 +256,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 ## 8. Widgets
 
 - Se entienden en un segundo. Una cifra principal, su progreso y el estado.
-- No toman el foco por su cuenta mientras se escribe. Al pulsarlos sí lo reciben.
+- No toman el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlos sí lo reciben.
 - Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
 
 ## 9. Textos y accesibilidad

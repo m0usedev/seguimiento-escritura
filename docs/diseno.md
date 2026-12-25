@@ -34,13 +34,8 @@ Una sesión interrumpida pide antes la hora a la que terminó.
 
 ## Borrar con «Deshacer»
 
-Al borrar una plantilla o una etiqueta desaparece de la pantalla, pero **no se borra hasta que
-se cierra el aviso**, a los seis segundos. Deshacer es, por tanto, no llegar a borrar. Lo
-lleva `borrado.service.ts`.
-
-- Con el ratón encima del aviso, la cuenta se para.
-- Al cerrar la ventana se borra lo que estuviera esperando. Si no da tiempo, se conserva.
-- Las sesiones y las aplicaciones no se pueden recuperar, y por eso piden confirmación.
+Desde la v0.3.2, lo borrado va a la papelera y «Deshacer» lo saca de ella. Se explica en
+[Papelera, metas y aspecto](papelera-metas-y-aspecto.md).
 
 ## El widget no carga lo de la ventana principal
 
