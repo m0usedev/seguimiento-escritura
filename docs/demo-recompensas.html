@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Demo de recompensas</title>
+<meta name="claude:search" content="Demo interactiva de las recompensas visuales y sonoras de una app de escritura. Se suman palabras, se cumple el objetivo del día y se finaliza la sesión para ver un recuento por pasos con un sello en el calendario. Incluye una mesa de sonidos cortos para probarlos. Estilo de juego satisfactorio, sobre verde azulado.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F9F9,#0E1113);--card:light-dark(#FFFFFF,#161A1D);--ink:light-dark(#14191B,#EEF2F3);--muted:light-dark(#566166,#9BA7AC);--line:light-dark(#DFE5E6,#2A3135);--pri:light-dark(#0F766E,#2DD4BF);--pri-ink:light-dark(#FFFFFF,#06201D);--pri-low:light-dark(#0A544E,#138C7E);--prize:light-dark(#C2410C,#FF9A62);
+--h0:light-dark(#E8EDED,#22282B);--h1:light-dark(#B5E3DC,#12443F);--h2:light-dark(#6CC5BA,#15716A);--h3:light-dark(#249A8D,#1FA396);--h4:light-dark(#0B5F58,#5EEAD4);--spring:cubic-bezier(.2,1.7,.4,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em}h2{font-size:22px;line-height:1.2}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+.num{font-variant-numeric:tabular-nums}
+button{font-family:inherit;font-size:16px;font-weight:600;line-height:1;min-height:46px;padding:0 20px;border:0;border-radius:10px;cursor:pointer;color:var(--ink);background:var(--card);box-shadow:0 4px 0 var(--line),0 0 0 1px var(--line);transition:transform .18s var(--spring),box-shadow .18s var(--spring);touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 var(--line),0 0 0 1px var(--line);transition-duration:.03s}
+button.main{background:var(--pri);color:var(--pri-ink);box-shadow:0 4px 0 var(--pri-low)}button.main:active:not(:disabled){box-shadow:0 0 0 var(--pri-low)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--prize);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
+.top p{color:var(--muted);max-width:52ch;margin-top:10px}
+.opts{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.opts label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.opts input{accent-color:var(--pri)}.opts input[type=checkbox]{width:22px;height:22px}.opts input[type=range]{width:120px}
+</style>
+<header class="band"><div class="in top">
+  <div><h1>Escribir, sumar, sellar el día</h1><p>Suma palabras hasta llegar a 500 y después finaliza la sesión. Los datos son de ejemplo.</p></div>
+  <div class="opts">
+    <label for="sonido"><input id="sonido" type="checkbox" checked> Sonido</label>
+    <label for="volumen">Volumen <input id="volumen" type="range" min="0" max="100" value="60"></label>
+  </div>
+</div></header>
+
+<style>
+.stage{background:#0C4A45}
+.stage .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,40px);align-items:start}
+.panel{background:var(--card);border-radius:16px;padding:22px;box-shadow:0 8px 0 rgb(0 0 0/.22)}
+#widget{position:relative}
+.estado{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}
+.estado b{color:var(--ink);font-weight:600}
+.estado i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pri);margin-right:8px}
+.fin .estado i{background:var(--muted)}
+#cifra{display:inline-block;font-size:clamp(64px,10vw,92px);font-weight:700;line-height:1;letter-spacing:-.04em;margin-top:18px}
+.meta{color:var(--muted);margin:4px 0 14px}
+.bar{height:16px;border-radius:8px;background:var(--h0);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:8px;background:var(--pri);transition:width .35s cubic-bezier(.2,.9,.3,1)}
+.ok .bar span{background:var(--prize)}
+.acc{display:flex;flex-wrap:wrap;gap:14px;margin-top:24px}.acc button{flex:1 1 150px}
+.bit{position:absolute;width:10px;height:14px;border-radius:2px;pointer-events:none}
+@media(max-width:760px){.stage .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band stage"><div class="in">
+  <div class="panel" id="widget">
+    <p class="estado"><b>Pepe Molina</b><span><i></i><span id="estado">Contando en Obsidian</span></span></p>
+    <strong id="cifra" class="num">380</strong>
+    <p class="meta" id="falta">Te quedan 120 palabras para el objetivo de hoy</p>
+    <div class="bar"><span id="barra" style="width:76%"></span></div>
+    <div class="acc"><button class="main" id="sumar">Escribir 20 palabras</button><button id="finalizar">Finalizar</button></div>
+  </div>
+
+<style>
+#rec{min-height:600px;display:flex;flex-direction:column;will-change:auto}
+#rec h2{margin-bottom:12px}
+.fila{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.fila b{font-size:22px;font-weight:650}
+.fila.total{border:0;padding-top:14px}.fila.total b{font-size:42px;line-height:1;color:var(--prize);letter-spacing:-.03em}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:auto;padding-top:18px}
+.cal div{position:relative;aspect-ratio:1.75;border-radius:6px;background:var(--h0);font-size:13px;color:var(--muted);display:grid;place-items:center}
+.cal .n1{background:var(--h1);color:var(--ink)}.cal .n2{background:var(--h2);color:light-dark(#06201D,#fff)}.cal .n3{background:var(--h3);color:#06201D}.cal .n4{background:var(--h4);color:light-dark(#fff,#06201D)}
+.cal .hoy{outline:2px solid var(--ink);outline-offset:1px}
+.cal .hueco{background:none}
+.sello{position:absolute;inset:-5px;display:grid;place-items:center;border:3px solid var(--prize);border-radius:8px;background:var(--card);color:var(--prize);font-weight:800;font-size:14px;transform:rotate(-7deg)}
+</style>
+  <div class="panel" id="rec" aria-live="polite">
+    <h2 id="titulo">Hoy, 24 de diciembre</h2>
+    <div id="filas"></div>
+    <div class="cal num" id="cal" aria-label="Calendario de diciembre"></div>
+  </div>
+</div></section>
+
+<style>
+.mesa{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px;margin-top:22px}
+.mesa button{min-height:78px;padding:14px 18px;text-align:left;display:grid;gap:7px;align-content:center;line-height:1.25}
+.mesa small{font-size:14px;font-weight:400;color:var(--muted)}
+.nota{color:var(--muted);margin-top:8px;max-width:64ch}
+</style>
+<section class="band"><div class="in">
+  <h2>Mesa de sonidos</h2>
+  <p class="nota">Todos se generan con código, sin archivos de audio. Dime por su nombre cuáles te gustan y cuáles no.</p>
+  <div class="mesa" id="mesa"></div>
+</div></section>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  const miles = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* ---------- Sonido: cada efecto es una receta corta de Web Audio ---------- */
+  let ctx, salida;
+  function audio() {
+    if (!ctx) {
+      ctx = new AudioContext();
+      salida = ctx.createGain();
+      const limite = ctx.createDynamicsCompressor();
+      salida.connect(limite).connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    salida.gain.value = $('sonido').checked ? ($('volumen').value / 100) ** 2 : 0;
+    return ctx;
+  }
+  /* Golpe afinado, tipo marimba: una nota y un armónico que se apaga antes. */
+  function nota(f, { en = 0, dura = 0.28, vol = 0.5, hasta = f, tipo = 'sine', brillo = 0.25 } = {}) {
+    const c = audio(), t = c.currentTime + en;
+    for (const [mult, v, d] of [[1, vol, dura], [4, vol * brillo, dura * 0.3]]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = tipo;
+      o.frequency.setValueAtTime(f * mult, t);
+      if (hasta !== f) o.frequency.exponentialRampToValueAtTime(hasta * mult, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0002), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(salida);
+      o.start(t); o.stop(t + d + 0.02);
+    }
+  }
+  /* Soplo de ruido filtrado: da el tacto de papel, tecla o golpe. */
+  function roce(f, { en = 0, dura = 0.04, vol = 0.3, filtro = 'bandpass' } = {}) {
+    const c = audio(), t = c.currentTime + en, n = Math.ceil(c.sampleRate * dura);
+    const b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+    const s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; q.type = filtro; q.frequency.value = f; g.gain.value = vol;
+    s.connect(q).connect(g).connect(salida); s.start(t);
+  }
+  /* Escala pentatónica: suba lo que suba, nunca desafina. */
+  const ESCALA = [0, 2, 4, 7, 9];
+  const grado = (i) => 392 * 2 ** ((ESCALA[i % 5] + 12 * Math.floor(i / 5)) / 12);
+
+  const SONIDOS = {
+    pulsar:   ['Pulsar', 'Cualquier botón', () => { roce(2600, { dura: 0.025, vol: 0.35 }); nota(210, { dura: 0.06, vol: 0.3, hasta: 150 }); }],
+    empezar:  ['Empezar', 'Al iniciar o reanudar', () => { nota(grado(0)); nota(grado(3), { en: 0.09 }); }],
+    pausar:   ['Pausar', 'Al pausar', () => { nota(grado(3), { vol: 0.35 }); nota(grado(0), { en: 0.09, vol: 0.35 }); }],
+    hito:     ['Hito', 'Cada 100 palabras; sube de tono', (i = 2) => { nota(grado(i), { vol: 0.4 }); nota(grado(i + 2), { en: 0.06, vol: 0.3 }); }],
+    objetivo: ['Objetivo cumplido', 'Una vez al día por objetivo', () => { [0, 2, 3, 5, 7].forEach((g, i) => nota(grado(g), { en: i * 0.075, dura: 0.5, vol: 0.45 })); nota(grado(0) / 2, { en: 0.3, dura: 0.9, vol: 0.4 }); }],
+    recuento: ['Recuento', 'Mientras suben las cifras', () => { for (let i = 0; i < 9; i++) nota(grado(i), { en: i * 0.055, dura: 0.09, vol: 0.28 }); }],
+    sello:    ['Sello', 'Al marcar el día en el calendario', () => { nota(150, { dura: 0.22, vol: 0.95, hasta: 48, brillo: 0.05 }); roce(700, { dura: 0.09, vol: 0.8, filtro: 'lowpass' }); roce(3200, { en: 0.05, dura: 0.05, vol: 0.12 }); }],
+    deshacer: ['Deshacer', 'Al deshacer un cambio', () => { nota(520, { dura: 0.13, vol: 0.35, hasta: 300 }); }],
+  };
+  const suena = (cual, ...a) => { try { SONIDOS[cual][2](...a); } catch { /* sin audio, la app sigue igual */ } };
+
+  /* ---------- Movimiento: siempre corto y nunca en bucle ---------- */
+  const MUELLE = 'cubic-bezier(.2,1.7,.4,1)';
+  const anima = (el, pasos, ms, easing = MUELLE) =>
+    quieto.matches ? Promise.resolve() : el.animate(pasos, { duration: ms, easing }).finished.catch(() => {});
+  const bote = (el, k = 1.12) => anima(el, [{ transform: 'scale(1)' }, { transform: `scale(${k}) rotate(-1.5deg)`, offset: 0.3 }, { transform: 'scale(1)' }], 260, 'ease-out');
+
+  /* Sube una cifra. Con `sonar`, cada salto da una nota más aguda que la anterior. */
+  function rodar(el, de, a, ms, sonar, desde = 0) {
+    if (quieto.matches || de === a) { el.textContent = miles.format(a); if (sonar) nota(grado(desde), { dura: 0.1, vol: 0.28 }); return Promise.resolve(); }
+    return new Promise((fin) => {
+      const t0 = performance.now(); let paso = -1;
+      const cuadro = (t) => {
+        const p = Math.min(1, (t - t0) / ms), q = 1 - (1 - p) ** 3;
+        el.textContent = miles.format(Math.round(de + (a - de) * q));
+        const n = Math.floor(p * ms / 65);
+        if (sonar && n !== paso && p < 1) { paso = n; nota(grado(desde + n), { dura: 0.08, vol: 0.24 }); }
+        p < 1 ? requestAnimationFrame(cuadro) : fin();
+      };
+      requestAnimationFrame(cuadro);
+    });
+  }
+  function papelitos() {
+    if (quieto.matches) return;
+    const colores = ['var(--pri)', 'var(--prize)', 'var(--h2)'];
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('span'), x = (Math.random() - 0.5) * 380, y = -60 - Math.random() * 130;
+      b.className = 'bit'; b.style.cssText = `left:50%;top:58%;background:${colores[i % 3]}`;
+      $('widget').append(b);
+      b.animate([{ transform: 'translate(0,0) scale(.4)' }, { transform: `translate(${x * 0.8}px,${y}px) rotate(${x}deg)`, offset: 0.45, easing: 'ease-in' }, { transform: `translate(${x}px,${y + 190}px) rotate(${x * 2}deg)`, opacity: 0 }], { duration: 850, easing: 'cubic-bezier(.1,.8,.3,1)' }).finished.finally(() => b.remove());
+    }
+  }
+
+  /* ---------- Sesión de ejemplo ---------- */
+  const META = 500, BORRADAS = 14, TOTAL = 42300, RACHA = 6;
+  const NIVEL = [2, 3, 0, 1, 2, 0, 3, 4, 2, 0, 1, 3, 0, 2, 4, 3, 0, 1, 2, 3, 3, 4, 2];
+  let avance, turno = 0;
+
+  function calendario(sellado) {
+    /* El 1 de diciembre de 2026 es martes: queda un hueco delante. */
+    $('cal').innerHTML = '<div class="hueco"></div>' + Array.from({ length: 31 }, (_, i) => {
+      const n = i === 23 ? (sellado ? 3 : 2) : NIVEL[i] || 0;
+      return `<div class="n${n}${i === 23 ? ' hoy' : ''}"${i === 23 ? ' id="hoy"' : ''}>${i + 1}</div>`;
+    }).join('');
+  }
+  function pintar() {
+    const falta = META - avance;
+    $('barra').style.width = `${Math.min(100, avance / META * 100)}%`;
+    $('widget').classList.toggle('ok', falta <= 0);
+    $('falta').textContent = falta > 0 ? `Te quedan ${miles.format(falta)} palabras para el objetivo de hoy`
+      : falta === 0 ? 'Objetivo de hoy cumplido' : `Objetivo cumplido, y ${miles.format(-falta)} palabras más`;
+  }
+  function empezar() {
+    turno++; avance = 380;
+    $('widget').classList.remove('fin');
+    $('estado').textContent = 'Contando en Obsidian';
+    $('cifra').textContent = miles.format(avance);
+    $('titulo').textContent = 'Hoy, 24 de diciembre';
+    $('filas').innerHTML = `<div class="fila"><span>Total de Pepe Molina</span><b class="num">${miles.format(TOTAL)}</b></div><div class="fila"><span>Racha</span><b class="num">${RACHA} días</b></div>`;
+    $('sumar').textContent = 'Escribir 20 palabras'; $('finalizar').disabled = false;
+    calendario(false); pintar();
+  }
+  function sumar() {
+    if ($('widget').classList.contains('fin')) { empezar(); suena('empezar'); return; }
+    const antes = avance; avance += 20;
+    rodar($('cifra'), antes, avance, 220);
+    pintar();
+    if (antes < META && avance >= META) { suena('objetivo'); bote($('cifra'), 1.2); papelitos(); }
+    else if (Math.floor(antes / 100) !== Math.floor(avance / 100)) { suena('hito', Math.floor(avance / 100) % 8); bote($('cifra')); }
+    else suena('pulsar');
+  }
+
+  /* El recuento: una línea cada vez, de lo pequeño a lo importante. */
+  async function finalizar() {
+    const mio = ++turno, sigue = () => mio === turno;
+    suena('pulsar');
+    $('widget').classList.add('fin');
+    $('estado').textContent = 'Sesión finalizada';
+    $('sumar').textContent = 'Probar otra vez'; $('finalizar').disabled = true;
+    $('titulo').textContent = 'Sesión terminada'; $('filas').innerHTML = '';
+    const cumplido = avance >= META;
+    const lineas = [
+      ['Palabras escritas', avance + BORRADAS, ''],
+      ['Borradas', BORRADAS, '−'],
+      ['Minutos trabajados', avance / 10, ''],
+      ['Racha, en días', RACHA + (cumplido ? 1 : 0), ''],
+    ];
+    let tono = 0;
+    for (const [texto, valor, signo] of lineas) {
+      await espera(170); if (!sigue()) return;
+      const f = document.createElement('div'); f.className = 'fila';
+      f.innerHTML = `<span>${texto}</span><b class="num">${signo}<span>0</span></b>`;
+      $('filas').append(f);
+      anima(f, [{ transform: 'translateY(14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 200);
+      await rodar(f.querySelector('b span'), 0, valor, valor > 50 ? 420 : 200, true, tono);
+      if (!sigue()) return;
+      tono += 1;
+    }
+    await espera(320); if (!sigue()) return;          /* la pausa crea la expectación */
+    const t = document.createElement('div'); t.className = 'fila total';
+    t.innerHTML = '<span>Avance de hoy</span><b class="num">0</b>';
+    $('filas').append(t);
+    await rodar(t.querySelector('b'), 0, avance, 700, true, 2);
+    if (!sigue()) return;
+    bote(t.querySelector('b'), 1.25); nota(grado(10), { dura: 0.5, vol: 0.4 });
+    await espera(380); if (!sigue()) return;
+    if (cumplido) {
+      calendario(true);
+      const s = document.createElement('span'); s.className = 'sello'; s.textContent = '24';
+      s.setAttribute('aria-label', 'Día 24 cumplido');
+      $('hoy').append(s);
+      anima(s, [{ transform: 'rotate(16deg) scale(3.4)', opacity: 0 }, { transform: 'rotate(-7deg) scale(1)', opacity: 1 }], 170, 'cubic-bezier(.7,0,1,.6)')
+        .then(() => { if (!sigue()) return; suena('sello'); anima($('rec'), [{ transform: 'translateY(0)' }, { transform: 'translateY(5px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], 200, 'ease-out'); });
+    } else {
+      $('titulo').textContent = `Sesión guardada. Quedan ${miles.format(META - avance)} para hoy`;
+    }
+  }
+
+  $('sumar').addEventListener('click', sumar);
+  $('finalizar').addEventListener('click', finalizar);
+  $('mesa').innerHTML = Object.entries(SONIDOS).map(([k, [n, d]]) => `<button data-s="${k}">${n}<small>${d}</small></button>`).join('');
+  $('mesa').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) suena(b.dataset.s); });
+  $('sonido').addEventListener('change', () => suena('pulsar'));
+  $('volumen').addEventListener('change', () => suena('hito'));
+  empezar();
+}
+</script>
+</body>
+</html>

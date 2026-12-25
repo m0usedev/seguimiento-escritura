@@ -1,0 +1,277 @@
+# DESIGN.md
+
+Reglas de interfaz, experiencia de uso, recompensas y sonido de Seguimiento de escritura. Se aplican a toda ventana, componente, gráfica y widget.
+
+`docs/requisitos.md` manda sobre qué hace la aplicación; este documento, sobre cómo se ve, se siente y suena. Si se contradicen, pregunta antes de seguir.
+
+Hay dos demos de referencia. Ábrelas en el navegador y lee su código antes de programar algo parecido:
+
+- `docs/demo-recompensas.html`: hitos, objetivo cumplido, recuento y sello.
+- `docs/demo-movimiento.html`: pestañas, tarjetas que se arrastran, calendario, listas, desplegables y avisos. Tiene cámara lenta para ver cada transición.
+
+## 1. Filosofía: calma al escribir, recompensa al cumplir
+
+La aplicación tiene dos ritmos y nunca los mezcla.
+
+| Momento | Ritmo | Qué se permite |
+| --- | --- | --- |
+| Escribiendo | Calma | La cifra sube y la barra avanza. Un toque breve en cada hito |
+| Usando la aplicación | Tacto | Botones con peso, respuestas inmediatas, sonidos cortos |
+| Cumplir un objetivo | Premio | Un estallido de menos de un segundo |
+| Finalizar una sesión | Premio | El recuento: el momento más cuidado de la aplicación |
+
+Principios, por orden de importancia:
+
+1. **No romper la escritura.** Durante una sesión nada tapa otro programa, quita el foco ni pide respuesta. Excepciones: las alarmas que el usuario ha activado y el aviso de inactividad.
+2. **Todo responde al instante.** Cada pulsación se nota en menos de 100 ms, aunque el resultado tarde más.
+3. **El premio es proporcional.** Pequeño y frecuente en lo pequeño; grande y raro en lo importante. Si todo celebra, nada celebra.
+4. **Se premia el trabajo real:** avance, tiempo y constancia. Nunca pulsar teclas, abrir la aplicación ni pasar rato en ella.
+5. **Motivar sin castigar.** Un día sin escribir no resta, no se pinta en rojo y no suena. Los días libres no rompen la racha.
+6. **Primero el resumen, luego el detalle.** Una acción principal por apartado; lo avanzado aparece al pedirlo.
+7. **Estado siempre visible.** Contando, en pausa o parada, y por qué.
+8. **Ligereza.** Un efecto que gaste en reposo no entra, por bonito que sea.
+
+## 2. Componentes
+
+| Pieza | Se usa |
+| --- | --- |
+| Componentes de la ventana principal | **spartan/ui** (estilo shadcn/ui para Angular) con Tailwind CSS 4 |
+| Iconos | Lucide, con `@ng-icons/lucide` |
+| Gráficas | **ECharts**, cargado con `@defer` y solo con los tipos usados |
+| Calendarios | Componente propio con CSS Grid |
+| Widgets | HTML, CSS y SVG propios. Sin spartan, Tailwind ni ECharts |
+| Animaciones y sonido | Lo que ya trae el navegador: CSS, Web Animations y Web Audio. Sin librerías |
+
+Reglas:
+
+- Antes de crear un componente, comprueba si spartan/ui lo tiene.
+- El código que genera spartan va en `interfaz/src/app/ui/` y es nuestro: se puede cambiar.
+- El generador `@spartan-ng/cli` se instala para generar y se desinstala después. Arrastra más de 100 MB de herramientas que no hacen falta en el repositorio.
+- No uses el componente de gráficas de spartan/ui. Se apoya en una versión de TanStack Charts anterior a la 1.0, y los requisitos ya fijan ECharts.
+- **El widget no puede engordar.** La hoja de Tailwind solo la carga la ventana principal. Compara «Initial total» de `npm run build` antes y después: no debe crecer por culpa de los componentes.
+- Colores, tamaños y radios salen de las variables de la sección 4, nunca escritos a mano.
+
+## 3. Organización de la ventana principal
+
+Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en todos los apartados: estado, proyecto, tiempo, palabras y los botones de empezar, pausar y finalizar.
+
+| Apartado | Pregunta que responde |
+| --- | --- |
+| Panel (el que se abre primero) | ¿Cómo voy? Calendarios arriba y gráficas debajo |
+| Objetivos | ¿Cuánto me toca y llego a tiempo? |
+| Sesiones | ¿Qué he hecho? Historial y plantillas |
+| Proyectos | ¿Qué estoy escribiendo? |
+| Ajustes | Aplicaciones, copias, widgets, sonido y movimiento |
+
+- Tamaño mínimo de la ventana: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
+- Apartado vacío: una frase que explica qué aparecerá y el botón para empezar.
+- Carga: si tarda menos de 300 ms no se muestra nada; si tarda más, un esqueleto con la forma del contenido.
+- Error: qué ha pasado, si se ha perdido algo y qué hacer.
+- «Deshacer» en lugar de «¿Seguro?». La confirmación se reserva para lo que no se puede recuperar.
+
+## 4. Aspecto visual
+
+### Colores
+
+```css
+:root {
+  --background: #F7F9F9;
+  --card: #FFFFFF;
+  --foreground: #14191B;
+  --muted-foreground: #566166;
+  --border: #DFE5E6;
+  --primary: #0F766E;
+  --primary-foreground: #FFFFFF;
+  --primary-low: #0A544E;      /* canto inferior de los botones */
+  --prize: #C2410C;            /* solo para lo conseguido */
+
+  --success: #15803D;
+  --warning: #B45309;
+  --destructive: #B91C1C;
+
+  --chart-1: #0D9488;
+  --chart-2: #EA580C;
+  --chart-3: #7C3AED;
+  --chart-4: #B57A05;
+
+  --heat-0: #E8EDED;
+  --heat-1: #B5E3DC;
+  --heat-2: #6CC5BA;
+  --heat-3: #249A8D;
+  --heat-4: #0B5F58;
+
+  --radius: 10px;
+  --radius-card: 16px;
+}
+
+.dark {
+  --background: #0E1113;
+  --card: #161A1D;
+  --foreground: #EEF2F3;
+  --muted-foreground: #9BA7AC;
+  --border: #2A3135;
+  --primary: #2DD4BF;
+  --primary-foreground: #06201D;
+  --primary-low: #138C7E;
+  --prize: #FF9A62;
+
+  --success: #4ADE80;
+  --warning: #FBBF24;
+  --destructive: #F87171;
+
+  --chart-1: #0FA596;
+  --chart-2: #E0662B;
+  --chart-3: #9B7BF0;
+  --chart-4: #B58310;
+
+  --heat-0: #22282B;
+  --heat-1: #12443F;
+  --heat-2: #15716A;
+  --heat-3: #1FA396;
+  --heat-4: #5EEAD4;
+}
+```
+
+- El color de premio aparece solo en algo conseguido: objetivo cumplido, total del recuento y sello. Por eso llama la atención.
+- Los colores de proyecto, objetivo y calendario los elige el usuario. Acompáñalos siempre del nombre y no escribas texto encima sin comprobar el contraste.
+- Un calendario con color propio calcula sus cinco niveles mezclando ese color con el de la tarjeta (`color-mix`).
+- Ningún significado depende solo del color: siempre va con icono o texto.
+- Los dos temas se definen ya. El selector para cambiarlos llega en la fase 6.
+
+### Estados de un objetivo
+
+| Estado | Color | Icono de Lucide |
+| --- | --- | --- |
+| Por delante | `--success` | `trending-up` |
+| Al día | `--primary` | `check` |
+| Con retraso | `--warning` | `clock` |
+| En riesgo | `--destructive` | `triangle-alert` |
+| Plazo agotado | `--muted-foreground` | `calendar-x` |
+
+### Tipografía y forma
+
+- Letra del sistema: `"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`. No se añaden fuentes, para no sumar memoria en el widget.
+- Tamaños: 12 px (etiquetas), 14 px (texto), 20 px (títulos), 40 px (cifras importantes).
+- Cifras con `font-variant-numeric: tabular-nums`.
+- Espaciado en múltiplos de 4 px.
+- Los botones tienen canto: 4 px de sombra sólida debajo. Al pulsar bajan esos 4 px y vuelven con rebote.
+- Sin degradados, brillos, desenfoques ni fondos animados.
+
+## 5. Recompensas
+
+### Escala
+
+| Nivel | Cuándo | Qué se ve | Duración | Sonido |
+| --- | --- | --- | --- | --- |
+| Toque | Pulsar un botón | El botón baja y rebota | 180 ms | Pulsar |
+| Subida | Cambia el avance | La cifra rueda hasta el nuevo valor | 220 ms | Ninguno |
+| Hito | Cada 100 palabras de avance, configurable | La cifra da un pequeño bote | 260 ms | Hito, más agudo cada vez |
+| Premio | Se cumple un objetivo o una meta de sesión | Bote mayor, barra en color de premio y papelitos | 850 ms | Objetivo cumplido |
+| Recuento | Se finaliza una sesión | La secuencia de abajo | 3 a 4 s | Recuento y sello |
+
+- Un hito o un objetivo se premia una sola vez. Borrar palabras y volver a escribirlas no lo repite.
+- Si coinciden varios premios, solo se muestra el mayor.
+- Mientras se escribe, el widget como mucho hace un hito o un premio.
+
+### El recuento
+
+Es el resumen que ya piden los requisitos al finalizar, contado paso a paso, de lo pequeño a lo importante:
+
+1. Aparecen las líneas de una en una: escritas, borradas, minutos trabajados y, cuando exista, la racha. Cada cifra sube desde cero.
+2. Cada línea empieza en un tono un poco más agudo que la anterior.
+3. Pausa de unos 300 ms. Esa espera crea la expectación.
+4. Sube el avance, la cifra más grande, en color de premio, y termina con un bote.
+5. Si se ha cumplido el objetivo del día, un sello cae sobre el día de hoy en el calendario.
+
+Reglas del recuento:
+
+- Un clic, Intro o Escape lo completa al instante. Nunca obliga a esperar. (La demo no lo incluye; la aplicación sí debe hacerlo.)
+- La sesión se guarda **antes** de empezar la animación.
+- Los campos de la nota y del total real se pueden usar desde el primer momento.
+- Sin objetivo cumplido, el recuento es igual de cuidado, pero sin sello ni reproches: «Sesión guardada. Quedan 120 para hoy».
+
+### Movimiento
+
+El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha cambiado. Si no explica nada, sobra.
+
+| Situación | Cómo se mueve | Duración |
+| --- | --- | --- |
+| Cambiar de apartado | El actual se va rápido; el nuevo entra pieza a pieza, en la dirección de la pestaña | 130 ms y 520 ms, con 38 ms entre piezas |
+| Indicador de la pestaña o del selector | Se estira hasta el destino y se recoge | 340 ms |
+| Arrastrar una tarjeta | Sigue al puntero sin retraso y se inclina según la velocidad. Las demás le hacen sitio | 420 ms |
+| Soltarla | Cae en su hueco con un rebote pequeño | 520 ms |
+| Borrar, filtrar u ordenar una lista | Lo que sale se va por un lado; el resto se recoloca; lo nuevo llega después | 260 y 460 ms |
+| Desplegar un objetivo | Crece la tarjeta y su contenido entra en cascada | 500 ms |
+| Cambiar de mes | El calendario se desliza en el sentido del tiempo | 460 ms |
+| Cambiar datos de una gráfica | Las barras pasan de un valor a otro, sin volver a cero | 650 ms |
+| Cambiar una cifra | Rodillos: solo giran los dígitos que cambian | 600 ms |
+| Finalizar una sesión | La cifra vuela en arco hasta la pestaña «Sesiones» | 620 ms |
+
+- Dos muelles para todo, escritos con `linear()`: uno firme, sin rebote visible, para desplazar; otro con rebote, para botones, interruptores y premios.
+- **La interfaz nunca espera a una animación.** Se puede pulsar otra cosa a mitad, y el movimiento sigue desde donde estaba.
+- Al recolocar elementos se usa FLIP: medir, cambiar, volver a medir y animar la diferencia. En Angular, después de que se pinte el cambio (`afterNextRender`).
+- Se animan `transform`, `opacity` y `clip-path`. La única excepción es el alto de un desplegable, con `grid-template-rows`.
+- Todo lo que se arrastra se puede mover también con las flechas del teclado.
+- Nada se anima en bucle. Al terminar un efecto, sus elementos se eliminan.
+- ECharts anima sus propias gráficas: usa `animationDurationUpdate: 650` y una curva sin rebote para que vaya acorde.
+- En el widget, los datos se actualizan como mucho una vez por segundo. Una recompensa puede animarse durante su duración, y después el consumo vuelve a cero.
+- Con `prefers-reduced-motion` o la opción «Reducir movimiento», todo cambia de golpe y no hay papelitos ni botes.
+
+## 6. Sonido
+
+- Ajustes: sonido activado o no, volumen general y tres grupos por separado: botones, hitos y premios.
+- De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, arrastrar, seleccionar días y borrar.
+- **Nunca** suena cada palabra ni cada tecla.
+- Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.
+- Ningún sonido informa por sí solo: siempre hay algo en pantalla que dice lo mismo.
+- Carácter: golpes cortos y cálidos, tipo madera o marimba. Notas de una escala pentatónica, para que cualquier combinación suene bien.
+- Las recetas están en `SONIDOS`, dentro de cada demo. No se usan sonidos sacados de otros juegos.
+- El audio se suspende cuando lleva dos segundos sin sonar.
+- Los premios saltan con el foco en Obsidian, y el navegador puede bloquear un sonido si nadie ha pulsado en esa ventana. Compruébalo en Windows. Si falla, usa el mismo reproductor que las alarmas.
+
+## 7. Gráficas
+
+| Pregunta | Forma recomendada |
+| --- | --- |
+| ¿Cuánto llevo? | Cifra destacada |
+| ¿Cuánto me falta? | Barra de progreso |
+| ¿Cuánto cada día o semana? | Barras |
+| ¿Cómo evoluciono? | Línea o área |
+| ¿A qué hora rindo más? | Mapa de calor |
+| ¿Hay relación entre dos medidas? | Dispersión |
+| ¿Cómo se reparte el total? | Barras; circular solo si el usuario la elige |
+
+- Un solo eje vertical. Palabras y tiempo van en dos gráficas.
+- Más de cuatro series, o más de cinco sectores, se agrupan en «Otros».
+- Cada proyecto o aplicación conserva su color aunque cambien los filtros.
+- Dos o más series llevan leyenda; una sola, no.
+- Cuadrícula horizontal muy suave. Barras desde cero, con el extremo redondeado. Líneas de 2 px.
+- Al pasar el ratón: fecha y valor exacto. Los datos se pueden ver también en tabla.
+- Los colores se leen de las variables CSS y la gráfica se repinta al cambiar de tema.
+- Al abrir el panel, las barras crecen desde la base. Al filtrar, pasan del valor anterior al nuevo.
+
+## 8. Widgets
+
+- Se entienden en un segundo. Una cifra principal, su progreso y el estado.
+- No quitan el foco al programa en el que se escribe.
+- Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
+
+## 9. Textos y accesibilidad
+
+- Español, de tú, frases cortas. Todos en `textos.ts`.
+- Los botones dicen lo que hacen: «Guardar objetivo», no «Aceptar».
+- Las pausas explican el motivo: «En pausa: has salido de Obsidian».
+- Sin culpa ni euforia: «Hoy te quedan 320 palabras».
+- Todo se puede usar con el teclado y el foco siempre se ve.
+- Contraste mínimo del texto: 4,5:1. Zona pulsable mínima: 32 x 32 px.
+
+## 10. Antes de dar un apartado por terminado
+
+- [ ] Se entiende qué hacer en cinco segundos.
+- [ ] Están los estados vacío, cargando y error.
+- [ ] Funciona en claro, en oscuro, con teclado, sin sonido y con movimiento reducido.
+- [ ] Se ve bien a 600 x 440 y con la escala de Windows al 150 %.
+- [ ] No hay colores ni tamaños escritos a mano.
+- [ ] El recuento se puede saltar y la sesión ya estaba guardada.
+- [ ] El paquete inicial del widget no ha crecido por los componentes.
+- [ ] El consumo sigue dentro de la tabla de `requisitos.md`.
