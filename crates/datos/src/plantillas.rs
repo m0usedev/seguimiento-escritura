@@ -24,8 +24,10 @@ pub struct Opciones {
     pub meta_palabras: Option<i64>,
     pub alarma_tiempo: bool,
     pub alarma_palabras: bool,
-    /// Nombre de uno de los sonidos de Windows.
+    /// El de la meta de tiempo: nombre de uno de los sonidos de Windows.
     pub sonido: Option<String>,
+    /// El de la meta de palabras.
+    pub sonido_palabras: Option<String>,
     /// De 0 a 100.
     pub volumen: i64,
 }
@@ -44,6 +46,7 @@ impl Opciones {
             alarma_tiempo: true,
             alarma_palabras: true,
             sonido: None,
+            sonido_palabras: Some("tada".into()),
             volumen: 70,
         }
     }
@@ -101,6 +104,7 @@ impl Opciones {
             alarma_tiempo: fila.get("alarma_tiempo")?,
             alarma_palabras: fila.get("alarma_palabras")?,
             sonido: fila.get("sonido")?,
+            sonido_palabras: fila.get("sonido_palabras")?,
             volumen: fila.get("volumen")?,
         })
     }
@@ -175,8 +179,8 @@ impl Base {
         let numero = transaccion.query_row(
             "INSERT INTO plantilla (id, nombre, proyecto_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
-               alarma_palabras, sonido, volumen)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+               alarma_palabras, sonido, volumen, sonido_palabras)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
              ON CONFLICT (id) DO UPDATE SET nombre = excluded.nombre,
                proyecto_id = excluded.proyecto_id, al_salir = excluded.al_salir,
                margen_salida_s = excluded.margen_salida_s,
@@ -185,7 +189,8 @@ impl Base {
                meta_palabras = excluded.meta_palabras,
                alarma_tiempo = excluded.alarma_tiempo,
                alarma_palabras = excluded.alarma_palabras,
-               sonido = excluded.sonido, volumen = excluded.volumen
+               sonido = excluded.sonido, volumen = excluded.volumen,
+               sonido_palabras = excluded.sonido_palabras
              RETURNING id",
             params![
                 id,
@@ -199,7 +204,8 @@ impl Base {
                 opciones.alarma_tiempo,
                 opciones.alarma_palabras,
                 opciones.sonido,
-                opciones.volumen
+                opciones.volumen,
+                opciones.sonido_palabras
             ],
             |fila| fila.get(0),
         )?;

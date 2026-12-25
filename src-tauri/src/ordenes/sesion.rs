@@ -98,6 +98,23 @@ pub fn listar_historial(estado: State<'_, Estado>) -> Result<Vec<FichaSesion>, S
     estado.con_base(|base| base.historial(EN_EL_HISTORIAL))
 }
 
+/// Corrige una sesión finalizada.
+#[tauri::command(async)]
+pub fn editar_sesion(
+    estado: State<'_, Estado>,
+    id: i64,
+    proyecto: i64,
+    cierre: Cierre,
+) -> Result<(), String> {
+    estado.con_base(|base| base.editar_sesion(id, proyecto, &cierre))
+}
+
+/// Borra una sesión finalizada con sus palabras.
+#[tauri::command(async)]
+pub fn borrar_sesion(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
+    estado.con_base(|base| base.borrar_sesion(id))
+}
+
 /// Abre la ventana principal.
 #[tauri::command(async)]
 pub fn abrir_principal(aplicacion: AppHandle) {

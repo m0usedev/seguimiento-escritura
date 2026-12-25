@@ -1,15 +1,18 @@
 //! Las sesiones ya hechas, para consultarlas.
 
+use nucleo::{bloques, partes, OrigenPausa, PausaPasada, Tramo};
 use rusqlite::{Connection, Row};
 use serde::Serialize;
 
 use crate::etiquetas::ETIQUETAS_DE_SESION;
+use crate::sesiones::total_al_acabar;
 use crate::{Base, Resultado};
 
 /// Una sesión con sus totales. Las horas van en segundos desde 1970.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FichaSesion {
     pub id: i64,
+    pub proyecto_id: i64,
     pub proyecto: String,
     pub color: String,
     pub plantilla: Option<String>,
@@ -51,6 +54,16 @@ pub struct Salida {
     pub programa: Option<String>,
 }
 
+/// Lo que ha durado un programa, por separado con el tiempo corriendo y en pausa.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TiempoPorPrograma {
+    /// Nombre, o una marca que empieza por «@» si no es un programa. Las marcas están en
+    /// `crates/nucleo/src/reparto.rs`.
+    pub nombre: String,
+    pub trabajando: bool,
+    pub segundos: i64,
+}
+
 /// Las palabras hechas en una aplicación.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PalabrasPorAplicacion {
@@ -63,8 +76,13 @@ pub struct PalabrasPorAplicacion {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DetalleSesion {
     pub pausas: Vec<PausaHecha>,
+    /// Los programas de fuera, en orden.
     pub salidas: Vec<Salida>,
+    /// En qué se ha ido el tiempo.
+    pub reparto: Vec<TiempoPorPrograma>,
     pub aplicaciones: Vec<PalabrasPorAplicacion>,
+    /// Lo que llevaba el proyecto al acabar la sesión.
+    pub total: i64,
 }
 
 /// Las columnas de una ficha. Cada consulta añade qué sesiones quiere.
@@ -142,7 +160,60 @@ impl Base {
                     })
                 },
             )?,
+            reparto: self.reparto_sesion(sesion)?,
+            total: total_al_acabar(&self.conexion, sesion)?,
         })
+    }
+
+    /// Cuánto se ha llevado cada programa. La suma es lo que ha durado la sesión.
+    fn reparto_sesion(&self, sesion: i64) -> Resultado<Vec<TiempoPorPrograma>> {
+        let (inicio, fin) = self.conexion.query_row(
+            "SELECT unixepoch(inicio), unixepoch(coalesce(fin, ultima_senal))
+             FROM sesion WHERE id = ?1",
+            [sesion],
+            |fila| Ok((fila.get(0)?, fila.get(1)?)),
+        )?;
+        // Lo que sigue abierto llega hasta el final de la sesión.
+        let pausas = leer_lista(
+            &self.conexion,
+            "SELECT unixepoch(inicio), unixepoch(fin), origen FROM pausa
+             WHERE sesion_id = ?1 ORDER BY inicio, id",
+            sesion,
+            |fila| {
+                let origen: String = fila.get(2)?;
+                Ok(PausaPasada {
+                    inicio: fila.get(0)?,
+                    fin: fila.get::<_, Option<i64>>(1)?.unwrap_or(fin),
+                    origen: match origen.as_str() {
+                        "salida" => OrigenPausa::Salida,
+                        "suspension" => OrigenPausa::Suspension,
+                        "cierre" => OrigenPausa::Cierre,
+                        _ => OrigenPausa::Manual,
+                    },
+                })
+            },
+        )?;
+        let tramos = leer_lista(
+            &self.conexion,
+            "SELECT unixepoch(inicio), unixepoch(fin), programa FROM tramo_foco
+             WHERE sesion_id = ?1 ORDER BY inicio, id",
+            sesion,
+            |fila| {
+                Ok(Tramo {
+                    inicio: fila.get(0)?,
+                    fin: fila.get::<_, Option<i64>>(1)?.unwrap_or(fin),
+                    programa: fila.get(2)?,
+                })
+            },
+        )?;
+        Ok(partes(&bloques(inicio, fin, &pausas, &tramos))
+            .into_iter()
+            .map(|parte| TiempoPorPrograma {
+                nombre: parte.nombre,
+                trabajando: parte.trabajando,
+                segundos: parte.segundos,
+            })
+            .collect())
     }
 }
 
@@ -161,6 +232,7 @@ fn leer_lista<T>(
 fn leer_ficha(fila: &Row) -> rusqlite::Result<FichaSesion> {
     Ok(FichaSesion {
         id: fila.get("id")?,
+        proyecto_id: fila.get("proyecto_id")?,
         proyecto: fila.get("proyecto")?,
         color: fila.get("color")?,
         plantilla: fila.get("plantilla")?,

@@ -11,6 +11,7 @@ use crate::{copias, ErrorDatos, Resultado};
 const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/001_inicial.sql"),
     include_str!("../migraciones/002_sesiones.sql"),
+    include_str!("../migraciones/003_sonido_por_meta.sql"),
 ];
 
 /// La base de datos abierta.
@@ -180,6 +181,26 @@ pub(crate) mod pruebas {
             .query_row("PRAGMA user_version", [], |fila| fila.get(0))
             .unwrap();
         assert_eq!(esquema, 1);
+    }
+
+    /// La plantilla de una 0.3.0 de prueba suena igual en las dos metas al actualizar.
+    #[test]
+    fn el_sonido_de_antes_pasa_a_las_dos_metas() {
+        let carpeta = Carpeta::nueva();
+        let ruta = carpeta.0.join("datos.sqlite");
+        let copias = carpeta.0.join("copias");
+        let conexion = Connection::open(&ruta).unwrap();
+        let antigua = Base::preparar(conexion, &MIGRACIONES[..2], &copias).unwrap();
+        antigua
+            .conexion
+            .execute_batch("INSERT INTO plantilla (nombre, sonido) VALUES ('Mañanas', 'Ring02')")
+            .unwrap();
+        drop(antigua);
+
+        let base = Base::abrir(&ruta, &copias).unwrap();
+        let opciones = &base.plantillas().unwrap()[0].ficha.opciones;
+        assert_eq!(opciones.sonido.as_deref(), Some("Ring02"));
+        assert_eq!(opciones.sonido_palabras.as_deref(), Some("Ring02"));
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::reparto::SUSPENSION;
 use crate::{
     Cifras, ClaseTecla, Contador, Cronometro, Foco, Lugar, Meta, Metas, OrigenPausa, Pausa,
     TextoPegado,
@@ -81,7 +82,8 @@ pub enum Hecho {
 #[derive(Debug, Clone)]
 struct SalidaEnDuda {
     desde: i64,
-    lugar: Lugar,
+    /// Los programas por los que se ha pasado y cuándo, en orden.
+    lugares: Vec<(i64, Lugar)>,
 }
 
 /// Una sesión abierta. Nace corriendo.
@@ -95,8 +97,6 @@ pub struct Sesion {
     salida: Option<SalidaEnDuda>,
     /// Lo que hay anotado como programa delante.
     tramo: Option<Lugar>,
-    /// Si ya se ha pasado por alguna aplicación de la sesión. Antes no hay salidas.
-    ha_entrado: bool,
 
     /// Lo contado antes de un cierre inesperado.
     base: Cifras,
@@ -142,7 +142,6 @@ impl Sesion {
             },
             salida: None,
             tramo: None,
-            ha_entrado: false,
             base: anterior.cifras,
             contadores: BTreeMap::new(),
             lotes: BTreeMap::new(),
@@ -180,27 +179,21 @@ impl Sesion {
     pub fn cambiar_lugar(&mut self, lugar: Lugar, ahora: i64) {
         self.avanzar(ahora);
         let ahora = self.visto;
-        // En una pausa a mano no se escucha nada; esto sería un aviso atrasado.
-        if !self.escucha() {
-            return;
-        }
-
         self.dejar_texto(ahora);
         self.lugar = lugar.clone();
         match lugar.foco {
             Foco::Escritura(_) | Foco::Apoyo(_) => {
                 self.salida = None;
-                self.ha_entrado = true;
                 self.reanudar_si_procede(ahora);
-                if self.cronometro.corre() {
-                    self.poner_tramo(Some(lugar), ahora);
-                }
+                self.poner_tramo(Some(lugar), ahora);
             }
             Foco::Propio => {
                 self.salida = None;
                 self.poner_tramo(None, ahora);
             }
-            Foco::Fuera | Foco::Bloqueo => self.salir(lugar, ahora),
+            Foco::Fuera | Foco::Bloqueo if self.corre() => self.salir(lugar, ahora),
+            // En pausa solo se apunta en qué se va el tiempo.
+            Foco::Fuera | Foco::Bloqueo => self.poner_tramo(Some(lugar), ahora),
         }
         self.avanzar(ahora);
     }
@@ -223,7 +216,16 @@ impl Sesion {
         if self.salida.is_some() {
             self.confirmar_salida();
         }
-        self.suspender_desde(self.visto);
+        if self.corre() {
+            self.suspender_desde(self.visto);
+        } else {
+            // Que el tiempo dormido no se le apunte al programa que estaba delante.
+            let dormido = Lugar {
+                foco: Foco::Bloqueo,
+                programa: Some(SUSPENSION.into()),
+            };
+            self.poner_tramo(Some(dormido), self.visto);
+        }
     }
 
     /// El usuario pulsa «Pausar». Una pausa automática pasa a ser manual y ya no se
@@ -235,9 +237,11 @@ impl Sesion {
             return;
         }
         self.quitar_pausa(ahora);
-        self.salida = None;
         self.poner_pausa(OrigenPausa::Manual, ahora);
-        self.poner_tramo(None, ahora);
+        // Una salida a medias se queda sin confirmar: lo de fuera se apunta desde aquí.
+        if let Some((_, lugar)) = self.salida.take().and_then(|mut s| s.lugares.pop()) {
+            self.poner_tramo(Some(lugar), ahora);
+        }
     }
 
     /// El usuario pulsa «Reanudar».
@@ -283,9 +287,9 @@ impl Sesion {
         }
     }
 
-    /// Si hace falta saber qué programa está delante: con el tiempo corriendo, o parado
-    /// pero esperando a que el usuario vuelva.
-    pub fn escucha(&self) -> bool {
+    /// Si el teclado puede estar conectado: con el tiempo corriendo, o parado pero a punto
+    /// de reanudarse solo. En las demás pausas solo se mira qué programa está delante.
+    pub fn admite_teclado(&self) -> bool {
         self.corre() || (!self.pausa_manual() && self.condiciones.reanudar_al_volver)
     }
 
@@ -346,13 +350,14 @@ impl Sesion {
     /// Se ha pasado a un programa de fuera o se ha bloqueado el equipo.
     fn salir(&mut self, lugar: Lugar, ahora: i64) {
         // Otro programa de fuera dentro del margen: la salida empezó con el primero.
-        let desde = self.salida.take().map_or(ahora, |salida| salida.desde);
+        let salida = self.salida.get_or_insert_with(|| SalidaEnDuda {
+            desde: ahora,
+            lugares: Vec::new(),
+        });
+        salida.lugares.push((ahora, lugar));
         let ya_fuera = self.tramo.as_ref().is_some_and(es_de_fuera);
-        let espera = self.corre() && !ya_fuera;
-
-        self.salida = Some(SalidaEnDuda { desde, lugar });
         // Bloquear el equipo no es un despiste: no tiene margen.
-        if !espera || self.lugar.foco == Foco::Bloqueo {
+        if ya_fuera || self.lugar.foco == Foco::Bloqueo {
             self.confirmar_salida();
         }
     }
@@ -362,9 +367,8 @@ impl Sesion {
         let Some(salida) = self.salida.take() else {
             return;
         };
-        // Antes de entrar en la aplicación por primera vez se espera, no se sale.
-        if self.ha_entrado {
-            self.poner_tramo(Some(salida.lugar), salida.desde);
+        for (momento, lugar) in salida.lugares {
+            self.poner_tramo(Some(lugar), momento);
         }
         if self.condiciones.al_salir == AlSalir::Pausar {
             self.poner_pausa(OrigenPausa::Salida, salida.desde);
@@ -382,7 +386,7 @@ impl Sesion {
     /// Reanuda una pausa automática si se está en una aplicación de la sesión.
     fn reanudar_si_procede(&mut self, ahora: i64) {
         let dentro = matches!(self.lugar.foco, Foco::Escritura(_) | Foco::Apoyo(_));
-        if dentro && !self.corre() && self.escucha() {
+        if dentro && !self.corre() && self.admite_teclado() {
             self.quitar_pausa(ahora);
             self.poner_tramo(Some(self.lugar.clone()), ahora);
         }
@@ -610,8 +614,6 @@ mod pruebas {
             None,
             "en pausa no hay que despertarse"
         );
-        assert!(sesion.escucha(), "pero hay que saber cuándo vuelve");
-
         sesion.cambiar_lugar(lugar(OBSIDIAN), 100);
         assert!(sesion.contando());
         assert_eq!(sesion.trabajado(110), 20);
@@ -645,15 +647,17 @@ mod pruebas {
         assert_eq!(sesion.proximo_aviso(13), Some(2));
         sesion.avanzar(15);
         assert_eq!(sesion.trabajado(15), 10);
-        // Consta el programa en el que se acabó, no el de paso
-        assert!(sesion.hechos_pendientes().contains(&Hecho::TramoEmpieza {
-            lugar: fuera("Chrome"),
-            momento: 10
-        }));
+        // Cada programa se queda con su rato
+        for (programa, momento) in [("Explorador", 10), ("Chrome", 13)] {
+            assert!(sesion.hechos_pendientes().contains(&Hecho::TramoEmpieza {
+                lugar: fuera(programa),
+                momento
+            }));
+        }
     }
 
     #[test]
-    fn pasar_de_un_programa_de_fuera_a_otro_es_otra_salida_y_la_misma_pausa() {
+    fn pasar_de_un_programa_de_fuera_a_otro_es_otro_tramo_y_la_misma_pausa() {
         let mut sesion = en_obsidian();
         sesion.cambiar_lugar(fuera("Chrome"), 10);
         sesion.avanzar(15);
@@ -727,21 +731,17 @@ mod pruebas {
     }
 
     #[test]
-    fn empezar_fuera_espera_sin_contar_una_salida() {
+    fn empezar_fuera_espera_en_pausa_y_apunta_el_programa() {
         let mut sesion = sin_metas();
         sesion.cambiar_lugar(fuera("Chrome"), 0);
         sesion.avanzar(5);
         assert_eq!(sesion.trabajado(5), 0);
         sesion.cambiar_lugar(lugar(OBSIDIAN), 60);
         assert_eq!(sesion.trabajado(70), 10);
-        let salidas = sesion
-            .hechos_pendientes()
-            .iter()
-            .filter(
-                |hecho| matches!(hecho, Hecho::TramoEmpieza { lugar, .. } if es_de_fuera(lugar)),
-            )
-            .count();
-        assert_eq!(salidas, 0);
+        assert!(sesion.hechos_pendientes().contains(&Hecho::TramoEmpieza {
+            lugar: fuera("Chrome"),
+            momento: 0
+        }));
     }
 
     #[test]
@@ -763,7 +763,7 @@ mod pruebas {
         sesion.cambiar_lugar(lugar(OBSIDIAN), 0);
         sesion.cambiar_lugar(fuera("Chrome"), 10);
         sesion.avanzar(15);
-        assert!(!sesion.escucha(), "ya no hace falta saber qué hay delante");
+        assert!(!sesion.admite_teclado());
         sesion.cambiar_lugar(lugar(OBSIDIAN), 30);
         assert!(!sesion.corre());
         sesion.reanudar(40);
@@ -776,7 +776,7 @@ mod pruebas {
     fn una_pausa_a_mano_no_se_reanuda_sola_ni_cuenta_palabras() {
         let mut sesion = en_obsidian();
         sesion.pausar(10);
-        assert!(!sesion.escucha());
+        assert!(!sesion.admite_teclado());
         sesion.cambiar_lugar(fuera("Chrome"), 20);
         sesion.cambiar_lugar(lugar(OBSIDIAN), 30);
         escribir_palabra(&mut sesion, 31);
@@ -788,6 +788,49 @@ mod pruebas {
         escribir_palabra(&mut sesion, 105);
         assert_eq!(sesion.trabajado(110), 20);
         assert_eq!(sesion.cifras().escritas, 1);
+    }
+
+    #[test]
+    fn en_una_pausa_a_mano_se_apunta_cada_programa() {
+        let mut sesion = en_obsidian();
+        sesion.pausar(10);
+        sesion.cambiar_lugar(fuera("Chrome"), 20);
+        sesion.suspender(50);
+        sesion.cambiar_lugar(fuera("Chrome"), 900);
+        let tramos: Vec<(Option<&str>, i64)> = sesion
+            .hechos_pendientes()
+            .iter()
+            .filter_map(|hecho| match hecho {
+                Hecho::TramoEmpieza { lugar, momento } => {
+                    Some((lugar.programa.as_deref(), *momento))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            tramos,
+            [
+                (Some("Chrome"), 20),
+                (Some(SUSPENSION), 50),
+                (Some("Chrome"), 900)
+            ]
+        );
+        assert_eq!(sesion.trabajado(900), 10);
+    }
+
+    #[test]
+    fn pausar_dentro_del_margen_apunta_lo_de_fuera_desde_la_pausa() {
+        let mut sesion = en_obsidian();
+        sesion.cambiar_lugar(fuera("Chrome"), 10);
+        sesion.pausar(12);
+        assert_eq!(sesion.trabajado(60), 12);
+        assert_eq!(
+            sesion.hechos_pendientes().last(),
+            Some(&Hecho::TramoEmpieza {
+                lugar: fuera("Chrome"),
+                momento: 12
+            })
+        );
     }
 
     #[test]

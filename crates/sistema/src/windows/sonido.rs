@@ -1,10 +1,11 @@
 //! Toca los sonidos que trae Windows, con el volumen que se elija.
 
 use std::path::PathBuf;
-use std::{env, fs, thread};
+use std::sync::Mutex;
+use std::{env, fs};
 
 use windows::core::PCWSTR;
-use windows::Win32::Media::Audio::{PlaySoundW, SND_MEMORY, SND_NODEFAULT, SND_SYNC};
+use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FLAGS, SND_MEMORY, SND_NODEFAULT};
 
 /// Los que se ofrecen: archivo y nombre. Son cortos y vienen con Windows 11.
 const SONIDOS: [(&str, &str); 8] = [
@@ -18,6 +19,10 @@ const SONIDOS: [(&str, &str); 8] = [
     ("tada", "Fanfarria"),
 ];
 
+/// El sonido que está sonando. Windows lo lee mientras suena, así que hay que conservarlo.
+/// `Mutex` hace que dos hilos no puedan cambiarlo a la vez.
+static SONANDO: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
 /// Los sonidos que hay en este equipo, como parejas de archivo y nombre.
 pub fn sonidos() -> Vec<(&'static str, &'static str)> {
     SONIDOS
@@ -26,7 +31,8 @@ pub fn sonidos() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-/// Toca un sonido con un volumen de 0 a 100, sin hacer esperar a quien lo pide.
+/// Toca un sonido con un volumen de 0 a 100, sin esperar a que acabe. Si había otro
+/// sonando, lo corta.
 ///
 /// Si no se indica cuál o ya no existe, toca el primero que haya.
 pub fn tocar(sonido: Option<&str>, volumen: u8) {
@@ -39,21 +45,26 @@ pub fn tocar(sonido: Option<&str>, volumen: u8) {
         return;
     };
 
-    thread::spawn(move || {
-        let Ok(mut datos) = fs::read(ruta) else {
-            return;
-        };
-        bajar_volumen(&mut datos, volumen);
-        // SAFETY: con SND_MEMORY se pasa el contenido del archivo en lugar de su nombre.
-        // SND_SYNC espera a que acabe, así que `datos` sigue vivo mientras suena.
-        unsafe {
-            let _ = PlaySoundW(
-                PCWSTR(datos.as_ptr().cast()),
-                None,
-                SND_MEMORY | SND_SYNC | SND_NODEFAULT,
-            );
-        }
-    });
+    let Ok(mut datos) = fs::read(ruta) else {
+        return;
+    };
+    bajar_volumen(&mut datos, volumen);
+
+    let Ok(mut sonando) = SONANDO.lock() else {
+        return;
+    };
+    // SAFETY: sin sonido, PlaySoundW calla el que hubiera. Después ya nadie lee los datos
+    // antiguos y se pueden cambiar. Los nuevos siguen en `SONANDO` hasta la próxima vez.
+    // Con SND_MEMORY se pasa el contenido del archivo en lugar de su nombre.
+    unsafe {
+        let _ = PlaySoundW(PCWSTR::null(), None, SND_FLAGS(0));
+        *sonando = datos;
+        let _ = PlaySoundW(
+            PCWSTR(sonando.as_ptr().cast()),
+            None,
+            SND_MEMORY | SND_ASYNC | SND_NODEFAULT,
+        );
+    }
 }
 
 /// Dónde está un sonido de Windows.

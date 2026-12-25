@@ -5,6 +5,7 @@
 #![cfg(windows)]
 
 use std::sync::mpsc::{channel, Receiver};
+use std::thread;
 use std::time::Duration;
 
 use nucleo::{Foco, Lugar, Reglas};
@@ -27,6 +28,17 @@ fn primer_lugar(avisos: &Receiver<Aviso>) -> Lugar {
     }
 }
 
+/// Espera un momento a que el hilo de la escucha suelte el teclado.
+fn esperar_sin_teclado() {
+    for _ in 0..100 {
+        if !teclado_conectado() {
+            return;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    panic!("en una pausa a mano el teclado debe estar desconectado");
+}
+
 #[test]
 #[ignore = "necesita un escritorio con alguna ventana delante"]
 fn el_teclado_solo_se_conecta_en_un_programa_de_escritura() {
@@ -44,7 +56,10 @@ fn el_teclado_solo_se_conecta_en_un_programa_de_escritura() {
     assert_eq!(lugar.foco, Foco::Escritura(None));
     assert!(teclado_conectado(), "en uno de escritura se escucha");
 
-    // Es lo que ocurre en una pausa a mano: se detiene la escucha entera
+    // En una pausa a mano se suelta el teclado y se sigue mirando qué hay delante
+    escucha.soltar_teclado().unwrap();
+    esperar_sin_teclado();
+
     escucha.detener().unwrap();
     assert!(!teclado_conectado(), "al detenerla se desconecta");
 }

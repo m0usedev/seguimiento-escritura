@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use datos::aplicaciones::Papel;
 use datos::plantillas::Opciones;
 use datos::sesiones::Cierre;
-use nucleo::{Lugar, Meta, OrigenPausa, Reglas, Sesion};
+use nucleo::{Foco, Lugar, Meta, OrigenPausa, Reglas, Sesion};
 use sistema::{Aviso, Escucha};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -76,7 +76,7 @@ struct Abierta {
     sesion: Sesion,
     opciones: Opciones,
     reglas: Reglas,
-    /// Vacía en las pausas en las que no hace falta escuchar.
+    /// Vacía mientras se enseña el resumen.
     escucha: Option<Escucha>,
     /// Hora a la que se pulsó «Finalizar», mientras se rellena el resumen.
     resumen: Option<i64>,
@@ -212,8 +212,8 @@ impl Hilo {
         abierta.sesion.avanzar(ahora());
         let alarmas = abierta.sesion.tomar_alarmas();
         tocar_alarmas(&abierta.opciones, &alarmas);
-        if !abierta.sesion.escucha() {
-            dejar_de_escuchar(abierta);
+        if !abierta.sesion.admite_teclado() {
+            soltar_teclado(abierta);
         }
 
         // Lo que ocurre se guarda al momento. Si ha fallado, se espera al siguiente turno.
@@ -643,20 +643,32 @@ fn hay_pendientes(sesion: &Sesion) -> bool {
 
 /// Quita el nombre de los programas de fuera si el usuario no quiere guardarlo.
 fn sin_nombre_si_toca(mut lugar: Lugar, guardar: bool) -> Lugar {
-    if !guardar && lugar.foco.aplicacion().is_none() {
+    // El bloqueo del equipo no es un programa: su nombre no dice nada del usuario.
+    if !guardar && lugar.foco != Foco::Bloqueo && lugar.foco.aplicacion().is_none() {
         lugar.programa = None;
     }
     lugar
 }
 
-/// Hace sonar la alarma si alguna de las metas alcanzadas la tiene activada.
+/// Hace sonar la alarma de cada meta alcanzada que la tenga activada.
 fn tocar_alarmas(opciones: &Opciones, metas: &[Meta]) {
-    let suena = metas.iter().any(|meta| match meta {
-        Meta::Tiempo => opciones.alarma_tiempo,
-        Meta::Palabras => opciones.alarma_palabras,
-    });
-    if suena {
-        sistema::tocar(opciones.sonido.as_deref(), opciones.volumen as u8);
+    for meta in metas {
+        let (suena, sonido) = match meta {
+            Meta::Tiempo => (opciones.alarma_tiempo, &opciones.sonido),
+            Meta::Palabras => (opciones.alarma_palabras, &opciones.sonido_palabras),
+        };
+        if suena {
+            sistema::tocar(sonido.as_deref(), opciones.volumen as u8);
+        }
+    }
+}
+
+/// Desconecta el teclado, pero sigue mirando qué programa está delante.
+fn soltar_teclado(abierta: &Abierta) {
+    if let Some(escucha) = &abierta.escucha {
+        if let Err(error) = escucha.soltar_teclado() {
+            eprintln!("{error}");
+        }
     }
 }
 

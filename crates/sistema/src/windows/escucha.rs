@@ -1,6 +1,7 @@
 //! El hilo que escucha el foco, el teclado y el estado del equipo.
 //!
-//! Solo existe mientras hay una sesión que lo necesita: en una pausa a mano se cierra.
+//! Solo existe mientras hay una sesión abierta. En una pausa a mano se queda con el foco,
+//! para saber en qué se va el tiempo, pero sin el teclado.
 //!
 //! Un hilo es una parte del programa que corre a la vez que el resto. Este pasa casi
 //! todo el tiempo dormido: `GetMessageW` lo despierta cuando Windows tiene un aviso.
@@ -10,12 +11,12 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::thread::{self, JoinHandle};
 
-use nucleo::{Foco, Lugar, Reglas};
+use nucleo::{Foco, Lugar, Reglas, BLOQUEO};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::HWINEVENTHOOK;
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, PostThreadMessageW, MSG, WM_INPUT, WM_QUIT,
+    DispatchMessageW, GetMessageW, PostThreadMessageW, MSG, WM_APP, WM_INPUT, WM_QUIT,
 };
 
 use super::equipo::{self, Equipo};
@@ -23,6 +24,9 @@ use super::foco::Delante;
 use super::teclado::Pulsacion;
 use super::{foco, portapapeles, programas, teclado};
 use crate::Aviso;
+
+/// Mensaje propio: «suelta el teclado y no lo vuelvas a conectar».
+const MENSAJE_SIN_TECLADO: u32 = WM_APP + 20;
 
 /// Una escucha en marcha. Para terminarla hay que llamar a `detener`.
 #[derive(Debug)]
@@ -59,6 +63,7 @@ impl Escucha {
                 avisar: Box::new(avisar),
                 propio: env::current_exe().ok(),
                 bloqueado: false,
+                con_teclado: true,
                 ventana: 0,
                 lugar: None,
             });
@@ -68,6 +73,15 @@ impl Escucha {
             .recv()
             .map_err(|_| "la escucha se ha cerrado al arrancar".to_string())??;
         Ok(Self { hilo, numero_hilo })
+    }
+
+    /// Desconecta el teclado y sigue avisando solo de qué programa está delante.
+    ///
+    /// No tiene vuelta atrás: para volver a contar se inicia otra escucha.
+    pub fn soltar_teclado(&self) -> Result<(), String> {
+        // SAFETY: solo se envía un mensaje sin datos.
+        unsafe { PostThreadMessageW(self.numero_hilo, MENSAJE_SIN_TECLADO, WPARAM(0), LPARAM(0)) }
+            .map_err(|error| format!("no se pudo desconectar el teclado: {error}"))
     }
 
     /// Desconecta el foco y el teclado, y espera a que el hilo termine.
@@ -90,6 +104,8 @@ struct Vigilancia {
     propio: Option<PathBuf>,
     /// Si está la pantalla de bloqueo. Entonces no importa qué programa haya delante.
     bloqueado: bool,
+    /// Si se puede conectar el teclado. En una pausa a mano, no.
+    con_teclado: bool,
     /// La última ventana que se ha mirado, como número.
     ventana: isize,
     /// Lo último que se ha avisado.
@@ -124,7 +140,7 @@ impl Vigilancia {
             .lugar
             .as_ref()
             .is_some_and(|lugar| matches!(lugar.foco, Foco::Escritura(_)));
-        en_escritura && foco::ventana_delante().0 as isize == self.ventana
+        self.con_teclado && en_escritura && foco::ventana_delante().0 as isize == self.ventana
     }
 }
 
@@ -164,7 +180,7 @@ impl Conexion {
                         &mut vigilancia,
                         Lugar {
                             foco: Foco::Bloqueo,
-                            programa: None,
+                            programa: Some(BLOQUEO.into()),
                         },
                     );
                 }
@@ -177,6 +193,11 @@ impl Conexion {
                     // Se avisa otra vez aunque no haya cambiado, para que se reanude.
                     vigilancia.lugar = None;
                     self.revisar_foco(&mut vigilancia);
+                }
+                MENSAJE_SIN_TECLADO => {
+                    vigilancia.con_teclado = false;
+                    // Falla si ya estaba desconectado, que es justo lo que se busca.
+                    let _ = teclado::desconectar();
                 }
                 WM_INPUT if vigilancia.cuenta() => {
                     self.avisar_tecla(&vigilancia, mensaje.lParam);
@@ -225,7 +246,7 @@ impl Conexion {
         if vigilancia.lugar.as_ref() == Some(&lugar) {
             return;
         }
-        if !matches!(lugar.foco, Foco::Escritura(_)) {
+        if !vigilancia.con_teclado || !matches!(lugar.foco, Foco::Escritura(_)) {
             // Falla si ya estaba desconectado, que es justo lo que se busca.
             let _ = teclado::desconectar();
         } else if !teclado_conectado_en(self.ventana()) {
