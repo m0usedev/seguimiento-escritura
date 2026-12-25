@@ -19,22 +19,24 @@ pub enum Foco {
     Escritura(Option<i64>),
     /// Una aplicación de apoyo.
     Apoyo(i64),
-    /// Esta misma aplicación. Usarla no pausa, no reanuda y no es una salida.
+    /// Esta misma aplicación: la ventana principal o un widget. Usarla es una salida.
     Propio,
     /// Cualquier otro programa.
     Fuera,
     /// La pantalla de bloqueo de Windows.
     Bloqueo,
+    /// Aún no se sabe, o no se ha podido conectar el teclado. No pausa ni reanuda.
+    Desconocido,
 }
 
 impl Foco {
-    /// El papel que se anota. `None` para esta aplicación, que no se anota.
+    /// El papel que se anota. `None` si no se sabe qué hay delante.
     pub fn papel(self) -> Option<Papel> {
         match self {
             Self::Escritura(_) => Some(Papel::Escritura),
             Self::Apoyo(_) => Some(Papel::Apoyo),
-            Self::Fuera | Self::Bloqueo => Some(Papel::Fuera),
-            Self::Propio => None,
+            Self::Propio | Self::Fuera | Self::Bloqueo => Some(Papel::Fuera),
+            Self::Desconocido => None,
         }
     }
 

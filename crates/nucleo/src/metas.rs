@@ -1,9 +1,12 @@
-//! Las metas de una sesión. Alcanzarlas no detiene nada: solo se anota cuándo ha sido.
+//! Las metas de una sesión. Alcanzarlas no detiene el cronómetro: solo se anota cuándo ha
+//! sido. Una de las dos manda: con ella se da la sesión por cumplida.
 
 /// Las dos metas posibles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Meta {
     Tiempo,
+    // La que manda si no se elige.
+    #[default]
     Palabras,
 }
 
@@ -16,9 +19,20 @@ pub struct Metas {
     pub palabras: Option<i64>,
     pub tiempo_en: Option<i64>,
     pub palabras_en: Option<i64>,
+    /// La que se ha elegido para que mande. Ver `principal`.
+    pub elegida: Meta,
 }
 
 impl Metas {
+    /// La meta que da la sesión por cumplida. Si la elegida está sin rellenar, manda la otra.
+    pub fn principal(&self) -> Option<Meta> {
+        match (self.elegida, self.segundos, self.palabras) {
+            (_, None, None) => None,
+            (Meta::Tiempo, Some(_), _) | (_, Some(_), None) => Some(Meta::Tiempo),
+            _ => Some(Meta::Palabras),
+        }
+    }
+
     /// Mira si se acaba de alcanzar la meta de tiempo y anota el momento exacto.
     ///
     /// Se puede mirar algo tarde: si se llevan 3 segundos de más, se alcanzó hace 3.
@@ -71,6 +85,25 @@ mod pruebas {
         assert_eq!(metas.revisar_palabras(19, 1_000), None);
         assert_eq!(metas.revisar_palabras(25, 1_010), Some(1_010));
         assert_eq!(metas.revisar_palabras(30, 1_020), None);
+    }
+
+    #[test]
+    fn manda_la_elegida_y_si_falta_la_otra() {
+        let con = |elegida, segundos, palabras| Metas {
+            segundos,
+            palabras,
+            elegida,
+            ..Metas::default()
+        };
+        let (tiempo, palabras) = (Some(Meta::Tiempo), Some(Meta::Palabras));
+        assert_eq!(con(Meta::Tiempo, Some(60), Some(20)).principal(), tiempo);
+        assert_eq!(
+            con(Meta::Palabras, Some(60), Some(20)).principal(),
+            palabras
+        );
+        assert_eq!(con(Meta::Tiempo, None, Some(20)).principal(), palabras);
+        assert_eq!(con(Meta::Palabras, Some(60), None).principal(), tiempo);
+        assert_eq!(con(Meta::Tiempo, None, None).principal(), None);
     }
 
     #[test]

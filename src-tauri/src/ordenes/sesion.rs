@@ -112,14 +112,14 @@ pub fn editar_sesion(
     estado.con_base(|base| base.editar_sesion(id, proyecto, &cierre))
 }
 
-/// Borra una sesión finalizada con sus palabras.
-#[tauri::command(async)]
-pub fn borrar_sesion(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
-    estado.con_base(|base| base.borrar_sesion(id))
-}
-
-/// Abre la ventana principal.
+/// Abre la ventana principal. Si ya estaba abierta, sigue en el apartado en el que estaba.
 #[tauri::command(async)]
 pub fn abrir_principal(aplicacion: AppHandle) {
     principal::abrir(&aplicacion);
+}
+
+/// Abre la ventana principal por el inicio, aunque estuviera en otro apartado.
+#[tauri::command(async)]
+pub fn abrir_inicio(aplicacion: AppHandle) {
+    principal::abrir_por_el_inicio(&aplicacion);
 }

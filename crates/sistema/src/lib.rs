@@ -10,6 +10,7 @@ mod windows;
 
 #[cfg(windows)]
 pub use self::windows::{
+    barra_de_titulo::oscurecer_barra_de_titulo,
     escritorio::{anclar_al_escritorio, enviar_al_fondo, esta_en_uso, traer_delante},
     escucha::Escucha,
     explorador::al_reiniciarse_el_explorador,

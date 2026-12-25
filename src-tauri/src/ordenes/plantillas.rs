@@ -37,12 +37,6 @@ pub fn guardar_plantilla(
     refrescar(&estado)
 }
 
-#[tauri::command(async)]
-pub fn borrar_plantilla(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
-    estado.con_base(|base| base.borrar_plantilla(id))?;
-    refrescar(&estado)
-}
-
 /// Elige la plantilla de la próxima sesión, o ninguna.
 #[tauri::command(async)]
 pub fn elegir_plantilla(estado: State<'_, Estado>, id: Option<i64>) -> Result<(), String> {

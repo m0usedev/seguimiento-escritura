@@ -20,7 +20,7 @@ use tauri::{App, AppHandle, DeviceEventFilter, Manager, RunEvent};
 
 use crate::estado::Estado;
 use crate::ordenes::{
-    aplicaciones, copias, etiquetas, plantillas, preferencias, proyectos, sesion,
+    aplicaciones, copias, etiquetas, papelera, plantillas, preferencias, proyectos, sesion,
 };
 
 fn main() {
@@ -47,13 +47,13 @@ fn main() {
             sesion::consultar_detalle,
             sesion::listar_historial,
             sesion::editar_sesion,
-            sesion::borrar_sesion,
             sesion::abrir_principal,
+            sesion::abrir_inicio,
             ordenes::widget::consultar_fijado,
             ordenes::widget::fijar_widget,
+            ordenes::widget::quitar_widget,
             plantillas::listar_plantillas,
             plantillas::guardar_plantilla,
-            plantillas::borrar_plantilla,
             plantillas::elegir_plantilla,
             plantillas::pasar_plantilla,
             plantillas::listar_sonidos,
@@ -61,7 +61,11 @@ fn main() {
             etiquetas::listar_etiquetas,
             etiquetas::crear_etiqueta,
             etiquetas::renombrar_etiqueta,
-            etiquetas::borrar_etiqueta,
+            papelera::listar_papelera,
+            papelera::borrar,
+            papelera::recuperar,
+            papelera::eliminar,
+            papelera::vaciar_papelera,
             proyectos::listar_proyectos,
             proyectos::crear_proyecto,
             proyectos::editar_proyecto,
@@ -91,7 +95,7 @@ fn main() {
 
             // En otro hilo, para no retrasar la apertura.
             let copia = aplicacion.handle().clone();
-            thread::spawn(move || copia.state::<Estado>().copia_diaria());
+            thread::spawn(move || copia.state::<Estado>().mantenimiento());
             Ok(())
         })
         .build(tauri::generate_context!())

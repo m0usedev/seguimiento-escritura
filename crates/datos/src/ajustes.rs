@@ -8,7 +8,28 @@ use crate::{Base, ErrorDatos, Resultado};
 /// Proyecto con el que empieza la próxima sesión.
 const PROYECTO_ACTUAL: &str = "proyecto_actual";
 
-/// Los sonidos y el movimiento de la interfaz. Las alarmas de las metas van aparte, en
+/// Con qué colores se ve una ventana.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tema {
+    /// Los que tenga Windows.
+    Sistema,
+    Claro,
+    Oscuro,
+}
+
+impl Tema {
+    /// El nombre con el que se guarda.
+    fn texto(self) -> &'static str {
+        match self {
+            Self::Sistema => "sistema",
+            Self::Claro => "claro",
+            Self::Oscuro => "oscuro",
+        }
+    }
+}
+
+/// Lo que se elige en los ajustes sobre cómo se ve y suena la aplicación. Las alarmas de las metas van aparte, en
 /// cada plantilla.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preferencias {
@@ -22,6 +43,13 @@ pub struct Preferencias {
     pub reducir_movimiento: bool,
     /// Cada cuántas palabras hay un hito. Con 0 no hay ninguno.
     pub palabras_por_hito: i64,
+    pub tema_principal: Tema,
+    pub tema_widget: Tema,
+    /// En tanto por ciento, como en un navegador.
+    pub zoom_principal: i64,
+    pub zoom_widget: i64,
+    /// Los días que lo borrado aguanta en la papelera.
+    pub dias_papelera: i64,
 }
 
 impl Default for Preferencias {
@@ -34,6 +62,11 @@ impl Default for Preferencias {
             sonido_premios: true,
             reducir_movimiento: false,
             palabras_por_hito: 100,
+            tema_principal: Tema::Sistema,
+            tema_widget: Tema::Oscuro,
+            zoom_principal: 100,
+            zoom_widget: 100,
+            dias_papelera: 5,
         }
     }
 }
@@ -73,6 +106,11 @@ impl Base {
             sonido_premios: self.si_o_no("sonido_premios", fabrica.sonido_premios)?,
             reducir_movimiento: self.si_o_no("reducir_movimiento", fabrica.reducir_movimiento)?,
             palabras_por_hito: self.numero("palabras_por_hito", fabrica.palabras_por_hito)?,
+            tema_principal: self.tema("tema_principal", fabrica.tema_principal)?,
+            tema_widget: self.tema("tema_widget", fabrica.tema_widget)?,
+            zoom_principal: self.numero("zoom_principal", fabrica.zoom_principal)?,
+            zoom_widget: self.numero("zoom_widget", fabrica.zoom_widget)?,
+            dias_papelera: self.numero("dias_papelera", fabrica.dias_papelera)?,
         })
     }
 
@@ -86,6 +124,15 @@ impl Base {
                 "Las palabras entre hitos van de 0 a 100.000.",
             ));
         }
+        let zooms = [nuevas.zoom_principal, nuevas.zoom_widget];
+        if !zooms.iter().all(|zoom| (80..=150).contains(zoom)) {
+            return Err(ErrorDatos::NoValido("El zoom va del 80 al 150 %."));
+        }
+        if !(1..=365).contains(&nuevas.dias_papelera) {
+            return Err(ErrorDatos::NoValido(
+                "Los días de la papelera van de 1 a 365.",
+            ));
+        }
         for (clave, valor) in [
             ("sonido", i64::from(nuevas.sonido)),
             ("volumen", nuevas.volumen),
@@ -94,10 +141,24 @@ impl Base {
             ("sonido_premios", i64::from(nuevas.sonido_premios)),
             ("reducir_movimiento", i64::from(nuevas.reducir_movimiento)),
             ("palabras_por_hito", nuevas.palabras_por_hito),
+            ("zoom_principal", nuevas.zoom_principal),
+            ("zoom_widget", nuevas.zoom_widget),
+            ("dias_papelera", nuevas.dias_papelera),
         ] {
             self.guardar_ajuste(clave, &valor.to_string())?;
         }
-        Ok(())
+        self.guardar_ajuste("tema_principal", nuevas.tema_principal.texto())?;
+        self.guardar_ajuste("tema_widget", nuevas.tema_widget.texto())
+    }
+
+    /// Un tema guardado. Si falta o no se entiende, vale `si_falta`.
+    fn tema(&self, clave: &str, si_falta: Tema) -> Resultado<Tema> {
+        Ok(match self.ajuste(clave)?.as_deref() {
+            Some("sistema") => Tema::Sistema,
+            Some("claro") => Tema::Claro,
+            Some("oscuro") => Tema::Oscuro,
+            _ => si_falta,
+        })
     }
 
     /// Un ajuste que es un número. Si falta o no se entiende, vale `si_falta`.
@@ -113,13 +174,13 @@ impl Base {
         Ok(self.numero(clave, i64::from(si_falta))? != 0)
     }
 
-    /// Número del proyecto elegido, si todavía existe y no está archivado.
+    /// Número del proyecto elegido, si no está archivado ni en la papelera.
     pub fn proyecto_actual(&self) -> Resultado<Option<i64>> {
         let proyecto = self
             .conexion
             .query_row(
                 "SELECT p.id FROM ajuste a JOIN proyecto p ON p.id = a.valor
-                 WHERE a.clave = ?1 AND p.archivado = 0",
+                 WHERE a.clave = ?1 AND p.archivado = 0 AND p.borrado_en IS NULL",
                 [PROYECTO_ACTUAL],
                 |fila| fila.get(0),
             )
@@ -147,6 +208,10 @@ mod pruebas {
             sonido_botones: true,
             sonido_hitos: false,
             palabras_por_hito: 250,
+            tema_principal: Tema::Oscuro,
+            tema_widget: Tema::Sistema,
+            zoom_principal: 120,
+            dias_papelera: 30,
             ..Preferencias::default()
         };
         base.guardar_preferencias(&nuevas).unwrap();
@@ -163,6 +228,14 @@ mod pruebas {
             },
             Preferencias {
                 palabras_por_hito: -1,
+                ..Preferencias::default()
+            },
+            Preferencias {
+                zoom_widget: 200,
+                ..Preferencias::default()
+            },
+            Preferencias {
+                dias_papelera: 0,
                 ..Preferencias::default()
             },
         ] {

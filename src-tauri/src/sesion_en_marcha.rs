@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::estado::{ahora, Estado};
 use crate::vista::{Situacion, Vista, VistaPlantilla, VistaProyecto, VistaRecompensa};
-use crate::{bandeja, textos};
+use crate::{bandeja, textos, widget};
 
 /// Nombre del aviso que recibe la interfaz cuando algo cambia.
 const AVISO_SESION: &str = "sesion";
@@ -81,6 +81,8 @@ struct Abierta {
     /// Vacía si se ha dejado de escuchar, por ejemplo al cerrar la aplicación.
     escucha: Option<Escucha>,
     recompensas: Recompensas,
+    /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
+    cumplida: bool,
 }
 
 /// Lo que hay entre manos.
@@ -217,10 +219,19 @@ impl Hilo {
             return;
         };
         abierta.sesion.avanzar(ahora());
-        let alarmas = abierta.sesion.tomar_alarmas();
+        let mut alarmas = abierta.sesion.tomar_alarmas();
+        // Solo la meta que manda da la sesión por cumplida. La otra, como mucho, suena.
+        let principal = abierta.sesion.metas().principal();
+        let cumplida = principal.is_some_and(|meta| alarmas.contains(&meta));
+        if cumplida && abierta.opciones.interrumpir {
+            abierta.sesion.pausar(ahora());
+            abierta.cumplida = true;
+            // Al pausar se cuenta la palabra a medias, que puede cumplir la otra meta.
+            alarmas.extend(abierta.sesion.tomar_alarmas());
+        }
         let ha_sonado = tocar_alarmas(&abierta.opciones, &alarmas);
         let avance = abierta.sesion.cifras().avance();
-        let recompensa = abierta.recompensas.revisar(avance, cada, &alarmas);
+        let recompensa = abierta.recompensas.revisar(avance, cada, cumplida);
         if !abierta.sesion.admite_teclado() {
             soltar_teclado(abierta);
         }
@@ -329,7 +340,7 @@ impl Hilo {
         if !matches!(self.fase, Fase::Ninguna | Fase::Guardada { .. }) {
             return Ok(());
         }
-        self.estado().copia_diaria();
+        self.estado().mantenimiento();
         let reglas = self.preparar_reglas(&opciones)?;
 
         // La escucha arranca antes de apuntar la sesión: si falla, no queda nada escrito.
@@ -355,6 +366,7 @@ impl Hilo {
             reglas,
             escucha: Some(escucha),
             recompensas: Recompensas::desde(0),
+            cumplida: false,
         }));
         self.ultimo_guardado = Instant::now();
         self.releer()
@@ -389,6 +401,7 @@ impl Hilo {
         let escucha = self.escuchar(&reglas)?;
         if let Fase::Abierta(abierta) = &mut self.fase {
             abierta.escucha = Some(escucha);
+            abierta.cumplida = false;
             abierta.sesion.reanudar(ahora());
         }
         Ok(())
@@ -422,6 +435,7 @@ impl Hilo {
             numero,
             // Lo que ya llevaba no se celebra otra vez.
             recompensas: Recompensas::desde(continuada.anterior.cifras.avance()),
+            cumplida: false,
             sesion: Sesion::continuar(
                 opciones.condiciones(),
                 continuada.metas,
@@ -469,7 +483,7 @@ impl Hilo {
             base.finalizar_sesion(numero, fin, &cierre, ahora())
         })?;
         self.fase = Fase::Guardada { numero };
-        self.estado().copia_diaria();
+        self.estado().mantenimiento();
         Ok(())
     }
 
@@ -627,6 +641,7 @@ impl Hilo {
                 avance: ficha.avance,
                 meta_minutos: ficha.meta_minutos,
                 meta_palabras: ficha.meta_palabras,
+                meta_principal: ficha.meta_principal,
                 fin: Some(ficha.fin),
                 fin_editable,
                 ..comun
@@ -662,10 +677,14 @@ impl Hilo {
     /// Envía el estado a la interfaz y a la bandeja.
     fn publicar(&mut self) {
         let vista = self.vista();
+        let llamaba = self.estado().vista().cumplida;
         self.ultima_publicacion = Instant::now();
         self.estado().guardar_vista(vista.clone());
         // Falla si no hay ninguna ventana abierta, que no es un problema.
         let _ = self.aplicacion.emit(AVISO_SESION, &vista);
+        if vista.cumplida != llamaba {
+            widget::llamar(&self.aplicacion, vista.cumplida);
+        }
         bandeja::mostrar_si_cuenta(&self.aplicacion, vista.contando);
     }
 }
@@ -691,6 +710,8 @@ fn vista_abierta(abierta: &Abierta, comun: Vista) -> Vista {
         avance: cifras.avance(),
         meta_minutos: abierta.opciones.meta_minutos,
         meta_palabras: abierta.opciones.meta_palabras,
+        meta_principal: abierta.opciones.meta_principal,
+        cumplida: abierta.cumplida,
         pausa: sesion.pausa().map(|pausa| match pausa.origen {
             OrigenPausa::Manual | OrigenPausa::Cierre => "manual",
             OrigenPausa::Salida => "salida",
@@ -709,8 +730,9 @@ fn hay_pendientes(sesion: &Sesion) -> bool {
 
 /// Quita el nombre de los programas de fuera si el usuario no quiere guardarlo.
 fn sin_nombre_si_toca(mut lugar: Lugar, guardar: bool) -> Lugar {
-    // El bloqueo del equipo no es un programa: su nombre no dice nada del usuario.
-    if !guardar && lugar.foco != Foco::Bloqueo && lugar.foco.aplicacion().is_none() {
+    // El bloqueo del equipo y esta aplicación no dicen nada del usuario.
+    let inocente = matches!(lugar.foco, Foco::Bloqueo | Foco::Propio);
+    if !guardar && !inocente && lugar.foco.aplicacion().is_none() {
         lugar.programa = None;
     }
     lugar

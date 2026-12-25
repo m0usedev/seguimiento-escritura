@@ -1,4 +1,4 @@
-//! Órdenes de la chincheta del widget.
+//! Órdenes de la ventana del widget: la chincheta y quitarlo.
 
 use tauri::AppHandle;
 
@@ -14,4 +14,10 @@ pub fn consultar_fijado() -> bool {
 #[tauri::command(async)]
 pub fn fijar_widget(aplicacion: AppHandle, fijado: bool) -> Result<(), String> {
     widget::fijar(&aplicacion, fijado)
+}
+
+/// Quita el widget. La aplicación y la sesión siguen en marcha.
+#[tauri::command(async)]
+pub fn quitar_widget(aplicacion: AppHandle) {
+    widget::quitar(&aplicacion);
 }

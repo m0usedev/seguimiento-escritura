@@ -1,5 +1,6 @@
 //! Lo que la interfaz necesita para pintar la sesión.
 
+use datos::plantillas::MetaPrincipal;
 use nucleo::Recompensa;
 use serde::Serialize;
 
@@ -51,6 +52,10 @@ pub struct Vista {
     pub avance: i64,
     pub meta_minutos: Option<i64>,
     pub meta_palabras: Option<i64>,
+    /// La de la barra. Si está sin rellenar, manda la otra.
+    pub meta_principal: MetaPrincipal,
+    /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
+    pub cumplida: bool,
 
     /// Por qué está en pausa: «manual», «salida» o «suspension».
     pub pausa: Option<&'static str>,

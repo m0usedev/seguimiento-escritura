@@ -1,6 +1,6 @@
 //! Las plantillas: configuraciones guardadas para empezar una sesión con un clic.
 
-use nucleo::{AlSalir, Condiciones, Metas};
+use nucleo::{AlSalir, Condiciones, Meta, Metas};
 use rusqlite::{params, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
@@ -9,6 +9,35 @@ use crate::{Base, ErrorDatos, Resultado};
 
 /// La última plantilla usada.
 const PLANTILLA_ACTUAL: &str = "plantilla_actual";
+
+/// La meta que da la sesión por cumplida. Es la de la barra y la del premio.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MetaPrincipal {
+    #[default]
+    Palabras,
+    Tiempo,
+}
+
+impl MetaPrincipal {
+    /// El nombre con el que se guarda.
+    pub(crate) fn texto(self) -> &'static str {
+        match self {
+            Self::Palabras => "palabras",
+            Self::Tiempo => "tiempo",
+        }
+    }
+
+    /// La que está en la columna `meta_principal`, que solo admite esos dos valores.
+    pub(crate) fn de_fila(fila: &Row) -> rusqlite::Result<Self> {
+        let guardada: String = fila.get("meta_principal")?;
+        Ok(if guardada == "tiempo" {
+            Self::Tiempo
+        } else {
+            Self::Palabras
+        })
+    }
+}
 
 /// Todo lo que se elige al empezar una sesión, además del proyecto.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,6 +51,10 @@ pub struct Opciones {
     pub reanudar_al_volver: bool,
     pub meta_minutos: Option<i64>,
     pub meta_palabras: Option<i64>,
+    /// Si está sin rellenar, manda la otra.
+    pub meta_principal: MetaPrincipal,
+    /// Si al cumplirla se para el tiempo y el widget pasa delante.
+    pub interrumpir: bool,
     pub alarma_tiempo: bool,
     pub alarma_palabras: bool,
     /// El de la meta de tiempo: nombre de uno de los sonidos de Windows.
@@ -43,6 +76,8 @@ impl Opciones {
             reanudar_al_volver: true,
             meta_minutos: None,
             meta_palabras: None,
+            meta_principal: MetaPrincipal::Palabras,
+            interrumpir: false,
             alarma_tiempo: true,
             alarma_palabras: true,
             sonido: None,
@@ -69,6 +104,10 @@ impl Opciones {
         Metas {
             segundos: self.meta_minutos.map(|minutos| minutos * 60),
             palabras: self.meta_palabras,
+            elegida: match self.meta_principal {
+                MetaPrincipal::Palabras => Meta::Palabras,
+                MetaPrincipal::Tiempo => Meta::Tiempo,
+            },
             ..Metas::default()
         }
     }
@@ -101,6 +140,8 @@ impl Opciones {
             reanudar_al_volver: fila.get("reanudar_al_volver")?,
             meta_minutos: fila.get("meta_minutos")?,
             meta_palabras: fila.get("meta_palabras")?,
+            meta_principal: MetaPrincipal::de_fila(fila)?,
+            interrumpir: fila.get("interrumpir")?,
             alarma_tiempo: fila.get("alarma_tiempo")?,
             alarma_palabras: fila.get("alarma_palabras")?,
             sonido: fila.get("sonido")?,
@@ -141,9 +182,9 @@ pub struct Plantilla {
 impl Base {
     /// Todas las plantillas, por orden alfabético.
     pub fn plantillas(&self) -> Resultado<Vec<Plantilla>> {
-        let mut consulta = self
-            .conexion
-            .prepare("SELECT * FROM plantilla ORDER BY nombre COLLATE NOCASE, id")?;
+        let mut consulta = self.conexion.prepare(
+            "SELECT * FROM plantilla WHERE borrado_en IS NULL ORDER BY nombre COLLATE NOCASE, id",
+        )?;
         let filas = consulta.query_map([], |fila| {
             Ok(Plantilla {
                 id: fila.get("id")?,
@@ -179,8 +220,9 @@ impl Base {
         let numero = transaccion.query_row(
             "INSERT INTO plantilla (id, nombre, proyecto_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
-               alarma_palabras, sonido, volumen, sonido_palabras)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+               alarma_palabras, sonido, volumen, sonido_palabras, meta_principal,
+               interrumpir)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
              ON CONFLICT (id) DO UPDATE SET nombre = excluded.nombre,
                proyecto_id = excluded.proyecto_id, al_salir = excluded.al_salir,
                margen_salida_s = excluded.margen_salida_s,
@@ -190,7 +232,9 @@ impl Base {
                alarma_tiempo = excluded.alarma_tiempo,
                alarma_palabras = excluded.alarma_palabras,
                sonido = excluded.sonido, volumen = excluded.volumen,
-               sonido_palabras = excluded.sonido_palabras
+               sonido_palabras = excluded.sonido_palabras,
+               meta_principal = excluded.meta_principal,
+               interrumpir = excluded.interrumpir
              RETURNING id",
             params![
                 id,
@@ -205,7 +249,9 @@ impl Base {
                 opciones.alarma_palabras,
                 opciones.sonido,
                 opciones.volumen,
-                opciones.sonido_palabras
+                opciones.sonido_palabras,
+                opciones.meta_principal.texto(),
+                opciones.interrumpir
             ],
             |fila| fila.get(0),
         )?;
@@ -215,20 +261,13 @@ impl Base {
         Ok(numero)
     }
 
-    /// Borra una plantilla. Las sesiones hechas con ella se conservan.
-    pub fn borrar_plantilla(&self, id: i64) -> Resultado<()> {
-        self.conexion
-            .execute("DELETE FROM plantilla WHERE id = ?1", [id])?;
-        Ok(())
-    }
-
-    /// Número de la última plantilla usada, si todavía existe.
+    /// Número de la última plantilla usada, si no se ha borrado.
     pub fn plantilla_actual(&self) -> Resultado<Option<i64>> {
         let plantilla = self
             .conexion
             .query_row(
                 "SELECT p.id FROM ajuste a JOIN plantilla p ON p.id = a.valor
-                 WHERE a.clave = ?1",
+                 WHERE a.clave = ?1 AND p.borrado_en IS NULL",
                 [PLANTILLA_ACTUAL],
                 |fila| fila.get(0),
             )
@@ -248,6 +287,7 @@ pub(crate) mod pruebas {
     use super::*;
     use crate::aplicaciones::Papel;
     use crate::base::pruebas::en_memoria;
+    use crate::papelera::Tipo;
 
     pub fn plantilla(nombre: &str, opciones: Opciones) -> FichaPlantilla {
         FichaPlantilla {
@@ -270,6 +310,8 @@ pub(crate) mod pruebas {
                 etiquetas: vec![etiqueta],
                 meta_minutos: Some(30),
                 meta_palabras: Some(500),
+                meta_principal: MetaPrincipal::Tiempo,
+                interrumpir: true,
                 sonido: Some("Alarm01".into()),
                 ..Opciones::por_defecto(vec![obsidian])
             },
@@ -323,7 +365,9 @@ pub(crate) mod pruebas {
         assert_eq!(base.plantilla_actual().unwrap(), None);
         base.elegir_plantilla(Some(numero)).unwrap();
         assert_eq!(base.plantilla_actual().unwrap(), Some(numero));
-        base.borrar_plantilla(numero).unwrap();
+        base.borrar(Tipo::Plantilla, numero, 0).unwrap();
         assert_eq!(base.plantilla_actual().unwrap(), None);
+        base.recuperar(Tipo::Plantilla, numero).unwrap();
+        assert_eq!(base.plantilla_actual().unwrap(), Some(numero));
     }
 }

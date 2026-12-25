@@ -22,7 +22,9 @@ pub use cronometro::{Cronometro, OrigenPausa, Pausa};
 pub use lugar::{Foco, Lugar, Papel, Reglas};
 pub use metas::{Meta, Metas};
 pub use recompensas::{Recompensa, Recompensas};
-pub use reparto::{bloques, partes, Bloque, Parte, PausaPasada, Tramo, BLOQUEO, SUSPENSION};
+pub use reparto::{
+    bloques, partes, Bloque, Parte, PausaPasada, Tramo, BLOQUEO, ESTA_APLICACION, SUSPENSION,
+};
 pub use sesion::{AlSalir, Anterior, Condiciones, Hecho, Lote, Sesion};
 pub use tecla::ClaseTecla;
 pub use texto::TextoPegado;

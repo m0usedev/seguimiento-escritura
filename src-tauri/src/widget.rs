@@ -6,7 +6,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 
 use crate::estado::Estado;
 use crate::textos;
@@ -24,6 +26,14 @@ const AJUSTE_FIJADO: &str = "widget_fijado";
 /// Si la chincheta está puesta.
 static FIJADO: AtomicBool = AtomicBool::new(false);
 
+/// Si se ha cumplido la meta de una sesión que se interrumpe, y hay que decidir si seguir.
+/// Mientras tanto el widget se queda delante, tenga o no el foco.
+static LLAMANDO: AtomicBool = AtomicBool::new(false);
+
+/// Lo que mide al 100 %.
+const ANCHO: f64 = 280.0;
+const ALTO: f64 = 216.0;
+
 /// Crea el widget oculto, lo ancla al escritorio y después lo muestra.
 pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
     let guardado = aplicacion
@@ -33,7 +43,7 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
 
     let ventana = WebviewWindowBuilder::new(aplicacion, NOMBRE, WebviewUrl::default())
         .title(textos::APLICACION)
-        .inner_size(280.0, 216.0)
+        .inner_size(ANCHO, ALTO)
         .position(40.0, 40.0)
         .decorations(false)
         .resizable(false)
@@ -44,6 +54,7 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
         .visible(false)
         .build()
         .map_err(|error| error.to_string())?;
+    aplicar_zoom(aplicacion)?;
     colocar(&ventana)?;
 
     let copia = ventana.clone();
@@ -68,14 +79,28 @@ fn colocar(ventana: &WebviewWindow) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-/// Pone la ventana delante si se está usando o tiene la chincheta; si no, detrás.
+/// Pone la ventana delante si se está usando, tiene la chincheta o está llamando; si no,
+/// detrás.
 fn ordenar(ventana: &WebviewWindow) -> Result<(), String> {
     let identificador = identificador(ventana)?;
-    if fijado() || sistema::esta_en_uso(identificador) {
+    let llamando = LLAMANDO.load(Ordering::Relaxed);
+    if fijado() || llamando || sistema::esta_en_uso(identificador) {
         sistema::traer_delante(identificador)
     } else {
         sistema::enviar_al_fondo(identificador)
     }
+}
+
+/// Agranda o encoge el widget según el zoom elegido: la ventana y lo que hay dentro.
+pub fn aplicar_zoom(aplicacion: &AppHandle) -> Result<(), String> {
+    let Some(ventana) = aplicacion.get_webview_window(NOMBRE) else {
+        return Ok(());
+    };
+    let zoom = aplicacion.state::<Estado>().preferencias().zoom_widget as f64 / 100.0;
+    ventana
+        .set_zoom(zoom)
+        .and_then(|()| ventana.set_size(LogicalSize::new(ANCHO * zoom, ALTO * zoom)))
+        .map_err(|error| error.to_string())
 }
 
 /// El número con el que Windows conoce la ventana.
@@ -117,8 +142,10 @@ pub fn traer(aplicacion: &AppHandle) {
             let Some(ventana) = aplicacion.get_webview_window(NOMBRE) else {
                 return Ok(());
             };
-            // Al recibir el foco, `ordenar` la pone delante.
-            ventana.set_focus().map_err(|error| error.to_string())
+            // Al recibir el foco, `ordenar` la pone delante. Windows puede negarse a dárselo
+            // si se está usando otro programa: entonces, al menos, que se vea.
+            ventana.set_focus().map_err(|error| error.to_string())?;
+            ordenar(&ventana)
         });
         if let Err(error) = resultado {
             eprintln!("no se pudo traer el widget: {error}");
@@ -126,11 +153,37 @@ pub fn traer(aplicacion: &AppHandle) {
     });
 }
 
-/// Destruye el widget si está abierto, para liberar su memoria, o lo crea si no.
-pub fn mostrar_u_ocultar(aplicacion: &AppHandle) {
+/// Trae el widget para dar una noticia y lo deja delante, o lo devuelve a su sitio.
+pub fn llamar(aplicacion: &AppHandle, llamando: bool) {
+    LLAMANDO.store(llamando, Ordering::Relaxed);
+    if llamando {
+        traer(aplicacion);
+        return;
+    }
+    // En otro hilo, porque lo pide el de la sesión y no debe esperar a las ventanas.
+    let aplicacion = aplicacion.clone();
+    thread::spawn(move || {
+        let resultado = aplicacion
+            .get_webview_window(NOMBRE)
+            .map_or(Ok(()), |ventana| ordenar(&ventana));
+        if let Err(error) = resultado {
+            eprintln!("{error}");
+        }
+    });
+}
+
+/// Quita el widget. Se destruye, para liberar su memoria.
+pub fn quitar(aplicacion: &AppHandle) {
+    SE_QUIERE_VER.store(false, Ordering::Relaxed);
     if let Some(ventana) = aplicacion.get_webview_window(NOMBRE) {
-        SE_QUIERE_VER.store(false, Ordering::Relaxed);
         let _ = ventana.destroy();
+    }
+}
+
+/// Quita el widget si está abierto o lo crea si no.
+pub fn mostrar_u_ocultar(aplicacion: &AppHandle) {
+    if aplicacion.get_webview_window(NOMBRE).is_some() {
+        quitar(aplicacion);
     } else {
         SE_QUIERE_VER.store(true, Ordering::Relaxed);
         // En otro hilo: crear una ventana desde el menú de la bandeja bloquearía Tauri.

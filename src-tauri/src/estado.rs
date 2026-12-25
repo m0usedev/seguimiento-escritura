@@ -126,7 +126,7 @@ impl Estado {
         Ok(())
     }
 
-    // --- Sonido, movimiento e hitos ---
+    // --- Preferencias ---
 
     pub fn preferencias(&self) -> Preferencias {
         turno(&self.preferencias).clone()
@@ -164,11 +164,21 @@ impl Estado {
     }
 
     /// Hace la copia de hoy si falta. Un fallo no impide escribir: se enseña en Copias.
-    pub fn copia_diaria(&self) {
+    fn copia_diaria(&self) {
         let resultado = self
             .carpeta_copias()
             .and_then(|carpeta| self.con_base(|base| base.copia_diaria(&carpeta, ahora())));
         *turno(&self.fallo_de_copia) = resultado.err();
+    }
+
+    /// Lo que toca hacer de vez en cuando: la copia de hoy y vaciar lo caducado de la
+    /// papelera. En ese orden, para que la copia aún lo tenga.
+    pub fn mantenimiento(&self) {
+        self.copia_diaria();
+        let dias = self.preferencias().dias_papelera;
+        if let Err(error) = self.con_base(|base| base.eliminar_caducados(dias, ahora())) {
+            eprintln!("no se pudo vaciar lo caducado de la papelera: {error}");
+        }
     }
 
     /// Por qué falló la última copia, si falló.

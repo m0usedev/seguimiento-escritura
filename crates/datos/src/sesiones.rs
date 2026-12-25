@@ -45,11 +45,11 @@ impl Base {
             "INSERT INTO sesion (proyecto_id, plantilla_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
                alarma_palabras, sonido, volumen, sonido_palabras, estado, inicio, dia_inicio,
-               ultima_senal)
+               ultima_senal, meta_principal, interrumpir)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'activa',
                strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'),
                date(?13, 'unixepoch', 'localtime'),
-               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'))",
+               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'), ?14, ?15)",
             params![
                 proyecto,
                 plantilla,
@@ -63,7 +63,9 @@ impl Base {
                 opciones.sonido,
                 opciones.volumen,
                 opciones.sonido_palabras,
-                ahora
+                ahora,
+                opciones.meta_principal.texto(),
+                opciones.interrumpir
             ],
         )?;
         let sesion = transaccion.last_insert_rowid();
@@ -273,20 +275,6 @@ impl Base {
         Ok(())
     }
 
-    /// Borra una sesión finalizada con sus palabras, sus pausas y sus salidas.
-    pub fn borrar_sesion(&mut self, sesion: i64) -> Resultado<()> {
-        let transaccion = self.conexion.transaction()?;
-        fin_de(&transaccion, sesion)?;
-        transaccion.execute(
-            "DELETE FROM registro_palabras WHERE sesion_id = ?1",
-            [sesion],
-        )?;
-        // Lo demás se borra con ella: sus tablas llevan «ON DELETE CASCADE».
-        transaccion.execute("DELETE FROM sesion WHERE id = ?1", [sesion])?;
-        transaccion.commit()?;
-        Ok(())
-    }
-
     /// Anota el motivo de la última pausa.
     pub fn anotar_motivo(&self, sesion: i64, motivo: &str) -> Resultado<()> {
         self.conexion.execute(
@@ -368,11 +356,12 @@ fn cambiar_estado(conexion: &Connection, sesion: i64, estado: &str) -> Resultado
     Ok(())
 }
 
-/// Cuándo acabó una sesión. Falla si no existe o sigue abierta.
-fn fin_de(conexion: &Connection, sesion: i64) -> Resultado<i64> {
+/// Cuándo acabó una sesión. Falla si no existe, está en la papelera o sigue abierta.
+pub(crate) fn fin_de(conexion: &Connection, sesion: i64) -> Resultado<i64> {
     conexion
         .query_row(
-            "SELECT unixepoch(fin) FROM sesion WHERE id = ?1 AND estado = 'finalizada'",
+            "SELECT unixepoch(fin) FROM sesion
+             WHERE id = ?1 AND estado = 'finalizada' AND borrado_en IS NULL",
             [sesion],
             |fila| fila.get(0),
         )
@@ -416,7 +405,7 @@ fn ajustar_total(conexion: &Connection, sesion: i64, total: i64, momento: i64) -
     let calculado: i64 = conexion.query_row(
         "SELECT p.palabras_iniciales
            + coalesce((SELECT sum(r.escritas + r.pegadas - r.borradas)
-               FROM registro_palabras r WHERE r.proyecto_id = p.id), 0)
+               FROM v_registro r WHERE r.proyecto_id = p.id), 0)
          FROM sesion s JOIN proyecto p ON p.id = s.proyecto_id WHERE s.id = ?1",
         [sesion],
         |fila| fila.get(0),
@@ -429,7 +418,7 @@ pub(crate) fn total_al_acabar(conexion: &Connection, sesion: i64) -> Resultado<i
     let total = conexion.query_row(
         "SELECT p.palabras_iniciales
            + coalesce((SELECT sum(r.escritas + r.pegadas - r.borradas)
-               FROM registro_palabras r WHERE r.proyecto_id = p.id
+               FROM v_registro r WHERE r.proyecto_id = p.id
                  AND (r.sesion_id = s.id OR r.momento <= coalesce(s.fin, s.ultima_senal))), 0)
          FROM sesion s JOIN proyecto p ON p.id = s.proyecto_id WHERE s.id = ?1",
         [sesion],
@@ -441,7 +430,7 @@ pub(crate) fn total_al_acabar(conexion: &Connection, sesion: i64) -> Resultado<i
 /// Descuenta un cambio en la siguiente sesión del proyecto que tenga un total escrito.
 ///
 /// Ese total lo dio el editor y sigue siendo cierto aunque se corrija uno anterior.
-fn conservar_el_siguiente_total(
+pub(crate) fn conservar_el_siguiente_total(
     conexion: &Connection,
     sesion: i64,
     cambio: i64,
@@ -449,7 +438,7 @@ fn conservar_el_siguiente_total(
 ) -> Resultado<()> {
     let siguiente: Option<(i64, i64)> = conexion
         .query_row(
-            "SELECT r.sesion_id, unixepoch(r.momento) FROM registro_palabras r
+            "SELECT r.sesion_id, unixepoch(r.momento) FROM v_registro r
              JOIN sesion s ON s.proyecto_id = r.proyecto_id
              WHERE s.id = ?1 AND r.origen = 'ajuste' AND r.sesion_id <> ?1
                AND unixepoch(r.momento) > ?2
@@ -813,6 +802,7 @@ mod pruebas {
 
     #[test]
     fn cambiar_la_plantilla_no_altera_las_sesiones_hechas() {
+        use crate::papelera::Tipo;
         use crate::plantillas::pruebas::plantilla;
         let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
@@ -825,7 +815,8 @@ mod pruebas {
             .unwrap();
         base.iniciar_sesion(proyecto, Some(numero), &opciones, 1_000)
             .unwrap();
-        base.borrar_plantilla(numero).unwrap();
+        base.borrar(Tipo::Plantilla, numero, 0).unwrap();
+        base.eliminar(Tipo::Plantilla, numero).unwrap();
         let abierta = base.sesion_abierta().unwrap().unwrap();
         assert_eq!(abierta.opciones.meta_minutos, Some(30));
     }
@@ -914,19 +905,12 @@ mod pruebas {
     }
 
     #[test]
-    fn borrar_se_lleva_las_palabras_y_no_toca_una_sesion_abierta() {
+    fn una_sesion_abierta_no_se_corrige() {
         let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 10), 0).unwrap();
-        let sesion = hecha(&mut base, proyecto, 1_000, 40, Some(60));
-        assert_eq!(total(&base, proyecto), 60);
-        base.borrar_sesion(sesion).unwrap();
-        assert_eq!(total(&base, proyecto), 10);
-        assert!(base.historial(10).unwrap().is_empty());
-
         let abierta = base
             .iniciar_sesion(proyecto, None, &normales(), 2_000)
             .unwrap();
-        assert!(base.borrar_sesion(abierta).is_err());
         assert!(base
             .editar_sesion(abierta, proyecto, &Cierre::default())
             .is_err());
