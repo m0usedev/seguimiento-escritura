@@ -127,7 +127,7 @@ mod pruebas {
     #[test]
     fn hace_una_al_dia_y_se_puede_abrir() {
         let carpeta = Carpeta::nueva();
-        let base = en_memoria();
+        let mut base = en_memoria();
         base.crear_proyecto(&ficha("Novela", 70), 0).unwrap();
         assert!(base.copia_diaria(&carpeta.0, MEDIODIA).unwrap());
         assert!(!base.copia_diaria(&carpeta.0, MEDIODIA + 60).unwrap());
@@ -141,7 +141,7 @@ mod pruebas {
     #[test]
     fn copiar_ahora_sustituye_la_de_hoy() {
         let carpeta = Carpeta::nueva();
-        let base = en_memoria();
+        let mut base = en_memoria();
         base.copiar_ahora(&carpeta.0, MEDIODIA).unwrap();
         base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
         let ruta = base.copiar_ahora(&carpeta.0, MEDIODIA).unwrap();

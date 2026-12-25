@@ -1,0 +1,176 @@
+@if (peticion.fallo(); as fallo) {
+  <p class="fallo" role="alert">{{ fallo }}</p>
+}
+@if (sesion().fallo_al_guardar) {
+  <p class="fallo" role="alert">{{ deSesion.falloAlGuardar }}</p>
+}
+
+@switch (sesion().situacion) {
+  @case ('ninguna') {
+    @if (proyectos(); as proyectos) {
+      @if (!proyectos.length) {
+        <p>{{ textos.sinProyectos }}</p>
+        <button type="button" class="destacado" (click)="irAProyectos.emit()">
+          {{ textos.crearProyecto }}
+        </button>
+      } @else if (aMano(); as opciones) {
+        <form class="tarjeta" (submit)="iniciarAMano($event)">
+          <label class="ancho">
+            {{ textos.proyecto }}
+            <select name="proyecto">
+              @for (proyecto of proyectos; track proyecto.id) {
+                <option [value]="proyecto.id" [selected]="proyecto.id === sesion().proyecto?.id">
+                  {{ proyecto.nombre }}
+                </option>
+              }
+            </select>
+          </label>
+          <app-campos-opciones
+            [opciones]="opciones"
+            [aplicaciones]="aplicaciones()"
+            [etiquetas]="etiquetas()"
+          />
+          <div class="acciones">
+            <button type="submit" class="destacado" [disabled]="peticion.ocupado()">
+              {{ deSesion.iniciar }}
+            </button>
+            <button type="button" class="enlace" (click)="aMano.set(null)">
+              {{ comun.cancelar }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="tarjeta">
+          <h2>{{ textos.empezar }}</h2>
+          <p class="ayuda">{{ textos.proyecto }}: {{ sesion().proyecto?.nombre ?? '—' }}</p>
+          @if (plantillas().length) {
+            <label class="plantilla">
+              {{ textos.plantilla }}
+              <select (change)="elegirPlantilla($event)">
+                <option value="">{{ deSesion.sinPlantilla }}</option>
+                @for (plantilla of plantillas(); track plantilla.id) {
+                  <option
+                    [value]="plantilla.id"
+                    [selected]="plantilla.id === sesion().plantilla?.id"
+                  >
+                    {{ plantilla.nombre }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          <div class="acciones">
+            <button
+              type="button"
+              class="destacado"
+              [disabled]="peticion.ocupado() || !sesion().proyecto"
+              (click)="iniciar()"
+            >
+              {{ deSesion.iniciar }}
+            </button>
+            <button type="button" (click)="configurar()">{{ textos.aMano }}</button>
+          </div>
+        </div>
+      }
+    }
+  }
+
+  @case ('resumen') {
+    @if (ficha(); as ficha) {
+      <form class="tarjeta" (submit)="finalizar($event)">
+        <h2>{{ textos.resumen }}: {{ ficha.proyecto }}</h2>
+        <app-cifras-sesion [ficha]="ficha" />
+        <app-reparto [partes]="reparto()" />
+        @if (sesion().fin_editable) {
+          <label>
+            {{ textos.fin }}
+            <input
+              name="fin"
+              type="datetime-local"
+              step="1"
+              required
+              [value]="paraCampo(ficha.fin)"
+              [min]="paraCampo(ficha.inicio)"
+            />
+          </label>
+        }
+        <app-campos-cierre
+          [ficha]="ficha"
+          [etiquetas]="etiquetas()"
+          [total]="total()"
+          [ayuda]="ayudaTotal()"
+        />
+        <div class="acciones">
+          <button type="submit" class="destacado" [disabled]="peticion.ocupado()">
+            {{ textos.guardar }}
+          </button>
+          <button type="button" [disabled]="peticion.ocupado()" (click)="seguir()">
+            {{ textos.seguir }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+
+  @default {
+    <div class="tarjeta">
+      <div class="fila">
+        <h2>{{ sesion().proyecto?.nombre }}</h2>
+        <span class="estado" [class.contando]="sesion().contando">{{ marcador().estado }}</span>
+      </div>
+      <div class="marcador">
+        <p>
+          <strong>{{ marcador().tiempo }}</strong>
+          <span>{{ marcador().faltaTiempo }}</span>
+        </p>
+        <p>
+          <strong>{{ marcador().avance }}</strong> {{ comun.palabras }}
+          <span>{{ marcador().faltaPalabras }}</span>
+        </p>
+      </div>
+      <p class="ayuda">
+        {{ conMillares(sesion().escritas) }} {{ deSesion.escritas }} ·
+        {{ conMillares(sesion().borradas) }} {{ deSesion.borradas }}
+      </p>
+      @if (sesion().situacion === 'interrumpida') {
+        <p class="aviso">
+          {{ textos.avisoInterrumpida }}
+          @if (sesion().fin; as fin) {
+            {{ textos.ultimaSenal }}: {{ fechaYHora(fin) }}.
+          }
+        </p>
+      }
+      <div class="acciones">
+        @if (sesion().situacion === 'activa') {
+          <button type="button" [disabled]="peticion.ocupado()" (click)="pausar()">
+            {{ deSesion.pausar }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="destacado"
+            [disabled]="peticion.ocupado()"
+            (click)="seguir()"
+          >
+            {{ sesion().situacion === 'en_pausa' ? deSesion.reanudar : deSesion.continuar }}
+          </button>
+        }
+        <button type="button" [disabled]="peticion.ocupado()" (click)="abrirResumen()">
+          {{ deSesion.finalizar }}
+        </button>
+      </div>
+      @if (sesion().situacion === 'en_pausa') {
+        <form (submit)="guardarMotivo($event)">
+          <label class="ancho">
+            {{ textos.motivo }}
+            <input name="motivo" maxlength="200" (input)="motivoGuardado.set(false)" />
+          </label>
+          <button type="submit" [disabled]="peticion.ocupado()">{{ comun.guardar }}</button>
+          @if (motivoGuardado()) {
+            <p class="ayuda" role="status">{{ textos.motivoGuardado }}</p>
+          }
+        </form>
+      }
+    </div>
+  }
+}

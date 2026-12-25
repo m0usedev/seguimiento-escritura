@@ -54,6 +54,12 @@
   }
 </ul>
 
+<label class="casilla">
+  <input type="checkbox" [checked]="guardaProgramas()" (change)="cambiarGuardarProgramas($event)" />
+  {{ textos.guardarProgramas }}
+</label>
+<p class="ayuda">{{ textos.ayudaProgramas }}</p>
+
 <div class="fila abiertos">
   <h2>{{ textos.abiertos }}</h2>
   <button type="button" [disabled]="peticion.ocupado()" (click)="actualizar()">

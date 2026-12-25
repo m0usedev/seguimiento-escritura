@@ -1,9 +1,10 @@
 //! Órdenes de los proyectos.
 
 use datos::proyectos::{FichaProyecto, Proyecto};
-use tauri::{AppHandle, State};
+use tauri::State;
 
-use crate::estado::{ahora, publicar, Estado};
+use crate::estado::{ahora, Estado};
+use crate::sesion_en_marcha::Encargo;
 
 /// Todos los proyectos, con sus totales.
 #[tauri::command(async)]
@@ -13,11 +14,7 @@ pub fn listar_proyectos(estado: State<'_, Estado>) -> Result<Vec<Proyecto>, Stri
 
 /// Crea un proyecto. Si no había ninguno elegido, elige este.
 #[tauri::command(async)]
-pub fn crear_proyecto(
-    aplicacion: AppHandle,
-    estado: State<'_, Estado>,
-    ficha: FichaProyecto,
-) -> Result<(), String> {
+pub fn crear_proyecto(estado: State<'_, Estado>, ficha: FichaProyecto) -> Result<(), String> {
     estado.con_base(|base| {
         let nuevo = base.crear_proyecto(&ficha, ahora())?;
         if base.proyecto_actual()?.is_none() {
@@ -25,44 +22,38 @@ pub fn crear_proyecto(
         }
         Ok(())
     })?;
-    actualizar(&aplicacion, &estado)
+    actualizar(&estado)
 }
 
 /// Cambia el nombre, el color o las palabras iniciales.
 #[tauri::command(async)]
 pub fn editar_proyecto(
-    aplicacion: AppHandle,
     estado: State<'_, Estado>,
     id: i64,
     ficha: FichaProyecto,
 ) -> Result<(), String> {
     estado.con_base(|base| base.editar_proyecto(id, &ficha))?;
-    actualizar(&aplicacion, &estado)
+    actualizar(&estado)
 }
 
 /// Archiva o recupera un proyecto.
 #[tauri::command(async)]
 pub fn archivar_proyecto(
-    aplicacion: AppHandle,
     estado: State<'_, Estado>,
     id: i64,
     archivado: bool,
 ) -> Result<(), String> {
     estado.exigir_sin_sesion()?;
     estado.con_base(|base| base.archivar_proyecto(id, archivado))?;
-    actualizar(&aplicacion, &estado)
+    actualizar(&estado)
 }
 
 /// Elige el proyecto de las próximas sesiones.
 #[tauri::command(async)]
-pub fn elegir_proyecto(
-    aplicacion: AppHandle,
-    estado: State<'_, Estado>,
-    id: i64,
-) -> Result<(), String> {
+pub fn elegir_proyecto(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
     estado.exigir_sin_sesion()?;
     estado.con_base(|base| base.elegir_proyecto(id))?;
-    actualizar(&aplicacion, &estado)
+    actualizar(&estado)
 }
 
 /// Suma o resta palabras a mano en un día.
@@ -77,8 +68,7 @@ pub fn anadir_a_mano(
 }
 
 /// Lleva al widget los cambios del proyecto elegido.
-fn actualizar(aplicacion: &AppHandle, estado: &Estado) -> Result<(), String> {
-    estado.releer_proyecto()?;
-    publicar(aplicacion);
+fn actualizar(estado: &Estado) -> Result<(), String> {
+    estado.encargar(Encargo::Refrescar)?;
     Ok(())
 }

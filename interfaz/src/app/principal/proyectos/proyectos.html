@@ -21,6 +21,9 @@
             <p>
               <strong>{{ conMillares(proyecto.total) }}</strong> {{ comun.palabras }}
             </p>
+            @if (nombres(proyecto); as nombres) {
+              <p>{{ comun.etiquetas }}: {{ nombres }}</p>
+            }
           </div>
           @if (proyecto.id === enUso()) {
             <span class="en-uso">{{ textos.enUso }}</span>
@@ -57,7 +60,7 @@
               class="enlace"
               (click)="formulario.set({ tipo: 'editar', id: proyecto.id })"
             >
-              {{ textos.editar }}
+              {{ comun.editar }}
             </button>
             <button
               type="button"
@@ -107,10 +110,15 @@
   </details>
 }
 
+<details>
+  <summary>{{ comun.etiquetas }}</summary>
+  <app-etiquetas (cambio)="etiquetas.set($event)" />
+</details>
+
 <ng-template #ficha let-proyecto>
   <form (submit)="guardarFicha($event, proyecto?.id)">
     <label class="ancho">
-      {{ textos.nombre }}
+      {{ comun.nombre }}
       <input name="nombre" required maxlength="120" [value]="proyecto?.nombre ?? ''" />
     </label>
     <label>
@@ -128,6 +136,12 @@
       {{ textos.color }}
       <input name="color" type="color" [value]="proyecto?.color ?? '#1f6f5c'" />
     </label>
+    <app-casillas
+      campo="etiquetas"
+      [titulo]="comun.etiquetas"
+      [elementos]="etiquetas()"
+      [marcados]="proyecto?.etiquetas ?? []"
+    />
     <ng-container [ngTemplateOutlet]="botones" />
   </form>
 </ng-template>

@@ -1,0 +1,48 @@
+.plantilla {
+  max-width: 320px;
+  margin-top: 12px;
+}
+
+.marcador {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 48px;
+  margin: 16px 0 8px;
+}
+
+.marcador p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.marcador strong {
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.marcador span {
+  display: block;
+  color: #51625c;
+  font-size: 13px;
+}
+
+.estado {
+  color: #51625c;
+}
+
+.estado.contando {
+  color: #14503f;
+  font-weight: 600;
+}
+
+.aviso {
+  margin-top: 12px;
+}
+
+form h2 {
+  flex-basis: 100%;
+}
+
+app-cifras-sesion {
+  flex-basis: 100%;
+}

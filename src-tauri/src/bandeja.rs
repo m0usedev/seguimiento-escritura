@@ -3,10 +3,11 @@
 use std::thread;
 
 use tauri::menu::{Menu, MenuItem};
-use tauri::tray::TrayIconBuilder;
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager};
 
 use crate::estado::Estado;
+use crate::sesion_en_marcha::Encargo;
 use crate::{principal, textos, widget};
 
 const BANDEJA: &str = "bandeja";
@@ -14,7 +15,7 @@ const ABRIR: &str = "abrir";
 const MOSTRAR_U_OCULTAR: &str = "mostrar_u_ocultar";
 const SALIR: &str = "salir";
 
-/// Crea el icono con su menú.
+/// Crea el icono. Un clic trae el widget delante; con el botón derecho sale el menú.
 pub fn crear(aplicacion: &App) -> tauri::Result<()> {
     let abrir = MenuItem::with_id(aplicacion, ABRIR, textos::ABRIR, true, None::<&str>)?;
     let mostrar = MenuItem::with_id(
@@ -30,6 +31,18 @@ pub fn crear(aplicacion: &App) -> tauri::Result<()> {
     let mut icono = TrayIconBuilder::with_id(BANDEJA)
         .tooltip(textos::NO_CONTANDO)
         .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_tray_icon_event(|icono, suceso| {
+            // Hay un aviso al pulsar y otro al soltar: basta con el segundo.
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = suceso
+            {
+                widget::traer(icono.app_handle());
+            }
+        })
         .on_menu_event(|aplicacion, suceso| match suceso.id().as_ref() {
             ABRIR => principal::abrir(aplicacion),
             MOSTRAR_U_OCULTAR => widget::mostrar_u_ocultar(aplicacion),
@@ -43,13 +56,13 @@ pub fn crear(aplicacion: &App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Finaliza la sesión si la hay y cierra la aplicación.
+/// Deja guardada la sesión, si la hay, y cierra la aplicación.
 ///
-/// Lo hace en otro hilo porque finalizar espera a otros que necesitan este.
+/// Lo hace en otro hilo porque el de la sesión puede necesitar este para terminar.
 fn salir_guardando(aplicacion: &AppHandle) {
     let aplicacion = aplicacion.clone();
     thread::spawn(move || {
-        if let Err(error) = aplicacion.state::<Estado>().finalizar(&aplicacion) {
+        if let Err(error) = aplicacion.state::<Estado>().encargar(Encargo::Cerrar) {
             eprintln!("no se pudo guardar la sesión al salir: {error}");
         }
         aplicacion.exit(0);

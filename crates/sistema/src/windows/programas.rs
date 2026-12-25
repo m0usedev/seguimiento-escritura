@@ -39,13 +39,16 @@ pub fn programas_abiertos() -> Vec<Programa> {
         if repetido || propia.as_deref() == Some(&ruta) {
             continue;
         }
-        let nombre = descripcion(&ruta)
-            .or_else(|| Some(ruta.file_stem()?.to_string_lossy().into_owned()))
-            .unwrap_or_else(|| ejecutable.clone());
+        let nombre = nombre_legible(&ruta).unwrap_or_else(|| ejecutable.clone());
         programas.push(Programa { nombre, ejecutable });
     }
     programas.sort_by_key(|programa| programa.nombre.to_lowercase());
     programas
+}
+
+/// El nombre que le puso el fabricante o, si no tiene, el del archivo sin «.exe».
+pub fn nombre_legible(ruta: &Path) -> Option<String> {
+    descripcion(ruta).or_else(|| Some(ruta.file_stem()?.to_string_lossy().into_owned()))
 }
 
 /// Las ventanas principales que el usuario puede ver.

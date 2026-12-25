@@ -1,0 +1,60 @@
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Peticion } from '../../peticion';
+import { TEXTOS } from '../../textos';
+import { Aplicacion, DatosService, Etiqueta, Opciones, Sonido } from '../datos.service';
+import { Casillas } from './casillas';
+
+/**
+ * Los campos de una plantilla o de una sesión a mano, sin el formulario que los rodea.
+ * Se leen al enviarlo con `leerOpciones`.
+ */
+@Component({
+  selector: 'app-campos-opciones',
+  imports: [Casillas],
+  templateUrl: './opciones.html',
+  styleUrl: './opciones.css',
+})
+export class CamposOpciones implements OnInit {
+  private readonly datos = inject(DatosService);
+
+  readonly opciones = input.required<Opciones>();
+  readonly aplicaciones = input.required<readonly Aplicacion[]>();
+  readonly etiquetas = input.required<readonly Etiqueta[]>();
+
+  protected readonly textos = TEXTOS.opciones;
+  protected readonly comun = TEXTOS.comun;
+  protected readonly peticion = new Peticion();
+  protected readonly sonidos = signal<Sonido[]>([]);
+
+  /** Las aplicaciones con su papel a la vista, si son de apoyo. */
+  protected readonly conPapel = computed(() =>
+    this.aplicaciones().map(({ id, nombre, papel }) => ({
+      id,
+      nombre: papel === 'apoyo' ? `${nombre} (${this.textos.apoyo})` : nombre,
+    })),
+  );
+
+  /** El sonido de cada meta. */
+  protected readonly alarmas = computed(() => [
+    {
+      campo: 'sonido',
+      titulo: this.textos.sonidoTiempo,
+      probar: this.textos.probarTiempo,
+      elegido: this.opciones().sonido,
+    },
+    {
+      campo: 'sonido_palabras',
+      titulo: this.textos.sonidoPalabras,
+      probar: this.textos.probarPalabras,
+      elegido: this.opciones().sonido_palabras,
+    },
+  ]);
+
+  ngOnInit(): void {
+    void this.peticion.ejecutar(async () => this.sonidos.set(await this.datos.sonidos()));
+  }
+
+  protected probar(sonido: string, volumen: string): void {
+    void this.peticion.ejecutar(() => this.datos.probarSonido(sonido || null, Number(volumen)));
+  }
+}

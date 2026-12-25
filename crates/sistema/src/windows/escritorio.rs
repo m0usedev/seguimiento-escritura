@@ -1,4 +1,5 @@
-//! Mantiene una ventana pegada al escritorio, también al pulsar Win + D.
+//! Mantiene una ventana pegada al escritorio, también al pulsar Win + D, y la trae delante
+//! cuando hace falta.
 //!
 //! Win + D no minimiza las ventanas: sube el escritorio por encima de todas. Windows
 //! coloca siempre una ventana por encima de su dueña, así que, si la dueña del widget
@@ -7,8 +8,8 @@
 use windows::core::w;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT, HWND_BOTTOM, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE,
+    FindWindowW, GetForegroundWindow, SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT,
+    HWND_BOTTOM, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE,
 };
 
 /// Hace que el escritorio sea el dueño de la ventana indicada.
@@ -37,13 +38,33 @@ pub fn anclar_al_escritorio(ventana: isize) -> Result<(), String> {
 /// Coloca la ventana detrás de todas las demás, justo por encima del escritorio.
 ///
 /// Se llama después de mostrarla, porque Windows pone delante las ventanas nuevas.
+///
+/// También deja de estar siempre por encima, si lo estaba.
 pub fn enviar_al_fondo(ventana: isize) -> Result<(), String> {
+    cambiar_orden(ventana, HWND_BOTTOM)
+}
+
+/// Coloca la ventana por encima de todas, sin quitarle el foco a la que lo tenga.
+///
+/// El escritorio, que es su dueño, se queda donde estaba.
+pub fn traer_delante(ventana: isize) -> Result<(), String> {
+    cambiar_orden(ventana, HWND_TOPMOST)
+}
+
+/// Si la ventana es la que se está usando.
+pub fn esta_en_uso(ventana: isize) -> bool {
+    // SAFETY: función sin parámetros que solo consulta.
+    unsafe { GetForegroundWindow() }.0 as isize == ventana
+}
+
+/// Cambia la posición de la ventana respecto a las demás.
+fn cambiar_orden(ventana: isize, orden: HWND) -> Result<(), String> {
     // SAFETY: solo cambia el orden de una ventana. Las opciones indican que no se mueva,
     // no cambie de tamaño, no reciba el foco y no arrastre al escritorio con ella.
     unsafe {
         SetWindowPos(
             HWND(ventana as *mut _),
-            Some(HWND_BOTTOM),
+            Some(orden),
             0,
             0,
             0,
@@ -51,5 +72,5 @@ pub fn enviar_al_fondo(ventana: isize) -> Result<(), String> {
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
         )
     }
-    .map_err(|error| format!("no se pudo enviar la ventana al fondo: {error}"))
+    .map_err(|error| format!("no se pudo cambiar el orden de la ventana: {error}"))
 }

@@ -100,6 +100,55 @@ app-principal main {
     font-size: 13px;
   }
 
+  /* Una casilla con su texto al lado */
+  label.casilla {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  label.casilla input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #1f6f5c;
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+    color: #51625c;
+    font-size: 13px;
+  }
+
+  input[type='range'] {
+    margin: 0;
+    padding: 0;
+    accent-color: #1f6f5c;
+  }
+
+  textarea {
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid #b9c8c2;
+    border-radius: 6px;
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+  }
+
   label.ancho {
     flex: 1 1 220px;
   }

@@ -4,7 +4,10 @@ import { conMillares, hoy } from '../../formato';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
-import { DatosService, FichaProyecto, Proyecto } from '../datos.service';
+import { Casillas } from '../campos/casillas';
+import { DatosService, Etiqueta, FichaProyecto, Proyecto } from '../datos.service';
+import { Etiquetas } from '../etiquetas/etiquetas';
+import { leerFormulario, marcadas } from '../formularios';
 
 /** Qué formulario está abierto: el de crear, o uno de un proyecto concreto. */
 type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano'; id: number };
@@ -12,7 +15,7 @@ type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano'; id: number };
 /** Lista de proyectos, con sus formularios. */
 @Component({
   selector: 'app-proyectos',
-  imports: [NgTemplateOutlet],
+  imports: [Casillas, Etiquetas, NgTemplateOutlet],
   templateUrl: './proyectos.html',
   styleUrl: './proyectos.css',
 })
@@ -30,8 +33,9 @@ export class Proyectos {
   protected readonly cargados = computed(() => this.todos() !== null);
   protected readonly activos = computed(() => (this.todos() ?? []).filter((p) => !p.archivado));
   protected readonly archivados = computed(() => (this.todos() ?? []).filter((p) => p.archivado));
-  protected readonly haySesion = computed(() => this.nucleo.sesion().activa);
+  protected readonly haySesion = computed(() => this.nucleo.sesion().situacion !== 'ninguna');
   protected readonly enUso = computed(() => this.nucleo.sesion().proyecto?.id);
+  protected readonly etiquetas = signal<Etiqueta[]>([]);
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {
@@ -46,6 +50,14 @@ export class Proyectos {
   protected abierto(tipo: 'editar' | 'a-mano', id: number): boolean {
     const formulario = this.formulario();
     return formulario?.tipo === tipo && formulario.id === id;
+  }
+
+  /** Los nombres de las etiquetas de un proyecto. */
+  protected nombres(proyecto: Proyecto): string {
+    return this.etiquetas()
+      .filter(({ id }) => proyecto.etiquetas.includes(id))
+      .map(({ nombre }) => nombre)
+      .join(', ');
   }
 
   protected elegir(id: number): void {
@@ -63,6 +75,7 @@ export class Proyectos {
       nombre: String(campos.get('nombre')),
       color: String(campos.get('color')),
       palabras_iniciales: Number(campos.get('iniciales')),
+      etiquetas: marcadas(campos, 'etiquetas'),
     };
     void this.cambiar(() =>
       id === undefined ? this.datos.crearProyecto(ficha) : this.datos.editarProyecto(id, ficha),
@@ -88,10 +101,4 @@ export class Proyectos {
   private async cargar(): Promise<void> {
     this.todos.set(await this.datos.proyectos());
   }
-}
-
-/** Evita que el navegador recargue la página y devuelve lo que se ha rellenado. */
-function leerFormulario(suceso: SubmitEvent): FormData {
-  suceso.preventDefault();
-  return new FormData(suceso.target as HTMLFormElement);
 }
