@@ -21,7 +21,10 @@ pub fn ventana(aplicacion: &AppHandle) -> Ventana {
 }
 
 pub fn esta_abierta(aplicacion: &AppHandle, ventana: Ventana) -> bool {
-    aplicacion.get_webview_window(ventana.texto()).is_some()
+    match ventana {
+        Ventana::Widget => widget::abierto(aplicacion),
+        Ventana::Principal => aplicacion.get_webview_window(ventana.texto()).is_some(),
+    }
 }
 
 /// Trae delante la ventana que da la noticia. Si está cerrada, la abre.

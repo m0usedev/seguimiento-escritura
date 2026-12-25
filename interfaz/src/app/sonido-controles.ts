@@ -34,3 +34,22 @@ export function sonarCampo(sonido: SonidoService, suceso: Event): void {
     escalones.set(campo, escalon);
   }
 }
+
+/** La opción señalada del desplegable abierto. */
+let senalada: Element | null = null;
+
+/**
+ * El sonido de abrir un desplegable y de recorrer sus opciones, con el ratón o con el teclado.
+ * Al abrirlo, el navegador lleva el foco a una opción; al cerrarlo, lo devuelve al campo.
+ */
+export function sonarOpcion(sonido: SonidoService, suceso: Event): void {
+  const opcion = (suceso.target as Element).closest('option');
+  if (!opcion) {
+    if (suceso.type === 'focusin') senalada = null;
+    return;
+  }
+  if (opcion === senalada) return;
+  if (senalada) sonido.tocar('nivel', Math.min(opcion.index, 10));
+  else sonido.tocar('abrir');
+  senalada = opcion;
+}

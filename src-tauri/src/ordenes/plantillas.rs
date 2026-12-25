@@ -66,10 +66,12 @@ pub fn listar_sonidos() -> Vec<Sonido> {
         .collect()
 }
 
-/// Toca un sonido para oír cómo queda.
+/// Toca un sonido para oír cómo queda, salvo que esté todo silenciado.
 #[tauri::command(async)]
-pub fn probar_sonido(sonido: Option<String>, volumen: u8) {
-    sistema::tocar(sonido.as_deref(), volumen);
+pub fn probar_sonido(estado: State<'_, Estado>, sonido: Option<String>, volumen: u8) {
+    if !estado.preferencias().silencio {
+        sistema::tocar(sonido.as_deref(), volumen);
+    }
 }
 
 /// Lleva los cambios al widget.

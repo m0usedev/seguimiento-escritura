@@ -16,7 +16,7 @@ import { celebrar } from '../movimiento/celebrar';
 import { NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
 import { PreferenciasService } from '../preferencias.service';
-import { sonarBoton, sonarCampo } from '../sonido-controles';
+import { sonarBoton, sonarCampo, sonarOpcion } from '../sonido-controles';
 import { SonidoService } from '../sonido.service';
 import { zoomDeTeclas } from '../zoom';
 import { Ajustes } from './ajustes/ajustes';
@@ -47,6 +47,8 @@ import { Sesiones } from './sesiones/sesiones';
     '(document:click)': 'sonar($event)',
     '(document:change)': 'sonarCampo($event)',
     '(document:input)': 'sonarCampo($event)',
+    '(document:focusin)': 'sonarOpcion($event)',
+    '(document:pointerover)': 'sonarOpcion($event)',
     '(document:keydown)': 'atenderTecla($event)',
     '(document:keyup)': 'freno.frenar($event)',
   },
@@ -63,6 +65,7 @@ export class Principal implements OnInit {
 
   protected readonly peticion = new Peticion();
   protected readonly conWidget = this.nucleo.conWidget;
+  protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
 
   protected readonly actual = signal<Apartado>('sesiones');
   /** Hacia dónde se mueve el contenido: 1 si el apartado nuevo está más abajo, o -1. */
@@ -123,6 +126,10 @@ export class Principal implements OnInit {
     );
   }
 
+  protected alternarSilencio(): void {
+    void this.peticion.ejecutar(() => this.preferencias.cambiar({ silencio: !this.silencio() }));
+  }
+
   protected configurarAMano(): void {
     this.ir('sesiones');
     this.aMano.set(true);
@@ -143,5 +150,9 @@ export class Principal implements OnInit {
 
   protected sonarCampo(suceso: Event): void {
     sonarCampo(this.sonido, suceso);
+  }
+
+  protected sonarOpcion(suceso: Event): void {
+    sonarOpcion(this.sonido, suceso);
   }
 }

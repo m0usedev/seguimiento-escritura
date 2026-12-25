@@ -86,9 +86,9 @@ export class NucleoService {
   /** Estado de la sesión, siempre al día. */
   readonly sesion = this.vista.asReadonly();
 
-  private readonly widgetAbierto = signal(false);
+  private readonly widgetAbierto = signal<boolean | null>(null);
 
-  /** Si el widget está abierto. Solo se sabe después de `seguirWidget`. */
+  /** Si el widget está abierto. Vacío hasta que se pregunta, con `seguirWidget`. */
   readonly conWidget = this.widgetAbierto.asReadonly();
 
   /** Empieza a recibir los avisos del núcleo y pide el estado actual. */

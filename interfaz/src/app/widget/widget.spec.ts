@@ -22,6 +22,8 @@ describe('Widget', () => {
     usarWidget: vi.fn<() => Promise<void>>(),
     fijado: vi.fn(),
     fijar: vi.fn(),
+    conWidget: signal<boolean | null>(null),
+    seguirWidget: vi.fn(),
     editarPlantilla: vi.fn(),
   };
   const sonido = { tocar: vi.fn() };
@@ -165,6 +167,29 @@ describe('Widget', () => {
     await pantalla.whenStable();
     expect(nucleo.quitarWidget).toHaveBeenCalledOnce();
     expect(sonido.tocar).toHaveBeenLastCalledWith('cerrar', 0);
+  });
+
+  it('desaparece cuando lo están quitando y vuelve si se pide otra vez', async () => {
+    const fuera = () => elemento().querySelector('main')!.classList.contains('fuera');
+    expect(fuera()).toBe(false);
+    nucleo.conWidget.set(false);
+    await pantalla.whenStable();
+    expect(fuera()).toBe(true);
+    nucleo.conWidget.set(true);
+    await pantalla.whenStable();
+    expect(fuera()).toBe(false);
+  });
+
+  it('silencia todo de una vez', async () => {
+    const boton = (nombre: string) =>
+      elemento().querySelector<HTMLElement>(`[aria-label="${nombre}"]`)!;
+    boton('Silenciar la aplicación y el widget').click();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ silencio: true });
+    preferencias.actuales.set({ ...EN_SILENCIO, silencio: true });
+    await pantalla.whenStable();
+    boton('Quitar el silencio').click();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ silencio: false });
+    preferencias.actuales.set(EN_SILENCIO);
   });
 
   it('cambia de tamaño con Ctrl y +', async () => {

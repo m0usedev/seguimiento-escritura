@@ -21,3 +21,8 @@
 .interrumpir {
   flex-basis: 100%;
 }
+
+/* Para que quepa entero lo que vale si se deja vacío */
+[name='palabras_por_hito'] {
+  width: 160px;
+}

@@ -51,6 +51,8 @@ impl Ventana {
 /// principal y el widget van por separado. Las alarmas de las metas van en cada plantilla.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preferencias {
+    /// Calla de una vez las dos ventanas y las alarmas, sin tocar lo elegido para cada una.
+    pub silencio: bool,
     /// Apaga o enciende a la vez todo lo que suena en la ventana principal.
     pub sonido_principal: bool,
     /// De 0 a 100.
@@ -81,6 +83,7 @@ pub struct Preferencias {
 impl Default for Preferencias {
     fn default() -> Self {
         Self {
+            silencio: false,
             sonido_principal: true,
             volumen_principal: 60,
             premios_principal: true,
@@ -131,6 +134,7 @@ impl Base {
     pub fn preferencias(&self) -> Resultado<Preferencias> {
         let fabrica = Preferencias::default();
         Ok(Preferencias {
+            silencio: self.si_o_no("silencio", fabrica.silencio)?,
             sonido_principal: self.si_o_no("sonido_principal", fabrica.sonido_principal)?,
             premios_principal: self.si_o_no("premios_principal", fabrica.premios_principal)?,
             botones_principal: self.si_o_no("botones_principal", fabrica.botones_principal)?,
@@ -183,6 +187,7 @@ impl Base {
             ));
         }
         for (clave, valor) in [
+            ("silencio", i64::from(nuevas.silencio)),
             ("sonido_principal", i64::from(nuevas.sonido_principal)),
             ("premios_principal", i64::from(nuevas.premios_principal)),
             ("botones_principal", i64::from(nuevas.botones_principal)),
@@ -265,6 +270,7 @@ mod pruebas {
         let base = en_memoria();
         assert_eq!(base.preferencias().unwrap(), Preferencias::default());
         let nuevas = Preferencias {
+            silencio: true,
             volumen_principal: 0,
             botones_principal: true,
             hitos_widget: false,

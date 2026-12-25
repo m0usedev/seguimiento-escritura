@@ -1,0 +1,104 @@
+/*
+ * Las opciones de un desplegable, con el mismo aspecto que el resto. Es el `<select>` de
+ * siempre: el navegador deja darle estilo con `base-select`. Si no lo admite, se ven las
+ * opciones de Windows.
+ */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  /* La flecha, que da la vuelta al abrirlo */
+  select::picker-icon {
+    flex: none;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    margin: -4px 2px 0 0;
+    border: solid var(--muted-foreground);
+    border-width: 0 2px 2px 0;
+    content: '';
+    transform: rotate(45deg);
+    transition: transform 240ms var(--muelle);
+  }
+
+  select:open::picker-icon {
+    transform: translateY(4px) rotate(225deg);
+  }
+
+  ::picker(select) {
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    max-height: 320px;
+    margin-block: 4px;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 4px 0 var(--border);
+    color: var(--foreground);
+    font-size: 14px;
+    opacity: 0;
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+    transform: translateY(-8px);
+    transition:
+      opacity 140ms,
+      transform 240ms var(--firme),
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+
+  ::picker(select):popover-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    ::picker(select):popover-open {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  option {
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  option:is(:hover, :focus-visible) {
+    background: var(--heat-0);
+  }
+
+  option:focus-visible {
+    outline-offset: -2px;
+  }
+
+  option:checked {
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .quieto select::picker-icon,
+  .quieto ::picker(select) {
+    transition: none;
+  }
+}

@@ -153,6 +153,11 @@
     font-size: 12px;
   }
 
+  /* Un desplegable mide lo que su opción elegida: así cambia menos al elegir otra */
+  .campo select {
+    min-width: 144px;
+  }
+
   .campo.ancho {
     flex: 1 1 220px;
   }

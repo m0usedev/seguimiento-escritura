@@ -3,7 +3,12 @@
 
 <div class="tarjeta">
   <label class="ajuste">
-    <span>{{ textos.sonido }}</span>
+    <span>
+      {{ textos.sonido }}
+      @if (preferencias().silencio) {
+        <span class="ayuda block">{{ textos.silenciado }}</span>
+      }
+    </span>
     <input
       type="checkbox"
       role="switch"

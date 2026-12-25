@@ -16,7 +16,7 @@ pub use self::windows::{
     explorador::al_reiniciarse_el_explorador,
     mensaje::mostrar_error,
     programas::programas_abiertos,
-    sonido::{sonidos, tocar},
+    sonido::{callar, sonidos, tocar},
     teclado::teclado_conectado,
 };
 

@@ -6,6 +6,8 @@ import {
   lucidePictureInPicture2,
   lucideSlidersHorizontal,
   lucideTrash2,
+  lucideVolume2,
+  lucideVolumeX,
 } from '@ng-icons/lucide';
 import { Indicador } from '../../movimiento/indicador';
 import { TEXTOS } from '../../textos';
@@ -23,7 +25,7 @@ const ICONOS: Record<Apartado, string> = {
 
 /**
  * Los apartados de la ventana, que también se recorren con las flechas del teclado, y al pie
- * el botón que muestra u oculta el widget.
+ * los botones que callan los sonidos y que muestran u ocultan el widget.
  */
 @Component({
   selector: 'app-barra-lateral',
@@ -35,6 +37,8 @@ const ICONOS: Record<Apartado, string> = {
       lucidePictureInPicture2,
       lucideSlidersHorizontal,
       lucideTrash2,
+      lucideVolume2,
+      lucideVolumeX,
     }),
   ],
   templateUrl: './barra-lateral.html',
@@ -49,6 +53,9 @@ export class BarraLateral {
   readonly conWidget = input.required<boolean>();
   /** Se ha pedido mostrarlo o, si ya está, quitarlo. */
   readonly alternarWidget = output();
+  /** Si están callados todos los sonidos. */
+  readonly silencio = input.required<boolean>();
+  readonly alternarSilencio = output();
 
   protected readonly textos = TEXTOS.principal;
   protected readonly apartados = APARTADOS;

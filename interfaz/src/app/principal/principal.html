@@ -1,8 +1,10 @@
 <app-barra-lateral
   [actual]="actual()"
-  [conWidget]="conWidget()"
+  [conWidget]="!!conWidget()"
   (ir)="ir($event)"
   (alternarWidget)="alternarWidget()"
+  [silencio]="silencio()"
+  (alternarSilencio)="alternarSilencio()"
 />
 
 <div class="derecha">

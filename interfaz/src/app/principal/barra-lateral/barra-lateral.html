@@ -16,7 +16,15 @@
   }
   <button
     type="button"
-    class="widget"
+    class="al-pie"
+    [title]="silencio() ? textos.quitarSilencio : textos.silenciar"
+    (click)="alternarSilencio.emit()"
+  >
+    <ng-icon [name]="silencio() ? 'lucideVolumeX' : 'lucideVolume2'" />
+    <span class="nombre">{{ silencio() ? textos.quitarSilencio : textos.silenciar }}</span>
+  </button>
+  <button
+    type="button"
     [attr.data-sonido]="conWidget() ? 'cerrar' : 'abrir'"
     [title]="conWidget() ? textos.ocultarWidget : textos.mostrarWidget"
     (click)="alternarWidget.emit()"

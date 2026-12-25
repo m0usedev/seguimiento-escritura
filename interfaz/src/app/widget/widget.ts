@@ -17,7 +17,7 @@ import { Cifra } from '../movimiento/cifra';
 import { NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
 import { PreferenciasService } from '../preferencias.service';
-import { sonarBoton, sonarCampo } from '../sonido-controles';
+import { sonarBoton, sonarCampo, sonarOpcion } from '../sonido-controles';
 import { SonidoService } from '../sonido.service';
 import { TEXTOS } from '../textos';
 import { zoomDeTeclas } from '../zoom';
@@ -42,6 +42,8 @@ type Orden =
     '(pointerdown)': 'usar()',
     '(click)': 'sonar($event)',
     '(change)': 'sonarCampo($event)',
+    '(focusin)': 'sonarOpcion($event)',
+    '(pointerover)': 'sonarOpcion($event)',
     '(document:keydown)': 'atenderTecla($event)',
     '(document:keyup)': 'freno.frenar($event)',
   },
@@ -62,6 +64,10 @@ export class Widget implements OnInit {
   protected readonly sesion = this.nucleo.sesion;
   protected readonly marcador = marcadorDe(this.sesion);
   protected readonly peticion = new Peticion();
+  /** Si no, es que lo están quitando: la página tiene un momento para desaparecer. */
+  protected readonly conWidget = this.nucleo.conWidget;
+  /** Si están callados todos los sonidos, también los de la aplicación. */
+  protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
   /** Si la chincheta está puesta. */
   protected readonly fijado = signal(false);
 
@@ -71,6 +77,7 @@ export class Widget implements OnInit {
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => {
       await this.nucleo.conectar();
+      await this.nucleo.seguirWidget();
       await this.nucleo.alPremiar((recompensa) => {
         // Cuando ya se haya pintado la cifra nueva, que es la que bota.
         const cifra = () => this.avance()?.nativeElement;
@@ -95,6 +102,10 @@ export class Widget implements OnInit {
     sonarCampo(this.sonido, suceso);
   }
 
+  protected sonarOpcion(suceso: Event): void {
+    sonarOpcion(this.sonido, suceso);
+  }
+
   /** Ctrl con +, - o 0 cambia su tamaño, como en un navegador. */
   protected atenderTecla(suceso: KeyboardEvent): void {
     if (this.freno.frenar(suceso)) return;
@@ -106,6 +117,10 @@ export class Widget implements OnInit {
 
   protected pedir(orden: Orden): void {
     void this.peticion.ejecutar(() => this.nucleo[orden]());
+  }
+
+  protected alternarSilencio(): void {
+    void this.peticion.ejecutar(() => this.preferencias.cambiar({ silencio: !this.silencio() }));
   }
 
   protected cambiarFijado(): void {

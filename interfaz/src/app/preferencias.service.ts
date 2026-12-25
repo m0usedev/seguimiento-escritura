@@ -10,6 +10,8 @@ export type Ventana = 'principal' | 'widget';
 
 /** Coincide con `Preferencias` en `crates/datos/src/ajustes.rs`. */
 export interface Preferencias {
+  /** Calla las dos ventanas y las alarmas, sin tocar lo elegido para cada una. */
+  silencio: boolean;
   sonido_principal: boolean;
   /** De 0 a 100. */
   volumen_principal: number;
@@ -37,6 +39,7 @@ export interface Preferencias {
 
 /** Hasta que responde el núcleo, en silencio: es mejor callar que sonar sin permiso. */
 export const EN_SILENCIO: Preferencias = {
+  silencio: false,
   sonido_principal: false,
   volumen_principal: 0,
   premios_principal: false,

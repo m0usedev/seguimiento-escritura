@@ -75,8 +75,9 @@ const SONIDOS = {
   }),
   /** Se ha elegido algo en un desplegable. */
   elegir: receta('botones', ({ nota, roce }) => {
-    roce(1500, { dura: 0.03, vol: 0.16 });
-    nota(grado(2), { dura: 0.12, vol: 0.24 });
+    roce(1500, { dura: 0.03, vol: 0.2 });
+    nota(grado(2), { dura: 0.1, vol: 0.34 });
+    nota(grado(4), { en: 0.05, dura: 0.16, vol: 0.34 });
   }),
   /** Una barra de nivel ha pasado por uno de sus diez escalones. */
   nivel: receta('botones', ({ nota }, i) => nota(grado(i), { dura: 0.05, vol: 0.18 })),
@@ -123,6 +124,7 @@ export class SonidoService {
 
   /** Hace sonar un hito con un volumen, para oír cómo queda. */
   probar(volumen: number): void {
+    if (this.preferencias().silencio) return;
     this.sonar('hito', 2, volumen);
   }
 
@@ -138,6 +140,7 @@ export class SonidoService {
 
   private permitido(grupo: Grupo): boolean {
     const preferencias = this.preferencias();
+    if (preferencias.silencio) return false;
     const porGrupo = {
       botones: preferencias[`botones_${this.ventana}`],
       hitos: preferencias.hitos_widget,

@@ -472,6 +472,16 @@ describe('Principal', () => {
     expect(tecla.defaultPrevented).toBe(true);
   });
 
+  it('silencia todo de una vez', async () => {
+    await pulsar('Silenciar');
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ silencio: true });
+    preferencias.actuales.set({ ...EN_SILENCIO, silencio: true });
+    await esperar();
+    await pulsar('Quitar silencio');
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ silencio: false });
+    preferencias.actuales.set(EN_SILENCIO);
+  });
+
   it('muestra y oculta el widget', async () => {
     await pulsar('Mostrar widget');
     expect(nucleo.mostrarWidget).toHaveBeenCalledOnce();
@@ -490,13 +500,25 @@ describe('Principal', () => {
     sonido.tocar.mockClear();
     campo<HTMLInputElement>('sonido_widget').click();
     campo('tema_widget').dispatchEvent(new Event('change', { bubbles: true }));
+    // Abrir el desplegable lleva el foco a una opción, y al moverse suena cada una.
+    const opciones = [...campo('tema_widget').querySelectorAll('option')];
+    for (const opcion of [opciones[1], opciones[1], opciones[2]]) {
+      opcion.dispatchEvent(new Event('focusin', { bubbles: true }));
+    }
     const volumen = campo<HTMLInputElement>('volumen_principal');
     // De 50 a 52 no cambia de escalón: suena una sola vez.
     for (const valor of ['50', '52', '80']) {
       volumen.value = valor;
       volumen.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    expect(sonido.tocar.mock.calls).toEqual([['marcar'], ['elegir'], ['nivel', 5], ['nivel', 8]]);
+    expect(sonido.tocar.mock.calls).toEqual([
+      ['marcar'],
+      ['elegir'],
+      ['abrir'],
+      ['nivel', 2],
+      ['nivel', 5],
+      ['nivel', 8],
+    ]);
   });
 
   it('elige qué ventana da la noticia si el widget está quitado', async () => {

@@ -67,6 +67,18 @@ pub fn tocar(sonido: Option<&str>, volumen: u8) {
     }
 }
 
+/// Corta el sonido que haya puesto `tocar`, si sigue sonando.
+pub fn callar() {
+    // El turno evita cortar a medias uno que se esté cambiando por otro.
+    let Ok(_sonando) = SONANDO.lock() else {
+        return;
+    };
+    // SAFETY: sin sonido, PlaySoundW solo calla el que hubiera.
+    unsafe {
+        let _ = PlaySoundW(PCWSTR::null(), None, SND_FLAGS(0));
+    }
+}
+
 /// Dónde está un sonido de Windows.
 fn ruta(archivo: &str) -> Option<PathBuf> {
     let windows = PathBuf::from(env::var_os("SystemRoot")?);

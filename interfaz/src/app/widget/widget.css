@@ -12,6 +12,31 @@ main {
   padding: 12px 16px;
   background: var(--card);
   color: var(--foreground);
+  animation: aparece 360ms var(--firme) backwards;
+}
+
+/* Lo están quitando. Rust espera a que acabe para cerrar la ventana (`widget.rs`). */
+main.fuera {
+  animation: desaparece 200ms ease-in forwards;
+  pointer-events: none;
+}
+
+:host-context(.quieto) main.fuera {
+  visibility: hidden;
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+@keyframes desaparece {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
 }
 
 button {
@@ -103,6 +128,16 @@ p {
   color: inherit;
   font: inherit;
   text-overflow: ellipsis;
+}
+
+/* Las opciones no pueden salirse de la ventana: ocupan lo que hay bajo la cabecera */
+.plantilla::picker(select) {
+  position-area: none;
+  inset: 44px 16px auto;
+  width: auto;
+  max-height: calc(100vh - 56px);
+  scrollbar-width: none;
+  margin: 0;
 }
 
 .cifras p {
@@ -227,6 +262,15 @@ footer button {
   transition:
     transform 180ms var(--muelle),
     box-shadow 180ms var(--muelle);
+}
+
+/* El silencio, a la izquierda y sin canto: no es de la sesión */
+footer .silencio {
+  margin: 0 auto 0 -8px;
+  padding: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted-foreground);
 }
 
 footer button.destacado {

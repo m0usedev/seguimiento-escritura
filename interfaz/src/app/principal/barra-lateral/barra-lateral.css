@@ -39,8 +39,8 @@ button[aria-current] {
   color: var(--primary);
 }
 
-/* Al pie, separado de los apartados: no lleva a ninguno */
-.widget {
+/* Desde este, al pie: no llevan a ningún apartado */
+.al-pie {
   margin-top: auto;
 }
 

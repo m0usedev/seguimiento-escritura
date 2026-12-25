@@ -1,4 +1,4 @@
-<main [class.cumplida]="cumplida()" data-tauri-drag-region>
+<main [class.cumplida]="cumplida()" [class.fuera]="conWidget() === false" data-tauri-drag-region>
   <header data-tauri-drag-region>
     <button
       type="button"
@@ -104,6 +104,22 @@
       </p>
     }
     <footer data-tauri-drag-region>
+      <button
+        type="button"
+        class="icono silencio"
+        [attr.aria-label]="silencio() ? textos.quitarSilencio : textos.silenciar"
+        [title]="silencio() ? textos.quitarSilencio : textos.silenciar"
+        (click)="alternarSilencio()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9z" />
+          @if (silencio()) {
+            <path d="M17 9l5 6M22 9l-5 6" />
+          } @else {
+            <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />
+          }
+        </svg>
+      </button>
       @switch (sesion().situacion) {
         @case ('ninguna') {
           @if (sesion().plantilla; as plantilla) {

@@ -14,6 +14,7 @@ export const VENTANA = new InjectionToken<Ventana>('ventana', {
  */
 export function prepararVentana(ventana: Ventana, preferencias: Signal<Preferencias>): void {
   const raiz = document.documentElement;
+  raiz.dataset['ventana'] = ventana;
   raiz.style.setProperty('--firme', FIRME);
   raiz.style.setProperty('--muelle', MUELLE);
 
