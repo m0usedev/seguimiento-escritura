@@ -8,7 +8,8 @@ use std::thread;
 use std::time::Duration;
 
 use tauri::{
-    AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Emitter, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
 };
 
 use crate::estado::Estado;
@@ -16,6 +17,9 @@ use crate::textos;
 
 /// Nombre interno de la ventana. Los permisos de `capabilities/widget.json` lo usan.
 const NOMBRE: &str = "widget";
+
+/// Nombre del aviso de que el widget se ha abierto o se ha quitado.
+const AVISO_WIDGET: &str = "widget";
 
 /// Si el usuario quiere ver el widget. Hace falta para saber si hay que recuperarlo
 /// cuando Windows lo destruye al reiniciarse el Explorador.
@@ -67,9 +71,14 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
     aplicar_zoom(aplicacion)?;
     colocar(&ventana)?;
+    // Falla si no hay ninguna ventana que lo oiga, que no es un problema.
+    let _ = aplicacion.emit(AVISO_WIDGET, true);
 
     let copia = ventana.clone();
     ventana.on_window_event(move |suceso| {
+        if let WindowEvent::Destroyed = suceso {
+            let _ = copia.app_handle().emit(AVISO_WIDGET, false);
+        }
         if let WindowEvent::Focused(con_foco) = suceso {
             // Se ha ido a otra ventana: la noticia ya está vista.
             if !con_foco && !en_uso(copia.app_handle()) {
@@ -130,6 +139,11 @@ fn identificador(ventana: &WebviewWindow) -> Result<isize, String> {
     Ok(ventana.0 as isize)
 }
 
+/// Si el widget está abierto, aunque lo tapen otras ventanas.
+pub fn abierto(aplicacion: &AppHandle) -> bool {
+    aplicacion.get_webview_window(NOMBRE).is_some()
+}
+
 /// Si la chincheta está puesta.
 pub fn fijado() -> bool {
     FIJADO.load(Ordering::Relaxed)
@@ -181,7 +195,7 @@ pub fn traer(aplicacion: &AppHandle) {
 /// Trae el widget para dar una noticia y lo deja delante hasta que se va a otra ventana.
 pub fn llamar(aplicacion: &AppHandle) {
     LLAMANDO.store(true, Ordering::Relaxed);
-    if aplicacion.get_webview_window(NOMBRE).is_none() {
+    if !abierto(aplicacion) {
         SOLO_NOTICIA.store(true, Ordering::Relaxed);
     }
     traer(aplicacion);
@@ -247,7 +261,7 @@ pub fn quitar(aplicacion: &AppHandle) {
 
 /// Quita el widget si está abierto o lo crea si no.
 pub fn mostrar_u_ocultar(aplicacion: &AppHandle) {
-    if aplicacion.get_webview_window(NOMBRE).is_some() {
+    if abierto(aplicacion) {
         quitar(aplicacion);
     } else {
         SE_QUIERE_VER.store(true, Ordering::Relaxed);

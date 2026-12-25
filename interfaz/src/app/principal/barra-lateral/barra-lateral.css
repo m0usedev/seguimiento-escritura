@@ -39,6 +39,11 @@ button[aria-current] {
   color: var(--primary);
 }
 
+/* Al pie, separado de los apartados: no lleva a ninguno */
+.widget {
+  margin-top: auto;
+}
+
 ng-icon {
   flex: none;
   font-size: 20px;

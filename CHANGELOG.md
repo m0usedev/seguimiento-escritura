@@ -15,6 +15,7 @@ Papelera, meta principal, tema y zoom.
   eliges en Ajustes si vuelve él, solo hasta que respondas, o se abre la aplicación.
 - El widget tiene botones para abrir la aplicación por el inicio, para editar la plantilla
   elegida y para quitarlo. Vuelve desde el menú del icono junto al reloj.
+- La aplicación tiene un botón para mostrar y ocultar el widget, al pie de la barra lateral.
 - La plantilla se elige en el widget con un desplegable.
 - Un clic en ese icono abre la aplicación.
 - Sonidos, volumen y movimiento por separado para la ventana y para el widget, que ahora

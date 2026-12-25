@@ -14,4 +14,14 @@
       <span class="nombre">{{ textos[apartado] }}</span>
     </button>
   }
+  <button
+    type="button"
+    class="widget"
+    [attr.data-sonido]="conWidget() ? 'cerrar' : 'abrir'"
+    [title]="conWidget() ? textos.ocultarWidget : textos.mostrarWidget"
+    (click)="alternarWidget.emit()"
+  >
+    <ng-icon name="lucidePictureInPicture2" />
+    <span class="nombre">{{ conWidget() ? textos.ocultarWidget : textos.mostrarWidget }}</span>
+  </button>
 </nav>

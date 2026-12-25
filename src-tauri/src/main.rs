@@ -53,6 +53,8 @@ fn main() {
             sesion::abrir_inicio,
             ordenes::widget::consultar_fijado,
             ordenes::widget::fijar_widget,
+            ordenes::widget::consultar_widget,
+            ordenes::widget::mostrar_widget,
             ordenes::widget::quitar_widget,
             ordenes::widget::usar_widget,
             plantillas::listar_plantillas,

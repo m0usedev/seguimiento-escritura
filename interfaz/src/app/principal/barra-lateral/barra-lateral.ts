@@ -3,6 +3,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideBookOpen,
   lucideClock,
+  lucidePictureInPicture2,
   lucideSlidersHorizontal,
   lucideTrash2,
 } from '@ng-icons/lucide';
@@ -20,12 +21,21 @@ const ICONOS: Record<Apartado, string> = {
   ajustes: 'lucideSlidersHorizontal',
 };
 
-/** Los apartados de la ventana. También se recorren con las flechas del teclado. */
+/**
+ * Los apartados de la ventana, que también se recorren con las flechas del teclado, y al pie
+ * el botón que muestra u oculta el widget.
+ */
 @Component({
   selector: 'app-barra-lateral',
   imports: [Indicador, NgIcon],
   viewProviders: [
-    provideIcons({ lucideBookOpen, lucideClock, lucideSlidersHorizontal, lucideTrash2 }),
+    provideIcons({
+      lucideBookOpen,
+      lucideClock,
+      lucidePictureInPicture2,
+      lucideSlidersHorizontal,
+      lucideTrash2,
+    }),
   ],
   templateUrl: './barra-lateral.html',
   styleUrl: './barra-lateral.css',
@@ -35,6 +45,10 @@ export class BarraLateral {
 
   readonly actual = input.required<Apartado>();
   readonly ir = output<Apartado>();
+  /** Si el widget está abierto. */
+  readonly conWidget = input.required<boolean>();
+  /** Se ha pedido mostrarlo o, si ya está, quitarlo. */
+  readonly alternarWidget = output();
 
   protected readonly textos = TEXTOS.principal;
   protected readonly apartados = APARTADOS;

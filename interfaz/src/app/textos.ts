@@ -57,6 +57,8 @@ export const TEXTOS = {
     proyectos: 'Proyectos',
     papelera: 'Papelera',
     ajustes: 'Ajustes',
+    mostrarWidget: 'Mostrar widget',
+    ocultarWidget: 'Ocultar widget',
   },
   barraSesion: {
     sinProyecto: 'Sin proyecto',

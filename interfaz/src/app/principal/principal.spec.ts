@@ -88,6 +88,10 @@ describe('Principal', () => {
     alPremiar: vi.fn<(celebrar: (recompensa: Recompensa) => void) => Promise<void>>(),
     alPedirInicio: vi.fn<(ir: () => void) => Promise<void>>(),
     alPedirEdicion: vi.fn<(recoger: () => void) => Promise<void>>(),
+    conWidget: signal(false),
+    seguirWidget: vi.fn(),
+    mostrarWidget: vi.fn(),
+    quitarWidget: vi.fn(),
     recogerEdicion: vi.fn<() => Promise<number | null>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
@@ -466,6 +470,17 @@ describe('Principal', () => {
     const tecla = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
     document.dispatchEvent(tecla);
     expect(tecla.defaultPrevented).toBe(true);
+  });
+
+  it('muestra y oculta el widget', async () => {
+    await pulsar('Mostrar widget');
+    expect(nucleo.mostrarWidget).toHaveBeenCalledOnce();
+    // Lo que diga el botón depende de si está abierto de verdad, no de lo que se pulsó.
+    nucleo.conWidget.set(true);
+    await esperar();
+    await pulsar('Ocultar widget');
+    expect(nucleo.quitarWidget).toHaveBeenCalledOnce();
+    nucleo.conWidget.set(false);
   });
 
   it('suenan las casillas, los desplegables y las barras de nivel', async () => {

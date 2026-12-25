@@ -1,4 +1,9 @@
-<app-barra-lateral [actual]="actual()" (ir)="ir($event)" />
+<app-barra-lateral
+  [actual]="actual()"
+  [conWidget]="conWidget()"
+  (ir)="ir($event)"
+  (alternarWidget)="alternarWidget()"
+/>
 
 <div class="derecha">
   <app-barra-sesion (ir)="ir($event)" (configurar)="configurarAMano()" />

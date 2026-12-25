@@ -64,6 +64,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Papelera | ¿Puedo recuperar lo que he borrado? |
 | Ajustes | Aplicaciones, aspecto, copias, papelera, widgets, sonido y movimiento |
 
+- Al pie de la barra lateral, separado de los apartados, un botón muestra u oculta el widget.
 - Tamaño mínimo de la ventana: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
 - Apartado vacío: una frase que explica qué aparecerá y el botón para empezar.
 - Carga: si tarda menos de 300 ms no se muestra nada; si tarda más, un esqueleto con la forma del contenido.

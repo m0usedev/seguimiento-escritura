@@ -1,4 +1,4 @@
-//! Órdenes de la ventana del widget: la chincheta, quitarlo y avisar de que se usa.
+//! Órdenes de la ventana del widget: la chincheta, mostrarlo, quitarlo y avisar de que se usa.
 
 use tauri::{AppHandle, State};
 
@@ -15,6 +15,18 @@ pub fn consultar_fijado() -> bool {
 #[tauri::command(async)]
 pub fn fijar_widget(aplicacion: AppHandle, fijado: bool) -> Result<(), String> {
     widget::fijar(&aplicacion, fijado)
+}
+
+/// Si el widget está abierto.
+#[tauri::command(async)]
+pub fn consultar_widget(aplicacion: AppHandle) -> bool {
+    widget::abierto(&aplicacion)
+}
+
+/// Abre el widget y lo pone delante, para que se vea aunque la ventana principal lo tape.
+#[tauri::command(async)]
+pub fn mostrar_widget(aplicacion: AppHandle) {
+    widget::traer(&aplicacion);
 }
 
 /// Quita el widget. La aplicación y la sesión siguen en marcha.

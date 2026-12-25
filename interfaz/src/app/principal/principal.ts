@@ -62,6 +62,7 @@ export class Principal implements OnInit {
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
 
   protected readonly peticion = new Peticion();
+  protected readonly conWidget = this.nucleo.conWidget;
 
   protected readonly actual = signal<Apartado>('sesiones');
   /** Hacia dónde se mueve el contenido: 1 si el apartado nuevo está más abajo, o -1. */
@@ -91,6 +92,7 @@ export class Principal implements OnInit {
           injector: this.inyector,
         });
       });
+      await this.nucleo.seguirWidget();
       await this.nucleo.alPedirInicio(() => this.ir('sesiones'));
       await this.nucleo.alPedirEdicion(() => {
         void this.peticion.ejecutar(() => this.editarPlantilla());
@@ -113,6 +115,12 @@ export class Principal implements OnInit {
     this.sentido.set(APARTADOS.indexOf(apartado) < APARTADOS.indexOf(this.actual()) ? -1 : 1);
     this.actual.set(apartado);
     this.contenido().nativeElement.scrollTop = 0;
+  }
+
+  protected alternarWidget(): void {
+    void this.peticion.ejecutar(() =>
+      this.conWidget() ? this.nucleo.quitarWidget() : this.nucleo.mostrarWidget(),
+    );
   }
 
   protected configurarAMano(): void {

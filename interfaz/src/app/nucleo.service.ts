@@ -86,6 +86,11 @@ export class NucleoService {
   /** Estado de la sesión, siempre al día. */
   readonly sesion = this.vista.asReadonly();
 
+  private readonly widgetAbierto = signal(false);
+
+  /** Si el widget está abierto. Solo se sabe después de `seguirWidget`. */
+  readonly conWidget = this.widgetAbierto.asReadonly();
+
   /** Empieza a recibir los avisos del núcleo y pide el estado actual. */
   async conectar(): Promise<void> {
     // Primero se escucha y después se pregunta, para no perder un cambio entre medias.
@@ -142,6 +147,17 @@ export class NucleoService {
    */
   usarWidget(): Promise<void> {
     return invoke('usar_widget');
+  }
+
+  /** Empieza a seguir si el widget está abierto: se quita también desde él y desde su menú. */
+  async seguirWidget(): Promise<void> {
+    await listen<boolean>('widget', (aviso) => this.widgetAbierto.set(aviso.payload));
+    this.widgetAbierto.set(await invoke<boolean>('consultar_widget'));
+  }
+
+  /** Abre el widget y lo pone delante. */
+  mostrarWidget(): Promise<void> {
+    return invoke('mostrar_widget');
   }
 
   /** Quita el widget. La sesión sigue en marcha. */
