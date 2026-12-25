@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
+import { SonidoService } from '../sonido.service';
 import type { Mocked } from 'vitest';
 import {
   Aplicacion,
@@ -86,6 +88,8 @@ describe('Principal', () => {
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
   };
+  const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
+  const sonido = { tocar: vi.fn() };
   /** Un doble por cada función del servicio, para no repetir la lista. */
   const datos = Object.fromEntries(
     Object.getOwnPropertyNames(DatosService.prototype).map((nombre) => [nombre, vi.fn()]),
@@ -93,8 +97,16 @@ describe('Principal', () => {
   let pantalla: ComponentFixture<Principal>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
+  /**
+   * Un botón por su texto o por el nombre que lee el lector de pantalla. Los diálogos y los
+   * avisos están fuera del componente, y la pestaña que no se ve sigue en la página.
+   */
   const boton = (texto: string) =>
-    [...elemento().querySelectorAll('button')].find((b) => b.textContent!.trim() === texto)!;
+    [...document.querySelectorAll('button')].find(
+      (b) =>
+        !b.closest('[hidden]') &&
+        (b.textContent!.trim() === texto || b.getAttribute('aria-label') === texto),
+    )!;
   /** Espera a que terminen las peticiones encadenadas y se pinte el resultado. */
   const esperar = async () => {
     await new Promise((seguir) => setTimeout(seguir));
@@ -108,8 +120,31 @@ describe('Principal', () => {
     elemento().querySelector<HTMLInputElement>(`[name=${nombre}]`)!.value = valor;
   };
 
+  /** Un botón de la barra lateral. */
+  const irA = async (apartado: string) => {
+    elemento().querySelector<HTMLElement>(`[data-apartado=${apartado}]`)!.click();
+    await esperar();
+  };
+  const terminada: VistaSesion = {
+    ...SIN_SESION,
+    situacion: 'resumen',
+    numero: 9,
+    proyecto: { id: 1, nombre: 'Novela', color: '#1f6f5c' },
+  };
+
+  beforeAll(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+  });
+
   beforeEach(async () => {
     vi.resetAllMocks();
+    document.documentElement.classList.add('quieto');
     sesion.set(SIN_SESION);
     datos.proyectos.mockResolvedValue([novela]);
     datos.aplicaciones.mockResolvedValue([obsidian]);
@@ -132,6 +167,8 @@ describe('Principal', () => {
       providers: [
         { provide: NucleoService, useValue: nucleo },
         { provide: DatosService, useValue: datos },
+        { provide: PreferenciasService, useValue: preferencias },
+        { provide: SonidoService, useValue: sonido },
       ],
     });
     pantalla = TestBed.createComponent(Principal);
@@ -139,21 +176,21 @@ describe('Principal', () => {
   });
 
   it('enseña los proyectos con su total y sus etiquetas', async () => {
-    await pulsar('Proyectos');
+    await irA('proyectos');
     expect(elemento().textContent).toContain('Etiquetas: borrador');
     expect(elemento().textContent).toContain('Novela');
     expect(elemento().textContent).toContain('1.100');
   });
 
   it('crea un proyecto con lo que se ha rellenado', async () => {
-    await pulsar('Proyectos');
+    await irA('proyectos');
     await pulsar('Nuevo proyecto');
     rellenar('nombre', 'Cuentos');
     rellenar('iniciales', '250');
-    await pulsar('Guardar');
+    await pulsar('Guardar proyecto');
     expect(datos.crearProyecto).toHaveBeenCalledWith({
       nombre: 'Cuentos',
-      color: '#1f6f5c',
+      color: '#0f766e',
       palabras_iniciales: 250,
       etiquetas: [],
     });
@@ -163,33 +200,33 @@ describe('Principal', () => {
   it('conserva el formulario y explica el fallo si no se puede guardar', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     datos.crearProyecto.mockRejectedValueOnce('Ya existe');
-    await pulsar('Proyectos');
+    await irA('proyectos');
     await pulsar('Nuevo proyecto');
     rellenar('nombre', 'Novela');
-    await pulsar('Guardar');
+    await pulsar('Guardar proyecto');
     expect(elemento().querySelector('[role=alert]')!.textContent).toContain('Ya existe');
     expect(elemento().querySelector('form')).not.toBeNull();
   });
 
   it('resta palabras a mano en un día', async () => {
-    await pulsar('Proyectos');
+    await irA('proyectos');
     await pulsar('Añadir a mano');
     rellenar('dia', '2026-12-20');
     rellenar('palabras', '-50');
-    await pulsar('Guardar');
+    await pulsar('Guardar palabras');
     expect(datos.anadirAMano).toHaveBeenCalledWith(1, '2026-12-20', -50);
   });
 
   it('durante una sesión no deja cambiar de proyecto', async () => {
     sesion.set({ ...SIN_SESION, situacion: 'en_pausa' });
-    await pulsar('Proyectos');
+    await irA('proyectos');
     expect(boton('Usar este').disabled).toBe(true);
     expect(boton('Archivar').disabled).toBe(true);
     expect(elemento().textContent).toContain('Hay una sesión sin finalizar');
   });
 
   it('ofrece los programas abiertos que aún no están y los añade', async () => {
-    await pulsar('Aplicaciones');
+    await irA('ajustes');
     expect(elemento().querySelectorAll('.programa').length).toBe(1);
     await pulsar('Añadir');
     expect(datos.anadirAplicacion).toHaveBeenCalledWith(
@@ -199,15 +236,15 @@ describe('Principal', () => {
   });
 
   it('pide confirmación antes de quitar una aplicación', async () => {
-    await pulsar('Aplicaciones');
+    await irA('ajustes');
     await pulsar('Quitar');
     expect(datos.quitarAplicacion).not.toHaveBeenCalled();
-    await pulsar('Sí, quitar');
+    await pulsar('Quitar aplicación');
     expect(datos.quitarAplicacion).toHaveBeenCalledWith(5);
   });
 
   it('no cambia la carpeta de copias si se cancela', async () => {
-    await pulsar('Copias');
+    await irA('ajustes');
     expect(elemento().textContent).toContain('24/12/2026');
 
     datos.elegirCarpeta.mockResolvedValueOnce(null);
@@ -227,7 +264,7 @@ describe('Principal', () => {
     rellenar('meta_palabras', '200');
     elemento().querySelector<HTMLInputElement>('[name=alarma_tiempo]')!.checked = false;
     elemento().querySelector<HTMLInputElement>('[name=etiquetas]')!.checked = true;
-    await pulsar('Guardar');
+    await pulsar('Guardar plantilla');
     expect(datos.guardarPlantilla).toHaveBeenCalledWith(null, {
       nombre: 'Tardes',
       proyecto_id: null,
@@ -256,7 +293,7 @@ describe('Principal', () => {
   it('duplica una plantilla sin tocar la original', async () => {
     await pulsar('Plantillas');
     await pulsar('Duplicar');
-    await pulsar('Guardar');
+    await pulsar('Guardar plantilla');
     const [numero, copia] = datos.guardarPlantilla.mock.calls[0];
     expect(numero).toBeNull();
     expect(copia.nombre).toBe('Copia de Mañanas');
@@ -269,7 +306,7 @@ describe('Principal', () => {
     await pulsar('Configurar a mano');
     rellenar('meta_minutos', '25');
     rellenar('margen', '10');
-    await pulsar('Iniciar');
+    await pulsar('Iniciar sesión');
     const [proyecto, opciones] = datos.iniciarAMano.mock.calls[0];
     expect(proyecto).toBe(1);
     expect(opciones.meta_minutos).toBe(25);
@@ -282,52 +319,98 @@ describe('Principal', () => {
     await esperar();
     expect(elemento().textContent).toContain('1:05');
     rellenar('motivo', 'café');
-    await pulsar('Guardar');
+    await pulsar('Guardar motivo');
     expect(datos.anotarMotivo).toHaveBeenCalledWith('café');
     expect(elemento().textContent).toContain('Motivo guardado');
   });
 
-  it('abre el resumen esté donde esté y finaliza con la nota y el total', async () => {
-    await pulsar('Copias');
-    sesion.set({
-      ...SIN_SESION,
-      situacion: 'resumen',
-      numero: 9,
-      proyecto: { id: 1, nombre: 'Novela', color: '#1f6f5c' },
-    });
+  it('abre el resumen esté donde esté y añade la nota y el total', async () => {
+    await irA('ajustes');
+    sesion.set(terminada);
     await esperar();
     expect(elemento().textContent).toContain('30:00 + 12:40');
     expect(elemento().textContent).toContain('no alcanzada');
     expect(elemento().textContent).toContain('WhatsApp · 5:00 · 10 %');
-    expect(elemento().textContent).toContain('el proyecto lleva 1.100');
+    expect(elemento().textContent).toContain('el proyecto lleva 900');
     expect(elemento().querySelector('[name=fin]')).toBeNull();
     rellenar('nota', 'Fin del capítulo');
     rellenar('total', '1120');
-    await pulsar('Guardar y finalizar');
-    expect(datos.finalizar).toHaveBeenCalledWith(
-      { nota: 'Fin del capítulo', etiquetas: [3], total: 1120 },
-      null,
-    );
+    await pulsar('Guardar y cerrar');
+    expect(datos.cerrarResumen).toHaveBeenCalledWith({
+      nota: 'Fin del capítulo',
+      etiquetas: [3],
+      total: 1120,
+    });
   });
 
-  it('en una interrumpida propone la última señal y deja corregirla', async () => {
-    sesion.set({
-      ...SIN_SESION,
-      situacion: 'resumen',
-      numero: 9,
-      fin: ficha.fin,
-      fin_editable: true,
-    });
+  it('«Seguir escribiendo» guarda la nota antes de reabrir la sesión', async () => {
+    sesion.set(terminada);
     await esperar();
-    await pulsar('Guardar y finalizar');
-    expect(datos.finalizar.mock.calls[0]).toEqual([
-      { nota: 'Capítulo 3', etiquetas: [3], total: null },
-      ficha.fin,
-    ]);
+    rellenar('nota', 'A medias');
+    rellenar('total', '1120');
+    await pulsar('Seguir escribiendo');
+    expect(datos.editarSesion).toHaveBeenCalledWith(9, 1, {
+      nota: 'A medias',
+      etiquetas: [3],
+      total: null,
+    });
+    expect(nucleo.seguir).toHaveBeenCalledOnce();
+    expect(datos.cerrarResumen).not.toHaveBeenCalled();
+  });
+
+  it('en una interrumpida pide primero la hora, con la última señal puesta', async () => {
+    sesion.set({ ...terminada, fin: ficha.fin, fin_editable: true });
+    await esperar();
+    expect(elemento().querySelector('app-recuento')).toBeNull();
+    await pulsar('Guardar sesión');
+    expect(datos.confirmarFin).toHaveBeenCalledWith(ficha.fin);
+    sesion.set(terminada);
+    await esperar();
+    expect(elemento().querySelector('app-recuento')).not.toBeNull();
+  });
+
+  it('una plantilla borrada se puede recuperar', async () => {
+    await pulsar('Plantillas');
+    await pulsar('Borrar');
+    expect(boton('Duplicar')).toBeUndefined();
+    await pulsar('Deshacer');
+    expect(boton('Duplicar')).toBeDefined();
+    expect(datos.borrarPlantilla).not.toHaveBeenCalled();
+  });
+
+  it('antes de iniciar acaba de borrar lo que estaba esperando', async () => {
+    sesion.set({ ...SIN_SESION, proyecto: { id: 1, nombre: 'Novela', color: '#1f6f5c' } });
+    await pulsar('Plantillas');
+    await pulsar('Borrar');
+    await pulsar('Iniciar');
+    expect(datos.borrarPlantilla).toHaveBeenCalledWith(7);
+    expect(nucleo.iniciar).toHaveBeenCalledOnce();
+  });
+
+  it('si no se puede leer, deja volver a intentarlo', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    datos.proyectos.mockRejectedValueOnce('No se puede leer');
+    await irA('proyectos');
+    expect(elemento().querySelector('[role=alert]')!.textContent).toContain('No se puede leer');
+    await pulsar('Volver a intentarlo');
+    expect(elemento().textContent).toContain('1.100');
+  });
+
+  it('cambia una preferencia sin tocar las demás', async () => {
+    await irA('ajustes');
+    elemento().querySelector<HTMLInputElement>('[name=reducir_movimiento]')!.click();
+    await esperar();
+    expect(preferencias.cambiar).toHaveBeenCalledWith({ reducir_movimiento: true });
+  });
+
+  it('cada botón suena según lo que hace', async () => {
+    await irA('ajustes');
+    expect(sonido.tocar).toHaveBeenLastCalledWith('pestana', 2);
+    await pulsar('Copiar ahora');
+    expect(sonido.tocar).toHaveBeenLastCalledWith('pulsar', 0);
   });
 
   it('enseña el historial y el detalle de cada sesión', async () => {
-    await pulsar('Historial');
     expect(elemento().textContent).toContain('Capítulo 3');
     await pulsar('Ver detalle');
     const texto = elemento().textContent!.replace(/\s+/g, ' ');
@@ -342,14 +425,16 @@ describe('Principal', () => {
   it('corrige una sesión del historial con el total de entonces', async () => {
     const cuentos = { ...novela, id: 2, nombre: 'Cuentos' };
     datos.proyectos.mockResolvedValue([novela, cuentos, { ...novela, id: 3, archivado: true }]);
-    await pulsar('Historial');
+    // Al volver al apartado se leen otra vez.
+    await irA('proyectos');
+    await irA('sesiones');
     await pulsar('Editar');
     expect(elemento().textContent).toContain('llevaba 900 al acabar');
     expect(elemento().querySelectorAll('[name=proyecto] option').length).toBe(2);
     rellenar('proyecto', '2');
     rellenar('nota', 'Capítulo 4');
     rellenar('total', '920');
-    await pulsar('Guardar');
+    await pulsar('Guardar cambios');
     expect(datos.editarSesion).toHaveBeenCalledWith(9, 2, {
       nota: 'Capítulo 4',
       etiquetas: [3],
@@ -359,11 +444,10 @@ describe('Principal', () => {
   });
 
   it('pide confirmación antes de borrar una sesión', async () => {
-    await pulsar('Historial');
     await pulsar('Borrar');
     expect(datos.borrarSesion).not.toHaveBeenCalled();
-    expect(elemento().textContent).toContain('No se puede deshacer');
-    await pulsar('Sí, borrar');
+    expect(document.body.textContent).toContain('No se puede deshacer');
+    await pulsar('Borrar sesión');
     expect(datos.borrarSesion).toHaveBeenCalledWith(9);
   });
 });

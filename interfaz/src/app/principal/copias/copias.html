@@ -1,12 +1,11 @@
-@if (peticion.fallo(); as fallo) {
-  <p class="fallo" role="alert">{{ fallo }}</p>
-}
+<h2 class="subtitulo">{{ textos.titulo }}</h2>
+<p class="ayuda mb-3">{{ textos.explicacion }}</p>
 
-<p class="ayuda">{{ textos.explicacion }}</p>
+<app-fallo [texto]="peticion.fallo()" />
 
 @if (copias(); as copias) {
   @if (copias.fallo) {
-    <p class="fallo" role="alert">{{ textos.fallo }} {{ copias.fallo }}</p>
+    <app-fallo [texto]="textos.fallo + ' ' + copias.fallo" />
   }
   <div class="tarjeta">
     <dl>
@@ -16,11 +15,19 @@
       <dd>{{ copias.ultima ? fechaCorta(copias.ultima) : textos.ninguna }}</dd>
     </dl>
     <div class="acciones">
-      <button type="button" class="destacado" [disabled]="peticion.ocupado()" (click)="copiar()">
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        [disabled]="peticion.ocupado()"
+        (click)="copiar()"
+      >
         {{ textos.copiar }}
       </button>
       <button
         type="button"
+        hlmBtn
+        variant="ghost"
         [disabled]="peticion.ocupado()"
         (click)="cambiarCarpeta(copias.carpeta)"
       >
@@ -28,4 +35,6 @@
       </button>
     </div>
   </div>
+} @else {
+  <app-cargando [peticion]="peticion" />
 }

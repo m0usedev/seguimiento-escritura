@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { SonidoService } from '../sonido.service';
 import { Widget } from './widget';
 
 describe('Widget', () => {
@@ -8,6 +9,7 @@ describe('Widget', () => {
   const nucleo = {
     sesion,
     conectar: vi.fn(),
+    alPremiar: vi.fn<(celebrar: (recompensa: Recompensa) => void) => Promise<void>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
     seguir: vi.fn(),
@@ -17,6 +19,7 @@ describe('Widget', () => {
     fijado: vi.fn(),
     fijar: vi.fn(),
   };
+  const sonido = { tocar: vi.fn() };
   let pantalla: ComponentFixture<Widget>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
@@ -32,7 +35,13 @@ describe('Widget', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     sesion.set(SIN_SESION);
-    TestBed.configureTestingModule({ providers: [{ provide: NucleoService, useValue: nucleo }] });
+    document.documentElement.classList.add('quieto');
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: NucleoService, useValue: nucleo },
+        { provide: SonidoService, useValue: sonido },
+      ],
+    });
     pantalla = TestBed.createComponent(Widget);
     // Deja terminar las peticiones encadenadas de la carga
     await new Promise((seguir) => setTimeout(seguir));
@@ -139,5 +148,16 @@ describe('Widget', () => {
     sesion.set({ ...SIN_SESION, situacion: 'activa', fallo_al_guardar: true });
     await pantalla.whenStable();
     expect(texto('[role=alert]')).toContain('No se ha podido guardar');
+  });
+
+  it('hace sonar los hitos y las metas, salvo si ya ha sonado una alarma', () => {
+    const [celebrar] = nucleo.alPremiar.mock.calls[0];
+    celebrar({ tipo: 'hito', hito: 3, en_silencio: false });
+    celebrar({ tipo: 'meta', hito: 0, en_silencio: true });
+    celebrar({ tipo: 'meta', hito: 0, en_silencio: false });
+    expect(sonido.tocar.mock.calls).toEqual([
+      ['hito', 3],
+      ['premio', 0],
+    ]);
   });
 });

@@ -1,21 +1,49 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck } from '@ng-icons/lucide';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, hoy } from '../../formato';
+import { Cifra } from '../../movimiento/cifra';
+import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Casillas } from '../campos/casillas';
-import { DatosService, Etiqueta, FichaProyecto, Proyecto } from '../datos.service';
+import { Aviso } from '../comun/aviso';
+import { Cargando } from '../comun/cargando';
+import { Fallo } from '../comun/fallo';
+import { DatosService, FichaProyecto, Proyecto } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
 import { Etiquetas } from '../etiquetas/etiquetas';
 import { leerFormulario, marcadas } from '../formularios';
 
 /** Qué formulario está abierto: el de crear, o uno de un proyecto concreto. */
 type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano'; id: number };
 
+/** El color que se propone a un proyecto nuevo. */
+const COLOR_INICIAL = '#0f766e';
+
 /** Lista de proyectos, con sus formularios. */
 @Component({
   selector: 'app-proyectos',
-  imports: [Casillas, Etiquetas, NgTemplateOutlet],
+  imports: [
+    Aviso,
+    Cargando,
+    Casillas,
+    Cifra,
+    Etiquetas,
+    Fallo,
+    HlmBadgeImports,
+    HlmButtonImports,
+    HlmInputImports,
+    NgIcon,
+    NgTemplateOutlet,
+    Recolocar,
+  ],
+  viewProviders: [provideIcons({ lucideCheck })],
   templateUrl: './proyectos.html',
   styleUrl: './proyectos.css',
 })
@@ -25,6 +53,7 @@ export class Proyectos {
 
   protected readonly textos = TEXTOS.proyectos;
   protected readonly comun = TEXTOS.comun;
+  protected readonly COLOR_INICIAL = COLOR_INICIAL;
   protected readonly conMillares = conMillares;
   protected readonly hoy = hoy;
   protected readonly peticion = new Peticion();
@@ -35,7 +64,8 @@ export class Proyectos {
   protected readonly archivados = computed(() => (this.todos() ?? []).filter((p) => p.archivado));
   protected readonly haySesion = computed(() => this.nucleo.sesion().situacion !== 'ninguna');
   protected readonly enUso = computed(() => this.nucleo.sesion().proyecto?.id);
-  protected readonly etiquetas = signal<Etiqueta[]>([]);
+  /** Las carga la lista de etiquetas, que está en este mismo apartado. */
+  protected readonly etiquetas = inject(EtiquetasService).todas;
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {

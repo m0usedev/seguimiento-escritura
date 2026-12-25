@@ -33,7 +33,7 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
 
     let ventana = WebviewWindowBuilder::new(aplicacion, NOMBRE, WebviewUrl::default())
         .title(textos::APLICACION)
-        .inner_size(280.0, 196.0)
+        .inner_size(280.0, 216.0)
         .position(40.0, 40.0)
         .decorations(false)
         .resizable(false)

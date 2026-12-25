@@ -1,0 +1,102 @@
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { conMillares, desdeCampo, paraCampo } from '../../formato';
+import { volar } from '../../movimiento/volar';
+import { NucleoService } from '../../nucleo.service';
+import { Peticion } from '../../peticion';
+import { TEXTOS } from '../../textos';
+import { CamposCierre } from '../campos/cierre';
+import { CifrasSesion } from '../campos/cifras-sesion';
+import { Reparto } from '../campos/reparto';
+import { Cargando } from '../comun/cargando';
+import { Fallo } from '../comun/fallo';
+import { DatosService, DetalleSesion, Etiqueta, FichaSesion } from '../datos.service';
+import { leerCierre, leerFormulario } from '../formularios';
+import { Recuento } from './recuento';
+
+/** Lo que se enseña de la sesión que acaba de terminar. */
+interface Datos {
+  ficha: FichaSesion;
+  detalle: DetalleSesion;
+  etiquetas: Etiqueta[];
+}
+
+/**
+ * El resumen de la sesión que acaba de terminar. Ya está guardada: aquí solo se añaden la
+ * nota, las etiquetas y el total. Si se interrumpió, primero se pregunta cuándo acabó.
+ */
+@Component({
+  selector: 'app-resumen',
+  imports: [
+    CamposCierre,
+    Cargando,
+    CifrasSesion,
+    Fallo,
+    HlmButtonImports,
+    HlmInputImports,
+    Recuento,
+    Reparto,
+  ],
+  templateUrl: './resumen.html',
+})
+export class Resumen {
+  private readonly datos = inject(DatosService);
+  private readonly nucleo = inject(NucleoService);
+  private readonly recuento = viewChild(Recuento);
+
+  protected readonly textos = TEXTOS.resumen;
+  protected readonly paraCampo = paraCampo;
+  protected readonly peticion = new Peticion();
+  protected readonly leidos = signal<Datos | null>(null);
+
+  /** Si todavía hay que elegir a qué hora terminó. */
+  protected readonly faltaHora = computed(() => this.nucleo.sesion().fin_editable);
+  private readonly numero = computed(() => this.nucleo.sesion().numero);
+
+  protected readonly ayudaTotal = computed(() =>
+    this.textos.ayudaTotal.replace('{total}', conMillares(this.leidos()?.detalle.total ?? 0)),
+  );
+
+  constructor() {
+    // Al abrirse, y otra vez al confirmar la hora, que cambia el tiempo trabajado.
+    effect(() => {
+      this.faltaHora();
+      const numero = this.numero();
+      this.leidos.set(null);
+      if (numero !== null) void this.peticion.ejecutar(() => this.cargar(numero));
+    });
+  }
+
+  private async cargar(numero: number): Promise<void> {
+    const [ficha, detalle, etiquetas] = await Promise.all([
+      this.datos.ficha(numero),
+      this.datos.detalle(numero),
+      this.datos.etiquetas(),
+    ]);
+    this.leidos.set({ ficha, detalle, etiquetas });
+  }
+
+  protected confirmarHora(suceso: SubmitEvent): void {
+    const fin = desdeCampo(String(leerFormulario(suceso).get('fin')));
+    void this.peticion.ejecutar(() => this.datos.confirmarFin(fin));
+  }
+
+  /** Añade lo rellenado y cierra. La cifra vuela hasta «Sesiones», que es donde queda. */
+  protected async guardar(suceso: SubmitEvent, ficha: FichaSesion): Promise<void> {
+    const cierre = leerCierre(leerFormulario(suceso));
+    const desde = this.recuento()?.sitioDelTotal();
+    if (!(await this.peticion.ejecutar(() => this.datos.cerrarResumen(cierre)))) return;
+    const hasta = document.querySelector('[data-apartado=sesiones]');
+    if (desde && hasta) await volar(conMillares(ficha.avance), desde, hasta);
+  }
+
+  /** Reabre la sesión. Conserva la nota y las etiquetas; el total se pondrá al acabar. */
+  protected seguir(formulario: HTMLFormElement, ficha: FichaSesion): void {
+    const cierre = { ...leerCierre(new FormData(formulario)), total: null };
+    void this.peticion.ejecutar(async () => {
+      await this.datos.editarSesion(ficha.id, ficha.proyecto_id, cierre);
+      await this.nucleo.seguir();
+    });
+  }
+}

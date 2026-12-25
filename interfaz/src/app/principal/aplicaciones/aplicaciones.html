@@ -1,23 +1,26 @@
-@if (peticion.fallo(); as fallo) {
-  <p class="fallo" role="alert">{{ fallo }}</p>
+<h2 class="subtitulo">{{ textos.titulo }}</h2>
+<p class="ayuda mb-3">{{ textos.explicacion }}</p>
+
+<app-fallo [texto]="peticion.fallo()" />
+@if (haySesion()) {
+  <app-aviso>{{ textos.haySesion }}</app-aviso>
 }
 
-<p class="ayuda">{{ textos.explicacion }}</p>
-
-@if (elegidas()?.length === 0) {
-  <p class="aviso">{{ textos.vacio }}</p>
-}
-
-<ul>
-  @for (aplicacion of elegidas(); track aplicacion.id) {
-    <li class="tarjeta">
-      <div class="fila">
-        <div>
-          <h2>{{ aplicacion.nombre }}</h2>
+@if (elegidas(); as elegidas) {
+  @if (!elegidas.length) {
+    <app-aviso>{{ textos.vacio }}</app-aviso>
+  }
+  <ul class="pila" appRecolocar>
+    @for (aplicacion of elegidas; track aplicacion.id) {
+      <li class="tarjeta fila flex-wrap" animate.leave="sale">
+        <div class="min-w-0">
+          <h3 class="subtitulo">{{ aplicacion.nombre }}</h3>
           <p class="ayuda">{{ aplicacion.ejecutable }}</p>
         </div>
         <div class="acciones">
           <select
+            hlmInput
+            class="papel"
             [attr.aria-label]="textos.papel + ' ' + aplicacion.nombre"
             [disabled]="haySesion()"
             (change)="cambiarPapel(aplicacion.id, $event)"
@@ -29,54 +32,71 @@
               {{ textos.apoyo }}
             </option>
           </select>
+          <app-confirmar
+            [boton]="textos.quitar"
+            [titulo]="textos.tituloQuitar"
+            [texto]="textos.avisoQuitar"
+            [accion]="textos.quitarAplicacion"
+            [disabled]="haySesion()"
+            (confirmado)="quitar(aplicacion.id)"
+          />
+        </div>
+      </li>
+    }
+  </ul>
+
+  <div class="tarjeta abiertos">
+    <div class="fila">
+      <h3 class="subtitulo">{{ textos.abiertos }}</h3>
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        size="sm"
+        [disabled]="peticion.ocupado()"
+        (click)="actualizar()"
+      >
+        {{ textos.actualizar }}
+      </button>
+    </div>
+    <ul>
+      @for (programa of disponibles(); track programa.ejecutable) {
+        <li class="fila programa">
+          <span class="min-w-0">
+            {{ programa.nombre }} <span class="ayuda">{{ programa.ejecutable }}</span>
+          </span>
           <button
             type="button"
-            class="enlace"
+            hlmBtn
+            variant="ghost"
+            size="sm"
             [disabled]="haySesion()"
-            (click)="porQuitar.set(aplicacion.id)"
+            (click)="anadir(programa)"
           >
-            {{ textos.quitar }}
+            {{ textos.anadir }}
           </button>
-        </div>
-      </div>
-      @if (porQuitar() === aplicacion.id) {
-        <p>{{ textos.avisoQuitar }}</p>
-        <div class="acciones">
-          <button type="button" (click)="quitar(aplicacion.id)">
-            {{ textos.confirmarQuitar }}
-          </button>
-          <button type="button" class="enlace" (click)="porQuitar.set(null)">
-            {{ comun.cancelar }}
-          </button>
-        </div>
+        </li>
+      } @empty {
+        <li class="ayuda">{{ textos.sinAbiertos }}</li>
       }
-    </li>
-  }
-</ul>
+    </ul>
+  </div>
 
-<label class="casilla">
-  <input type="checkbox" [checked]="guardaProgramas()" (change)="cambiarGuardarProgramas($event)" />
-  {{ textos.guardarProgramas }}
-</label>
-<p class="ayuda">{{ textos.ayudaProgramas }}</p>
-
-<div class="fila abiertos">
-  <h2>{{ textos.abiertos }}</h2>
-  <button type="button" [disabled]="peticion.ocupado()" (click)="actualizar()">
-    {{ textos.actualizar }}
-  </button>
-</div>
-<ul>
-  @for (programa of disponibles(); track programa.ejecutable) {
-    <li class="fila programa">
+  <div class="tarjeta guardar">
+    <label class="ajuste">
       <span>
-        {{ programa.nombre }} <span class="ayuda">{{ programa.ejecutable }}</span>
+        {{ textos.guardarProgramas }}
+        <span class="ayuda block">{{ textos.ayudaProgramas }}</span>
       </span>
-      <button type="button" [disabled]="haySesion()" (click)="anadir(programa)">
-        {{ textos.anadir }}
-      </button>
-    </li>
-  } @empty {
-    <li class="ayuda">{{ textos.sinAbiertos }}</li>
-  }
-</ul>
+      <input
+        type="checkbox"
+        role="switch"
+        class="interruptor"
+        [checked]="guardaProgramas()"
+        (change)="cambiarGuardarProgramas($event)"
+      />
+    </label>
+  </div>
+} @else {
+  <app-cargando [peticion]="peticion" />
+}

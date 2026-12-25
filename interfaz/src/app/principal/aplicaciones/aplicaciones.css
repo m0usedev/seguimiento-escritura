@@ -1,12 +1,25 @@
+:host {
+  display: block;
+}
+
+.papel {
+  width: 128px;
+}
+
 .abiertos {
-  margin-top: 28px;
+  margin-top: 16px;
+}
+
+.programa:not(:last-child) {
+  border-bottom: 1px solid var(--border);
 }
 
 .programa {
-  padding: 8px 0;
-  border-bottom: 1px solid #e3e9e7;
+  min-height: 48px;
 }
 
-.programa .ayuda {
-  margin-left: 8px;
+/* La fila del interruptor es la única de su tarjeta */
+.guardar {
+  margin-top: 16px;
+  padding-block: 8px;
 }

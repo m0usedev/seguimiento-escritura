@@ -26,8 +26,8 @@ const textos = TEXTOS.ficha;
       margin: 12px 0;
     }
     dt {
-      color: #51625c;
-      font-size: 13px;
+      color: var(--muted-foreground);
+      font-size: 12px;
     }
     dd {
       margin: 0;

@@ -34,6 +34,15 @@ export interface VistaSesion {
   fallo_al_guardar: boolean;
 }
 
+/** Un hito o una meta. Coincide con `VistaRecompensa` en `src-tauri/src/vista.rs`. */
+export interface Recompensa {
+  tipo: 'hito' | 'meta';
+  /** Qué hito es: 1, 2, 3... */
+  hito: number;
+  /** Ya ha sonado una alarma: solo se celebra con la vista. */
+  en_silencio: boolean;
+}
+
 export const SIN_SESION: VistaSesion = {
   situacion: 'ninguna',
   numero: null,
@@ -70,6 +79,11 @@ export class NucleoService {
     this.vista.set(await invoke<VistaSesion>('consultar_sesion'));
   }
 
+  /** Avisa cada vez que hay un hito o una meta que celebrar. */
+  async alPremiar(celebrar: (recompensa: Recompensa) => void): Promise<void> {
+    await listen<Recompensa>('recompensa', (aviso) => celebrar(aviso.payload));
+  }
+
   /** Inicia con la plantilla elegida. Sin proyecto, el núcleo abre la ventana principal. */
   iniciar(): Promise<void> {
     return invoke('iniciar_sesion');
@@ -79,12 +93,12 @@ export class NucleoService {
     return invoke('pausar_sesion');
   }
 
-  /** Reanuda, continúa una sesión interrumpida o vuelve del resumen a escribir. */
+  /** Reanuda, continúa una sesión interrumpida o reabre la recién finalizada. */
   seguir(): Promise<void> {
     return invoke('seguir_sesion');
   }
 
-  /** Para el tiempo y abre el resumen en la ventana principal. */
+  /** Finaliza la sesión, que queda guardada, y abre su resumen en la ventana principal. */
   abrirResumen(): Promise<void> {
     return invoke('abrir_resumen');
   }

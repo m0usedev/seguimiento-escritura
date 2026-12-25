@@ -1,8 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares } from '../../formato';
+import { Recolocar } from '../../movimiento/recolocar';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { CamposOpciones } from '../campos/opciones';
+import { Cargando } from '../comun/cargando';
+import { Fallo } from '../comun/fallo';
 import {
   Aplicacion,
   DatosService,
@@ -12,28 +17,29 @@ import {
   Proyecto,
 } from '../datos.service';
 import { leerFormulario, leerOpciones, numeroOpcional, opcionesNormales } from '../formularios';
+import { PlantillasService } from '../plantillas.service';
 
 /** Lista de plantillas, con su formulario. */
 @Component({
   selector: 'app-plantillas',
-  imports: [CamposOpciones],
+  imports: [CamposOpciones, Cargando, Fallo, HlmButtonImports, HlmInputImports, Recolocar],
   templateUrl: './plantillas.html',
 })
 export class Plantillas implements OnInit {
   private readonly datos = inject(DatosService);
+  protected readonly almacen = inject(PlantillasService);
 
   protected readonly textos = TEXTOS.plantillas;
   protected readonly comun = TEXTOS.comun;
   protected readonly peticion = new Peticion();
 
-  protected readonly todas = signal<Plantilla[] | null>(null);
+  protected readonly todas = this.almacen.todas;
   protected readonly proyectos = signal<Proyecto[]>([]);
   protected readonly aplicaciones = signal<Aplicacion[]>([]);
   protected readonly etiquetas = signal<Etiqueta[]>([]);
 
   /** Lo que se está rellenando. Sin número es una plantilla nueva. */
   protected readonly formulario = signal<{ id: number | null; ficha: FichaPlantilla } | null>(null);
-  protected readonly porBorrar = signal<number | null>(null);
 
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => {
@@ -45,7 +51,7 @@ export class Plantillas implements OnInit {
       this.proyectos.set(proyectos.filter((proyecto) => !proyecto.archivado));
       this.aplicaciones.set(aplicaciones);
       this.etiquetas.set(etiquetas);
-      this.todas.set(await this.datos.plantillas());
+      await this.almacen.cargar();
     });
   }
 
@@ -75,28 +81,16 @@ export class Plantillas implements OnInit {
     this.formulario.set({ id: null, ficha });
   }
 
-  protected guardar(suceso: SubmitEvent, id: number | null): void {
+  /** Crea la plantilla o, si se indica cuál, guarda sus cambios. */
+  protected async guardar(suceso: SubmitEvent, id: number | null): Promise<void> {
     const campos = leerFormulario(suceso);
     const ficha: FichaPlantilla = {
       nombre: String(campos.get('nombre')),
       proyecto_id: numeroOpcional(campos, 'proyecto'),
       ...leerOpciones(campos),
     };
-    void this.cambiar(() => this.datos.guardarPlantilla(id, ficha));
-  }
-
-  protected borrar(id: number): void {
-    void this.cambiar(() => this.datos.borrarPlantilla(id));
-  }
-
-  /** Hace un cambio, vuelve a leer la lista y cierra lo abierto si ha ido bien. */
-  private async cambiar(accion: () => Promise<void>): Promise<void> {
-    const correcto = await this.peticion.ejecutar(async () => {
-      await accion();
-      this.todas.set(await this.datos.plantillas());
-    });
-    if (!correcto) return;
-    this.formulario.set(null);
-    this.porBorrar.set(null);
+    if (await this.peticion.ejecutar(() => this.almacen.guardar(id, ficha))) {
+      this.formulario.set(null);
+    }
   }
 }

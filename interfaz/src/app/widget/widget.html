@@ -58,7 +58,7 @@
         }
       </p>
       <p class="palabras" data-tauri-drag-region>
-        <strong data-tauri-drag-region>{{ marcador().avance }}</strong>
+        <strong data-tauri-drag-region #avance><app-cifra [valor]="sesion().avance" /></strong>
         {{ comun.palabras }}
         <span data-tauri-drag-region>{{ marcador().faltaPalabras }}</span>
       </p>
@@ -66,6 +66,9 @@
         {{ conMillares(sesion().escritas) }} {{ deSesion.escritas }} ·
         {{ conMillares(sesion().borradas) }} {{ deSesion.borradas }}
       </p>
+      @if (marcador().progreso; as progreso) {
+        <div class="barra" [class.llena]="progreso === 1" [style.--p]="progreso"></div>
+      }
     </div>
   }
 
@@ -118,7 +121,7 @@
             [disabled]="peticion.ocupado()"
             (click)="pedir('seguir')"
           >
-            {{ deSesion.continuar }}
+            {{ sesion().situacion === 'resumen' ? deSesion.seguir : deSesion.continuar }}
           </button>
         }
       }

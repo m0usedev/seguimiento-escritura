@@ -1,0 +1,68 @@
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (leidos(); as leidos) {
+  <div class="cabecera">
+    <h1 class="titulo">{{ faltaHora() ? textos.interrumpida : textos.guardada }}</h1>
+    <p class="flex items-center gap-2">
+      <span class="muestra" [style.--color]="leidos.ficha.color"></span>
+      {{ leidos.ficha.proyecto }}
+    </p>
+  </div>
+
+  @if (faltaHora()) {
+    <form class="tarjeta formulario" (submit)="confirmarHora($event)">
+      <label class="campo">
+        {{ textos.fin }}
+        <input
+          hlmInput
+          name="fin"
+          type="datetime-local"
+          step="1"
+          required
+          [value]="paraCampo(leidos.ficha.fin)"
+          [min]="paraCampo(leidos.ficha.inicio)"
+        />
+      </label>
+      <button type="submit" hlmBtn [disabled]="peticion.ocupado()">{{ textos.confirmar }}</button>
+      <p class="ayuda">{{ textos.ayudaFin }}</p>
+    </form>
+  } @else {
+    <div class="grid gap-4">
+      <app-recuento class="tarjeta block" [ficha]="leidos.ficha" />
+
+      <form class="tarjeta formulario" #formulario (submit)="guardar($event, leidos.ficha)">
+        <app-campos-cierre
+          [ficha]="leidos.ficha"
+          [etiquetas]="leidos.etiquetas"
+          [total]="leidos.detalle.total"
+          [ayuda]="ayudaTotal()"
+        />
+        <div class="acciones">
+          <button type="submit" hlmBtn [disabled]="peticion.ocupado()">
+            {{ textos.guardar }}
+          </button>
+          <button
+            type="button"
+            hlmBtn
+            variant="outline"
+            data-sonido="empezar"
+            [disabled]="peticion.ocupado()"
+            (click)="seguir(formulario, leidos.ficha)"
+          >
+            {{ textos.seguir }}
+          </button>
+        </div>
+      </form>
+
+      <details class="tarjeta">
+        <summary class="subtitulo">{{ textos.detalle }}</summary>
+        <div class="despliega">
+          <app-cifras-sesion [ficha]="leidos.ficha" />
+          <app-reparto [partes]="leidos.detalle.reparto" />
+        </div>
+      </details>
+    </div>
+  }
+} @else {
+  <app-cargando [peticion]="peticion" />
+}

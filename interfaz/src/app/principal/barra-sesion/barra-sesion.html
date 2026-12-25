@@ -1,0 +1,159 @@
+<div class="barra">
+  <div class="quien">
+    <p class="subtitulo">
+      @if (sesion().proyecto; as proyecto) {
+        <span class="muestra" [style.--color]="proyecto.color"></span>
+        <span class="nombre">{{ proyecto.nombre }}</span>
+      } @else {
+        {{ textos.sinProyecto }}
+      }
+    </p>
+    <p
+      class="estado"
+      [class.contando]="sesion().contando"
+      [title]="marcador().estado"
+      role="status"
+    >
+      {{ marcador().estado }}
+    </p>
+  </div>
+
+  @if (sesion().situacion !== 'ninguna') {
+    <p class="dato">
+      <span class="cifra">{{ marcador().tiempo }}</span>
+      <span class="ayuda">{{ marcador().faltaTiempo || textos.tiempo }}</span>
+    </p>
+    <p class="dato">
+      <span class="cifra"><app-cifra [valor]="sesion().avance" /> {{ comun.palabras }}</span>
+      <span class="ayuda">
+        {{ marcador().faltaPalabras }}
+        @if (!marcador().faltaPalabras) {
+          {{ conMillares(sesion().escritas) }} {{ deSesion.escritas }},
+          {{ conMillares(sesion().borradas) }} {{ deSesion.borradas }}
+        }
+      </span>
+    </p>
+  }
+
+  <div class="acciones">
+    @switch (sesion().situacion) {
+      @case ('ninguna') {
+        @if (!sesion().proyecto) {
+          <button type="button" hlmBtn (click)="ir.emit('proyectos')">
+            {{ textos.elegirProyecto }}
+          </button>
+        } @else {
+          @if (plantillas().length) {
+            <select
+              hlmInput
+              class="plantilla"
+              [attr.aria-label]="textos.plantilla"
+              (change)="elegirPlantilla($event)"
+            >
+              <option value="">{{ deSesion.sinPlantilla }}</option>
+              @for (plantilla of plantillas(); track plantilla.id) {
+                <option [value]="plantilla.id" [selected]="plantilla.id === sesion().plantilla?.id">
+                  {{ plantilla.nombre }}
+                </option>
+              }
+            </select>
+          }
+          <button
+            type="button"
+            hlmBtn
+            variant="outline"
+            size="icon"
+            [attr.aria-label]="textos.aMano"
+            [title]="textos.aMano"
+            (click)="configurar.emit()"
+          >
+            <ng-icon name="lucideSettings2" />
+          </button>
+          <button
+            type="button"
+            hlmBtn
+            data-sonido="empezar"
+            [disabled]="peticion.ocupado()"
+            (click)="iniciar()"
+          >
+            {{ deSesion.iniciar }}
+          </button>
+        }
+      }
+      @case ('resumen') {
+        <button type="button" hlmBtn variant="outline" (click)="ir.emit('sesiones')">
+          {{ deSesion.verResumen }}
+        </button>
+      }
+      @default {
+        @if (sesion().situacion === 'activa') {
+          <button
+            type="button"
+            hlmBtn
+            variant="outline"
+            data-sonido="pausar"
+            [disabled]="peticion.ocupado()"
+            (click)="pausar()"
+          >
+            {{ deSesion.pausar }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            hlmBtn
+            data-sonido="empezar"
+            [disabled]="peticion.ocupado()"
+            (click)="seguir()"
+          >
+            {{ sesion().situacion === 'en_pausa' ? deSesion.reanudar : deSesion.continuar }}
+          </button>
+        }
+        <button
+          type="button"
+          hlmBtn
+          variant="outline"
+          [disabled]="peticion.ocupado()"
+          (click)="finalizar()"
+        >
+          {{ deSesion.finalizar }}
+        </button>
+      }
+    }
+  </div>
+</div>
+
+@if (marcador().progreso !== null) {
+  <div
+    class="progreso"
+    [class.lleno]="marcador().progreso === 1"
+    [style.--p]="marcador().progreso"
+  ></div>
+}
+
+<app-fallo [texto]="peticion.fallo()" />
+@if (sesion().fallo_al_guardar) {
+  <app-fallo [texto]="deSesion.falloAlGuardar" consejo="" />
+}
+
+@if (sesion().situacion === 'interrumpida') {
+  <app-aviso>
+    {{ textos.avisoInterrumpida }}
+    @if (sesion().fin; as fin) {
+      {{ textos.ultimaSenal }}: {{ fechaYHora(fin) }}.
+    }
+  </app-aviso>
+}
+@if (sesion().situacion === 'en_pausa') {
+  <form class="formulario" (submit)="guardarMotivo($event)">
+    <label class="campo ancho">
+      {{ textos.motivo }}
+      <input hlmInput name="motivo" maxlength="200" (input)="motivoGuardado.set(false)" />
+    </label>
+    <button type="submit" hlmBtn variant="outline" [disabled]="peticion.ocupado()">
+      {{ textos.guardarMotivo }}
+    </button>
+    @if (motivoGuardado()) {
+      <p class="ayuda" role="status">{{ textos.motivoGuardado }}</p>
+    }
+  </form>
+}

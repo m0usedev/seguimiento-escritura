@@ -1,0 +1,34 @@
+<div class="cabecera">
+  <h1 class="titulo">{{ textos.titulo }}</h1>
+</div>
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (leidos(); as leidos) {
+  <form class="tarjeta formulario" (submit)="iniciar($event)">
+    <label class="campo ancho">
+      {{ textos.proyecto }}
+      <select hlmInput name="proyecto">
+        @for (proyecto of leidos.proyectos; track proyecto.id) {
+          <option [value]="proyecto.id" [selected]="proyecto.id === sesion().proyecto?.id">
+            {{ proyecto.nombre }}
+          </option>
+        }
+      </select>
+    </label>
+    <app-campos-opciones
+      [opciones]="opciones()"
+      [aplicaciones]="leidos.aplicaciones"
+      [etiquetas]="leidos.etiquetas"
+    />
+    <div class="acciones">
+      <button type="submit" hlmBtn data-sonido="empezar" [disabled]="peticion.ocupado()">
+        {{ textos.empezar }}
+      </button>
+      <button type="button" hlmBtn variant="ghost" (click)="cerrar.emit()">
+        {{ comun.cancelar }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <app-cargando [peticion]="peticion" />
+}

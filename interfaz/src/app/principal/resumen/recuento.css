@@ -1,0 +1,34 @@
+/* Las líneas ocupan su sitio desde el principio, para que lo de debajo no se mueva */
+.linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  visibility: hidden;
+}
+
+.linea.visible {
+  visibility: visible;
+  animation: sube 200ms var(--muelle);
+}
+
+.total {
+  border: 0;
+}
+
+.total strong {
+  color: var(--prize);
+  font-size: 40px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+@keyframes sube {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

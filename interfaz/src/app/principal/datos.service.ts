@@ -166,9 +166,14 @@ export class DatosService {
     return invoke('iniciar_a_mano', { proyecto, opciones });
   }
 
-  /** Guarda el resumen y finaliza. La hora solo se indica en una sesión interrumpida. */
-  finalizar(cierre: Cierre, fin: number | null): Promise<void> {
-    return invoke('finalizar_sesion', { cierre, fin });
+  /** Finaliza una sesión interrumpida a la hora indicada. */
+  confirmarFin(fin: number): Promise<void> {
+    return invoke('confirmar_fin', { fin });
+  }
+
+  /** Añade a la sesión recién finalizada lo rellenado en el resumen, y lo cierra. */
+  cerrarResumen(cierre: Cierre): Promise<void> {
+    return invoke('cerrar_resumen', { cierre });
   }
 
   /** Anota por qué se ha hecho la última pausa. */

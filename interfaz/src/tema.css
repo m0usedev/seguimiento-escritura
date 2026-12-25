@@ -1,0 +1,51 @@
+/*
+ * Colores, letra y formas de toda la aplicación, copiados de la sección 4 de DESIGN.md.
+ * Lo cargan las dos ventanas. El resto de los estilos usa estos nombres, nunca un color
+ * escrito a mano. La clase «dark» la pone `ventana.ts`.
+ */
+:root {
+  color-scheme: light;
+
+  --background: #f7f9f9;
+  --card: #ffffff;
+  --foreground: #14191b;
+  --muted-foreground: #566166;
+  --border: #dfe5e6;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --primary-low: #0a544e; /* canto inferior de los botones */
+  --prize: #c2410c; /* solo para lo conseguido */
+
+  --success: #15803d;
+  --warning: #b45309;
+  --destructive: #b91c1c;
+
+  --heat-0: #e8eded;
+  --heat-2: #6cc5ba;
+
+  --radius: 10px;
+  --radius-card: 16px;
+
+  --letra: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0e1113;
+  --card: #161a1d;
+  --foreground: #eef2f3;
+  --muted-foreground: #9ba7ac;
+  --border: #2a3135;
+  --primary: #2dd4bf;
+  --primary-foreground: #06201d;
+  --primary-low: #138c7e;
+  --prize: #ff9a62;
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --destructive: #f87171;
+
+  --heat-0: #22282b;
+  --heat-2: #15716a;
+}

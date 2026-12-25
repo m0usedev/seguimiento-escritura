@@ -1,12 +1,20 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
+import { Aviso } from '../comun/aviso';
+import { Cargando } from '../comun/cargando';
+import { Confirmar } from '../comun/confirmar';
+import { Fallo } from '../comun/fallo';
 import { Aplicacion, DatosService, Papel, ProgramaAbierto } from '../datos.service';
 
 /** Elige en qué programas se escribe y cuáles son de apoyo. */
 @Component({
   selector: 'app-aplicaciones',
+  imports: [Aviso, Cargando, Confirmar, Fallo, HlmButtonImports, HlmInputImports, Recolocar],
   templateUrl: './aplicaciones.html',
   styleUrl: './aplicaciones.css',
 })
@@ -15,7 +23,6 @@ export class Aplicaciones implements OnInit {
   private readonly nucleo = inject(NucleoService);
 
   protected readonly textos = TEXTOS.aplicaciones;
-  protected readonly comun = TEXTOS.comun;
   protected readonly peticion = new Peticion();
   protected readonly haySesion = computed(() => this.nucleo.sesion().situacion !== 'ninguna');
 
@@ -29,9 +36,6 @@ export class Aplicaciones implements OnInit {
   });
 
   protected readonly guardaProgramas = signal(true);
-
-  /** Aplicación que se ha pedido quitar y está sin confirmar. */
-  protected readonly porQuitar = signal<number | null>(null);
 
   ngOnInit(): void {
     this.actualizar();
@@ -57,7 +61,6 @@ export class Aplicaciones implements OnInit {
   }
 
   protected quitar(id: number): void {
-    this.porQuitar.set(null);
     this.cambiar(() => this.datos.quitarAplicacion(id));
   }
 

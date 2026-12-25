@@ -21,7 +21,12 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              {
+                "input": "src/principal.css",
+                "bundleName": "principal",
+                "inject": false
+              }
             ]
           },
           "configurations": {
@@ -52,6 +57,24 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "widget": {
+              "styles": [
+                "src/styles.css"
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/app/cual-principal.ts",
+                  "with": "src/app/cual-principal.vacia.ts"
+                }
+              ]
+            },
+            "principal": {
+              "outputPath": {
+                "base": "dist/interfaz/browser/principal",
+                "browser": ""
+              },
+              "baseHref": "/principal/"
             }
           },
           "defaultConfiguration": "production"

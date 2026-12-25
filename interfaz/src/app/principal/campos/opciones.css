@@ -3,15 +3,11 @@
   display: contents;
 }
 
-input[type='number'] {
-  width: 150px;
-}
-
 .alarma {
   display: flex;
   flex-basis: 100%;
   flex-wrap: wrap;
-  gap: 6px 20px;
+  gap: 4px 20px;
 }
 
 /* Cada sonido con su botón para oírlo */

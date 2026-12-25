@@ -10,7 +10,8 @@ const textos = TEXTOS.sesion;
 export interface Marcador {
   estado: string;
   tiempo: string;
-  avance: string;
+  /** De 0 a 1: la parte hecha de la meta de palabras o, si no hay, de la de tiempo. */
+  progreso: number | null;
   /** Lo que falta para cada meta. Vacío si no hay meta. */
   faltaTiempo: string;
   faltaPalabras: string;
@@ -25,13 +26,22 @@ export function marcadorDe(sesion: Signal<VistaSesion>): Signal<Marcador> {
     return {
       estado: textoDeEstado(vista),
       tiempo: tiempoConExtra(segundos, vista.meta_minutos),
-      avance: conMillares(vista.avance),
+      progreso: progresoDe(vista, segundos),
       faltaTiempo:
         vista.meta_minutos === null ? '' : falta(vista.meta_minutos * 60 - segundos, duracion),
       faltaPalabras:
         vista.meta_palabras === null ? '' : falta(vista.meta_palabras - vista.avance, conMillares),
     };
   });
+}
+
+function progresoDe(vista: VistaSesion, segundos: number): number | null {
+  const parte = vista.meta_palabras
+    ? vista.avance / vista.meta_palabras
+    : vista.meta_minutos
+      ? segundos / (vista.meta_minutos * 60)
+      : null;
+  return parte === null ? null : Math.min(1, Math.max(0, parte));
 }
 
 function falta(cuanto: number, escribir: (numero: number) => string): string {
@@ -44,7 +54,7 @@ function textoDeEstado(vista: VistaSesion): string {
     case 'interrumpida':
       return textos.interrumpida;
     case 'resumen':
-      return textos.enResumen;
+      return vista.fin_editable ? textos.faltaHora : textos.guardada;
     case 'en_pausa':
       if (vista.pausa === 'suspension') return textos.porSuspension;
       if (vista.pausa !== 'salida') return textos.enPausa;

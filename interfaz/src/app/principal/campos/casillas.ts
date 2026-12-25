@@ -6,7 +6,7 @@ import { Component, input } from '@angular/core';
   template: `
     @if (elementos().length) {
       <fieldset>
-        <legend>{{ titulo() }}</legend>
+        <legend class="rotulo">{{ titulo() }}</legend>
         @for (elemento of elementos(); track elemento.id) {
           <label class="casilla">
             <input
@@ -24,6 +24,11 @@ import { Component, input } from '@angular/core';
   styles: `
     :host {
       flex-basis: 100%;
+    }
+    fieldset {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 20px;
     }
   `,
 })

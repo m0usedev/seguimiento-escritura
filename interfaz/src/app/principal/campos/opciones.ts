@@ -1,6 +1,9 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
+import { Fallo } from '../comun/fallo';
 import { Aplicacion, DatosService, Etiqueta, Opciones, Sonido } from '../datos.service';
 import { Casillas } from './casillas';
 
@@ -10,7 +13,7 @@ import { Casillas } from './casillas';
  */
 @Component({
   selector: 'app-campos-opciones',
-  imports: [Casillas],
+  imports: [Casillas, Fallo, HlmButtonImports, HlmInputImports],
   templateUrl: './opciones.html',
   styleUrl: './opciones.css',
 })

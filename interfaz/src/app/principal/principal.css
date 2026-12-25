@@ -1,56 +1,40 @@
 :host {
   display: flex;
-  flex-direction: column;
   height: 100vh;
-  background: #f6f8f7;
-  color: #1d2925;
-  font-size: 14px;
 }
 
-header {
+.derecha {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding: 14px 24px 0;
-  border-bottom: 1px solid #d8e0dd;
-  background: #fff;
-}
-
-h1 {
-  margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-nav {
-  display: flex;
-  gap: 4px;
-}
-
-nav button {
-  padding: 8px 14px 12px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: #51625c;
-  font: inherit;
-  cursor: pointer;
-}
-
-nav button:hover {
-  color: #1d2925;
-}
-
-nav button[aria-current] {
-  border-color: #1f6f5c;
-  color: #1d2925;
-  font-weight: 600;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 main {
+  position: relative;
   flex: 1;
-  overflow-y: auto;
-  padding: 20px 24px 32px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  padding: 24px;
+}
+
+.apartado {
+  display: block;
+  max-width: 880px;
+}
+
+/* El que se va ocupa el mismo sitio que tenía, con el margen de `main` */
+.apartado.se-va {
+  inset: 24px 24px auto;
+}
+
+@media (max-width: 759px) {
+  main {
+    padding: 16px;
+  }
+
+  .apartado.se-va {
+    inset: 16px 16px auto;
+  }
 }

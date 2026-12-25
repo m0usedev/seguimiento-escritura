@@ -23,8 +23,14 @@ pub fn abrir(aplicacion: &AppHandle) {
     // En otro hilo: crear una ventana desde el menú de la bandeja bloquearía Tauri.
     let aplicacion = aplicacion.clone();
     thread::spawn(move || {
-        // La interfaz mira lo que hay tras «#» para saber qué ventana es.
-        let pagina = WebviewUrl::App("index.html#principal".into());
+        // La interfaz mira lo que hay tras «#» para saber qué ventana es. Ya compilada, esta
+        // ventana va en su propia carpeta, para que el widget no cargue nada suyo.
+        let direccion = if tauri::is_dev() {
+            "index.html#principal"
+        } else {
+            "principal/index.html#principal"
+        };
+        let pagina = WebviewUrl::App(direccion.into());
         let resultado = WebviewWindowBuilder::new(&aplicacion, NOMBRE, pagina)
             .title(textos::APLICACION)
             .inner_size(960.0, 680.0)

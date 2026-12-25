@@ -9,10 +9,9 @@ main {
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
-  padding: 12px 16px 14px;
-  background: #17211e;
-  color: #e8f1ee;
-  font-size: 13px;
+  padding: 12px 16px;
+  background: var(--card);
+  color: var(--foreground);
 }
 
 button {
@@ -31,17 +30,17 @@ header {
 /* Vacía si está suelta y rellena si está puesta */
 .chincheta {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin: -6px -8px -6px 0;
-  padding: 5px;
-  border-radius: 6px;
+  padding: 7px;
+  border-radius: var(--radius);
   background: none;
-  color: #a9bab4;
+  color: var(--muted-foreground);
 }
 
 .chincheta:hover {
-  background: #30423c;
+  background: var(--heat-0);
 }
 
 .chincheta svg {
@@ -53,23 +52,20 @@ header {
 }
 
 .chincheta[aria-pressed='true'] {
-  color: #9fe3cf;
+  color: var(--primary);
 }
 
 .chincheta[aria-pressed='true'] svg {
   fill: currentColor;
 }
 
-button:focus-visible {
-  outline: 2px solid #9fe3cf;
-  outline-offset: 2px;
-}
-
 .proyecto {
   overflow: hidden;
+  min-height: 32px;
+  margin: -6px 0;
   padding: 0;
   background: none;
-  color: #e8f1ee;
+  color: inherit;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -77,11 +73,12 @@ button:focus-visible {
 .proyecto::before {
   content: '';
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   margin-right: 8px;
-  border-radius: 3px;
-  background: var(--color, #62736d);
+  border-radius: 4px;
+  background: var(--color, var(--muted-foreground));
+  vertical-align: -1px;
 }
 
 .proyecto:hover {
@@ -102,25 +99,24 @@ p {
 
 .plantilla .nombre {
   overflow: hidden;
-  font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .flecha {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border-radius: 6px;
-  background: #24322d;
-  color: #e8f1ee;
-  font-size: 18px;
+  border-radius: var(--radius);
+  background: var(--heat-0);
+  color: inherit;
+  font-size: 20px;
   line-height: 1;
 }
 
 .flecha:hover {
-  background: #30423c;
+  background: var(--border);
 }
 
 .cifras p {
@@ -129,35 +125,64 @@ p {
   white-space: nowrap;
 }
 
+/* Mientras se escribe, la cifra rueda deprisa y sin llamar la atención */
 .cifras strong {
+  --giro: 220ms;
+
+  display: inline-block;
   font-size: 24px;
   font-weight: 600;
 }
 
 /* Lo que falta para la meta, a la derecha */
-.cifras span {
+.cifras p > span {
   float: right;
   margin-top: 9px;
-  color: #a9bab4;
+  color: var(--muted-foreground);
   font-size: 12px;
 }
 
 .cifras .detalle {
-  color: #a9bab4;
+  color: var(--muted-foreground);
   font-size: 12px;
+}
+
+.barra {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--heat-0);
+}
+
+.barra::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary);
+  transform: scaleX(var(--p));
+  transform-origin: 0 50%;
+  transition: transform 220ms var(--firme);
+}
+
+.barra.llena::before {
+  background: var(--prize);
 }
 
 footer {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
+  padding-bottom: 4px;
 }
 
 /* El punto indica si se está contando; el texto lo dice también sin color */
 .estado {
   overflow: hidden;
-  color: #a9bab4;
+  color: var(--muted-foreground);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -169,45 +194,50 @@ footer {
   height: 8px;
   margin-right: 8px;
   border-radius: 50%;
-  background: #62736d;
+  background: var(--muted-foreground);
 }
 
 .estado.contando {
-  color: #e8f1ee;
+  color: inherit;
 }
 
 .estado.contando::before {
-  background: #4fd1a5;
+  background: var(--primary);
 }
 
 .fallo {
   display: -webkit-box;
   overflow: hidden;
-  color: #ffb4a6;
-  font-size: 11px;
+  color: var(--destructive);
+  font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+/* Botones con canto: al pulsar bajan sus 4 px y vuelven con rebote */
 footer button {
-  padding: 5px 14px;
-  border-radius: 6px;
-  background: #30423c;
-  color: #e8f1ee;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  background: var(--heat-0);
+  box-shadow: 0 4px 0 var(--border);
+  color: inherit;
   font-weight: 600;
-}
-
-footer button:hover {
-  background: #3d544c;
+  transition:
+    transform 180ms var(--muelle),
+    box-shadow 180ms var(--muelle);
 }
 
 footer button.destacado {
-  background: #9fe3cf;
-  color: #10201b;
+  background: var(--primary);
+  box-shadow: 0 4px 0 var(--primary-low);
+  color: var(--primary-foreground);
 }
 
-footer button.destacado:hover {
-  background: #b9eddd;
+footer button:active:enabled {
+  box-shadow: 0 0 0 transparent;
+  transform: translateY(4px);
+  transition-duration: 30ms;
 }
 
 footer button:disabled {

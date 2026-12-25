@@ -1,34 +1,29 @@
-.tarjeta {
-  border-left: 5px solid var(--color, #1f6f5c);
-}
-
 .cifras {
   flex: none;
-  margin: 0;
-  color: #51625c;
+  color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
 
-.cifras strong {
-  color: #1d2925;
-  font-size: 18px;
+.cifras .cifra {
+  color: var(--foreground);
 }
 
 .nota {
-  margin: 10px 0 0;
+  margin-top: 8px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   user-select: text;
 }
 
-h3 {
-  margin: 0 0 4px;
-  color: #51625c;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .lista {
   margin-bottom: 12px;
   font-variant-numeric: tabular-nums;
+}
+
+.formulario {
+  margin-top: 16px;
+}
+
+.tarjeta > .acciones {
+  margin: 8px 0 -8px -12px;
 }
