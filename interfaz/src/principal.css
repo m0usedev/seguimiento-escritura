@@ -248,10 +248,11 @@
    * o -1 y lo pone la ventana principal.
    *
    * Solo las siete primeras: las demás no caben en pantalla, y cada una que se anima ocupa
-   * memoria gráfica.
+   * memoria gráfica. La clase «entra» la pone Angular solo al añadir la tarjeta: sin ella,
+   * la octava repetiría la entrada cada vez que se borra una de las primeras.
    */
   .por-piezas > :nth-child(-n + 7),
-  .pila > li:nth-child(-n + 7) {
+  .pila > li.entra:nth-child(-n + 7) {
     animation: llega 520ms var(--firme) backwards;
     animation-delay: calc(50ms + var(--turno) * 38ms);
   }

@@ -49,7 +49,7 @@
   }
   <ul class="pila" appRecolocar>
     @for (plantilla of todas; track plantilla.id) {
-      <li class="tarjeta fila flex-wrap" animate.leave="sale">
+      <li class="tarjeta fila flex-wrap" animate.enter="entra" animate.leave="sale">
         <div class="min-w-0">
           <h2 class="subtitulo">{{ plantilla.nombre }}</h2>
           <p class="ayuda">{{ resumen(plantilla) }}</p>

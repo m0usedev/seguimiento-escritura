@@ -3,7 +3,7 @@
 
 <ul class="pila filas" appRecolocar>
   @for (etiqueta of todas(); track etiqueta.id) {
-    <li animate.leave="sale">
+    <li animate.enter="entra" animate.leave="sale">
       @if (editando() === etiqueta.id) {
         <form class="formulario" (submit)="renombrar($event, etiqueta.id)">
           <label class="campo ancho">

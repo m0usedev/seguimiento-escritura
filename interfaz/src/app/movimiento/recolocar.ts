@@ -16,6 +16,8 @@ export class Recolocar {
   /** Dónde estaba cada elemento la última vez, medido desde el borde de la lista. */
   private sitios = new Map<HTMLElement, number>();
   private ancho = 0;
+  /** Los que se están yendo. Angular les quita la clase «sale» justo antes de eliminarlos. */
+  private readonly yendose = new WeakSet<HTMLElement>();
 
   constructor() {
     const observador = new MutationObserver(() => this.recolocar());
@@ -48,8 +50,16 @@ export class Recolocar {
 
   private medir(): Map<HTMLElement, number> {
     const elementos = [...this.lista.children] as HTMLElement[];
+    for (const elemento of elementos) {
+      if (elemento.classList.contains('sale')) {
+        this.yendose.add(elemento);
+      } else if (this.yendose.has(elemento)) {
+        // Sin la clase volvería a ocupar su hueco un instante y empujaría a los demás.
+        elemento.style.display = 'none';
+      }
+    }
     // El que se está yendo ya no ocupa sitio.
-    const quedan = elementos.filter((elemento) => !elemento.classList.contains('sale'));
+    const quedan = elementos.filter((elemento) => !this.yendose.has(elemento));
     return new Map(quedan.map((elemento) => [elemento, elemento.offsetTop]));
   }
 }

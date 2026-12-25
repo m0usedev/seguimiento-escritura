@@ -31,7 +31,7 @@
 
 <ul class="pila" appRecolocar>
   @for (proyecto of activos(); track proyecto.id) {
-    <li class="tarjeta" animate.leave="sale">
+    <li class="tarjeta" animate.enter="entra" animate.leave="sale">
       @if (abierto('editar', proyecto.id)) {
         <ng-container
           [ngTemplateOutlet]="ficha"

@@ -12,7 +12,7 @@
   }
   <ul class="pila" appRecolocar>
     @for (aplicacion of elegidas; track aplicacion.id) {
-      <li class="tarjeta fila flex-wrap" animate.leave="sale">
+      <li class="tarjeta fila flex-wrap" animate.enter="entra" animate.leave="sale">
         <div class="min-w-0">
           <h3 class="subtitulo">{{ aplicacion.nombre }}</h3>
           <p class="ayuda">{{ aplicacion.ejecutable }}</p>

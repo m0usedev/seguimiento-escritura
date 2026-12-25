@@ -8,7 +8,7 @@
   }
   <ul class="pila" appRecolocar>
     @for (sesion of sesiones; track sesion.id) {
-      <li class="tarjeta" animate.leave="sale">
+      <li class="tarjeta" animate.enter="entra" animate.leave="sale">
         <div class="fila">
           <div class="min-w-0">
             <h2 class="subtitulo flex items-center gap-2">
