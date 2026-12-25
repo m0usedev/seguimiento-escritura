@@ -36,8 +36,31 @@ Pasas a WhatsApp y vuelves dos minutos después:
 | Escribiendo | Corre | Conectado | Se atiende |
 | En una aplicación de apoyo o dentro del margen | Corre | Desconectado | Se atiende |
 | Pausa por salida, bloqueo o suspensión | Parado | Desconectado | Se atiende, para reanudar |
-| Pausa a mano, o esperando un clic | Parado | Desconectado | No se atiende |
+| Pausa a mano, o esperando un clic | Parado | Desconectado, aunque vuelvas | Se atiende, para el reparto |
 | Resumen, interrumpida o sin sesión | Parado | Desconectado | No se atiende |
+
+## En qué se va el tiempo
+
+Cada programa que pasa delante abre un «tramo» y cierra el anterior, también en pausa.
+`reparto.rs` cruza los tramos con las pausas y saca bloques seguidos, sin huecos. Al sumar los
+del mismo programa sale la lista del resumen. En la fase 4, esos mismos bloques en orden
+serán la línea de tiempo.
+
+Lo que no es un programa lleva una marca, como `@bloqueo`, y la interfaz la cambia por su
+texto. Una salida es pasar de la sesión a otro programa: si vas a WhatsApp y de ahí a Chrome,
+son dos tramos y una sola salida.
+
+## El widget, delante y detrás
+
+Windows avisa cuando el widget gana o pierde el foco, y `widget.rs` lo coloca: delante si se
+está usando o tiene la chincheta, y si no, detrás de todo. El dueño de la ventana sigue siendo
+el escritorio, por eso se conserva al pulsar Win + D. No hace falta vigilar nada más.
+
+## Corregir una sesión ya hecha
+
+El total que se escribe es el que marcaba el editor al acabar esa sesión, y la diferencia se
+guarda como ajuste. Si una sesión posterior tiene su propio total, se le descuenta el cambio:
+ese total lo dio el editor y sigue siendo cierto. Borrar una sesión sí resta sus palabras.
 
 ## Si la aplicación se cierra de golpe
 
@@ -58,6 +81,7 @@ Pasas a WhatsApp y vuelves dos minutos después:
 | `cronometro.rs` | Calcula el tiempo trabajado con las horas de inicio y las pausas |
 | `lugar.rs` | Dice si un programa es de escritura, de apoyo o de fuera |
 | `metas.rs` | Decide cuándo se alcanza cada meta |
+| `reparto.rs` | Divide una sesión en bloques y suma cuánto se ha llevado cada programa |
 | `sesion.rs` | Rehecho: une lo anterior con el contador y apunta los hechos que hay que guardar |
 
 ### `crates/datos`: la base de datos
@@ -65,10 +89,11 @@ Pasas a WhatsApp y vuelves dos minutos después:
 | Archivo | Qué hace |
 | --- | --- |
 | `migraciones/002_sesiones.sql` | Añade la alarma a cada sesión y separa los ajustes en `v_sesion` |
-| `sesiones.rs` | Rehecho: guarda los hechos, continúa y finaliza |
+| `migraciones/003_sonido_por_meta.sql` | Un sonido por meta, y qué cuenta como salida |
+| `sesiones.rs` | Rehecho: guarda los hechos, continúa, finaliza, corrige y borra |
 | `plantillas.rs` | Las plantillas y las opciones con las que empieza una sesión |
 | `etiquetas.rs` | Las etiquetas y a qué están puestas |
-| `historial.rs` | Las sesiones hechas, con sus pausas y salidas |
+| `historial.rs` | Las sesiones hechas, con sus pausas, salidas y reparto del tiempo |
 
 ### `crates/sistema`: lo propio de Windows
 
@@ -76,7 +101,8 @@ Pasas a WhatsApp y vuelves dos minutos después:
 | --- | --- |
 | `equipo.rs` | Ventana invisible que recibe los avisos de bloqueo y suspensión |
 | `foco.rs`, `escucha.rs` | Dicen el papel del programa y conectan el teclado solo si hace falta |
-| `sonido.rs` | Toca un sonido de Windows con el volumen elegido |
+| `sonido.rs` | Toca un sonido de Windows con el volumen elegido y corta el anterior |
+| `escritorio.rs` | Además de anclar el widget, lo trae delante |
 
 ### `src-tauri`: la aplicación
 
@@ -85,6 +111,8 @@ Pasas a WhatsApp y vuelves dos minutos después:
 | `sesion_en_marcha.rs` | El hilo dueño de la sesión: recibe avisos y encargos, guarda y publica |
 | `vista.rs` | Lo que la interfaz necesita para pintar la sesión |
 | `estado.rs` | Se queda con la base de datos, las copias y la última vista |
+| `widget.rs`, `ordenes/widget.rs` | Cuándo está delante el widget, y la chincheta |
+| `bandeja.rs` | Un clic trae el widget; el botón derecho abre el menú |
 | `ordenes/plantillas.rs`, `ordenes/etiquetas.rs` | Lo que puede pedir la interfaz sobre ellas |
 
 ### `interfaz`: Angular
@@ -95,7 +123,7 @@ Pasas a WhatsApp y vuelves dos minutos después:
 | `marcador.ts` | Prepara los textos que comparten el widget y la ventana principal |
 | `principal/sesion/` | Empezar, pausar, resumen y recuperación |
 | `principal/plantillas/`, `historial/`, `etiquetas/` | Sus apartados |
-| `principal/campos/` | Piezas repetidas: casillas, opciones de una sesión y sus cifras |
+| `principal/campos/` | Piezas repetidas: casillas, opciones, cifras, reparto y campos del resumen |
 | `principal/formularios.ts` | Convierte lo rellenado en un formulario en datos |
 
 ## Por qué se ha hecho así
@@ -121,36 +149,38 @@ Pasas a WhatsApp y vuelves dos minutos después:
 | `..Vista::default()` | Rellenar el resto de campos con otro valor, como `...objeto` en TypeScript | `vista` |
 | `Option::take` | Llevarse lo que hay dentro y dejar el hueco vacío | `dejar_de_escuchar` |
 | `#[serde(flatten)]` | Poner los campos de una pieza al nivel de la que la contiene | `plantillas.rs` |
+| `static` y `Mutex` | Un dato único para todo el programa, que se usa por turnos | `sonido.rs` |
 | `matches!` | Preguntar si un valor tiene cierta forma | `sesion.rs`, `escucha.rs` |
 
 ## Tus datos al actualizar
 
 Es la primera versión que cambia el esquema. Al abrirla se guarda antes una copia,
-`antes-de-actualizar-esquema-1.sqlite`, en la carpeta `copias` que está junto a los datos.
+`antes-de-actualizar-esquema-1.sqlite` (o `-2` si ya tenías una 0.3.0 de prueba), en la carpeta `copias` que está junto a los datos.
 Después el cambio se aplica entero o no se aplica. Para volver atrás, sigue los pasos de la
 [fase 1](fase-1.md#tus-datos-y-cómo-restaurar-una-copia).
 
 ## Consumo
 
-Mediciones del 24 de diciembre de 2026 en el ordenador de desarrollo, de 6 a 15 segundos cada
-una y con `docs/medir-consumo.ps1`:
+Mediciones en el ordenador de desarrollo, de 6 a 15 segundos cada una y con
+`docs/medir-consumo.ps1`. La de la bandeja es del 24 de diciembre de 2026 y las demás, del 25,
+con la versión definitiva:
 
 | Situación | Memoria máxima | Límite | CPU | Límite |
 | --- | --- | --- | --- | --- |
 | En la bandeja, sin ventanas ni sesión | 4,3 MB | 20 MB | 0,00 % | 0 % |
-| Widget visible, sin sesión | 109,8 MB | 120 MB | 0,04 % | 1 % |
-| Sesión activa con el widget visible, con teclas simuladas | 113,9 MB | 120 MB | 0,17 % | 1 % |
-| En pausa por salida, con el widget visible | 100,5 MB | 120 MB | 0,00 % | 1 % |
-| Widget y ventana principal, con el historial abierto | 165,2 MB | 300 MB | 0,03 % | 1 % |
+| Widget visible, sin sesión | 98,4 MB | 120 MB | 0,00 % | 1 % |
+| Sesión activa con el widget visible, con teclas simuladas | 101,2 MB | 120 MB | 0,13 % | 1 % |
+| En pausa por salida, con el widget visible | 100,9 MB | 120 MB | 0,09 % | 1 % |
+| Widget y ventana principal, con el historial abierto | 134,0 MB | 300 MB | 0,01 % | 1 % |
 
-El widget en sesión queda cerca de su límite. Casi todo es del navegador que lo dibuja, y
-habrá que vigilarlo en la fase 3, que añade más widgets.
+De un día a otro la memoria del widget ha variado unos 12 MB: casi toda es del navegador que lo
+dibuja. Habrá que vigilarla en la fase 3, que añade más widgets.
 
 ## Lo que aún no hace
 
 - Barras de progreso y objetivos, recordar dónde está el widget y arrancar con Windows.
   Llegan en la fase 3.
-- Editar o borrar sesiones pasadas y verlas en gráficas. Llega en la fase 4.
+- Las gráficas, también la línea de tiempo y el reparto de cada sesión. Llegan en la fase 4.
 - Aviso de inactividad, modo revisión y atajo de teclado global. Llegan en la fase 6.
 - Si un programa colgado pasa delante, Windows puede no avisar. Lo que se teclee en él no se
   cuenta, pero la sesión puede tardar en pausarse hasta que se pulse una tecla.

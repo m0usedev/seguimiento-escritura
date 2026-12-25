@@ -69,7 +69,7 @@ Windows y dar el visto bueno. No me pidas nunca contraseñas ni claves.
 - **Privacidad:** las teclas se clasifican al llegar y se descartan. Nunca se guardan ni
   se escriben en registros, tampoco en modo de depuración.
 - **Escucha:** el teclado solo está conectado con una sesión activa y una aplicación de
-  escritura delante. El foco, además, en las pausas que se reanudan solas.
+  escritura delante. El foco, además, en las pausas, para reanudar y para repartir el tiempo.
 - **Sin archivos del usuario:** la aplicación no pide ni abre los documentos en los que
   se escribe.
 - **Consumo:** cumple los límites de la tabla de consumo. Nada de bucles que pregunten

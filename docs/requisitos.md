@@ -1,6 +1,6 @@
 # Seguimiento de escritura: requisitos de la aplicación
 
-Versión del 24 de diciembre de 2026.
+Versión del 25 de diciembre de 2026.
 
 Aplicación de escritorio para Windows, local y para un solo usuario, que mide cuánto se escribe y cuánto tiempo se dedica a ello. Tiene cuatro piezas: sesiones de trabajo cronometradas, objetivos con barra de progreso, un panel con calendarios y gráficas, y widgets fijos en el escritorio. Los datos se guardan en SQLite y se exportan a Excel. Se construye pensando en llevarla más adelante a Mac y Linux.
 
@@ -110,14 +110,15 @@ Al volver, la sesión se reanuda sola. También se puede configurar para que esp
 
 Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Tampoco lo es usar los widgets o la propia aplicación. Bloquear el equipo sí lo es, y sin margen.
 
-- **Al empezar:** si se inicia sin estar en una aplicación de la sesión, pasado el margen se pausa hasta entrar en ella. Esa espera no es una salida.
+- **Al empezar:** si se inicia sin estar en una aplicación de la sesión, pasado el margen se pausa hasta entrar en ella. Esa espera no es una salida, pero se apunta en qué programa se pasa.
 - **Aplicaciones de apoyo:** entrar en una no pausa, y reanuda una pausa por salida.
 - **La propia aplicación:** usarla no pausa ni reanuda.
 
 ### Qué se registra
 
-- Número de salidas, hora y duración de cada una, y a qué programa se fue.
-- Tiempo con el foco en cada aplicación y palabras escritas en cada una.
+- Número de salidas, hora y duración de cada una, y a qué programa se fue. Pasar por varios programas antes de volver es una sola salida.
+- Tiempo con el foco en cada programa y palabras escritas en cada aplicación.
+- En qué se va el tiempo en pausa, también en las pausas a mano: cuánto con cada programa delante, con el equipo bloqueado o suspendido y con la aplicación cerrada. Lo trabajado y lo parado, juntos, suman la sesión entera.
 - Rato más largo de concentración sin ninguna salida.
 
 Se conoce el programa, no su contenido: si se abre YouTube, consta como «Chrome». Guardar el nombre del programa se puede desactivar.
@@ -145,7 +146,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 - Se elige una plantilla o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
 - Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
-- Cada meta tiene su propia alarma, que se puede activar o silenciar. El sonido, de los que trae Windows, y el volumen se eligen una vez para las dos.
+- Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
 - Las plantillas se crean, editan, duplican y borran. Cambiar una plantilla no altera las sesiones ya hechas con ella.
 
 ### Durante la sesión
@@ -160,6 +161,16 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 «Finalizar» para el tiempo y muestra un resumen en la ventana principal, con sitio para una nota, etiquetas y, si se quiere, el total de palabras del proyecto que marca el editor. Desde ahí se guarda o se sigue escribiendo. La diferencia con el total del editor es un ajuste: cambia el avance, no las palabras escritas ni borradas. Se puede finalizar antes de llegar a la meta: queda como «no alcanzada», sin perder ningún dato.
 
+El resumen enseña también cuánto tiempo se ha llevado cada programa, trabajando y en pausa.
+
+### Corregir una sesión finalizada
+
+Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas y el total del editor, o borrar la sesión con sus palabras, previa confirmación.
+
+- El total es el que marcaba el editor **al acabar esa sesión**.
+- Si después hay otra sesión con su propio total, ese sigue valiendo: el cambio se descuenta en ella.
+- Cambiar de proyecto se lleva las palabras de la sesión.
+
 ### Qué se guarda de cada sesión
 
 | Dato | Detalle |
@@ -167,6 +178,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 | Inicio y fin | Fecha y hora exactas |
 | Pausas | Hora de inicio, hora de reanudación, duración, motivo y origen: manual o automática por salida, inactividad, suspensión o cierre |
 | Salidas | Cuántas, cuándo, cuánto duró cada una y a qué programa |
+| Reparto del tiempo | Cuánto con cada programa delante, trabajando y en pausa |
 | Tiempo total, en pausa y trabajado | Trabajado = total − pausas |
 | Metas fijadas | Minutos y palabras que se marcaron al empezar |
 | Resultado de cada meta | Si se alcanzó y en qué momento exacto |
@@ -322,6 +334,13 @@ Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplic
 
 El panel trae cuatro gráficas de partida: palabras por día, tiempo por semana, ritmo por hora del día y metas alcanzadas.
 
+### Gráficas de cada sesión
+
+Van en el resumen y en el detalle del historial:
+
+- **Línea de tiempo:** una barra desde que empezó la sesión hasta que terminó, dividida en bloques en orden. El ancho de cada uno es lo que duró. Un color para el tiempo escribiendo y uno por cada programa usado en pausa.
+- **Reparto:** barras con la parte de toda la sesión que se ha llevado cada programa.
+
 ## Widgets de escritorio
 
 Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocadas sobre el escritorio. No usan el panel de widgets de Windows 11, porque ese panel [solo aparece al abrirlo](https://learn.microsoft.com/windows/apps/design/widgets) y aquí la barra debe estar siempre visible.
@@ -333,7 +352,9 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 | Calendario | Uno o varios de los calendarios configurados | Abrir ese día en el panel |
 
 - Se pueden poner varios a la vez, cada uno con su configuración.
-- Cada widget elige su capa: pegado al escritorio, detrás de las demás ventanas, o siempre por encima.
+- Un widget está pegado al escritorio, detrás de las demás ventanas. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
+- Un clic en el icono junto al reloj trae el widget delante. El menú sale con el botón derecho.
+- Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
 - Se arrastran y se redimensionan. Después se bloquean para no moverlos sin querer.
 - Recuerdan posición, tamaño y monitor. Si ese monitor no está conectado, pasan al principal.
@@ -354,7 +375,7 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `plantilla` | Configuraciones para empezar sesiones |
 | `sesion` | Inicio, fin, días que toca, estado, metas, momento en que se alcanzó cada una y qué hacer al salir |
 | `pausa` | Inicio, fin, origen y motivo de cada pausa |
-| `tramo_foco` | Cada rato con el foco en un programa; de aquí salen las salidas |
+| `tramo_foco` | Cada rato con el foco en un programa, también en pausa; de aquí salen las salidas y el reparto del tiempo |
 | `registro_palabras` | Palabras escritas, borradas, modificadas y pegadas, por aplicación y minuto |
 | `objetivo` | Medida, filtros, meta, periodo y días de escritura de cada barra |
 | `objetivo_plazo` | Los plazos de cada objetivo: fecha, horas, sesiones, días o ritmo |
@@ -472,7 +493,8 @@ El Rust se escribe sencillo y con comentarios, aunque quede algo más largo. Cad
 Escuchar el teclado de todo el sistema es delicado, así que estas reglas no son opcionales:
 
 - Solo se escucha con una sesión activa y, si hay aplicaciones elegidas, con una de ellas delante. El resto del tiempo el teclado está desconectado, no ignorado.
-- En una pausa por salida, bloqueo o suspensión se sigue atendiendo a qué programa está delante, para poder reanudar. En una pausa a mano, o si hay que esperar a un clic, no se escucha nada.
+- En una pausa se sigue atendiendo a qué programa está delante, para reanudar y para saber en qué se va el tiempo. El teclado está desconectado: en una pausa a mano, o si hay que esperar a un clic, ni siquiera se conecta al volver a la aplicación de escritura.
+- Mientras se enseña el resumen, o sin sesión, no se escucha nada.
 - Cada tecla se clasifica al llegar como letra, separador, borrado o movimiento, y se descarta. Nunca se guarda ni se escribe en registros de errores.
 - El widget y la bandeja muestran siempre si se está contando.
 
@@ -676,8 +698,9 @@ CREATE TABLE plantilla (
   meta_palabras INTEGER,
   alarma_tiempo INTEGER NOT NULL DEFAULT 1,
   alarma_palabras INTEGER NOT NULL DEFAULT 1,
-  sonido TEXT,                   -- uno de los que trae Windows
-  volumen INTEGER NOT NULL DEFAULT 70
+  sonido TEXT,                   -- el del tiempo, uno de los de Windows
+  volumen INTEGER NOT NULL DEFAULT 70,
+  sonido_palabras TEXT
 );
 
 CREATE TABLE sesion (
@@ -705,7 +728,8 @@ CREATE TABLE sesion (
   meta_palabras_en TEXT,
   nota TEXT,
   sonido TEXT,                   -- copiados al empezar
-  volumen INTEGER NOT NULL DEFAULT 70
+  volumen INTEGER NOT NULL DEFAULT 70,
+  sonido_palabras TEXT
 );
 
 -- Solo puede haber una sesión sin finalizar
@@ -723,7 +747,7 @@ CREATE TABLE pausa (
 );
 
 -- Un tramo por cada rato seguido con el foco en un programa.
--- Las salidas son los tramos con papel 'fuera'.
+-- «programa» lleva una marca con «@» si no es un programa: '@bloqueo', '@suspension'.
 CREATE TABLE tramo_foco (
   id INTEGER PRIMARY KEY,
   sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
@@ -843,7 +867,15 @@ SELECT s.id, s.proyecto_id, s.modo, s.estado, s.inicio, s.fin,
   s.meta_minutos, s.meta_palabras, s.meta_tiempo_en, s.meta_palabras_en,
   t.total_s, t.pausa_s, t.total_s - t.pausa_s AS trabajado_s,
   (SELECT count(*) FROM tramo_foco f
-    WHERE f.sesion_id = s.id AND f.papel = 'fuera') AS salidas,
+    WHERE f.sesion_id = s.id AND f.papel = 'fuera'
+      -- Solo cuenta pasar de la sesión a fuera, y sin haber pausado a mano
+      AND (SELECT a.papel FROM tramo_foco a
+        WHERE a.sesion_id = s.id AND a.id < f.id
+        ORDER BY a.id DESC LIMIT 1) <> 'fuera'
+      AND NOT EXISTS (SELECT 1 FROM pausa pa
+        WHERE pa.sesion_id = s.id AND pa.origen = 'manual'
+          AND pa.inicio <= f.inicio
+          AND (pa.fin IS NULL OR pa.fin > f.inicio))) AS salidas,
   p.escritas, p.borradas, p.modificadas, p.pegadas, p.ajuste,
   p.escritas + p.pegadas - p.borradas + p.ajuste AS avance
 FROM sesion s

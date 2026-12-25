@@ -1,20 +1,24 @@
 # Cambios
 
-## v0.3.0 (24 de diciembre de 2026)
+## v0.3.0 (25 de diciembre de 2026)
 
 Sesiones con tiempo, pausas y metas.
 
 - Cronómetro. Al salir a otro programa se pausa y al volver se reanuda, con un margen de
   5 segundos que se puede cambiar.
 - Pausa a mano, con motivo. Bloquear o suspender el equipo también pausa.
-- Metas de minutos y de palabras, con alarma. Al pasarlas se ve el extra: «30:00 + 12:40».
+- Metas de minutos y de palabras, con una alarma distinta para cada una. Al pasarlas se ve el extra: «30:00 + 12:40».
 - Plantillas para empezar con un clic, y sesiones configuradas a mano.
 - Si la aplicación se cierra de golpe, la sesión se puede continuar o finalizar.
 - Resumen al finalizar, con nota, etiquetas y corrección del total del proyecto.
-- Historial con las 50 últimas sesiones: pausas, salidas y palabras por aplicación.
+- Historial con las 50 últimas sesiones: pausas, salidas y palabras por aplicación. Se
+  pueden corregir y borrar.
+- Cuánto tiempo se lleva cada programa, trabajando y en pausa.
+- El widget pasa delante al pulsarlo o con un clic en el icono junto al reloj. Con la
+  chincheta se queda siempre encima.
 - Etiquetas para proyectos, plantillas y sesiones.
 - Las aplicaciones de apoyo ya no pausan la sesión.
-- Se puede elegir no guardar a qué programa se sale.
+- Se puede elegir no guardar qué programas de fuera se usan.
 
 Al actualizar se conservan los datos, y antes se hace una copia de seguridad.
 
