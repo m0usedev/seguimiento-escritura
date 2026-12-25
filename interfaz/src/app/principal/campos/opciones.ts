@@ -34,6 +34,22 @@ export class CamposOpciones implements OnInit {
     })),
   );
 
+  /** El sonido de cada meta. */
+  protected readonly alarmas = computed(() => [
+    {
+      campo: 'sonido',
+      titulo: this.textos.sonidoTiempo,
+      probar: this.textos.probarTiempo,
+      elegido: this.opciones().sonido,
+    },
+    {
+      campo: 'sonido_palabras',
+      titulo: this.textos.sonidoPalabras,
+      probar: this.textos.probarPalabras,
+      elegido: this.opciones().sonido_palabras,
+    },
+  ]);
+
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => this.sonidos.set(await this.datos.sonidos()));
   }

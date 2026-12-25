@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { conMillares } from '../formato';
 import { marcadorDe } from '../marcador';
 import { NucleoService } from '../nucleo.service';
@@ -24,13 +24,26 @@ export class Widget implements OnInit {
   protected readonly sesion = this.nucleo.sesion;
   protected readonly marcador = marcadorDe(this.sesion);
   protected readonly peticion = new Peticion();
+  /** Si la chincheta está puesta. */
+  protected readonly fijado = signal(false);
 
   ngOnInit(): void {
-    void this.peticion.ejecutar(() => this.nucleo.conectar());
+    void this.peticion.ejecutar(async () => {
+      await this.nucleo.conectar();
+      this.fijado.set(await this.nucleo.fijado());
+    });
   }
 
   protected pedir(orden: Orden): void {
     void this.peticion.ejecutar(() => this.nucleo[orden]());
+  }
+
+  protected cambiarFijado(): void {
+    const fijado = !this.fijado();
+    void this.peticion.ejecutar(async () => {
+      await this.nucleo.fijar(fijado);
+      this.fijado.set(fijado);
+    });
   }
 
   protected pasarPlantilla(adelante: boolean): void {

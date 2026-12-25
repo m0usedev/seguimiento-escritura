@@ -94,6 +94,15 @@ export class NucleoService {
     return invoke('pasar_plantilla', { adelante });
   }
 
+  /** Si el widget está siempre por encima de las demás ventanas. */
+  fijado(): Promise<boolean> {
+    return invoke('consultar_fijado');
+  }
+
+  fijar(fijado: boolean): Promise<void> {
+    return invoke('fijar_widget', { fijado });
+  }
+
   abrirPrincipal(): Promise<void> {
     return invoke('abrir_principal');
   }

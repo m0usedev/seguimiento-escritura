@@ -1,13 +1,27 @@
 <main data-tauri-drag-region>
-  <button
-    type="button"
-    class="proyecto"
-    [title]="textos.abrir"
-    [style.--color]="sesion().proyecto?.color"
-    (click)="pedir('abrirPrincipal')"
-  >
-    {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
-  </button>
+  <header data-tauri-drag-region>
+    <button
+      type="button"
+      class="proyecto"
+      [title]="textos.abrir"
+      [style.--color]="sesion().proyecto?.color"
+      (click)="pedir('abrirPrincipal')"
+    >
+      {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+    </button>
+    <button
+      type="button"
+      class="chincheta"
+      [attr.aria-pressed]="fijado()"
+      [attr.aria-label]="textos.fijar"
+      [title]="fijado() ? textos.soltar : textos.fijar"
+      (click)="cambiarFijado()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 3h8l-1.5 7 3.5 4H6l3.5-4zM12 14v7" />
+      </svg>
+    </button>
+  </header>
 
   @if (sesion().situacion === 'ninguna') {
     @if (sesion().hay_plantillas) {

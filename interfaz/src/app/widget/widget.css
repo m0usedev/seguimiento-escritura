@@ -21,9 +21,51 @@ button {
   cursor: pointer;
 }
 
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Vacía si está suelta y rellena si está puesta */
+.chincheta {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -6px -8px -6px 0;
+  padding: 5px;
+  border-radius: 6px;
+  background: none;
+  color: #a9bab4;
+}
+
+.chincheta:hover {
+  background: #30423c;
+}
+
+.chincheta svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.chincheta[aria-pressed='true'] {
+  color: #9fe3cf;
+}
+
+.chincheta[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+button:focus-visible {
+  outline: 2px solid #9fe3cf;
+  outline-offset: 2px;
+}
+
 .proyecto {
-  align-self: flex-start;
-  max-width: 100%;
   overflow: hidden;
   padding: 0;
   background: none;

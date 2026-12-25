@@ -13,3 +13,10 @@ input[type='number'] {
   flex-wrap: wrap;
   gap: 6px 20px;
 }
+
+/* Cada sonido con su botón para oírlo */
+.sonido {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}

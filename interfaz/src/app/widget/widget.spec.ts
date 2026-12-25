@@ -14,6 +14,8 @@ describe('Widget', () => {
     abrirResumen: vi.fn(),
     pasarPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
+    fijado: vi.fn(),
+    fijar: vi.fn(),
   };
   let pantalla: ComponentFixture<Widget>;
 
@@ -32,6 +34,8 @@ describe('Widget', () => {
     sesion.set(SIN_SESION);
     TestBed.configureTestingModule({ providers: [{ provide: NucleoService, useValue: nucleo }] });
     pantalla = TestBed.createComponent(Widget);
+    // Deja terminar las peticiones encadenadas de la carga
+    await new Promise((seguir) => setTimeout(seguir));
     await pantalla.whenStable();
   });
 
@@ -104,6 +108,16 @@ describe('Widget', () => {
     await pulsar('Continuar');
     expect(nucleo.seguir).toHaveBeenCalledOnce();
     expect(boton('Finalizar')).toBeDefined();
+  });
+
+  it('la chincheta se pone y se quita', async () => {
+    const chincheta = () => elemento().querySelector<HTMLButtonElement>('.chincheta')!;
+    for (const puesta of ['true', 'false']) {
+      chincheta().click();
+      await pantalla.whenStable();
+      expect(chincheta().getAttribute('aria-pressed')).toBe(puesta);
+    }
+    expect(nucleo.fijar.mock.calls).toEqual([[true], [false]]);
   });
 
   it('sin proyecto ofrece elegirlo en la ventana principal', async () => {

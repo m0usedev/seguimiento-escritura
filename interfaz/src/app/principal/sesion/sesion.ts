@@ -5,8 +5,9 @@ import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { CamposOpciones } from '../campos/opciones';
-import { Casillas } from '../campos/casillas';
+import { CamposCierre } from '../campos/cierre';
 import { CifrasSesion } from '../campos/cifras-sesion';
+import { Reparto } from '../campos/reparto';
 import {
   Aplicacion,
   DatosService,
@@ -15,19 +16,14 @@ import {
   Opciones,
   Plantilla,
   Proyecto,
+  TiempoPorPrograma,
 } from '../datos.service';
-import {
-  leerFormulario,
-  leerOpciones,
-  marcadas,
-  numeroOpcional,
-  opcionesNormales,
-} from '../formularios';
+import { leerCierre, leerFormulario, leerOpciones, opcionesNormales } from '../formularios';
 
 /** Empieza, sigue y finaliza la sesión. */
 @Component({
   selector: 'app-sesion',
-  imports: [CamposOpciones, Casillas, CifrasSesion],
+  imports: [CamposCierre, CamposOpciones, CifrasSesion, Reparto],
   templateUrl: './sesion.html',
   styleUrl: './sesion.css',
 })
@@ -55,6 +51,8 @@ export class ApartadoSesion {
   protected readonly etiquetas = signal<Etiqueta[]>([]);
   /** Los totales de la sesión, para el resumen. */
   protected readonly ficha = signal<FichaSesion | null>(null);
+  /** En qué se ha ido su tiempo, para el resumen. */
+  protected readonly reparto = signal<TiempoPorPrograma[]>([]);
   /** Lo que se está configurando a mano. */
   protected readonly aMano = signal<Opciones | null>(null);
   protected readonly motivoGuardado = signal(false);
@@ -93,7 +91,9 @@ export class ApartadoSesion {
     this.aplicaciones.set(aplicaciones);
     this.etiquetas.set(etiquetas);
     const numero = this.sesion().numero;
-    if (conFicha && numero !== null) this.ficha.set(await this.datos.ficha(numero));
+    if (!conFicha || numero === null) return;
+    this.reparto.set((await this.datos.detalle(numero)).reparto);
+    this.ficha.set(await this.datos.ficha(numero));
   }
 
   // --- Empezar ---
@@ -142,11 +142,7 @@ export class ApartadoSesion {
 
   protected finalizar(suceso: SubmitEvent): void {
     const campos = leerFormulario(suceso);
-    const cierre = {
-      nota: String(campos.get('nota')),
-      etiquetas: marcadas(campos, 'etiquetas'),
-      total: numeroOpcional(campos, 'total'),
-    };
+    const cierre = leerCierre(campos);
     const fin = campos.get('fin');
     void this.peticion.ejecutar(() =>
       this.datos.finalizar(cierre, fin ? desdeCampo(String(fin)) : null),

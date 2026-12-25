@@ -1,4 +1,4 @@
-import { Opciones } from './datos.service';
+import { Cierre, Opciones } from './datos.service';
 
 /** Evita que el navegador recargue la página y devuelve lo que se ha rellenado. */
 export function leerFormulario(suceso: SubmitEvent): FormData {
@@ -17,6 +17,15 @@ export function marcadas(campos: FormData, nombre: string): number[] {
   return campos.getAll(nombre).map(Number);
 }
 
+/** Lee lo que se ha rellenado en `<app-campos-cierre>`. */
+export function leerCierre(campos: FormData): Cierre {
+  return {
+    nota: String(campos.get('nota')),
+    etiquetas: marcadas(campos, 'etiquetas'),
+    total: numeroOpcional(campos, 'total'),
+  };
+}
+
 /** Lee lo que se ha rellenado en `<app-campos-opciones>`. */
 export function leerOpciones(campos: FormData): Opciones {
   return {
@@ -30,6 +39,7 @@ export function leerOpciones(campos: FormData): Opciones {
     alarma_tiempo: campos.has('alarma_tiempo'),
     alarma_palabras: campos.has('alarma_palabras'),
     sonido: String(campos.get('sonido') ?? '') || null,
+    sonido_palabras: String(campos.get('sonido_palabras') ?? '') || null,
     volumen: Number(campos.get('volumen')),
   };
 }
@@ -47,6 +57,7 @@ export function opcionesNormales(aplicaciones: number[]): Opciones {
     alarma_tiempo: true,
     alarma_palabras: true,
     sonido: null,
+    sonido_palabras: 'tada',
     volumen: 70,
   };
 }

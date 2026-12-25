@@ -80,16 +80,7 @@
       <form class="tarjeta" (submit)="finalizar($event)">
         <h2>{{ textos.resumen }}: {{ ficha.proyecto }}</h2>
         <app-cifras-sesion [ficha]="ficha" />
-        <label class="entero">
-          {{ textos.nota }}
-          <textarea name="nota" rows="3" maxlength="4000">{{ ficha.nota }}</textarea>
-        </label>
-        <app-casillas
-          campo="etiquetas"
-          [titulo]="comun.etiquetas"
-          [elementos]="etiquetas()"
-          [marcados]="ficha.etiquetas"
-        />
+        <app-reparto [partes]="reparto()" />
         @if (sesion().fin_editable) {
           <label>
             {{ textos.fin }}
@@ -103,11 +94,12 @@
             />
           </label>
         }
-        <label>
-          {{ textos.total }}
-          <input name="total" type="number" min="0" step="1" [placeholder]="conMillares(total())" />
-        </label>
-        <p class="ayuda">{{ ayudaTotal() }}</p>
+        <app-campos-cierre
+          [ficha]="ficha"
+          [etiquetas]="etiquetas()"
+          [total]="total()"
+          [ayuda]="ayudaTotal()"
+        />
         <div class="acciones">
           <button type="submit" class="destacado" [disabled]="peticion.ocupado()">
             {{ textos.guardar }}

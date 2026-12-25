@@ -69,21 +69,31 @@
     {{ textos.alarmaPalabras }}
   </label>
 </div>
-<label>
-  {{ textos.sonido }}
-  <select name="sonido" #sonido>
-    @for (opcion of sonidos(); track opcion.archivo) {
-      <option [value]="opcion.archivo" [selected]="opcion.archivo === opciones().sonido">
-        {{ opcion.nombre }}
-      </option>
-    }
-  </select>
-</label>
+@for (alarma of alarmas(); track alarma.campo) {
+  <div class="sonido">
+    <label>
+      {{ alarma.titulo }}
+      <select [name]="alarma.campo" #sonido>
+        @for (opcion of sonidos(); track opcion.archivo) {
+          <option [value]="opcion.archivo" [selected]="opcion.archivo === alarma.elegido">
+            {{ opcion.nombre }}
+          </option>
+        }
+      </select>
+    </label>
+    <button
+      type="button"
+      [attr.aria-label]="alarma.probar"
+      (click)="probar(sonido.value, volumen.value)"
+    >
+      {{ textos.probar }}
+    </button>
+  </div>
+}
 <label>
   {{ textos.volumen }}
   <input name="volumen" type="range" min="0" max="100" [value]="opciones().volumen" #volumen />
 </label>
-<button type="button" (click)="probar(sonido.value, volumen.value)">{{ textos.probar }}</button>
 
 <app-casillas
   campo="etiquetas"

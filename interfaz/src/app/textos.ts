@@ -37,6 +37,8 @@ export const TEXTOS = {
     abrir: 'Abrir la ventana principal',
     anterior: 'Plantilla anterior',
     siguiente: 'Plantilla siguiente',
+    fijar: 'Dejar siempre encima',
+    soltar: 'Devolver al escritorio',
   },
   principal: {
     titulo: 'Seguimiento de escritura',
@@ -62,13 +64,28 @@ export const TEXTOS = {
       'La aplicación se cerró con esta sesión abierta. Si la continúas, el tiempo que ha estado cerrada cuenta como pausa.',
     ultimaSenal: 'Última señal',
     resumen: 'Resumen',
-    nota: 'Nota',
-    total: 'Total del proyecto en tu editor',
     ayudaTotal:
       'Opcional. Según la aplicación, el proyecto lleva {total}. Si tu editor marca otra cifra, escríbela y se guardará la diferencia como ajuste.',
     fin: 'Hora de finalizar',
     guardar: 'Guardar y finalizar',
     seguir: 'Seguir escribiendo',
+  },
+  cierre: {
+    nota: 'Nota',
+    total: 'Total del proyecto en tu editor',
+  },
+  reparto: {
+    trabajando: 'Tiempo trabajado, por programa',
+    enPausa: 'Tiempo en pausa, por programa',
+    menosDeUno: 'menos del 1 %',
+    marcas: {
+      '@bloqueo': 'Equipo bloqueado',
+      '@suspension': 'Equipo suspendido',
+      '@cierre': 'Aplicación cerrada',
+      '@pausa': 'Pausa a mano',
+      '@propia': 'Seguimiento de escritura',
+      '@otro': 'Otro programa',
+    },
   },
   ficha: {
     trabajado: 'Trabajado',
@@ -94,10 +111,15 @@ export const TEXTOS = {
     detalle: 'Ver detalle',
     ocultar: 'Ocultar',
     pausas: 'Pausas',
-    salidas: 'Salidas',
+    salidas: 'Programas de fuera, en orden',
     aplicaciones: 'Palabras por aplicación',
     ninguna: 'Ninguna',
-    sinNombre: 'Otro programa',
+    ningunPrograma: 'Ninguno',
+    proyecto: 'Proyecto',
+    ayudaTotal:
+      'Opcional. Según la aplicación, el proyecto llevaba {total} al acabar esta sesión. Si tu editor marcaba otra cifra, escríbela y se guardará la diferencia como ajuste.',
+    avisoBorrar:
+      'Se borrarán también sus palabras y se restarán del proyecto. No se puede deshacer.',
     cualquiera: 'Cualquier programa',
     origenes: {
       manual: 'a mano',
@@ -131,9 +153,12 @@ export const TEXTOS = {
     reanudar: 'Reanudar sola al volver',
     alarmaTiempo: 'Alarma al cumplir el tiempo',
     alarmaPalabras: 'Alarma al cumplir las palabras',
-    sonido: 'Sonido',
+    sonidoTiempo: 'Sonido del tiempo',
+    sonidoPalabras: 'Sonido de las palabras',
     volumen: 'Volumen',
     probar: 'Oír',
+    probarTiempo: 'Oír el sonido del tiempo',
+    probarPalabras: 'Oír el sonido de las palabras',
   },
   etiquetas: {
     ayuda: 'Sirven para clasificar proyectos, plantillas y sesiones.',
@@ -159,7 +184,7 @@ export const TEXTOS = {
   aplicaciones: {
     explicacion:
       'Las palabras se cuentan en las aplicaciones de escritura. Las de apoyo no cuentan, pero tampoco pausan la sesión.',
-    guardarProgramas: 'Guardar a qué programa se sale durante una sesión',
+    guardarProgramas: 'Guardar qué programas se usan fuera de la escritura durante una sesión',
     ayudaProgramas: 'Solo se guarda su nombre, nunca el título de la ventana.',
     vacio: 'No has elegido ninguna: ahora mismo cuenta lo que escribas en cualquier programa.',
     papel: 'Papel de',

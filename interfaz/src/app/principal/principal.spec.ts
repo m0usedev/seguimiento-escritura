@@ -2,7 +2,14 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
 import type { Mocked } from 'vitest';
-import { Aplicacion, DatosService, FichaSesion, Plantilla, Proyecto } from './datos.service';
+import {
+  Aplicacion,
+  DatosService,
+  DetalleSesion,
+  FichaSesion,
+  Plantilla,
+  Proyecto,
+} from './datos.service';
 import { opcionesNormales } from './formularios';
 import { Principal } from './principal';
 
@@ -33,6 +40,7 @@ describe('Principal', () => {
   };
   const ficha: FichaSesion = {
     id: 9,
+    proyecto_id: 1,
     proyecto: 'Novela',
     color: '#1f6f5c',
     plantilla: 'Mañanas',
@@ -53,6 +61,20 @@ describe('Principal', () => {
     meta_palabras_en: null,
     nota: 'Capítulo 3',
     etiquetas: [3],
+  };
+
+  const detalle: DetalleSesion = {
+    pausas: [
+      { inicio: ficha.inicio, fin: ficha.inicio + 340, origen: 'salida', motivo: 'llamada' },
+    ],
+    salidas: [{ inicio: ficha.inicio, fin: ficha.inicio + 300, programa: 'WhatsApp' }],
+    reparto: [
+      { nombre: 'Obsidian', trabajando: true, segundos: 2560 },
+      { nombre: 'WhatsApp', trabajando: false, segundos: 300 },
+      { nombre: '@bloqueo', trabajando: false, segundos: 40 },
+    ],
+    aplicaciones: [{ aplicacion: null, avance: 600 }],
+    total: 900,
   };
 
   const sesion = signal<VistaSesion>(SIN_SESION);
@@ -97,10 +119,14 @@ describe('Principal', () => {
     ]);
     datos.plantillas.mockResolvedValue([mananas]);
     datos.etiquetas.mockResolvedValue([{ id: 3, nombre: 'borrador' }]);
-    datos.sonidos.mockResolvedValue([{ archivo: 'Alarm01', nombre: 'Alarma 1' }]);
+    datos.sonidos.mockResolvedValue([
+      { archivo: 'Alarm01', nombre: 'Alarma 1' },
+      { archivo: 'tada', nombre: 'Fanfarria' },
+    ]);
     datos.guardaProgramas.mockResolvedValue(true);
     datos.historial.mockResolvedValue([ficha]);
     datos.ficha.mockResolvedValue(ficha);
+    datos.detalle.mockResolvedValue(detalle);
     datos.copias.mockResolvedValue({ carpeta: 'D:\\copias', ultima: '2026-12-24', fallo: null });
     TestBed.configureTestingModule({
       providers: [
@@ -210,7 +236,21 @@ describe('Principal', () => {
       meta_palabras: 200,
       alarma_tiempo: false,
       sonido: 'Alarm01',
+      sonido_palabras: 'tada',
     });
+  });
+
+  it('deja oír por separado el sonido de cada meta', async () => {
+    await pulsar('Plantillas');
+    await pulsar('Nueva plantilla');
+    for (const boton of elemento().querySelectorAll<HTMLButtonElement>('.sonido button')) {
+      boton.click();
+    }
+    await esperar();
+    expect(datos.probarSonido.mock.calls).toEqual([
+      ['Alarm01', 70],
+      ['tada', 70],
+    ]);
   });
 
   it('duplica una plantilla sin tocar la original', async () => {
@@ -258,6 +298,7 @@ describe('Principal', () => {
     await esperar();
     expect(elemento().textContent).toContain('30:00 + 12:40');
     expect(elemento().textContent).toContain('no alcanzada');
+    expect(elemento().textContent).toContain('WhatsApp · 5:00 · 10 %');
     expect(elemento().textContent).toContain('el proyecto lleva 1.100');
     expect(elemento().querySelector('[name=fin]')).toBeNull();
     rellenar('nota', 'Fin del capítulo');
@@ -286,20 +327,43 @@ describe('Principal', () => {
   });
 
   it('enseña el historial y el detalle de cada sesión', async () => {
-    datos.detalle.mockResolvedValue({
-      pausas: [
-        { inicio: ficha.inicio, fin: ficha.inicio + 340, origen: 'salida', motivo: 'llamada' },
-      ],
-      salidas: [{ inicio: ficha.inicio, fin: ficha.inicio + 340, programa: 'WhatsApp' }],
-      aplicaciones: [{ aplicacion: null, avance: 600 }],
-    });
     await pulsar('Historial');
     expect(elemento().textContent).toContain('Capítulo 3');
     await pulsar('Ver detalle');
     const texto = elemento().textContent!.replace(/\s+/g, ' ');
     expect(texto).toContain('5:40 · por salida · llamada');
-    expect(texto).toContain('5:40 · WhatsApp');
+    expect(texto).toContain('5:00 · WhatsApp');
+    expect(texto).toContain('Obsidian · 42:40 · 88 %');
+    expect(texto).toContain('Equipo bloqueado · 0:40 · 1 %');
     expect(texto).toContain('Cualquier programa: 600');
     expect(texto).toContain('844 palabras por hora');
+  });
+
+  it('corrige una sesión del historial con el total de entonces', async () => {
+    const cuentos = { ...novela, id: 2, nombre: 'Cuentos' };
+    datos.proyectos.mockResolvedValue([novela, cuentos, { ...novela, id: 3, archivado: true }]);
+    await pulsar('Historial');
+    await pulsar('Editar');
+    expect(elemento().textContent).toContain('llevaba 900 al acabar');
+    expect(elemento().querySelectorAll('[name=proyecto] option').length).toBe(2);
+    rellenar('proyecto', '2');
+    rellenar('nota', 'Capítulo 4');
+    rellenar('total', '920');
+    await pulsar('Guardar');
+    expect(datos.editarSesion).toHaveBeenCalledWith(9, 2, {
+      nota: 'Capítulo 4',
+      etiquetas: [3],
+      total: 920,
+    });
+    expect(elemento().querySelector('form')).toBeNull();
+  });
+
+  it('pide confirmación antes de borrar una sesión', async () => {
+    await pulsar('Historial');
+    await pulsar('Borrar');
+    expect(datos.borrarSesion).not.toHaveBeenCalled();
+    expect(elemento().textContent).toContain('No se puede deshacer');
+    await pulsar('Sí, borrar');
+    expect(datos.borrarSesion).toHaveBeenCalledWith(9);
   });
 });

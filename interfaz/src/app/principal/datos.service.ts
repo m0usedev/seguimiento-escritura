@@ -37,7 +37,9 @@ export interface Opciones {
   meta_palabras: number | null;
   alarma_tiempo: boolean;
   alarma_palabras: boolean;
+  /** El de la meta de tiempo. */
   sonido: string | null;
+  sonido_palabras: string | null;
   volumen: number;
 }
 
@@ -68,6 +70,7 @@ export interface Cierre {
 /** Una sesión con sus totales. Coincide con `FichaSesion` en `historial.rs`. */
 export interface FichaSesion {
   id: number;
+  proyecto_id: number;
   proyecto: string;
   color: string;
   plantilla: string | null;
@@ -92,11 +95,21 @@ export interface FichaSesion {
 
 export type OrigenPausa = 'manual' | 'salida' | 'inactividad' | 'suspension' | 'cierre';
 
-/** Las pausas, las salidas y las palabras por aplicación de una sesión. */
+/** Lo que ha durado un programa, por separado con el tiempo corriendo y en pausa. */
+export interface TiempoPorPrograma {
+  nombre: string;
+  trabajando: boolean;
+  segundos: number;
+}
+
+/** Las pausas, los programas, el reparto del tiempo y las palabras por aplicación de una sesión. */
 export interface DetalleSesion {
   pausas: { inicio: number; fin: number | null; origen: OrigenPausa; motivo: string | null }[];
   salidas: { inicio: number; fin: number | null; programa: string | null }[];
+  reparto: TiempoPorPrograma[];
   aplicaciones: { aplicacion: string | null; avance: number }[];
+  /** Lo que llevaba el proyecto al acabar la sesión. */
+  total: number;
 }
 
 export type Papel = 'escritura' | 'apoyo';
@@ -173,6 +186,16 @@ export class DatosService {
 
   historial(): Promise<FichaSesion[]> {
     return invoke('listar_historial');
+  }
+
+  /** Corrige una sesión finalizada. El total es el que marcaba el editor al acabarla. */
+  editarSesion(id: number, proyecto: number, cierre: Cierre): Promise<void> {
+    return invoke('editar_sesion', { id, proyecto, cierre });
+  }
+
+  /** Borra una sesión finalizada con sus palabras. */
+  borrarSesion(id: number): Promise<void> {
+    return invoke('borrar_sesion', { id });
   }
 
   plantillas(): Promise<Plantilla[]> {
