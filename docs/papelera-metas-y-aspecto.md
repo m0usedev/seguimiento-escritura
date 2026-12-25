@@ -38,9 +38,29 @@ cualquier programa de fuera, con su margen. Eso trae dos casos especiales:
 otra. Al cumplirla, `sesion_en_marcha.rs` avisa del premio. Con «Interrumpir» activado, además:
 
 1. Pausa la sesión como si se hubiera pulsado «Pausar» y marca `cumplida`.
-2. `widget::llamar` trae el widget, aunque se hubiera quitado, y lo deja por encima.
-3. El widget ignora el teclado un segundo y medio, y algo más con cada tecla que siga
-   llegando: `frenar`, en `widget.ts`.
+2. `noticia.rs` decide qué ventana la da y la trae delante. Es el widget, salvo que esté
+   quitado y en Ajustes se haya elegido la aplicación.
+3. Si esa ventana está cerrada, el aviso del premio llegaría antes de que cargue y se
+   perdería. Por eso se deja apuntado en `Estado`, y la ventana lo recoge al abrirse
+   (`recoger_recompensa`).
+4. La ventana ignora el teclado un segundo y medio, y algo más con cada tecla que siga
+   llegando: `freno-teclado.service.ts`.
+5. El widget se queda por encima hasta que pierde el foco. Si Windows no se lo ha dado,
+   `llamar`, en `widget.rs`, lo baja a los 10 segundos.
+
+## Editar la plantilla desde el widget
+
+Funciona igual que el premio: la orden `editar_plantilla` apunta cuál es en `Estado`, avisa y
+abre la ventana principal. Si estaba abierta, oye el aviso; si no, la recoge al cargar.
+
+## Sonido y movimiento por ventana
+
+Cada preferencia lleva el nombre de su ventana: `volumen_principal`, `volumen_widget`. La
+interfaz sabe en cuál está con `VENTANA`, en `ventana.ts`, y lee la suya. La migración 005
+copia lo que ya se había elegido a las dos.
+
+`palabras_por_hito` está en los ajustes y en cada plantilla. En la plantilla puede ir vacía, y
+entonces manda la de los ajustes.
 
 ## Tema y zoom
 
@@ -48,18 +68,24 @@ otra. Al cumplirla, `sesion_en_marcha.rs` avisa del premio. Con «Interrumpir» 
   La barra de título la pinta Windows, y se cambia desde `barra_de_titulo.rs`. No se usa la
   función de Tauri porque cambia el tema de todas las ventanas a la vez.
 - **Zoom.** Es el del navegador. El widget cambia además de tamaño, y la ventana principal, su
-  tamaño mínimo, para que todo siga cabiendo.
+  tamaño mínimo, para que todo siga cabiendo. Cambiar ese mínimo la sacaba de la pantalla
+  completa. Ahora solo se toca si el zoom es otro, y si ocupa toda la pantalla se espera a que
+  deje de ocuparla: `ajustar_minimo`, en `principal.rs`.
 
 ## Archivos nuevos
 
 | Archivo | Qué hace |
 | --- | --- |
 | `crates/datos/migraciones/004_papelera_y_meta_principal.sql` | Las columnas nuevas y las vistas |
+| `crates/datos/migraciones/005_efectos_por_ventana.sql` | Sonido y movimiento por ventana, y los hitos de cada plantilla |
+| `src-tauri/src/noticia.rs` | Qué ventana dice que se ha cumplido la meta |
+| `freno-teclado.service.ts` | Ignora las teclas que ya venían de camino |
+| `movimiento/celebrar.ts` | El hito y el premio, comunes a las dos ventanas |
 | `crates/datos/src/papelera.rs` | Borrar, recuperar, eliminar y lo que caduca |
 | `crates/sistema/src/windows/barra_de_titulo.rs` | Oscurece la barra de título de una ventana |
 | `src-tauri/src/ordenes/papelera.rs` | Las órdenes de la papelera |
 | `principal/papelera/` | El apartado de la papelera |
-| `principal/ajustes/aspecto.ts`, `dias-papelera.ts` | Los ajustes nuevos |
+| `principal/ajustes/aspecto.ts`, `dias-papelera.ts`, `noticia.ts` | Los ajustes nuevos |
 | `zoom.ts` | Los tamaños posibles y las teclas que los cambian |
 | `sonido-botones.ts` | El sonido de los botones, común a las dos ventanas |
 
@@ -71,6 +97,7 @@ otra. Al cumplirla, `sesion_en_marcha.rs` avisa del premio. Con «Interrumpir» 
 | Vista SQL | Una consulta con nombre que se usa como una tabla | Migración 004 |
 | `Default` | El valor de fábrica de un tipo: `Meta::Palabras` | `metas.rs` |
 | `AtomicBool` | Un sí o no que varios hilos pueden mirar a la vez | `widget.rs`, `LLAMANDO` |
+| `Option::take_if` | Saca un valor solo si cumple algo, y deja el hueco vacío | `estado.rs`, `recoger_recompensa` |
 
 ## Consumo
 
@@ -80,7 +107,7 @@ una y con las herramientas de depuración conectadas:
 | Situación | Memoria máxima | Límite |
 | --- | --- | --- |
 | Widget quitado y ventana cerrada | 4,3 MB | 20 MB |
-| Sesión activa, tras un hito y un premio | 117,5 MB | 120 MB |
+| Sesión activa, tras un hito y un premio | 113,8 a 117,5 MB | 120 MB |
 | Lo mismo, con el widget al 125 % | 119,5 MB | 120 MB |
 | Lo mismo, con el widget al 150 % | **125,4 MB, se pasa** | 120 MB |
 | Con la ventana principal, tras recorrerla | 255,8 MB | 300 MB |
@@ -92,4 +119,4 @@ La CPU se queda por debajo del 0,25 % en todas.
 - El widget se crea ya con su tamaño, y no pequeño para agrandarlo después: ahorra unos 10 MB.
 - Los primeros papelitos de esta versión, 36 y con las esquinas redondeadas, gastaban unos
   10 MB. Los de ahora, unos 3.
-- El paquete inicial del widget pasa de 169 a 173 kB.
+- El paquete inicial del widget pasa de 169 a 179 kB.

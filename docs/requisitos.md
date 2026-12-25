@@ -161,7 +161,8 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 - Se elige una plantilla o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
 - Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
 - **Meta principal:** con las dos metas puestas se elige cuál da la sesión por cumplida, las palabras o el tiempo. La barra y el premio siguen esa; la otra solo avisa con su alarma. Si solo hay una, es esa.
-- **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Si Windows no le da el foco, al menos se queda visible por encima.
+- **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Se queda por encima hasta que se va a otra ventana; si Windows no le da el foco, unos 10 segundos.
+- **Con el widget quitado**, se elige en los ajustes qué pasa delante al interrumpir: el widget, que vuelve, o la ventana principal. La que sea da la noticia y celebra el premio, aunque haya que abrirla en ese momento.
 - Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
 - Las plantillas se crean, editan, duplican y borran. Cambiar una plantilla no altera las sesiones ya hechas con ella.
 
@@ -171,7 +172,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
 - Lo escrito durante una pausa no se cuenta.
-- Cada 100 palabras de avance hay un hito, y al cumplir la meta principal, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras, los sonidos y el movimiento se cambian en los ajustes. Cómo se ven y suenan está en `DESIGN.md`.
+- Cada 100 palabras de avance hay un hito, y al cumplir la meta principal, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras se cambia en los ajustes, y cada plantilla o sesión a mano puede tener el suyo; con 0 no hay hitos. Los sonidos y el movimiento se eligen por separado para la ventana principal y para el widget. Cómo se ven y suenan está en `DESIGN.md`.
 - Solo puede haber una sesión abierta a la vez.
 
 ### Al finalizar
@@ -385,15 +386,15 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 
 - Se pueden poner varios a la vez, cada uno con su configuración.
 - Un widget está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
-- Un clic en el icono junto al reloj trae el widget delante. El menú sale con el botón derecho.
+- Un clic en el icono junto al reloj abre la ventana principal. El menú sale con el botón derecho, y desde él se muestra u oculta el widget.
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
-- Un botón ✕ lo quita sin cerrar la aplicación ni parar la sesión. Vuelve con un clic en el icono junto al reloj o al abrir de nuevo la aplicación.
+- Un botón ✕ lo quita sin cerrar la aplicación ni parar la sesión. Vuelve desde el menú del icono junto al reloj o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
 - Se arrastran y se redimensionan. Después se bloquean para no moverlos sin querer.
 - **Dónde aparecen:** se elige en los ajustes sobre un dibujo del monitor dividido en cuadros: esquinas, bordes y centro. Con varios monitores, también en cuál. Se pueden arrastrar a otro sitio, pero al volver a abrir la aplicación o reiniciar el equipo aparecen en el cuadro elegido. La opción «Donde lo dejé» recuerda en su lugar la última posición.
 - Recuerdan su tamaño. Si el monitor elegido no está conectado, pasan al principal.
-- La opacidad y el tema son configurables. El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal, donde el zoom cambia también con Ctrl y +, − o 0.
-- Un botón abre la ventana principal por su primer apartado.
+- La opacidad y el tema son configurables. El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal. El zoom de la que tenga el foco cambia también con Ctrl y +, − o 0.
+- Un botón abre la ventana principal por su primer apartado, y otro, el formulario de la plantilla elegida.
 - Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema y puede arrancar con Windows.
 - Todo lo que hace un widget se puede hacer también desde la aplicación.
 
@@ -644,6 +645,8 @@ Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al
 - **Valoración de la sesión:** nota de energía o ánimo del 1 al 5, para cruzarla con el ritmo.
 - **Comparativas y récords:** esta semana frente a la anterior, mejor día y sesión más larga.
 - **Resumen semanal:** una notificación el domingo con lo escrito y lo que falta.
+- **Notificaciones de logros:** un aviso en un lado de la pantalla, como el logro de un juego, al cumplirse un hito o cualquiera de las metas, también la que no es la principal. Tiene que admitir las metas que se añadan en el futuro. Se activan y se configuran en la plantilla de la sesión.
+- **Papelitos fuera del widget:** que el premio salga del recuadro. Un widget no puede dibujar fuera de su ventana, así que necesita otra transparente encima, que deje pasar los clics. Es la misma pieza que las notificaciones de logros y conviene hacerlas juntas. Antes hace falta una prueba técnica: con otra ventana web se pasaría del límite de memoria, así que habría que dibujarla desde Rust.
 - **Hitos:** metas intermedias dentro de un objetivo, cada una con su plazo, como «primer acto, 30.000 palabras, antes de marzo».
 
 ## Plan por fases para Claude Code
@@ -746,7 +749,8 @@ CREATE TABLE plantilla (
   borrado_en TEXT,
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
     CHECK (meta_principal IN ('palabras', 'tiempo')),
-  interrumpir INTEGER NOT NULL DEFAULT 0
+  interrumpir INTEGER NOT NULL DEFAULT 0,
+  palabras_por_hito INTEGER      -- vacío: el de los ajustes
 );
 
 CREATE TABLE sesion (
@@ -779,7 +783,8 @@ CREATE TABLE sesion (
   borrado_en TEXT,
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
     CHECK (meta_principal IN ('palabras', 'tiempo')),
-  interrumpir INTEGER NOT NULL DEFAULT 0
+  interrumpir INTEGER NOT NULL DEFAULT 0,
+  palabras_por_hito INTEGER      -- vacío: el de los ajustes
 );
 
 -- Solo puede haber una sesión sin finalizar

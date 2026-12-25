@@ -174,7 +174,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - Si coinciden varios premios, solo se muestra el mayor.
 - Mientras se escribe, el widget como mucho hace un hito o un premio.
 - Los papelitos son 24, de 10 x 14 px, sin esquinas redondeadas ni cambios de tamaño: cada detalle de esos cuesta varios megas en el widget.
-- Si la sesión se interrumpe al cumplir la meta, el widget lleva un borde en color de premio hasta que se elige «Seguir» o «Finalizar».
+- Si la sesión se interrumpe al cumplir la meta, la ventana que da la noticia lleva un borde en color de premio hasta que se elige «Seguir» o «Finalizar». Es el widget o, si está quitado y así se ha elegido, la barra de sesión de la ventana principal.
 
 ### El recuento
 
@@ -218,11 +218,11 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Nada se anima en bucle. Al terminar un efecto, sus elementos se eliminan.
 - ECharts anima sus propias gráficas: usa `animationDurationUpdate: 650` y una curva sin rebote para que vaya acorde.
 - En el widget, los datos se actualizan como mucho una vez por segundo. Una recompensa puede animarse durante su duración, y después el consumo vuelve a cero.
-- Con `prefers-reduced-motion` o la opción «Reducir movimiento», todo cambia de golpe y no hay papelitos ni botes.
+- Con `prefers-reduced-motion` o la opción «Reducir movimiento» de esa ventana, todo cambia de golpe y no hay papelitos ni botes.
 
 ## 6. Sonido
 
-- Ajustes: sonido activado o no, volumen general y tres grupos por separado: botones, hitos y premios.
+- Ajustes, por separado para la ventana principal y para el widget: sonido activado o no, volumen y los grupos de cada una. El widget tiene hitos, premios y botones; la ventana, premios y botones.
 - De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, arrastrar, seleccionar días y borrar.
 - **Nunca** suena cada palabra ni cada tecla.
 - Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.
