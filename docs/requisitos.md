@@ -467,7 +467,7 @@ Solo el núcleo escribe en la base de datos. Por eso la ventana principal se pue
 | --- | --- |
 | Base | Tauri 2 en su versión estable, no la 3, que sigue en pruebas |
 | Interfaz | Angular sin `zone.js`, y ECharts cargando solo los tipos de gráfica usados |
-| Componentes de la ventana principal | spartan/ui con Tailwind CSS 4. Necesita `@angular/cdk`, `@angular/forms`, `luxon`, `tw-animate-css` y una utilidad para combinar clases. El widget no carga nada de esto |
+| Componentes de la ventana principal | spartan/ui con Tailwind CSS 4. Necesita `@angular/cdk`, `@angular/forms`, `luxon`, `tw-animate-css` y una utilidad para combinar clases. El widget no carga nada de esto: cada ventana se compila por separado |
 | Iconos | Lucide, con `@ng-icons/lucide` |
 | Teclado en Windows | Raw Input, [más ligero que interceptar las teclas](https://learn.microsoft.com/sv-se/archive/blogs/alejacma/global-hooks-getting-lost-on-windows-7) y sin frenar a otros programas |
 | Programa con foco | El aviso de Windows de [cambio de ventana activa](https://devblogs.microsoft.com/oldnewthing/20131202-00/?p=2503), sin preguntar cada poco |
