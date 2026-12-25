@@ -125,6 +125,14 @@ export class NucleoService {
     return invoke('fijar_widget', { fijado });
   }
 
+  /**
+   * Avisa de que se ha pulsado el widget, porque Windows no siempre lo hace. Con una sesión
+   * en marcha, estar en él cuenta como una salida.
+   */
+  usarWidget(): Promise<void> {
+    return invoke('usar_widget');
+  }
+
   /** Quita el widget. La sesión sigue en marcha. */
   quitarWidget(): Promise<void> {
     return invoke('quitar_widget');

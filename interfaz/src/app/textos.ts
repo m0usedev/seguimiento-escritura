@@ -16,7 +16,7 @@ export const TEXTOS = {
   sesion: {
     contando: 'Contando',
     noContando: 'No contando',
-    cumplida: '¡Meta cumplida! El tiempo está parado',
+    cumplida: '¡Meta cumplida! Tiempo parado',
     enPausa: 'En pausa',
     porSalida: 'En pausa: fuera de tu aplicación',
     porSalidaA: 'En pausa: estás en',

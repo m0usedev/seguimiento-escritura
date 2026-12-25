@@ -84,6 +84,16 @@ impl Escucha {
             .map_err(|error| format!("no se pudo desconectar el teclado: {error}"))
     }
 
+    /// Pide que se mire otra vez qué programa está delante.
+    ///
+    /// Hace falta con el widget: está pegado al escritorio y, la primera vez que se pulsa,
+    /// Windows no envía el aviso.
+    pub fn revisar_foco(&self) -> Result<(), String> {
+        // SAFETY: solo se envía un mensaje sin datos.
+        unsafe { PostThreadMessageW(self.numero_hilo, foco::MENSAJE_FOCO, WPARAM(0), LPARAM(0)) }
+            .map_err(|error| format!("no se pudo mirar qué hay delante: {error}"))
+    }
+
     /// Desconecta el foco y el teclado, y espera a que el hilo termine.
     pub fn detener(self) -> Result<(), String> {
         // SAFETY: solo se envía un mensaje sin datos. WM_QUIT acaba el bucle del hilo.

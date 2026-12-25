@@ -38,6 +38,8 @@ pub enum Mensaje {
     /// Algo que pide la interfaz. La respuesta se envía por el canal que lo acompaña.
     /// `Box` lo guarda aparte, para que los avisos de cada tecla ocupen poco.
     Encargo(Box<Encargo>, Sender<Result<Respuesta, String>>),
+    /// El widget puede haber pasado delante sin que Windows haya avisado.
+    WidgetDelante,
 }
 
 /// Lo que se le puede pedir a la sesión.
@@ -161,6 +163,7 @@ impl Hilo {
                     let _ = respuesta.send(resultado);
                     continue;
                 }
+                Ok(Mensaje::WidgetDelante) => self.revisar_foco(),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
             }
@@ -209,6 +212,16 @@ impl Hilo {
             Aviso::Suspension => sesion.suspender(ahora()),
             Aviso::Tecla(clase) => sesion.pulsar(clase, ahora()),
             Aviso::Pegado(texto) => sesion.pegar(texto, ahora()),
+        }
+    }
+
+    /// Pide a la escucha, si la hay, que mire qué está delante. Contestará con un aviso.
+    fn revisar_foco(&self) {
+        let Fase::Abierta(abierta) = &self.fase else {
+            return;
+        };
+        if let Some(Err(error)) = abierta.escucha.as_ref().map(Escucha::revisar_foco) {
+            eprintln!("{error}");
         }
     }
 

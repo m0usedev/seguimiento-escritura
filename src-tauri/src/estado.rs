@@ -95,6 +95,15 @@ impl Estado {
         self.mensajes.clone()
     }
 
+    /// Dice a la sesión que el widget puede haber pasado delante. No espera.
+    ///
+    /// El widget cuelga del escritorio, y por eso la primera vez que se pulsa Windows cree
+    /// que ya estaba activo y no avisa a nadie: ni a la escucha ni a la ventana.
+    pub fn widget_delante(&self) {
+        // Falla solo si la sesión ya se ha cerrado, y entonces no hay nada que mirar.
+        let _ = self.mensajes.send(Mensaje::WidgetDelante);
+    }
+
     /// Lo último que se ha enseñado de la sesión.
     pub fn vista(&self) -> Vista {
         turno(&self.vista).clone()

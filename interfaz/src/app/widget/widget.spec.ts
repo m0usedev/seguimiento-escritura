@@ -18,6 +18,7 @@ describe('Widget', () => {
     abrirPrincipal: vi.fn(),
     abrirInicio: vi.fn(),
     quitarWidget: vi.fn(),
+    usarWidget: vi.fn<() => Promise<void>>(),
     fijado: vi.fn(),
     fijar: vi.fn(),
   };
@@ -149,6 +150,12 @@ describe('Widget', () => {
     await pantalla.whenStable();
     expect(nucleo.quitarWidget).toHaveBeenCalledOnce();
     expect(sonido.tocar).toHaveBeenLastCalledWith('cerrar', 0);
+  });
+
+  it('avisa al núcleo de que se ha pulsado, para que la sesión se pause', () => {
+    nucleo.usarWidget.mockResolvedValue();
+    elemento().dispatchEvent(new Event('pointerdown'));
+    expect(nucleo.usarWidget).toHaveBeenCalledOnce();
   });
 
   it('al cumplir la meta deja elegir y no hace caso a las teclas que venían', async () => {

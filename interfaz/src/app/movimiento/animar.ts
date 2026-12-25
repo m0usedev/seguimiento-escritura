@@ -37,13 +37,16 @@ export function bote(elemento: Element, fuerza = 1.12): Promise<void> {
   );
 }
 
-const PAPELITOS = 36;
+/** Con más, el widget se acerca demasiado a su límite de memoria. */
+const PAPELITOS = 24;
 const COLORES = ['var(--primary)', 'var(--prize)', 'var(--heat-2)', 'var(--warning)'];
 
 /**
  * Lanza papelitos desde un elemento. Suben de golpe, se abren por toda la ventana y caen
  * despacio, sin salirse por los lados: en el widget hay poco sitio y tienen que verse.
  * Cada uno se quita solo al caer.
+ *
+ * Ni cambian de tamaño ni tienen las esquinas redondeadas: así gastan un tercio de memoria.
  */
 export function papelitos(desde: Element): void {
   if (quieto()) return;
@@ -66,7 +69,7 @@ export function papelitos(desde: Element): void {
     const vuelo = animar(
       papel,
       [
-        { transform: 'scale(0.4)', easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)' },
+        { transform: 'none', easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)' },
         {
           transform: `translate(${x}px, ${arriba}px) rotate(${giro / 2}deg)`,
           offset: 0.25,

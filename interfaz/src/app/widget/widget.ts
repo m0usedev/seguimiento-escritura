@@ -39,6 +39,7 @@ const TRAS_CADA_TECLA = 800;
   templateUrl: './widget.html',
   styleUrl: './widget.css',
   host: {
+    '(pointerdown)': 'usar()',
     '(click)': 'sonar($event)',
     '(document:keydown)': 'frenar($event)',
     '(document:keyup)': 'frenar($event)',
@@ -89,6 +90,11 @@ export class Widget implements OnInit {
     if (!cifra) return;
     void bote(cifra, tipo === 'meta' ? 1.2 : 1.12);
     if (tipo === 'meta') papelitos(cifra);
+  }
+
+  /** Al pulsar en cualquier parte. Si falla, quizá la sesión no se pause: no molesta. */
+  protected usar(): void {
+    this.nucleo.usarWidget().catch((error: unknown) => console.error(error));
   }
 
   protected sonar(suceso: Event): void {

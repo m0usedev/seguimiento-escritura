@@ -145,6 +145,7 @@ pub fn traer(aplicacion: &AppHandle) {
             // Al recibir el foco, `ordenar` la pone delante. Windows puede negarse a dárselo
             // si se está usando otro programa: entonces, al menos, que se vea.
             ventana.set_focus().map_err(|error| error.to_string())?;
+            aplicacion.state::<Estado>().widget_delante();
             ordenar(&ventana)
         });
         if let Err(error) = resultado {

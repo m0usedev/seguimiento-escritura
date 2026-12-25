@@ -52,6 +52,7 @@ fn main() {
             ordenes::widget::consultar_fijado,
             ordenes::widget::fijar_widget,
             ordenes::widget::quitar_widget,
+            ordenes::widget::usar_widget,
             plantillas::listar_plantillas,
             plantillas::guardar_plantilla,
             plantillas::elegir_plantilla,

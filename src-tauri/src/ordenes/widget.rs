@@ -1,7 +1,8 @@
-//! Órdenes de la ventana del widget: la chincheta y quitarlo.
+//! Órdenes de la ventana del widget: la chincheta, quitarlo y avisar de que se usa.
 
-use tauri::AppHandle;
+use tauri::{AppHandle, State};
 
+use crate::estado::Estado;
 use crate::widget;
 
 /// Si el widget está siempre por encima de las demás ventanas.
@@ -20,4 +21,10 @@ pub fn fijar_widget(aplicacion: AppHandle, fijado: bool) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn quitar_widget(aplicacion: AppHandle) {
     widget::quitar(&aplicacion);
+}
+
+/// El widget avisa de que se ha pulsado. Ver `Estado::widget_delante`.
+#[tauri::command]
+pub fn usar_widget(estado: State<'_, Estado>) {
+    estado.widget_delante();
 }
