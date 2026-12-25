@@ -123,6 +123,19 @@ Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una 
 
 Se conoce el programa, no su contenido: si se abre YouTube, consta como «Chrome». Guardar el nombre del programa se puede desactivar.
 
+### Webs del navegador
+
+Es la única excepción a esa regla, es opcional y viene **desactivada**. Al activarla en los ajustes, los navegadores constan con la web que tienen delante: «Chrome · youtube.com».
+
+- **Qué se guarda:** solo el dominio. Nunca la dirección completa, el título de la pestaña ni lo que se escribe en la barra de direcciones.
+- **Cuándo se mira:** con una sesión abierta y un navegador delante, al pasar a él o al cambiar de pestaña. Nunca en bucle.
+- **Ventanas privadas:** no se registran. Consta solo el navegador.
+- **En qué navegadores:** en todos los que se pueda, no en una lista cerrada. Se parte de los que hay instalados según Windows y se busca su barra de direcciones por lo que es, no por su nombre, que cambia con el idioma y el navegador.
+- **Si no se puede leer:** consta solo el navegador, como con la opción apagada. Nunca se muestra un error ni se para la sesión.
+- **Aviso al pie de la opción, siempre visible:** «Puede fallar: no funciona en todos los navegadores ni reconoce siempre la pestaña. Cuando no se pueda saber la web, solo se guardará el navegador».
+
+Depende de cómo esté hecho cada navegador, así que la fase 3 empieza con una prueba técnica: en cuáles funciona, si las ventanas privadas se distinguen y cuánta memoria añade, también al navegador. Si no se distinguen, se decide con el usuario antes de seguir.
+
 ## Sesiones de trabajo
 
 Una sesión mide tiempo y palabras a la vez, y no se cierra hasta que se pulsa «Finalizar». Alcanzar la meta puede hacer sonar una alarma, pero nunca detiene el contador.
@@ -137,6 +150,7 @@ stateDiagram-v2
   Activa --> Finalizada: finalizar
   EnPausa --> Finalizada: finalizar
   Interrumpida --> Finalizada: finalizar
+  Finalizada --> Activa: seguir escribiendo, desde el resumen
   Finalizada --> [*]
 ```
 
@@ -155,11 +169,16 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
 - Lo escrito durante una pausa no se cuenta.
+- Cada 100 palabras de avance hay un hito, y al cumplir una meta, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras, los sonidos y el movimiento se cambian en los ajustes. Cómo se ven y suenan está en `DESIGN.md`.
 - Solo puede haber una sesión abierta a la vez.
 
 ### Al finalizar
 
-«Finalizar» para el tiempo y muestra un resumen en la ventana principal, con sitio para una nota, etiquetas y, si se quiere, el total de palabras del proyecto que marca el editor. Desde ahí se guarda o se sigue escribiendo. La diferencia con el total del editor es un ajuste: cambia el avance, no las palabras escritas ni borradas. Se puede finalizar antes de llegar a la meta: queda como «no alcanzada», sin perder ningún dato.
+«Finalizar» para el tiempo, **guarda la sesión en ese momento** y muestra un resumen en la ventana principal, con sitio para una nota, etiquetas y, si se quiere, el total de palabras del proyecto que marca el editor. Desde ahí se añaden esos datos o se sigue escribiendo: «Seguir escribiendo» reabre la misma sesión y el rato en el resumen queda como una pausa a mano. Si se cierra la ventana, solo se pierde lo rellenado sin guardar.
+
+En una sesión interrumpida se confirma antes la hora de final, y al hacerlo se guarda.
+
+La diferencia con el total del editor es un ajuste: cambia el avance, no las palabras escritas ni borradas. Se puede finalizar antes de llegar a la meta: queda como «no alcanzada», sin perder ningún dato.
 
 El resumen enseña también cuánto tiempo se ha llevado cada programa, trabajando y en pausa.
 
@@ -352,12 +371,14 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 | Calendario | Uno o varios de los calendarios configurados | Abrir ese día en el panel |
 
 - Se pueden poner varios a la vez, cada uno con su configuración.
-- Un widget está pegado al escritorio, detrás de las demás ventanas. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
+- Un widget está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
 - Un clic en el icono junto al reloj trae el widget delante. El menú sale con el botón derecho.
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
+- Un botón ✕ lo quita sin cerrar la aplicación ni parar la sesión. Vuelve con un clic en el icono junto al reloj o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
 - Se arrastran y se redimensionan. Después se bloquean para no moverlos sin querer.
-- Recuerdan posición, tamaño y monitor. Si ese monitor no está conectado, pasan al principal.
+- **Dónde aparecen:** se elige en los ajustes sobre un dibujo del monitor dividido en cuadros: esquinas, bordes y centro. Con varios monitores, también en cuál. Se pueden arrastrar a otro sitio, pero al volver a abrir la aplicación o reiniciar el equipo aparecen en el cuadro elegido. La opción «Donde lo dejé» recuerda en su lugar la última posición.
+- Recuerdan su tamaño. Si el monitor elegido no está conectado, pasan al principal.
 - La opacidad y el tema claro u oscuro son configurables.
 - Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema y puede arrancar con Windows.
 - Todo lo que hace un widget se puede hacer también desde la aplicación.
@@ -446,6 +467,8 @@ Solo el núcleo escribe en la base de datos. Por eso la ventana principal se pue
 | --- | --- |
 | Base | Tauri 2 en su versión estable, no la 3, que sigue en pruebas |
 | Interfaz | Angular sin `zone.js`, y ECharts cargando solo los tipos de gráfica usados |
+| Componentes de la ventana principal | spartan/ui con Tailwind CSS 4. Necesita `@angular/cdk`, `@angular/forms`, `luxon`, `tw-animate-css` y una utilidad para combinar clases. El widget no carga nada de esto |
+| Iconos | Lucide, con `@ng-icons/lucide` |
 | Teclado en Windows | Raw Input, [más ligero que interceptar las teclas](https://learn.microsoft.com/sv-se/archive/blogs/alejacma/global-hooks-getting-lost-on-windows-7) y sin frenar a otros programas |
 | Programa con foco | El aviso de Windows de [cambio de ventana activa](https://devblogs.microsoft.com/oldnewthing/20131202-00/?p=2503), sin preguntar cada poco |
 | Base de datos | SQLite con `rusqlite` |
@@ -497,6 +520,7 @@ Escuchar el teclado de todo el sistema es delicado, así que estas reglas no son
 - Mientras se enseña el resumen, o sin sesión, no se escucha nada.
 - Cada tecla se clasifica al llegar como letra, separador, borrado o movimiento, y se descarta. Nunca se guarda ni se escribe en registros de errores.
 - El widget y la bandeja muestran siempre si se está contando.
+- Las webs del navegador solo se miran si se activa la opción, y solo se guarda el dominio.
 
 Hay dos riesgos que probar pronto. Un antivirus puede desconfiar de un programa sin firmar que lee el teclado, y Windows puede impedir la lectura si el editor se abre como administrador.
 
@@ -533,9 +557,10 @@ Todo el proyecto vive en una sola carpeta, que es también el repositorio de Git
 ```text
 seguimiento-escritura/
   CLAUDE.md             normas para Claude Code
+  DESIGN.md             cómo se ve, se mueve y suena
   README.md             qué es y cómo se arranca
   CHANGELOG.md          qué trae cada versión
-  docs/                 requisitos.md y la explicación de cada fase
+  docs/                 requisitos.md, las demos de diseño y la explicación de cada fase
   interfaz/             Angular: panel y widgets
   src-tauri/            ventanas, bandeja y configuración del instalador
   crates/
@@ -570,7 +595,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Fase 0 aprobada | `v0.1.0` |
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
-| Un arreglo entre fases | Sube el último número, como `v0.2.1` |
+| Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
 
 ### Cómo se publica una versión
 
@@ -615,7 +640,7 @@ Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cump
 | 0. Prueba técnica | Una ventana sin marco pegada al escritorio que cuenta las palabras tecleadas en Obsidian, y el primer instalador | El número sube al escribir en Obsidian y no al escribir en WhatsApp; la ventana sigue visible tras Win + D; el antivirus no la bloquea; el consumo medido está dentro de los límites; se instala y se desinstala con el .exe |
 | 1. Conteo y datos | Proyectos, aplicaciones, conteo por teclado, base de datos y copias | Escribir 1.000 palabras, borrar 2 y escribir 2 da 1.002 escritas y 1.000 de avance. Sin sesión activa no se guarda nada |
 | 2. Sesiones | Plantillas, cronómetro, pausas, salidas, alarmas, tiempo extra y recuperación | Salir a otro programa pausa y volver reanuda. Si se mata el proceso a mitad de sesión, se puede continuar o finalizar sin perder más de 10 segundos |
-| 3. Objetivos y widgets | Barras de progreso, plazos, plan y estados, widgets de objetivos y de sesión, bandeja y arranque con Windows | Los widgets vuelven a su sitio al reiniciar. Los ejemplos del plan y de la sesión de 23:30 a 00:30 dan las cifras de este documento |
+| 3. Objetivos y widgets | Barras de progreso, plazos, plan y estados, widgets de objetivos y de sesión con su posición en pantalla, webs del navegador, bandeja y arranque con Windows | Los widgets aparecen al reiniciar en la posición elegida. Con la opción de webs apagada no se guarda ninguna. Los ejemplos del plan y de la sesión de 23:30 a 00:30 dan las cifras de este documento |
 | 4. Panel | Varios calendarios configurables, selección de días, filtros y gráficas | Las gráficas cuadran con las sesiones para los mismos filtros, y un calendario de palabras y otro de tiempo conviven con los mismos datos |
 | 5. Excel | Datos completos e informes a medida | El archivo abre en Excel sin avisos y sus totales coinciden con el panel |
 | 6. Remates | Ideas recomendadas, widget de calendario, instalador y tema oscuro | Se instala y actualiza en un Windows limpio conservando los datos |
