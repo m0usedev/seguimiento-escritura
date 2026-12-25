@@ -29,19 +29,25 @@ impl Tema {
     }
 }
 
-/// Lo que se elige en los ajustes sobre cómo se ve y suena la aplicación. Las alarmas de las metas van aparte, en
-/// cada plantilla.
+/// Lo que se elige en los ajustes sobre cómo se ve y suena la aplicación. La ventana
+/// principal y el widget van por separado. Las alarmas de las metas van en cada plantilla.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preferencias {
-    /// Apaga o enciende los tres grupos a la vez.
-    pub sonido: bool,
+    /// Apaga o enciende a la vez todo lo que suena en la ventana principal.
+    pub sonido_principal: bool,
     /// De 0 a 100.
-    pub volumen: i64,
-    pub sonido_botones: bool,
-    pub sonido_hitos: bool,
-    pub sonido_premios: bool,
-    pub reducir_movimiento: bool,
-    /// Cada cuántas palabras hay un hito. Con 0 no hay ninguno.
+    pub volumen_principal: i64,
+    pub recuento_principal: bool,
+    pub botones_principal: bool,
+    pub reducir_movimiento_principal: bool,
+    /// Lo mismo, para el widget.
+    pub sonido_widget: bool,
+    pub volumen_widget: i64,
+    pub hitos_widget: bool,
+    pub premios_widget: bool,
+    pub botones_widget: bool,
+    pub reducir_movimiento_widget: bool,
+    /// Cada cuántas palabras hay un hito, si la plantilla no dice otra cosa. Con 0 no hay.
     pub palabras_por_hito: i64,
     pub tema_principal: Tema,
     pub tema_widget: Tema,
@@ -55,12 +61,17 @@ pub struct Preferencias {
 impl Default for Preferencias {
     fn default() -> Self {
         Self {
-            sonido: true,
-            volumen: 60,
-            sonido_botones: false,
-            sonido_hitos: true,
-            sonido_premios: true,
-            reducir_movimiento: false,
+            sonido_principal: true,
+            volumen_principal: 60,
+            recuento_principal: true,
+            botones_principal: false,
+            reducir_movimiento_principal: false,
+            sonido_widget: true,
+            volumen_widget: 60,
+            hitos_widget: true,
+            premios_widget: true,
+            botones_widget: false,
+            reducir_movimiento_widget: false,
             palabras_por_hito: 100,
             tema_principal: Tema::Sistema,
             tema_widget: Tema::Oscuro,
@@ -99,12 +110,23 @@ impl Base {
     pub fn preferencias(&self) -> Resultado<Preferencias> {
         let fabrica = Preferencias::default();
         Ok(Preferencias {
-            sonido: self.si_o_no("sonido", fabrica.sonido)?,
-            volumen: self.numero("volumen", fabrica.volumen)?,
-            sonido_botones: self.si_o_no("sonido_botones", fabrica.sonido_botones)?,
-            sonido_hitos: self.si_o_no("sonido_hitos", fabrica.sonido_hitos)?,
-            sonido_premios: self.si_o_no("sonido_premios", fabrica.sonido_premios)?,
-            reducir_movimiento: self.si_o_no("reducir_movimiento", fabrica.reducir_movimiento)?,
+            sonido_principal: self.si_o_no("sonido_principal", fabrica.sonido_principal)?,
+            recuento_principal: self.si_o_no("recuento_principal", fabrica.recuento_principal)?,
+            botones_principal: self.si_o_no("botones_principal", fabrica.botones_principal)?,
+            reducir_movimiento_principal: self.si_o_no(
+                "reducir_movimiento_principal",
+                fabrica.reducir_movimiento_principal,
+            )?,
+            sonido_widget: self.si_o_no("sonido_widget", fabrica.sonido_widget)?,
+            hitos_widget: self.si_o_no("hitos_widget", fabrica.hitos_widget)?,
+            premios_widget: self.si_o_no("premios_widget", fabrica.premios_widget)?,
+            botones_widget: self.si_o_no("botones_widget", fabrica.botones_widget)?,
+            reducir_movimiento_widget: self.si_o_no(
+                "reducir_movimiento_widget",
+                fabrica.reducir_movimiento_widget,
+            )?,
+            volumen_principal: self.numero("volumen_principal", fabrica.volumen_principal)?,
+            volumen_widget: self.numero("volumen_widget", fabrica.volumen_widget)?,
             palabras_por_hito: self.numero("palabras_por_hito", fabrica.palabras_por_hito)?,
             tema_principal: self.tema("tema_principal", fabrica.tema_principal)?,
             tema_widget: self.tema("tema_widget", fabrica.tema_widget)?,
@@ -116,7 +138,8 @@ impl Base {
 
     /// Guarda todas las preferencias.
     pub fn guardar_preferencias(&self, nuevas: &Preferencias) -> Resultado<()> {
-        if !(0..=100).contains(&nuevas.volumen) {
+        let volumenes = [nuevas.volumen_principal, nuevas.volumen_widget];
+        if !volumenes.iter().all(|volumen| (0..=100).contains(volumen)) {
             return Err(ErrorDatos::NoValido("El volumen va de 0 a 100."));
         }
         if !(0..=100_000).contains(&nuevas.palabras_por_hito) {
@@ -134,12 +157,23 @@ impl Base {
             ));
         }
         for (clave, valor) in [
-            ("sonido", i64::from(nuevas.sonido)),
-            ("volumen", nuevas.volumen),
-            ("sonido_botones", i64::from(nuevas.sonido_botones)),
-            ("sonido_hitos", i64::from(nuevas.sonido_hitos)),
-            ("sonido_premios", i64::from(nuevas.sonido_premios)),
-            ("reducir_movimiento", i64::from(nuevas.reducir_movimiento)),
+            ("sonido_principal", i64::from(nuevas.sonido_principal)),
+            ("recuento_principal", i64::from(nuevas.recuento_principal)),
+            ("botones_principal", i64::from(nuevas.botones_principal)),
+            (
+                "reducir_movimiento_principal",
+                i64::from(nuevas.reducir_movimiento_principal),
+            ),
+            ("sonido_widget", i64::from(nuevas.sonido_widget)),
+            ("hitos_widget", i64::from(nuevas.hitos_widget)),
+            ("premios_widget", i64::from(nuevas.premios_widget)),
+            ("botones_widget", i64::from(nuevas.botones_widget)),
+            (
+                "reducir_movimiento_widget",
+                i64::from(nuevas.reducir_movimiento_widget),
+            ),
+            ("volumen_principal", nuevas.volumen_principal),
+            ("volumen_widget", nuevas.volumen_widget),
             ("palabras_por_hito", nuevas.palabras_por_hito),
             ("zoom_principal", nuevas.zoom_principal),
             ("zoom_widget", nuevas.zoom_widget),
@@ -204,9 +238,10 @@ mod pruebas {
         let base = en_memoria();
         assert_eq!(base.preferencias().unwrap(), Preferencias::default());
         let nuevas = Preferencias {
-            volumen: 0,
-            sonido_botones: true,
-            sonido_hitos: false,
+            volumen_principal: 0,
+            botones_principal: true,
+            hitos_widget: false,
+            reducir_movimiento_widget: true,
             palabras_por_hito: 250,
             tema_principal: Tema::Oscuro,
             tema_widget: Tema::Sistema,
@@ -223,7 +258,7 @@ mod pruebas {
         let base = en_memoria();
         for mala in [
             Preferencias {
-                volumen: 101,
+                volumen_widget: 101,
                 ..Preferencias::default()
             },
             Preferencias {

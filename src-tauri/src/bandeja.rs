@@ -15,7 +15,7 @@ const ABRIR: &str = "abrir";
 const MOSTRAR_U_OCULTAR: &str = "mostrar_u_ocultar";
 const SALIR: &str = "salir";
 
-/// Crea el icono. Un clic trae el widget delante; con el botón derecho sale el menú.
+/// Crea el icono. Un clic abre la ventana principal; con el botón derecho sale el menú.
 pub fn crear(aplicacion: &App) -> tauri::Result<()> {
     let abrir = MenuItem::with_id(aplicacion, ABRIR, textos::ABRIR, true, None::<&str>)?;
     let mostrar = MenuItem::with_id(
@@ -40,7 +40,7 @@ pub fn crear(aplicacion: &App) -> tauri::Result<()> {
                 ..
             } = suceso
             {
-                widget::traer(icono.app_handle());
+                principal::abrir(icono.app_handle());
             }
         })
         .on_menu_event(|aplicacion, suceso| match suceso.id().as_ref() {

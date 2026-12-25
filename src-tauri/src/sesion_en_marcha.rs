@@ -227,7 +227,7 @@ impl Hilo {
 
     /// Revisa el tiempo, hace sonar las alarmas, celebra, guarda y ajusta la escucha.
     fn poner_al_dia(&mut self) {
-        let cada = self.estado().preferencias().palabras_por_hito;
+        let de_ajustes = self.estado().preferencias().palabras_por_hito;
         let Fase::Abierta(abierta) = &mut self.fase else {
             return;
         };
@@ -244,6 +244,7 @@ impl Hilo {
         }
         let ha_sonado = tocar_alarmas(&abierta.opciones, &alarmas);
         let avance = abierta.sesion.cifras().avance();
+        let cada = abierta.opciones.palabras_por_hito.unwrap_or(de_ajustes);
         let recompensa = abierta.recompensas.revisar(avance, cada, cumplida);
         if !abierta.sesion.admite_teclado() {
             soltar_teclado(abierta);

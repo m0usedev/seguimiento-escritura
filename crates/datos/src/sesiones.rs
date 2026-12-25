@@ -45,11 +45,11 @@ impl Base {
             "INSERT INTO sesion (proyecto_id, plantilla_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
                alarma_palabras, sonido, volumen, sonido_palabras, estado, inicio, dia_inicio,
-               ultima_senal, meta_principal, interrumpir)
+               ultima_senal, meta_principal, interrumpir, palabras_por_hito)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'activa',
                strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'),
                date(?13, 'unixepoch', 'localtime'),
-               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'), ?14, ?15)",
+               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'), ?14, ?15, ?16)",
             params![
                 proyecto,
                 plantilla,
@@ -65,7 +65,8 @@ impl Base {
                 opciones.sonido_palabras,
                 ahora,
                 opciones.meta_principal.texto(),
-                opciones.interrumpir
+                opciones.interrumpir,
+                opciones.palabras_por_hito
             ],
         )?;
         let sesion = transaccion.last_insert_rowid();

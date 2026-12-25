@@ -55,6 +55,8 @@ fn main() {
             ordenes::widget::usar_widget,
             plantillas::listar_plantillas,
             plantillas::guardar_plantilla,
+            plantillas::editar_plantilla,
+            plantillas::recoger_edicion,
             plantillas::elegir_plantilla,
             plantillas::pasar_plantilla,
             plantillas::listar_sonidos,

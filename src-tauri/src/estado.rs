@@ -38,6 +38,8 @@ pub struct Estado {
     /// En memoria, porque el hilo de la sesión las mira con cada tecla.
     preferencias: Mutex<Preferencias>,
     fallo_de_copia: Mutex<Option<String>>,
+    /// La plantilla que se ha pedido editar desde el widget, hasta que la ventana la recoge.
+    por_editar: Mutex<Option<i64>>,
     copias_por_defecto: PathBuf,
 }
 
@@ -64,6 +66,7 @@ impl Estado {
             guardar_programas: AtomicBool::new(guardar_programas.as_deref() != Some("0")),
             preferencias: Mutex::new(preferencias),
             fallo_de_copia: Mutex::new(None),
+            por_editar: Mutex::new(None),
             copias_por_defecto,
         };
         Ok((estado, recibidos))
@@ -75,6 +78,18 @@ impl Estado {
         accion: impl FnOnce(&mut Base) -> datos::Resultado<T>,
     ) -> Result<T, String> {
         accion(&mut turno(&self.base)).map_err(|error| error.to_string())
+    }
+
+    // --- Plantilla que se quiere editar ---
+
+    /// La deja apuntada: la ventana principal puede tardar en abrirse.
+    pub fn pedir_edicion(&self, plantilla: i64) {
+        *turno(&self.por_editar) = Some(plantilla);
+    }
+
+    /// La recoge, si hay alguna. Solo se puede recoger una vez.
+    pub fn recoger_edicion(&self) -> Option<i64> {
+        turno(&self.por_editar).take()
     }
 
     // --- Sesión ---

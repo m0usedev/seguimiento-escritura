@@ -55,6 +55,8 @@ pub struct Opciones {
     pub meta_principal: MetaPrincipal,
     /// Si al cumplirla se para el tiempo y el widget pasa delante.
     pub interrumpir: bool,
+    /// Cada cuántas palabras hay un hito. `None`: lo que digan los ajustes. Con 0 no hay.
+    pub palabras_por_hito: Option<i64>,
     pub alarma_tiempo: bool,
     pub alarma_palabras: bool,
     /// El de la meta de tiempo: nombre de uno de los sonidos de Windows.
@@ -78,6 +80,7 @@ impl Opciones {
             meta_palabras: None,
             meta_principal: MetaPrincipal::Palabras,
             interrumpir: false,
+            palabras_por_hito: None,
             alarma_tiempo: true,
             alarma_palabras: true,
             sonido: None,
@@ -123,6 +126,11 @@ impl Opciones {
                 "El margen de salida va de 0 a 600 segundos.",
             ));
         }
+        if !(0..=100_000).contains(&self.palabras_por_hito.unwrap_or(0)) {
+            return Err(ErrorDatos::NoValido(
+                "Las palabras entre hitos van de 0 a 100.000.",
+            ));
+        }
         if !(0..=100).contains(&self.volumen) {
             return Err(ErrorDatos::NoValido("El volumen va de 0 a 100."));
         }
@@ -142,6 +150,7 @@ impl Opciones {
             meta_palabras: fila.get("meta_palabras")?,
             meta_principal: MetaPrincipal::de_fila(fila)?,
             interrumpir: fila.get("interrumpir")?,
+            palabras_por_hito: fila.get("palabras_por_hito")?,
             alarma_tiempo: fila.get("alarma_tiempo")?,
             alarma_palabras: fila.get("alarma_palabras")?,
             sonido: fila.get("sonido")?,
@@ -221,8 +230,8 @@ impl Base {
             "INSERT INTO plantilla (id, nombre, proyecto_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
                alarma_palabras, sonido, volumen, sonido_palabras, meta_principal,
-               interrumpir)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+               interrumpir, palabras_por_hito)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
              ON CONFLICT (id) DO UPDATE SET nombre = excluded.nombre,
                proyecto_id = excluded.proyecto_id, al_salir = excluded.al_salir,
                margen_salida_s = excluded.margen_salida_s,
@@ -234,7 +243,8 @@ impl Base {
                sonido = excluded.sonido, volumen = excluded.volumen,
                sonido_palabras = excluded.sonido_palabras,
                meta_principal = excluded.meta_principal,
-               interrumpir = excluded.interrumpir
+               interrumpir = excluded.interrumpir,
+               palabras_por_hito = excluded.palabras_por_hito
              RETURNING id",
             params![
                 id,
@@ -251,7 +261,8 @@ impl Base {
                 opciones.volumen,
                 opciones.sonido_palabras,
                 opciones.meta_principal.texto(),
-                opciones.interrumpir
+                opciones.interrumpir,
+                opciones.palabras_por_hito
             ],
             |fila| fila.get(0),
         )?;
@@ -312,6 +323,7 @@ pub(crate) mod pruebas {
                 meta_palabras: Some(500),
                 meta_principal: MetaPrincipal::Tiempo,
                 interrumpir: true,
+                palabras_por_hito: Some(0),
                 sonido: Some("Alarm01".into()),
                 ..Opciones::por_defecto(vec![obsidian])
             },
@@ -341,6 +353,10 @@ pub(crate) mod pruebas {
             },
             Opciones {
                 margen_salida_s: -1,
+                ..normal.clone()
+            },
+            Opciones {
+                palabras_por_hito: Some(-1),
                 ..normal.clone()
             },
             Opciones {

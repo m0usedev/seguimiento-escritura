@@ -13,6 +13,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/002_sesiones.sql"),
     include_str!("../migraciones/003_sonido_por_meta.sql"),
     include_str!("../migraciones/004_papelera_y_meta_principal.sql"),
+    include_str!("../migraciones/005_efectos_por_ventana.sql"),
 ];
 
 /// La base de datos abierta.
@@ -70,6 +71,7 @@ impl Base {
 #[cfg(test)]
 pub(crate) mod pruebas {
     use super::*;
+    use crate::ajustes::Preferencias;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -202,6 +204,31 @@ pub(crate) mod pruebas {
         let opciones = &base.plantillas().unwrap()[0].ficha.opciones;
         assert_eq!(opciones.sonido.as_deref(), Some("Ring02"));
         assert_eq!(opciones.sonido_palabras.as_deref(), Some("Ring02"));
+    }
+
+    #[test]
+    fn el_sonido_de_antes_pasa_a_las_dos_ventanas() {
+        let carpeta = Carpeta::nueva();
+        let ruta = carpeta.0.join("datos.sqlite");
+        let copias = carpeta.0.join("copias");
+        let conexion = Connection::open(&ruta).unwrap();
+        let antigua = Base::preparar(conexion, &MIGRACIONES[..4], &copias).unwrap();
+        antigua.guardar_ajuste("volumen", "35").unwrap();
+        antigua.guardar_ajuste("sonido_botones", "1").unwrap();
+        antigua.guardar_ajuste("sonido_premios", "0").unwrap();
+        drop(antigua);
+
+        let preferencias = Base::abrir(&ruta, &copias).unwrap().preferencias().unwrap();
+        let esperadas = Preferencias {
+            volumen_principal: 35,
+            volumen_widget: 35,
+            botones_principal: true,
+            botones_widget: true,
+            recuento_principal: false,
+            premios_widget: false,
+            ..Preferencias::default()
+        };
+        assert_eq!(preferencias, esperadas);
     }
 
     #[test]

@@ -1,5 +1,6 @@
 //! La ventana principal: la sesión, el historial, los proyectos y los ajustes.
 
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::thread;
 
 use datos::ajustes::Tema;
@@ -18,6 +19,12 @@ const NOMBRE: &str = "principal";
 /// Nombre del aviso que pide a la ventana que vuelva al primer apartado.
 const AVISO_INICIO: &str = "ir_al_inicio";
 
+/// Nombre del aviso que le pide que recoja la plantilla que hay que editar.
+const AVISO_EDITAR: &str = "editar_plantilla";
+
+/// El zoom con el que se calculó el tamaño mínimo que tiene puesto la ventana.
+static ZOOM_DEL_MINIMO: AtomicI64 = AtomicI64::new(100);
+
 /// Lo que mide como poco, al 100 %.
 const ANCHO_MINIMO: f64 = 600.0;
 const ALTO_MINIMO: f64 = 440.0;
@@ -26,6 +33,13 @@ const ALTO_MINIMO: f64 = 440.0;
 pub fn abrir_por_el_inicio(aplicacion: &AppHandle) {
     // Falla si está cerrada. Entonces no hace falta: siempre empieza por ahí.
     let _ = aplicacion.emit(AVISO_INICIO, ());
+    abrir(aplicacion);
+}
+
+/// Abre la ventana para editar la plantilla que se ha dejado apuntada en `Estado`.
+pub fn abrir_para_editar(aplicacion: &AppHandle) {
+    // Falla si está cerrada. Entonces no hace falta: la recoge al abrirse.
+    let _ = aplicacion.emit(AVISO_EDITAR, ());
     abrir(aplicacion);
 }
 
@@ -57,9 +71,12 @@ pub fn abrir(aplicacion: &AppHandle) {
             .build();
         match resultado {
             Ok(ventana) => {
+                ZOOM_DEL_MINIMO.store(100, Ordering::Relaxed);
                 avisar_si_falla(aplicar_aspecto(&aplicacion));
                 ventana.on_window_event(move |suceso| match suceso {
                     WindowEvent::Destroyed => cerrar_resumen(&aplicacion),
+                    // Puede haber dejado de ocupar toda la pantalla.
+                    WindowEvent::Resized(_) => avisar_si_falla(ajustar_minimo(&aplicacion)),
                     // Al cambiar el tema de Windows, la barra de título cambia con él.
                     WindowEvent::ThemeChanged(_) => {
                         avisar_si_falla(aplicar_aspecto(&aplicacion));
@@ -86,14 +103,36 @@ pub fn aplicar_aspecto(aplicacion: &AppHandle) -> Result<(), String> {
     };
     let identificador = ventana.hwnd().map_err(|error| error.to_string())?;
     sistema::oscurecer_barra_de_titulo(identificador.0 as isize, oscura)?;
-    poner_zoom(&ventana, preferencias.zoom_principal as f64 / 100.0)
-        .map_err(|error| error.to_string())
+    ventana
+        .set_zoom(preferencias.zoom_principal as f64 / 100.0)
+        .map_err(|error| error.to_string())?;
+    ajustar_minimo(aplicacion)
 }
 
-/// Cambia el zoom y, con él, lo que la ventana mide como poco, para que todo siga cabiendo.
-fn poner_zoom(ventana: &WebviewWindow, zoom: f64) -> tauri::Result<()> {
-    ventana.set_zoom(zoom)?;
-    let mut minimo = LogicalSize::new(ANCHO_MINIMO * zoom, ALTO_MINIMO * zoom);
+/// Ajusta lo que la ventana mide como poco al zoom elegido, para que todo siga cabiendo.
+///
+/// Cambiar el mínimo saca a la ventana de la pantalla completa. Por eso solo se hace cuando
+/// el zoom es otro, y si ocupa toda la pantalla se espera a que deje de ocuparla.
+fn ajustar_minimo(aplicacion: &AppHandle) -> Result<(), String> {
+    let Some(ventana) = aplicacion.get_webview_window(NOMBRE) else {
+        return Ok(());
+    };
+    let zoom = aplicacion.state::<Estado>().preferencias().zoom_principal;
+    if zoom == ZOOM_DEL_MINIMO.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    poner_minimo(&ventana, zoom).map_err(|error| error.to_string())
+}
+
+fn poner_minimo(ventana: &WebviewWindow, zoom: i64) -> tauri::Result<()> {
+    if ventana.is_maximized()? || ventana.is_minimized()? {
+        return Ok(());
+    }
+    // Antes que nada: cambiar el tamaño provoca otro aviso, que ya no debe hacer nada.
+    ZOOM_DEL_MINIMO.store(zoom, Ordering::Relaxed);
+
+    let veces = zoom as f64 / 100.0;
+    let mut minimo = LogicalSize::new(ANCHO_MINIMO * veces, ALTO_MINIMO * veces);
     // En una pantalla pequeña, el mínimo no puede ser mayor que ella.
     if let Some(monitor) = ventana.current_monitor()? {
         let pantalla = monitor.size().to_logical::<f64>(monitor.scale_factor());
@@ -105,8 +144,7 @@ fn poner_zoom(ventana: &WebviewWindow, zoom: f64) -> tauri::Result<()> {
     let actual = ventana
         .inner_size()?
         .to_logical::<f64>(ventana.scale_factor()?);
-    let pequena = actual.width < minimo.width || actual.height < minimo.height;
-    if pequena && !ventana.is_maximized()? && !ventana.is_minimized()? {
+    if actual.width < minimo.width || actual.height < minimo.height {
         ventana.set_size(LogicalSize::new(
             actual.width.max(minimo.width),
             actual.height.max(minimo.height),
