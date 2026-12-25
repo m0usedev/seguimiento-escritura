@@ -41,9 +41,10 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
         .con_base(|base| base.ajuste(AJUSTE_FIJADO))?;
     FIJADO.store(guardado.as_deref() == Some("1"), Ordering::Relaxed);
 
+    let zoom = zoom(aplicacion);
     let ventana = WebviewWindowBuilder::new(aplicacion, NOMBRE, WebviewUrl::default())
         .title(textos::APLICACION)
-        .inner_size(ANCHO, ALTO)
+        .inner_size(ANCHO * zoom, ALTO * zoom)
         .position(40.0, 40.0)
         .decorations(false)
         .resizable(false)
@@ -96,11 +97,16 @@ pub fn aplicar_zoom(aplicacion: &AppHandle) -> Result<(), String> {
     let Some(ventana) = aplicacion.get_webview_window(NOMBRE) else {
         return Ok(());
     };
-    let zoom = aplicacion.state::<Estado>().preferencias().zoom_widget as f64 / 100.0;
+    let zoom = zoom(aplicacion);
     ventana
         .set_zoom(zoom)
         .and_then(|()| ventana.set_size(LogicalSize::new(ANCHO * zoom, ALTO * zoom)))
         .map_err(|error| error.to_string())
+}
+
+/// El zoom elegido para el widget, donde 1 es el tamaño normal.
+fn zoom(aplicacion: &AppHandle) -> f64 {
+    aplicacion.state::<Estado>().preferencias().zoom_widget as f64 / 100.0
 }
 
 /// El número con el que Windows conoce la ventana.
