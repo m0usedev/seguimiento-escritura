@@ -19,7 +19,9 @@ use std::time::Duration;
 use tauri::{App, AppHandle, DeviceEventFilter, Manager, RunEvent};
 
 use crate::estado::Estado;
-use crate::ordenes::{aplicaciones, copias, etiquetas, plantillas, proyectos, sesion};
+use crate::ordenes::{
+    aplicaciones, copias, etiquetas, plantillas, preferencias, proyectos, sesion,
+};
 
 fn main() {
     let aplicacion = tauri::Builder::default()
@@ -38,7 +40,8 @@ fn main() {
             sesion::pausar_sesion,
             sesion::seguir_sesion,
             sesion::abrir_resumen,
-            sesion::finalizar_sesion,
+            sesion::confirmar_fin,
+            sesion::cerrar_resumen,
             sesion::anotar_motivo,
             sesion::consultar_ficha,
             sesion::consultar_detalle,
@@ -75,6 +78,8 @@ fn main() {
             copias::consultar_copias,
             copias::copiar_ahora,
             copias::cambiar_carpeta_copias,
+            preferencias::consultar_preferencias,
+            preferencias::guardar_preferencias,
         ])
         .setup(|aplicacion| {
             bandeja::crear(aplicacion)?;

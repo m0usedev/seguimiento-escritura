@@ -155,8 +155,28 @@ impl Base {
         Ok(())
     }
 
-    /// Continúa una sesión interrumpida. El tiempo desde la última señal es una pausa.
-    pub fn continuar_sesion(&mut self, sesion: i64, ahora: i64) -> Resultado<()> {
+    /// Vuelve a abrir una sesión recién finalizada, para seguir escribiendo en ella.
+    ///
+    /// La deja como interrumpida: `continuar_sesion` hace el resto. Su última señal es la
+    /// hora a la que se finalizó.
+    pub fn reabrir_sesion(&self, sesion: i64) -> Resultado<()> {
+        fin_de(&self.conexion, sesion)?;
+        self.conexion.execute(
+            "UPDATE sesion SET estado = 'interrumpida', fin = NULL, dia_fin = NULL
+             WHERE id = ?1",
+            [sesion],
+        )?;
+        Ok(())
+    }
+
+    /// Continúa una sesión interrumpida. El tiempo desde la última señal es una pausa, y
+    /// `origen` dice por qué: un cierre inesperado o el rato que se ha mirado el resumen.
+    pub fn continuar_sesion(
+        &mut self,
+        sesion: i64,
+        origen: OrigenPausa,
+        ahora: i64,
+    ) -> Resultado<()> {
         let transaccion = self.conexion.transaction()?;
         for tabla in ["pausa", "tramo_foco"] {
             transaccion.execute(
@@ -169,10 +189,9 @@ impl Base {
         }
         transaccion.execute(
             "INSERT INTO pausa (sesion_id, inicio, fin, origen)
-             SELECT id, ultima_senal, strftime('%Y-%m-%dT%H:%M:%SZ', ?2, 'unixepoch'),
-               'cierre'
+             SELECT id, ultima_senal, strftime('%Y-%m-%dT%H:%M:%SZ', ?2, 'unixepoch'), ?3
              FROM sesion WHERE id = ?1 AND unixepoch(ultima_senal) < ?2",
-            params![sesion, ahora],
+            params![sesion, ahora, texto_origen(origen)],
         )?;
         transaccion.execute(
             "UPDATE sesion SET estado = 'activa',
@@ -598,7 +617,8 @@ mod pruebas {
         drop(sesion);
 
         base.marcar_interrumpida().unwrap();
-        base.continuar_sesion(numero, 5_000).unwrap();
+        base.continuar_sesion(numero, OrigenPausa::Cierre, 5_000)
+            .unwrap();
         let abierta = base.sesion_abierta().unwrap().unwrap();
         assert_eq!(abierta.anterior.cifras.escritas, 3);
         assert_eq!(abierta.opciones, opciones);
@@ -627,7 +647,8 @@ mod pruebas {
         sesion.pausar(1_030);
         guardar(&mut base, numero, &mut sesion, 1_030);
         base.marcar_interrumpida().unwrap();
-        base.continuar_sesion(numero, 2_000).unwrap();
+        base.continuar_sesion(numero, OrigenPausa::Cierre, 2_000)
+            .unwrap();
         let abierta = base.sesion_abierta().unwrap().unwrap();
         assert_eq!(abierta.anterior.pausado, 970);
         assert_eq!(tiempos(&base).2, 30);
@@ -693,6 +714,53 @@ mod pruebas {
             .unwrap();
         assert_eq!(tiempos(&base), (60, 0, 60));
         assert_eq!(cuantas(&base, "SELECT count(*) FROM pausa"), 0);
+    }
+
+    /// «Finalizar» guarda en el acto, y «Seguir escribiendo» vuelve a la misma sesión.
+    #[test]
+    fn reabrir_conserva_palabras_y_metas_y_el_resumen_queda_como_pausa() {
+        let opciones = Opciones {
+            meta_palabras: Some(3),
+            ..normales()
+        };
+        let (mut base, numero) = con_sesion(&opciones);
+        let mut sesion = Sesion::iniciar(opciones.condiciones(), opciones.metas(), 1_000);
+        sesion.cambiar_lugar(lugar(Foco::Escritura(None), "Obsidian"), 1_000);
+        escribir(&mut sesion, 3, 1_010);
+        sesion.avanzar(1_035);
+        sesion.pausar(1_060);
+        guardar(&mut base, numero, &mut sesion, 1_060);
+        base.finalizar_sesion(numero, 1_060, &Cierre::default(), 1_060)
+            .unwrap();
+        // Si ahora se cierra la aplicación, no queda nada a medias
+        base.marcar_interrumpida().unwrap();
+        assert!(base.sesion_abierta().unwrap().is_none());
+        assert_eq!(base.historial(10).unwrap().len(), 1);
+
+        base.reabrir_sesion(numero).unwrap();
+        base.continuar_sesion(numero, OrigenPausa::Manual, 1_100)
+            .unwrap();
+        let abierta = base.sesion_abierta().unwrap().unwrap();
+        assert_eq!(abierta.numero, numero);
+        assert_eq!(abierta.anterior.cifras.escritas, 3);
+        assert_eq!(abierta.anterior.pausado, 40);
+        assert_eq!(abierta.metas.palabras_en, Some(1_010));
+        assert!(base.historial(10).unwrap().is_empty());
+
+        base.finalizar_sesion(numero, 1_160, &Cierre::default(), 1_160)
+            .unwrap();
+        assert_eq!(tiempos(&base), (160, 40, 120));
+        assert_eq!(
+            cuantas(&base, "SELECT count(*) FROM pausa WHERE origen = 'manual'"),
+            1
+        );
+    }
+
+    #[test]
+    fn solo_se_reabre_una_sesion_finalizada() {
+        let (base, numero) = con_sesion(&normales());
+        assert!(base.reabrir_sesion(numero).is_err());
+        assert!(base.reabrir_sesion(99).is_err());
     }
 
     #[test]

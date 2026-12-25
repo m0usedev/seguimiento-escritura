@@ -10,6 +10,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use datos::ajustes::Preferencias;
 use datos::Base;
 
 use crate::sesion_en_marcha::{Encargo, Mensaje, Respuesta};
@@ -34,6 +35,8 @@ pub struct Estado {
     /// Por aquí se habla con el hilo de la sesión.
     mensajes: Sender<Mensaje>,
     guardar_programas: AtomicBool,
+    /// En memoria, porque el hilo de la sesión las mira con cada tecla.
+    preferencias: Mutex<Preferencias>,
     fallo_de_copia: Mutex<Option<String>>,
     copias_por_defecto: PathBuf,
 }
@@ -51,6 +54,7 @@ impl Estado {
         let guardar_programas = base
             .ajuste(GUARDAR_PROGRAMAS)
             .map_err(|error| error.to_string())?;
+        let preferencias = base.preferencias().map_err(|error| error.to_string())?;
 
         let (mensajes, recibidos) = channel();
         let estado = Self {
@@ -58,6 +62,7 @@ impl Estado {
             vista: Mutex::new(Vista::default()),
             mensajes,
             guardar_programas: AtomicBool::new(guardar_programas.as_deref() != Some("0")),
+            preferencias: Mutex::new(preferencias),
             fallo_de_copia: Mutex::new(None),
             copias_por_defecto,
         };
@@ -118,6 +123,18 @@ impl Estado {
         let valor = if guardar { "1" } else { "0" };
         self.con_base(|base| base.guardar_ajuste(GUARDAR_PROGRAMAS, valor))?;
         self.guardar_programas.store(guardar, Ordering::Relaxed);
+        Ok(())
+    }
+
+    // --- Sonido, movimiento e hitos ---
+
+    pub fn preferencias(&self) -> Preferencias {
+        turno(&self.preferencias).clone()
+    }
+
+    pub fn cambiar_preferencias(&self, nuevas: Preferencias) -> Result<(), String> {
+        self.con_base(|base| base.guardar_preferencias(&nuevas))?;
+        *turno(&self.preferencias) = nuevas;
         Ok(())
     }
 

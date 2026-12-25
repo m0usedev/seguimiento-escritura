@@ -11,16 +11,19 @@ use std::time::{Duration, Instant};
 use datos::aplicaciones::Papel;
 use datos::plantillas::Opciones;
 use datos::sesiones::Cierre;
-use nucleo::{Foco, Lugar, Meta, OrigenPausa, Reglas, Sesion};
+use nucleo::{Foco, Lugar, Meta, OrigenPausa, Recompensas, Reglas, Sesion};
 use sistema::{Aviso, Escucha};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::estado::{ahora, Estado};
-use crate::vista::{Situacion, Vista, VistaPlantilla, VistaProyecto};
+use crate::vista::{Situacion, Vista, VistaPlantilla, VistaProyecto, VistaRecompensa};
 use crate::{bandeja, textos};
 
 /// Nombre del aviso que recibe la interfaz cuando algo cambia.
 const AVISO_SESION: &str = "sesion";
+
+/// Nombre del aviso de que hay un hito o una meta que celebrar.
+const AVISO_RECOMPENSA: &str = "recompensa";
 
 /// Las cifras se envían a la interfaz una vez por segundo como mucho.
 const ENTRE_AVISOS: Duration = Duration::from_secs(1);
@@ -47,15 +50,14 @@ pub enum Encargo {
         opciones: Opciones,
     },
     Pausar,
-    /// Reanudar una pausa, cerrar el resumen sin finalizar o continuar una interrumpida.
+    /// Reanudar una pausa, continuar una interrumpida o reabrir la recién finalizada.
     Seguir,
-    /// Parar el tiempo para enseñar el resumen.
+    /// Finalizar y enseñar el resumen. De una interrumpida se pregunta antes la hora.
     AbrirResumen,
-    /// Guardar el resumen y finalizar. La hora solo se elige en una interrumpida.
-    Finalizar {
-        cierre: Cierre,
-        fin: Option<i64>,
-    },
+    /// Finalizar una interrumpida a la hora elegida.
+    ConfirmarFin(i64),
+    /// Cerrar el resumen, con lo que se ha rellenado en él si se quiere guardar.
+    CerrarResumen(Option<Cierre>),
     /// Volver a leer el proyecto y la plantilla, porque pueden haber cambiado.
     Refrescar,
     /// Guardarlo todo porque la aplicación se cierra.
@@ -76,10 +78,9 @@ struct Abierta {
     sesion: Sesion,
     opciones: Opciones,
     reglas: Reglas,
-    /// Vacía mientras se enseña el resumen.
+    /// Vacía si se ha dejado de escuchar, por ejemplo al cerrar la aplicación.
     escucha: Option<Escucha>,
-    /// Hora a la que se pulsó «Finalizar», mientras se rellena el resumen.
-    resumen: Option<i64>,
+    recompensas: Recompensas,
 }
 
 /// Lo que hay entre manos.
@@ -89,7 +90,12 @@ enum Fase {
     /// Quedó a medias al cerrarse la aplicación.
     Interrumpida {
         numero: i64,
+        /// Si se está preguntando a qué hora terminó.
         resumen: bool,
+    },
+    /// Ya está finalizada en la base de datos y se está enseñando su resumen.
+    Guardada {
+        numero: i64,
     },
 }
 
@@ -204,14 +210,17 @@ impl Hilo {
         }
     }
 
-    /// Revisa el tiempo, hace sonar las alarmas, guarda y ajusta la escucha.
+    /// Revisa el tiempo, hace sonar las alarmas, celebra, guarda y ajusta la escucha.
     fn poner_al_dia(&mut self) {
+        let cada = self.estado().preferencias().palabras_por_hito;
         let Fase::Abierta(abierta) = &mut self.fase else {
             return;
         };
         abierta.sesion.avanzar(ahora());
         let alarmas = abierta.sesion.tomar_alarmas();
-        tocar_alarmas(&abierta.opciones, &alarmas);
+        let ha_sonado = tocar_alarmas(&abierta.opciones, &alarmas);
+        let avance = abierta.sesion.cifras().avance();
+        let recompensa = abierta.recompensas.revisar(avance, cada, &alarmas);
         if !abierta.sesion.admite_teclado() {
             soltar_teclado(abierta);
         }
@@ -224,6 +233,13 @@ impl Hilo {
             if let Err(error) = self.guardar() {
                 eprintln!("no se pudo guardar la sesión: {error}");
             }
+        }
+
+        if let Some(recompensa) = recompensa {
+            // Primero la cifra nueva: lo que se celebra ya tiene que estar a la vista.
+            self.publicar();
+            let aviso = VistaRecompensa::nueva(recompensa, ha_sonado);
+            let _ = self.aplicacion.emit(AVISO_RECOMPENSA, aviso);
         }
     }
 
@@ -265,7 +281,12 @@ impl Hilo {
             }
             Encargo::Seguir => self.seguir()?,
             Encargo::AbrirResumen => self.abrir_resumen()?,
-            Encargo::Finalizar { cierre, fin } => self.finalizar(&cierre, fin)?,
+            Encargo::ConfirmarFin(fin) => {
+                if let Fase::Interrumpida { numero, .. } = self.fase {
+                    self.finalizar(numero, fin)?;
+                }
+            }
+            Encargo::CerrarResumen(cierre) => self.cerrar_resumen(cierre)?,
             Encargo::Refrescar => self.releer()?,
             Encargo::Cerrar => self.cerrar()?,
         }
@@ -297,14 +318,15 @@ impl Hilo {
         Ok(Respuesta::Hecho)
     }
 
-    /// Empieza una sesión. Si ya hay una, no hace nada.
+    /// Empieza una sesión. Si ya hay una, no hace nada. Un resumen abierto se cierra: su
+    /// sesión ya está guardada.
     fn iniciar(
         &mut self,
         proyecto: i64,
         plantilla: Option<i64>,
         opciones: Opciones,
     ) -> Result<(), String> {
-        if !matches!(self.fase, Fase::Ninguna) {
+        if !matches!(self.fase, Fase::Ninguna | Fase::Guardada { .. }) {
             return Ok(());
         }
         self.estado().copia_diaria();
@@ -332,19 +354,31 @@ impl Hilo {
             opciones,
             reglas,
             escucha: Some(escucha),
-            resumen: None,
+            recompensas: Recompensas::desde(0),
         }));
         self.ultimo_guardado = Instant::now();
         self.releer()
     }
 
-    /// Reanuda una pausa o continúa una sesión interrumpida.
+    /// Reanuda una pausa, continúa una interrumpida o reabre la recién finalizada.
     fn seguir(&mut self) -> Result<(), String> {
-        if let Fase::Interrumpida { numero, .. } = self.fase {
-            return self.continuar(numero);
-        }
-        let Fase::Abierta(abierta) = &mut self.fase else {
-            return Ok(());
+        let abierta = match &mut self.fase {
+            Fase::Ninguna => return Ok(()),
+            Fase::Interrumpida { numero, .. } => {
+                let numero = *numero;
+                return self.continuar(numero, OrigenPausa::Cierre);
+            }
+            Fase::Guardada { numero } => {
+                let numero = *numero;
+                self.estado().con_base(|base| base.reabrir_sesion(numero))?;
+                // Ya no está finalizada. Si lo que sigue falla, se podrá volver a intentar.
+                self.fase = Fase::Interrumpida {
+                    numero,
+                    resumen: false,
+                };
+                return self.continuar(numero, OrigenPausa::Manual);
+            }
+            Fase::Abierta(abierta) => abierta,
         };
         if abierta.sesion.corre() {
             return Ok(());
@@ -355,14 +389,14 @@ impl Hilo {
         let escucha = self.escuchar(&reglas)?;
         if let Fase::Abierta(abierta) = &mut self.fase {
             abierta.escucha = Some(escucha);
-            abierta.resumen = None;
             abierta.sesion.reanudar(ahora());
         }
         Ok(())
     }
 
     /// Continúa una sesión que quedó a medias, con el tiempo y las palabras que tenía.
-    fn continuar(&mut self, numero: i64) -> Result<(), String> {
+    /// `origen` dice por qué ha estado parada desde su última señal.
+    fn continuar(&mut self, numero: i64, origen: OrigenPausa) -> Result<(), String> {
         let momento = ahora();
         let Some(guardada) = self.estado().con_base(|base| base.sesion_abierta())? else {
             self.fase = Fase::Ninguna;
@@ -373,7 +407,7 @@ impl Hilo {
 
         // Al continuarla, el tiempo que ha estado cerrada se suma a sus pausas.
         let continuada = self.estado().con_base(|base| {
-            base.continuar_sesion(numero, momento)?;
+            base.continuar_sesion(numero, origen, momento)?;
             base.sesion_abierta()
         });
         let continuada = match continuada {
@@ -386,6 +420,8 @@ impl Hilo {
         let opciones = continuada.opciones;
         self.fase = Fase::Abierta(Box::new(Abierta {
             numero,
+            // Lo que ya llevaba no se celebra otra vez.
+            recompensas: Recompensas::desde(continuada.anterior.cifras.avance()),
             sesion: Sesion::continuar(
                 opciones.condiciones(),
                 continuada.metas,
@@ -395,51 +431,69 @@ impl Hilo {
             opciones,
             reglas,
             escucha: Some(escucha),
-            resumen: None,
         }));
         self.ultimo_guardado = Instant::now();
-        Ok(())
+        self.releer()
     }
 
-    /// Para el tiempo y lo guarda todo, para que el resumen salga completo.
+    /// Para el tiempo y finaliza la sesión en el acto, para enseñar después el resumen.
+    ///
+    /// De una interrumpida no se sabe cuándo terminó: solo se pasa a preguntarlo.
     fn abrir_resumen(&mut self) -> Result<(), String> {
-        match &mut self.fase {
-            Fase::Ninguna => return Ok(()),
+        let fin = ahora();
+        let numero = match &mut self.fase {
+            Fase::Ninguna | Fase::Guardada { .. } => return Ok(()),
             Fase::Interrumpida { resumen, .. } => {
                 *resumen = true;
                 return Ok(());
             }
             Fase::Abierta(abierta) => {
-                if abierta.resumen.is_none() {
-                    abierta.sesion.pausar(ahora());
-                    abierta.resumen = Some(ahora());
-                }
+                abierta.sesion.pausar(fin);
                 dejar_de_escuchar(abierta);
+                abierta.numero
             }
-        }
-        self.guardar()
-    }
-
-    /// Finaliza la sesión con lo que se ha rellenado en el resumen.
-    fn finalizar(&mut self, cierre: &Cierre, elegido: Option<i64>) -> Result<(), String> {
-        let (numero, fin) = match &self.fase {
-            Fase::Abierta(abierta) => match abierta.resumen {
-                Some(fin) => (abierta.numero, fin),
-                None => return Err(textos::FALTA_RESUMEN.into()),
-            },
-            Fase::Interrumpida { numero, .. } => {
-                let guardada = self.estado().con_base(|base| base.sesion_abierta())?;
-                let ultima = guardada.map_or_else(ahora, |sesion| sesion.ultima_senal);
-                (*numero, elegido.unwrap_or(ultima))
-            }
-            Fase::Ninguna => return Ok(()),
         };
         self.guardar()?;
-        self.estado()
-            .con_base(|base| base.finalizar_sesion(numero, fin, cierre, ahora()))?;
-        self.fase = Fase::Ninguna;
+        self.finalizar(numero, fin)
+    }
+
+    /// Finaliza la sesión. La nota y las etiquetas que ya tuviera se conservan.
+    fn finalizar(&mut self, numero: i64, fin: i64) -> Result<(), String> {
+        self.estado().con_base(|base| {
+            let ficha = base.ficha_sesion(numero)?;
+            let cierre = Cierre {
+                nota: ficha.nota.unwrap_or_default(),
+                etiquetas: ficha.etiquetas,
+                total: None,
+            };
+            base.finalizar_sesion(numero, fin, &cierre, ahora())
+        })?;
+        self.fase = Fase::Guardada { numero };
         self.estado().copia_diaria();
-        self.releer()
+        Ok(())
+    }
+
+    /// Cierra el resumen. Si trae algo relleno, antes lo añade a la sesión.
+    fn cerrar_resumen(&mut self, cierre: Option<Cierre>) -> Result<(), String> {
+        match &mut self.fase {
+            // No se ha elegido la hora: sigue interrumpida.
+            Fase::Interrumpida { resumen, .. } => {
+                *resumen = false;
+                Ok(())
+            }
+            Fase::Guardada { numero } => {
+                let numero = *numero;
+                if let Some(cierre) = cierre {
+                    self.estado().con_base(|base| {
+                        let proyecto = base.ficha_sesion(numero)?.proyecto_id;
+                        base.editar_sesion(numero, proyecto, &cierre)
+                    })?;
+                }
+                self.fase = Fase::Ninguna;
+                self.releer()
+            }
+            Fase::Ninguna | Fase::Abierta(_) => Ok(()),
+        }
     }
 
     /// Lo deja todo guardado antes de cerrar la aplicación.
@@ -482,6 +536,10 @@ impl Hilo {
 
     /// Vuelve a leer el proyecto y la plantilla que se enseñan.
     fn releer(&mut self) -> Result<(), String> {
+        let en_resumen = match self.fase {
+            Fase::Guardada { numero } => Some(numero),
+            _ => None,
+        };
         let (proyecto, plantilla, hay_plantillas) = self.estado().con_base(|base| {
             let actual = base.plantilla_actual()?;
             let plantillas = base.plantillas()?;
@@ -489,9 +547,13 @@ impl Hilo {
             let plantilla = plantillas
                 .into_iter()
                 .find(|plantilla| Some(plantilla.id) == actual);
-            // Con una sesión abierta manda su proyecto, no el de la plantilla.
-            let proyecto = match base.sesion_abierta()? {
-                Some(sesion) => Some(sesion.proyecto),
+            // Con una sesión abierta o en el resumen manda su proyecto, no el de la plantilla.
+            let de_sesion = match en_resumen {
+                Some(numero) => Some(base.ficha_sesion(numero)?.proyecto_id),
+                None => base.sesion_abierta()?.map(|sesion| sesion.proyecto),
+            };
+            let proyecto = match de_sesion {
+                Some(proyecto) => Some(proyecto),
                 None => proyecto_de(base, plantilla.as_ref().and_then(|p| p.ficha.proyecto_id))?,
             };
             let proyecto = base
@@ -531,17 +593,24 @@ impl Hilo {
                 } else {
                     Situacion::Interrumpida
                 },
-                ..self.vista_interrumpida(*numero, comun)
+                ..self.vista_guardada(*numero, true, comun)
+            },
+            Fase::Guardada { numero } => Vista {
+                situacion: Situacion::Resumen,
+                ..self.vista_guardada(*numero, false, comun)
             },
             Fase::Abierta(abierta) => vista_abierta(abierta, comun),
         }
     }
 
-    /// Una interrumpida solo está en la base de datos. No cambia, así que se lee una vez
-    /// y después se repite lo que ya se enseñó.
-    fn vista_interrumpida(&self, numero: i64, comun: Vista) -> Vista {
+    /// Una sesión que solo está en la base de datos, interrumpida o en el resumen. No
+    /// cambia, así que se lee una vez y después se repite lo que ya se enseñó.
+    fn vista_guardada(&self, numero: i64, fin_editable: bool, comun: Vista) -> Vista {
         let anterior = self.estado().vista();
-        if anterior.numero == Some(numero) && anterior.fin.is_some() {
+        let ya_leida = anterior.numero == Some(numero)
+            && anterior.fin.is_some()
+            && anterior.fin_editable == fin_editable;
+        if ya_leida {
             return Vista {
                 proyecto: comun.proyecto,
                 plantilla: comun.plantilla,
@@ -559,11 +628,11 @@ impl Hilo {
                 meta_minutos: ficha.meta_minutos,
                 meta_palabras: ficha.meta_palabras,
                 fin: Some(ficha.fin),
-                fin_editable: true,
+                fin_editable,
                 ..comun
             },
             Err(error) => {
-                eprintln!("no se pudo leer la sesión interrumpida: {error}");
+                eprintln!("no se pudo leer la sesión: {error}");
                 Vista {
                     numero: Some(numero),
                     ..comun
@@ -606,9 +675,7 @@ fn vista_abierta(abierta: &Abierta, comun: Vista) -> Vista {
     let momento = ahora();
     let cifras = sesion.cifras();
     let trabajado = sesion.trabajado(momento);
-    let situacion = if abierta.resumen.is_some() {
-        Situacion::Resumen
-    } else if sesion.corre() {
+    let situacion = if sesion.corre() {
         Situacion::Activa
     } else {
         Situacion::EnPausa
@@ -632,7 +699,6 @@ fn vista_abierta(abierta: &Abierta, comun: Vista) -> Vista {
         salido_a: sesion
             .pausa()
             .and_then(|_| sesion.salido_a().map(str::to_string)),
-        fin: abierta.resumen,
         ..comun
     }
 }
@@ -650,8 +716,10 @@ fn sin_nombre_si_toca(mut lugar: Lugar, guardar: bool) -> Lugar {
     lugar
 }
 
-/// Hace sonar la alarma de cada meta alcanzada que la tenga activada.
-fn tocar_alarmas(opciones: &Opciones, metas: &[Meta]) {
+/// Hace sonar la alarma de cada meta alcanzada que la tenga activada, y dice si ha sonado
+/// alguna.
+fn tocar_alarmas(opciones: &Opciones, metas: &[Meta]) -> bool {
+    let mut ha_sonado = false;
     for meta in metas {
         let (suena, sonido) = match meta {
             Meta::Tiempo => (opciones.alarma_tiempo, &opciones.sonido),
@@ -659,8 +727,10 @@ fn tocar_alarmas(opciones: &Opciones, metas: &[Meta]) {
         };
         if suena {
             sistema::tocar(sonido.as_deref(), opciones.volumen as u8);
+            ha_sonado = true;
         }
     }
+    ha_sonado
 }
 
 /// Desconecta el teclado, pero sigue mirando qué programa está delante.

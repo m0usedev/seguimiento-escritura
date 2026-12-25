@@ -45,14 +45,14 @@ pub fn pausar_sesion(estado: State<'_, Estado>) -> Result<(), String> {
     Ok(())
 }
 
-/// Reanuda, continúa una interrumpida o vuelve del resumen a la sesión.
+/// Reanuda, continúa una interrumpida o reabre la que se acaba de finalizar.
 #[tauri::command(async)]
 pub fn seguir_sesion(estado: State<'_, Estado>) -> Result<(), String> {
     estado.encargar(Encargo::Seguir)?;
     Ok(())
 }
 
-/// Para el tiempo y abre el resumen en la ventana principal.
+/// Finaliza la sesión y abre su resumen en la ventana principal.
 #[tauri::command(async)]
 pub fn abrir_resumen(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {
     let resultado = estado.encargar(Encargo::AbrirResumen);
@@ -60,14 +60,17 @@ pub fn abrir_resumen(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result
     resultado.map(|_| ())
 }
 
-/// Guarda el resumen y finaliza. `fin` solo se usa en una sesión interrumpida.
+/// Finaliza una sesión interrumpida a la hora elegida.
 #[tauri::command(async)]
-pub fn finalizar_sesion(
-    estado: State<'_, Estado>,
-    cierre: Cierre,
-    fin: Option<i64>,
-) -> Result<(), String> {
-    estado.encargar(Encargo::Finalizar { cierre, fin })?;
+pub fn confirmar_fin(estado: State<'_, Estado>, fin: i64) -> Result<(), String> {
+    estado.encargar(Encargo::ConfirmarFin(fin))?;
+    Ok(())
+}
+
+/// Añade a la sesión lo que se ha rellenado en el resumen y lo cierra.
+#[tauri::command(async)]
+pub fn cerrar_resumen(estado: State<'_, Estado>, cierre: Cierre) -> Result<(), String> {
+    estado.encargar(Encargo::CerrarResumen(Some(cierre)))?;
     Ok(())
 }
 
