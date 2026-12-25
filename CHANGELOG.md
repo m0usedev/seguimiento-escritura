@@ -12,12 +12,14 @@ Papelera, meta principal, tema y zoom.
   barra y el premio siguen la elegida.
 - Opción para interrumpir al cumplir la meta: el tiempo se para y el widget pasa delante
   para que elijas si seguir o finalizar. Baja al ir a otra ventana. Si lo tienes quitado,
-  eliges en Ajustes si vuelve él o se abre la aplicación.
+  eliges en Ajustes si vuelve él, solo hasta que respondas, o se abre la aplicación.
 - El widget tiene botones para abrir la aplicación por el inicio, para editar la plantilla
   elegida y para quitarlo. Vuelve desde el menú del icono junto al reloj.
+- La plantilla se elige en el widget con un desplegable.
 - Un clic en ese icono abre la aplicación.
 - Sonidos, volumen y movimiento por separado para la ventana y para el widget, que ahora
-  tiene también sonido en los botones.
+  tiene también sonido en los botones. Suenan además las casillas, los desplegables y las
+  barras de nivel.
 - Cada plantilla puede tener sus propias palabras por hito.
 - Los papelitos del premio son más grandes y duran unos 2 segundos.
 - Tema claro, oscuro o como Windows, y zoom del 80 al 150 %, por separado para la ventana y

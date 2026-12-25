@@ -47,6 +47,9 @@ otra. Al cumplirla, `sesion_en_marcha.rs` avisa del premio. Con «Interrumpir» 
    llegando: `freno-teclado.service.ts`.
 5. El widget se queda por encima hasta que pierde el foco. Si Windows no se lo ha dado,
    `llamar`, en `widget.rs`, lo baja a los 10 segundos.
+6. Si estaba quitado, se vuelve a quitar al pulsar «Seguir» o «Finalizar»:
+   `terminar_noticia`. Primero se oculta y medio segundo después se destruye, para no cortar
+   el sonido del botón.
 
 ## Editar la plantilla desde el widget
 
@@ -85,9 +88,9 @@ entonces manda la de los ajustes.
 | `crates/sistema/src/windows/barra_de_titulo.rs` | Oscurece la barra de título de una ventana |
 | `src-tauri/src/ordenes/papelera.rs` | Las órdenes de la papelera |
 | `principal/papelera/` | El apartado de la papelera |
-| `principal/ajustes/aspecto.ts`, `dias-papelera.ts`, `noticia.ts` | Los ajustes nuevos |
+| `principal/ajustes/aspecto.ts`, `dias-papelera.ts`, `hitos-y-metas.ts` | Los ajustes nuevos |
 | `zoom.ts` | Los tamaños posibles y las teclas que los cambian |
-| `sonido-botones.ts` | El sonido de los botones, común a las dos ventanas |
+| `sonido-controles.ts` | El sonido de los botones, las casillas, los desplegables y las barras, común a las dos ventanas |
 
 ## Conceptos que aparecen
 

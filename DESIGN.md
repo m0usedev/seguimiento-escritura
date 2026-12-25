@@ -223,7 +223,8 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 ## 6. Sonido
 
 - Ajustes, por separado para la ventana principal y para el widget: sonido activado o no, volumen y los grupos de cada una. El widget tiene hitos, premios y botones; la ventana, premios y botones.
-- De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, arrastrar, seleccionar días y borrar.
+- De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, casillas, desplegables, barras de nivel, arrastrar, seleccionar días y borrar.
+- Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
 - **Nunca** suena cada palabra ni cada tecla.
 - Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.
 - Ningún sonido informa por sí solo: siempre hay algo en pantalla que dice lo mismo.
