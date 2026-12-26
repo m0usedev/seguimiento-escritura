@@ -38,7 +38,9 @@ export interface VistaSesion {
   fin_editable: boolean;
   proyecto: ProyectoElegido | null;
   plantilla: { id: number; nombre: string } | null;
-  /** Las que se pueden elegir. Solo llegan sin sesión. */
+  /** Los que se pueden elegir. Solo llegan sin sesión. */
+  proyectos: ProyectoElegido[];
+  /** Las que se pueden elegir. También solo sin sesión. */
   plantillas: { id: number; nombre: string }[];
   fallo_al_guardar: boolean;
 }
@@ -73,6 +75,7 @@ export const SIN_SESION: VistaSesion = {
   fin_editable: false,
   proyecto: null,
   plantilla: null,
+  proyectos: [],
   plantillas: [],
   fallo_al_guardar: false,
 };
@@ -127,7 +130,12 @@ export class NucleoService {
     return invoke('abrir_resumen');
   }
 
-  /** Elige la plantilla de la próxima sesión, o ninguna. */
+  /** Elige el proyecto de las próximas sesiones. */
+  elegirProyecto(id: number): Promise<void> {
+    return invoke('elegir_proyecto', { id });
+  }
+
+  /** Elige la plantilla de la próxima sesión, o ninguna. Si tiene proyecto, elige también ese. */
   elegirPlantilla(id: number | null): Promise<void> {
     return invoke('elegir_plantilla', { id });
   }

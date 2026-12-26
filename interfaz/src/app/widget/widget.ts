@@ -5,6 +5,7 @@ import {
   OnInit,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -12,6 +13,7 @@ import {
 import { conMillares } from '../formato';
 import { FrenoTeclado } from '../freno-teclado.service';
 import { marcadorDe } from '../marcador';
+import { esperarAnimaciones } from '../movimiento/animar';
 import { celebrar } from '../movimiento/celebrar';
 import { Cifra } from '../movimiento/cifra';
 import { NucleoService } from '../nucleo.service';
@@ -51,6 +53,7 @@ type Orden =
 export class Widget implements OnInit {
   private readonly nucleo = inject(NucleoService);
   private readonly inyector = inject(Injector);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly sonido = inject(SonidoService);
   private readonly preferencias = inject(PreferenciasService);
   /** La cifra del avance, que es la que bota. */
@@ -66,6 +69,8 @@ export class Widget implements OnInit {
   protected readonly peticion = new Peticion();
   /** Si no, es que lo están quitando: la página tiene un momento para desaparecer. */
   protected readonly conWidget = this.nucleo.conWidget;
+  /** Si sus piezas están llegando a su sitio, que solo pasa al aparecer. */
+  protected readonly montando = signal(true);
   /** Si están callados todos los sonidos, también los de la aplicación. */
   protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
   /** Si la chincheta está puesta. */
@@ -74,9 +79,23 @@ export class Widget implements OnInit {
   /** La sesión se ha parado sola al cumplir la meta: hay que decidir si seguir. */
   protected readonly cumplida = computed(() => this.sesion().cumplida);
 
+  constructor() {
+    // Si se vuelve a pedir mientras se iba, se monta otra vez.
+    let yendose = false;
+    effect(() => {
+      const conWidget = this.conWidget();
+      if (conWidget && yendose) {
+        this.montando.set(true);
+        this.acabarMontaje();
+      }
+      yendose = conWidget === false;
+    });
+  }
+
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => {
-      await this.nucleo.conectar();
+      // Con los datos puestos, que son los que dicen qué piezas hay. Si fallan, sin ellos.
+      await this.nucleo.conectar().finally(() => this.acabarMontaje());
       await this.nucleo.seguirWidget();
       await this.nucleo.alPremiar((recompensa) => {
         // Cuando ya se haya pintado la cifra nueva, que es la que bota.
@@ -87,6 +106,15 @@ export class Widget implements OnInit {
       });
       this.fijado.set(await this.nucleo.fijado());
     });
+  }
+
+  /** Espera a que todas las piezas estén en su sitio. Las que lleguen después no se montan. */
+  private acabarMontaje(): void {
+    afterNextRender(
+      () =>
+        void esperarAnimaciones(this.elemento.nativeElement).then(() => this.montando.set(false)),
+      { injector: this.inyector },
+    );
   }
 
   /** Al pulsar en cualquier parte. Si falla, quizá la sesión no se pause: no molesta. */
@@ -129,6 +157,11 @@ export class Widget implements OnInit {
       await this.nucleo.fijar(fijado);
       this.fijado.set(fijado);
     });
+  }
+
+  protected elegirProyecto(suceso: Event): void {
+    const id = Number((suceso.target as HTMLSelectElement).value);
+    void this.peticion.ejecutar(() => this.nucleo.elegirProyecto(id));
   }
 
   protected editarPlantilla(id: number): void {

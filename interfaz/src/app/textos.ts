@@ -41,6 +41,7 @@ export const TEXTOS = {
   widget: {
     sinProyecto: 'Elegir proyecto',
     abrir: 'Abrir la ventana principal',
+    proyecto: 'Proyecto de la próxima sesión',
     inicio: 'Abrir la aplicación por el inicio',
     quitar: 'Quitar el widget',
     ayudaQuitar: 'Quitar el widget. Vuelve con el botón derecho en el icono junto al reloj',

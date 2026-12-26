@@ -92,6 +92,7 @@ describe('Principal', () => {
     seguirWidget: vi.fn(),
     mostrarWidget: vi.fn(),
     quitarWidget: vi.fn(),
+    elegirProyecto: vi.fn(),
     recogerEdicion: vi.fn<() => Promise<number | null>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
@@ -227,6 +228,13 @@ describe('Principal', () => {
     rellenar('palabras', '-50');
     await pulsar('Guardar palabras');
     expect(datos.anadirAMano).toHaveBeenCalledWith(1, '2026-12-20', -50);
+  });
+
+  it('cambia el proyecto de las próximas sesiones', async () => {
+    sesion.set({ ...SIN_SESION, proyecto: null });
+    await irA('proyectos');
+    await pulsar('Usar este');
+    expect(nucleo.elegirProyecto).toHaveBeenCalledWith(1);
   });
 
   it('durante una sesión no deja cambiar de proyecto', async () => {

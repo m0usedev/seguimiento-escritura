@@ -286,8 +286,31 @@ impl Base {
         Ok(plantilla)
     }
 
+    /// El proyecto propio de una plantilla. Vacío si usa el último, o si el suyo está
+    /// archivado o en la papelera.
+    pub fn proyecto_de_plantilla(&self, plantilla: i64) -> Resultado<Option<i64>> {
+        let proyecto = self
+            .conexion
+            .query_row(
+                "SELECT p.id FROM plantilla t JOIN proyecto p ON p.id = t.proyecto_id
+                 WHERE t.id = ?1 AND p.archivado = 0 AND p.borrado_en IS NULL",
+                [plantilla],
+                |fila| fila.get(0),
+            )
+            .optional()?;
+        Ok(proyecto)
+    }
+
     /// Recuerda la plantilla elegida, o que no se usa ninguna.
+    ///
+    /// Si tiene proyecto propio, lo elige también. Después se puede elegir otro, y entonces
+    /// vale ese.
     pub fn elegir_plantilla(&self, plantilla: Option<i64>) -> Resultado<()> {
+        if let Some(numero) = plantilla {
+            if let Some(proyecto) = self.proyecto_de_plantilla(numero)? {
+                self.elegir_proyecto(proyecto)?;
+            }
+        }
         let valor = plantilla.map_or_else(String::new, |numero| numero.to_string());
         self.guardar_ajuste(PLANTILLA_ACTUAL, &valor)
     }
@@ -299,6 +322,7 @@ pub(crate) mod pruebas {
     use crate::aplicaciones::Papel;
     use crate::base::pruebas::en_memoria;
     use crate::papelera::Tipo;
+    use crate::proyectos::FichaProyecto;
 
     pub fn plantilla(nombre: &str, opciones: Opciones) -> FichaPlantilla {
         FichaPlantilla {
@@ -306,6 +330,37 @@ pub(crate) mod pruebas {
             proyecto_id: None,
             opciones,
         }
+    }
+
+    #[test]
+    fn elegir_una_plantilla_elige_su_proyecto_y_despues_se_puede_cambiar() {
+        let mut base = en_memoria();
+        let ficha = |nombre: &str| FichaProyecto {
+            nombre: nombre.into(),
+            color: "#1f6f5c".into(),
+            palabras_iniciales: 0,
+            etiquetas: vec![],
+        };
+        let novela = base.crear_proyecto(&ficha("Novela"), 0).unwrap();
+        let relatos = base.crear_proyecto(&ficha("Relatos"), 0).unwrap();
+        let mut con_proyecto = plantilla("Mañanas", Opciones::por_defecto(vec![]));
+        con_proyecto.proyecto_id = Some(novela);
+        let mananas = base.guardar_plantilla(None, &con_proyecto).unwrap();
+        let libre = plantilla("Libre", Opciones::por_defecto(vec![]));
+        let libre = base.guardar_plantilla(None, &libre).unwrap();
+
+        base.elegir_plantilla(Some(mananas)).unwrap();
+        assert_eq!(base.proyecto_actual().unwrap(), Some(novela));
+        base.elegir_proyecto(relatos).unwrap();
+        assert_eq!(base.proyecto_actual().unwrap(), Some(relatos));
+
+        // Una sin proyecto propio deja el que hubiera, y una con el suyo archivado, también.
+        base.elegir_plantilla(Some(libre)).unwrap();
+        assert_eq!(base.proyecto_actual().unwrap(), Some(relatos));
+        base.archivar_proyecto(novela, true).unwrap();
+        base.elegir_plantilla(Some(mananas)).unwrap();
+        assert_eq!(base.proyecto_actual().unwrap(), Some(relatos));
+        assert_eq!(base.proyecto_de_plantilla(mananas).unwrap(), None);
     }
 
     #[test]

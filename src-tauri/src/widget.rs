@@ -39,7 +39,7 @@ static LLAMANDO: AtomicBool = AtomicBool::new(false);
 static SOLO_NOTICIA: AtomicBool = AtomicBool::new(false);
 
 /// Lo que tarda en irse de la pantalla. Un poco más que su animación, en `widget.css`.
-const HASTA_OCULTARLO: Duration = Duration::from_millis(240);
+const HASTA_OCULTARLO: Duration = Duration::from_millis(300);
 
 /// Lo que se espera después, ya oculto, para que acabe de sonar el botón pulsado.
 const HASTA_DESTRUIRLO: Duration = Duration::from_millis(300);

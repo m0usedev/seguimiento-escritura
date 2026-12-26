@@ -1,15 +1,46 @@
-<main [class.cumplida]="cumplida()" [class.fuera]="conWidget() === false" data-tauri-drag-region>
+<main
+  [class.cumplida]="cumplida()"
+  [class.montando]="montando()"
+  [class.fuera]="conWidget() === false"
+  data-tauri-drag-region
+>
   <header data-tauri-drag-region>
-    <button
-      type="button"
-      class="proyecto"
-      data-sonido="abrir"
-      [title]="textos.abrir"
-      [style.--color]="sesion().proyecto?.color"
-      (click)="pedir('abrirPrincipal')"
-    >
-      {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
-    </button>
+    @if (sesion().proyectos.length) {
+      <select
+        class="proyecto"
+        [attr.aria-label]="textos.proyecto"
+        [title]="textos.proyecto"
+        (change)="elegirProyecto($event)"
+      >
+        <!-- Lo que se ve cerrado. (ver `desplegable.css`) -->
+        <button type="button" class="elegido" [style.--color]="sesion().proyecto?.color">
+          {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+        </button>
+        @if (!sesion().proyecto) {
+          <option value="" disabled selected>{{ textos.sinProyecto }}</option>
+        }
+        @for (proyecto of sesion().proyectos; track proyecto.id) {
+          <option
+            [value]="proyecto.id"
+            [selected]="proyecto.id === sesion().proyecto?.id"
+            [style.--color]="proyecto.color"
+          >
+            {{ proyecto.nombre }}
+          </option>
+        }
+      </select>
+    } @else {
+      <button
+        type="button"
+        class="proyecto elegido"
+        data-sonido="abrir"
+        [title]="textos.abrir"
+        [style.--color]="sesion().proyecto?.color"
+        (click)="pedir('abrirPrincipal')"
+      >
+        {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+      </button>
+    }
     <button
       type="button"
       class="icono"
@@ -56,6 +87,9 @@
         [title]="textos.plantilla"
         (change)="elegirPlantilla($event)"
       >
+        <button type="button">
+          {{ sesion().plantilla?.nombre ?? deSesion.sinPlantilla }}
+        </button>
         <option value="">{{ deSesion.sinPlantilla }}</option>
         @for (plantilla of sesion().plantillas; track plantilla.id) {
           <option [value]="plantilla.id" [selected]="plantilla.id === sesion().plantilla?.id">

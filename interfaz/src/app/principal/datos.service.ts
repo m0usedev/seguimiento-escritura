@@ -178,10 +178,6 @@ export class DatosService {
     return invoke('archivar_proyecto', { id, archivado });
   }
 
-  elegirProyecto(id: number): Promise<void> {
-    return invoke('elegir_proyecto', { id });
-  }
-
   /** Suma palabras en un día, o las resta si el número es negativo. */
   anadirAMano(proyecto: number, dia: string, palabras: number): Promise<void> {
     return invoke('anadir_a_mano', { proyecto, dia, palabras });

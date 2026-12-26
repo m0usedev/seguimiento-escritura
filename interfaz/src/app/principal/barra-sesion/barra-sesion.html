@@ -52,6 +52,9 @@
               [attr.aria-label]="textos.plantilla"
               (change)="elegirPlantilla($event)"
             >
+              <button type="button">
+                {{ sesion().plantilla?.nombre ?? deSesion.sinPlantilla }}
+              </button>
               <option value="">{{ deSesion.sinPlantilla }}</option>
               @for (plantilla of plantillas(); track plantilla.id) {
                 <option [value]="plantilla.id" [selected]="plantilla.id === sesion().plantilla?.id">

@@ -15,6 +15,7 @@ describe('Widget', () => {
     pausar: vi.fn(),
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
+    elegirProyecto: vi.fn(),
     elegirPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
     abrirInicio: vi.fn(),
@@ -42,6 +43,7 @@ describe('Widget', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    nucleo.conectar.mockResolvedValue(undefined);
     sesion.set(SIN_SESION);
     document.documentElement.classList.add('quieto');
     TestBed.configureTestingModule({
@@ -62,6 +64,44 @@ describe('Widget', () => {
     await pulsar('Iniciar');
     expect(nucleo.iniciar).toHaveBeenCalledOnce();
     expect(boton('Finalizar')).toBeUndefined();
+  });
+
+  it('deja cambiar de proyecto, salvo durante una sesión', async () => {
+    const proyectos = [
+      { id: 1, nombre: 'Novela', color: '#1f6f5c' },
+      { id: 2, nombre: 'Relatos', color: '#ea580c' },
+    ];
+    sesion.set({ ...SIN_SESION, proyectos, proyecto: proyectos[0] });
+    await pantalla.whenStable();
+    const campo = elemento().querySelector<HTMLSelectElement>('select.proyecto')!;
+    expect(campo.value).toBe('1');
+    expect(texto('.proyecto .elegido')).toBe('Novela');
+    campo.value = '2';
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+    await pantalla.whenStable();
+    expect(nucleo.elegirProyecto).toHaveBeenCalledWith(2);
+    sesion.set({ ...SIN_SESION, situacion: 'activa', proyecto: proyectos[1] });
+    await pantalla.whenStable();
+    expect(elemento().querySelector('select.proyecto')).toBeNull();
+    expect(texto('button.proyecto')).toBe('Relatos');
+  });
+
+  it('se monta al aparecer, y otra vez si se pide mientras se iba', async () => {
+    const montando = () => elemento().querySelector('main')!.classList.contains('montando');
+    expect(montando()).toBe(false);
+    document.documentElement.classList.remove('quieto');
+    let encajar = () => {};
+    const finished = new Promise<void>((listo) => (encajar = listo));
+    elemento().getAnimations = () => [{ finished } as unknown as Animation];
+    nucleo.conWidget.set(false);
+    await pantalla.whenStable();
+    nucleo.conWidget.set(true);
+    await pantalla.whenStable();
+    expect(montando()).toBe(true);
+    encajar();
+    await new Promise((seguir) => setTimeout(seguir));
+    await pantalla.whenStable();
+    expect(montando()).toBe(false);
   });
 
   it('deja elegir la plantilla y editarla', async () => {

@@ -23,6 +23,13 @@ export async function animar(
   await animacion.finished.catch(() => undefined);
 }
 
+/** Espera a que acaben las animaciones de CSS de un elemento y de todo lo que tiene dentro. */
+export async function esperarAnimaciones(elemento: Element): Promise<void> {
+  if (quieto()) return;
+  const animaciones = elemento.getAnimations({ subtree: true });
+  await Promise.allSettled(animaciones.map(({ finished }) => finished));
+}
+
 /** Un bote en el sitio. `fuerza` es cuánto crece: 1.12 en un hito, más en un premio. */
 export function bote(elemento: Element, fuerza = 1.12): Promise<void> {
   return animar(

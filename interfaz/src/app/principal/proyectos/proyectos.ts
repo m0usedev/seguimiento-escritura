@@ -96,7 +96,7 @@ export class Proyectos {
   }
 
   protected elegir(id: number): void {
-    void this.cambiar(() => this.datos.elegirProyecto(id));
+    void this.cambiar(() => this.nucleo.elegirProyecto(id));
   }
 
   protected archivar(id: number, archivado: boolean): void {

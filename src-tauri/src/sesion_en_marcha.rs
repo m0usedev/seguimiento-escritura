@@ -11,7 +11,9 @@ use std::time::{Duration, Instant};
 use datos::ajustes::Ventana;
 use datos::aplicaciones::Papel;
 use datos::plantillas::Opciones;
+use datos::proyectos::Proyecto;
 use datos::sesiones::Cierre;
+use datos::Base;
 use nucleo::{Foco, Lugar, Meta, OrigenPausa, Recompensas, Reglas, Sesion};
 use sistema::{Aviso, Escucha};
 use tauri::{AppHandle, Emitter, Manager};
@@ -111,6 +113,8 @@ struct Hilo {
     /// El proyecto y la plantilla de la sesión, o de la próxima si no hay.
     proyecto: Option<VistaProyecto>,
     plantilla: Option<VistaPlantilla>,
+    /// Los que se pueden elegir.
+    proyectos: Vec<VistaProyecto>,
     plantillas: Vec<VistaPlantilla>,
 
     fallo_al_guardar: bool,
@@ -125,6 +129,7 @@ pub fn arrancar(aplicacion: &AppHandle, mensajes: Receiver<Mensaje>) -> Result<(
         fase: Fase::Ninguna,
         proyecto: None,
         plantilla: None,
+        proyectos: Vec::new(),
         plantillas: Vec::new(),
         fallo_al_guardar: false,
         ultimo_guardado: Instant::now(),
@@ -343,7 +348,7 @@ impl Hilo {
                 .plantillas()?
                 .into_iter()
                 .find(|plantilla| Some(plantilla.id) == actual);
-            let proyecto = proyecto_de(base, plantilla.as_ref().and_then(|p| p.ficha.proyecto_id))?;
+            let proyecto = proyecto_elegido(base, actual)?;
             let opciones = match plantilla {
                 Some(plantilla) => plantilla.ficha.opciones,
                 None => {
@@ -380,7 +385,11 @@ impl Hilo {
         let momento = ahora();
         let guardada = self.estado().con_base(|base| {
             let numero = base.iniciar_sesion(proyecto, plantilla, &opciones, momento)?;
-            base.elegir_proyecto(proyecto)?;
+            // Si la plantilla elegida tiene proyecto propio, una sesión a mano con otro no
+            // lo cambia: la siguiente vuelve a ser la de siempre.
+            if proyecto_propio(base, base.plantilla_actual()?)?.is_none() {
+                base.elegir_proyecto(proyecto)?;
+            }
             Ok(numero)
         });
         let numero = match guardada {
@@ -585,32 +594,30 @@ impl Hilo {
             Fase::Guardada { numero } => Some(numero),
             _ => None,
         };
-        let (proyecto, actual, plantillas) = self.estado().con_base(|base| {
+        let (proyecto, proyectos, actual, plantillas) = self.estado().con_base(|base| {
             let actual = base.plantilla_actual()?;
             let plantillas = base.plantillas()?;
-            let plantilla = plantillas
-                .iter()
-                .find(|plantilla| Some(plantilla.id) == actual);
-            // Con una sesión abierta o en el resumen manda su proyecto, no el de la plantilla.
+            // Con una sesión abierta o en el resumen manda su proyecto, no el elegido.
             let de_sesion = match en_resumen {
                 Some(numero) => Some(base.ficha_sesion(numero)?.proyecto_id),
                 None => base.sesion_abierta()?.map(|sesion| sesion.proyecto),
             };
             let proyecto = match de_sesion {
                 Some(proyecto) => Some(proyecto),
-                None => proyecto_de(base, plantilla.and_then(|p| p.ficha.proyecto_id))?,
+                None => proyecto_elegido(base, actual)?,
             };
-            let proyecto = base
-                .proyectos()?
-                .into_iter()
-                .find(|candidato| Some(candidato.id) == proyecto);
-            Ok((proyecto, actual, plantillas))
+            Ok((proyecto, base.proyectos()?, actual, plantillas))
         })?;
-        self.proyecto = proyecto.map(|proyecto| VistaProyecto {
-            id: proyecto.id,
-            nombre: proyecto.nombre,
-            color: proyecto.color,
-        });
+        // El de la sesión puede estar archivado, así que se busca entre todos.
+        self.proyecto = proyectos
+            .iter()
+            .find(|candidato| Some(candidato.id) == proyecto)
+            .map(vista_proyecto);
+        self.proyectos = proyectos
+            .iter()
+            .filter(|candidato| !candidato.archivado)
+            .map(vista_proyecto)
+            .collect();
         self.plantillas = plantillas
             .into_iter()
             .map(|plantilla| VistaPlantilla {
@@ -637,6 +644,7 @@ impl Hilo {
         };
         match &self.fase {
             Fase::Ninguna => Vista {
+                proyectos: self.proyectos.clone(),
                 plantillas: self.plantillas.clone(),
                 ..comun
             },
@@ -813,15 +821,27 @@ fn dejar_de_escuchar(abierta: &mut Abierta) {
     }
 }
 
-/// El proyecto de una plantilla o, si no tiene o está archivado, el último usado.
-fn proyecto_de(base: &datos::Base, de_plantilla: Option<i64>) -> datos::Resultado<Option<i64>> {
-    let vale = base
-        .proyectos()?
-        .iter()
-        .any(|proyecto| Some(proyecto.id) == de_plantilla && !proyecto.archivado);
-    if vale {
-        Ok(de_plantilla)
-    } else {
-        base.proyecto_actual()
+/// El proyecto de la próxima sesión: el último elegido o, si ya no está, el de la plantilla.
+fn proyecto_elegido(base: &Base, plantilla: Option<i64>) -> datos::Resultado<Option<i64>> {
+    match base.proyecto_actual()? {
+        Some(proyecto) => Ok(Some(proyecto)),
+        None => proyecto_propio(base, plantilla),
+    }
+}
+
+/// El proyecto que trae consigo la plantilla, si hay plantilla y lo tiene.
+fn proyecto_propio(base: &Base, plantilla: Option<i64>) -> datos::Resultado<Option<i64>> {
+    match plantilla {
+        Some(plantilla) => base.proyecto_de_plantilla(plantilla),
+        None => Ok(None),
+    }
+}
+
+/// Un proyecto, con lo que se enseña de él en el widget.
+fn vista_proyecto(proyecto: &Proyecto) -> VistaProyecto {
+    VistaProyecto {
+        id: proyecto.id,
+        nombre: proyecto.nombre.clone(),
+        color: proyecto.color.clone(),
     }
 }

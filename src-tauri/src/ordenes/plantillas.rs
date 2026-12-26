@@ -20,7 +20,8 @@ pub fn listar_plantillas(estado: State<'_, Estado>) -> Result<Vec<Plantilla>, St
     estado.con_base(|base| base.plantillas())
 }
 
-/// Crea una plantilla o cambia la que se indique. Si es la primera, queda elegida.
+/// Crea una plantilla o cambia la que se indique. Si es la primera, queda elegida. Si ya lo
+/// estaba y se le cambia el proyecto, se elige también ese.
 #[tauri::command(async)]
 pub fn guardar_plantilla(
     estado: State<'_, Estado>,
@@ -29,8 +30,13 @@ pub fn guardar_plantilla(
 ) -> Result<(), String> {
     estado.con_base(|base| {
         let primera = base.plantillas()?.is_empty();
+        let antes = match id {
+            Some(id) => base.proyecto_de_plantilla(id)?,
+            None => None,
+        };
         let numero = base.guardar_plantilla(id, &ficha)?;
-        if primera {
+        let otro_proyecto = base.proyecto_de_plantilla(numero)? != antes;
+        if primera || (otro_proyecto && base.plantilla_actual()? == Some(numero)) {
             base.elegir_plantilla(Some(numero))?;
         }
         Ok(())

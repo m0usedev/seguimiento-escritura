@@ -4,38 +4,157 @@
 }
 
 main {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
   padding: 12px 16px;
-  background: var(--card);
   color: var(--foreground);
-  animation: aparece 360ms var(--firme) backwards;
+  isolation: isolate;
+}
+
+/* La placa sobre la que se monta todo lo demás */
+main::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--card);
+  content: '';
+}
+
+/*
+ * Al aparecer se monta: la placa se abre, primero a lo ancho y después a lo alto; cada pieza
+ * llega desde su lado y encaja con un rebote; y con la última, el conjunto da un golpe.
+ *
+ * Las piezas empiezan casi transparentes, pero no del todo. Si no hay nada que ver, el
+ * navegador retiene medio segundo el primer dibujo de la página.
+ */
+main.montando {
+  animation: golpe 720ms ease-out;
+}
+
+main.montando::before {
+  animation: placa 240ms backwards;
+}
+
+main:is(.montando, .fuera) :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+  --x: 0;
+  --y: 0;
+  --giro-pieza: 0deg;
+  --orden: 0;
+}
+
+main.montando :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+  animation: encaja 420ms calc(130ms + var(--orden) * 45ms) var(--muelle) backwards;
+}
+
+/* De dónde viene cada una */
+main:is(.montando, .fuera) .proyecto {
+  --x: -56px;
+}
+
+main:is(.montando, .fuera) header .icono {
+  --y: -40px;
+  --giro-pieza: 60deg;
+  --orden: 1;
+}
+
+main:is(.montando, .fuera) header .icono:nth-last-child(2) {
+  --orden: 2;
+}
+
+main:is(.montando, .fuera) header .icono:last-child {
+  --orden: 3;
+}
+
+main:is(.montando, .fuera) :is(.plantilla, .cifras > *) {
+  --x: 72px;
+  --orden: 3;
+}
+
+main:is(.montando, .fuera) .cifras > :nth-child(even) {
+  --x: -72px;
+  --orden: 4;
+}
+
+main:is(.montando, .fuera) .estado {
+  --x: -56px;
+  --orden: 4;
+}
+
+main:is(.montando, .fuera) footer > * {
+  --y: 48px;
+  --orden: 5;
+}
+
+main:is(.montando, .fuera) footer > :last-child {
+  --giro-pieza: -8deg;
+  --orden: 6;
 }
 
 /* Lo están quitando. Rust espera a que acabe para cerrar la ventana (`widget.rs`). */
 main.fuera {
-  animation: desaparece 200ms ease-in forwards;
   pointer-events: none;
+}
+
+main.fuera :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+  animation: suelta 130ms calc(var(--orden) * 10ms) ease-in forwards;
+}
+
+main.fuera::before {
+  animation: pliega 170ms 100ms ease-in forwards;
 }
 
 :host-context(.quieto) main.fuera {
   visibility: hidden;
 }
 
-@keyframes aparece {
+@keyframes placa {
   from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.92);
+    transform: scale(0.1, 0.05);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  40% {
+    transform: scale(1, 0.05);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
   }
 }
 
-@keyframes desaparece {
+@keyframes encaja {
+  from {
+    opacity: 0.01;
+    transform: translate(var(--x), var(--y)) rotate(var(--giro-pieza)) scale(0.6);
+  }
+}
+
+@keyframes golpe {
+  0%,
+  72% {
+    transform: none;
+  }
+
+  82% {
+    transform: scale(0.975);
+  }
+}
+
+@keyframes suelta {
   to {
     opacity: 0;
-    transform: translateY(16px) scale(0.92);
+    transform: translate(var(--x), var(--y)) rotate(var(--giro-pieza)) scale(0.6);
+  }
+}
+
+@keyframes pliega {
+  60% {
+    transform: scale(1, 0.05);
+  }
+
+  to {
+    transform: scale(0, 0.05);
   }
 }
 
@@ -85,22 +204,37 @@ header {
   fill: currentColor;
 }
 
+/* Sin sesión es un desplegable; con ella, un botón que abre la aplicación */
 .proyecto {
   flex: 1;
-  overflow: hidden;
+  min-width: 0;
   min-height: 32px;
   margin: -6px 0;
   padding: 0;
+  border: 0;
   background: none;
   color: inherit;
+  font: inherit;
+}
+
+select.proyecto {
+  flex: 0 1 auto;
+  margin-right: auto;
+  border-radius: var(--radius);
+}
+
+button.proyecto {
+  overflow: hidden;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.proyecto::before {
+.elegido::before,
+.proyecto option::before {
   content: '';
   display: inline-block;
+  flex: none;
   width: 12px;
   height: 12px;
   margin-right: 8px;
@@ -109,7 +243,12 @@ header {
   vertical-align: -1px;
 }
 
-.proyecto:hover {
+.proyecto option::before {
+  margin-right: 0;
+}
+
+.proyecto:hover .elegido,
+.proyecto.elegido:hover {
   text-decoration: underline;
 }
 
@@ -131,7 +270,8 @@ p {
 }
 
 /* Las opciones no pueden salirse de la ventana: ocupan lo que hay bajo la cabecera */
-.plantilla::picker(select) {
+.plantilla::picker(select),
+.proyecto::picker(select) {
   position-area: none;
   inset: 44px 16px auto;
   width: auto;
@@ -227,7 +367,7 @@ footer {
 }
 
 /* La noticia de que se ha cumplido la meta y el tiempo está parado */
-.cumplida {
+.cumplida::before {
   box-shadow: inset 0 0 0 3px var(--prize);
 }
 
