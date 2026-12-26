@@ -12,13 +12,22 @@ import { Reparto, nombrePrograma } from '../campos/reparto';
 import { BorradoService } from '../borrado.service';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import { DatosService, DetalleSesion, Etiqueta, FichaSesion, Proyecto } from '../datos.service';
+import { Aviso } from '../comun/aviso';
+import {
+  Campo,
+  DatosService,
+  DetalleSesion,
+  Etiqueta,
+  FichaSesion,
+  Proyecto,
+} from '../datos.service';
 import { leerCierre, leerFormulario } from '../formularios';
 
 /** Las últimas sesiones, para consultarlas, corregirlas o borrarlas. */
 @Component({
   selector: 'app-historial',
   imports: [
+    Aviso,
     CamposCierre,
     Cargando,
     CifrasSesion,
@@ -47,10 +56,13 @@ export class Historial {
 
   protected readonly sesiones = signal<FichaSesion[] | null>(null);
   protected readonly abierta = signal<{ id: number; detalle: DetalleSesion } | null>(null);
-  /** La que se está corrigiendo, con el total del proyecto al acabarla. */
-  protected readonly enEdicion = signal<{ id: number; total: number } | null>(null);
+  /** La que se está corrigiendo, con el total de su proyecto al acabarla y el que se elija. */
+  protected readonly enEdicion = signal<{ id: number; total: number; proyecto: number } | null>(
+    null,
+  );
   protected readonly etiquetas = signal<Etiqueta[]>([]);
   private readonly proyectos = signal<Proyecto[]>([]);
+  private readonly campos = signal<Campo[]>([]);
   private readonly situacion = computed(() => this.nucleo.sesion().situacion);
 
   constructor() {
@@ -62,13 +74,15 @@ export class Historial {
   }
 
   private async cargar(): Promise<void> {
-    const [etiquetas, proyectos, sesiones] = await Promise.all([
+    const [etiquetas, proyectos, campos, sesiones] = await Promise.all([
       this.datos.etiquetas(),
       this.datos.proyectos(),
+      this.datos.campos(),
       this.datos.historial(),
     ]);
     this.etiquetas.set(etiquetas);
     this.proyectos.set(proyectos);
+    this.campos.set(campos);
     this.sesiones.set(sesiones);
   }
 
@@ -78,6 +92,16 @@ export class Historial {
       .filter(({ id }) => ficha.etiquetas.includes(id))
       .map(({ nombre }) => nombre)
       .join(', ');
+  }
+
+  /** Lo apuntado en sus campos propios: «Páginas: 6 · Capítulos: 1». */
+  protected apuntado(ficha: FichaSesion): string {
+    return ficha.campos
+      .map(({ campo, valor }) => {
+        const nombre = this.campos().find(({ id }) => id === campo)?.nombre;
+        return `${nombre}: ${conMillares(valor)}`;
+      })
+      .join(' · ');
   }
 
   /** Abre o cierra el detalle de una sesión. */
@@ -102,11 +126,22 @@ export class Historial {
     return this.textos.ayudaTotal.replace('{total}', conMillares(total));
   }
 
-  protected editar(id: number): void {
+  /** Los campos propios de un proyecto. */
+  protected camposDe(proyecto: number): Campo[] {
+    return this.campos().filter(({ proyecto_id }) => proyecto_id === proyecto);
+  }
+
+  /** Al elegir otro proyecto, los campos que se pueden rellenar son los suyos. */
+  protected cambiarProyecto(suceso: Event): void {
+    const proyecto = Number((suceso.target as HTMLSelectElement).value);
+    this.enEdicion.update((editada) => editada && { ...editada, proyecto });
+  }
+
+  protected editar({ id, proyecto_id }: FichaSesion): void {
     void this.peticion.ejecutar(async () => {
       const { total } = await this.datos.detalle(id);
       this.abierta.set(null);
-      this.enEdicion.set({ id, total });
+      this.enEdicion.set({ id, total, proyecto: proyecto_id });
     });
   }
 

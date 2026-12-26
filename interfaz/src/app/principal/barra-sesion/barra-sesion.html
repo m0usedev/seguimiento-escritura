@@ -19,11 +19,11 @@
   </div>
 
   @if (sesion().situacion !== 'ninguna') {
-    <p class="dato">
+    <p class="dato" [class.ofuscado]="sesion().ofuscada" [attr.aria-hidden]="sesion().ofuscada">
       <span class="cifra">{{ marcador().tiempo }}</span>
       <span class="ayuda">{{ marcador().faltaTiempo || textos.tiempo }}</span>
     </p>
-    <p class="dato">
+    <p class="dato" [class.ofuscado]="sesion().ofuscada" [attr.aria-hidden]="sesion().ofuscada">
       <span #avance class="cifra"
         ><app-cifra [valor]="sesion().avance" /> {{ comun.palabras }}</span
       >
@@ -91,6 +91,19 @@
         </button>
       }
       @default {
+        @if (sesion().situacion !== 'interrumpida') {
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            [attr.aria-label]="sesion().ofuscada ? deSesion.ensenar : deSesion.ofuscar"
+            [title]="sesion().ofuscada ? deSesion.ensenar : deSesion.ofuscar"
+            (click)="ofuscar()"
+          >
+            <ng-icon [name]="sesion().ofuscada ? 'lucideEyeOff' : 'lucideEye'" />
+          </button>
+        }
         @if (sesion().situacion === 'activa') {
           <button
             type="button"
@@ -133,7 +146,8 @@
   </div>
 </div>
 
-@if (marcador().progreso !== null) {
+<!-- Desenfocada se seguiría viendo cuánto falta: se esconde -->
+@if (marcador().progreso !== null && !sesion().ofuscada) {
   <div
     class="progreso"
     [class.lleno]="marcador().progreso === 1"

@@ -11,7 +11,7 @@ import { CifrasSesion } from '../campos/cifras-sesion';
 import { Reparto } from '../campos/reparto';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import { DatosService, DetalleSesion, Etiqueta, FichaSesion } from '../datos.service';
+import { Campo, DatosService, DetalleSesion, Etiqueta, FichaSesion } from '../datos.service';
 import { leerCierre, leerFormulario } from '../formularios';
 import { Recuento } from './recuento';
 
@@ -20,11 +20,12 @@ interface Datos {
   ficha: FichaSesion;
   detalle: DetalleSesion;
   etiquetas: Etiqueta[];
+  campos: Campo[];
 }
 
 /**
  * El resumen de la sesión que acaba de terminar. Ya está guardada: aquí solo se añaden la
- * nota, las etiquetas y el total. Si se interrumpió, primero se pregunta cuándo acabó.
+ * nota, las etiquetas, los campos propios y el total. Si se interrumpió, primero se pregunta cuándo acabó.
  */
 @Component({
   selector: 'app-resumen',
@@ -69,12 +70,14 @@ export class Resumen {
   }
 
   private async cargar(numero: number): Promise<void> {
-    const [ficha, detalle, etiquetas] = await Promise.all([
+    const [ficha, detalle, etiquetas, todos] = await Promise.all([
       this.datos.ficha(numero),
       this.datos.detalle(numero),
       this.datos.etiquetas(),
+      this.datos.campos(),
     ]);
-    this.leidos.set({ ficha, detalle, etiquetas });
+    const campos = todos.filter(({ proyecto_id }) => proyecto_id === ficha.proyecto_id);
+    this.leidos.set({ ficha, detalle, etiquetas, campos });
   }
 
   protected confirmarHora(suceso: SubmitEvent): void {
@@ -91,7 +94,7 @@ export class Resumen {
     if (desde && hasta) await volar(conMillares(ficha.avance), desde, hasta);
   }
 
-  /** Reabre la sesión. Conserva la nota y las etiquetas; el total se pondrá al acabar. */
+  /** Reabre la sesión. Conserva lo rellenado, menos el total, que se pondrá al acabar. */
   protected seguir(formulario: HTMLFormElement, ficha: FichaSesion): void {
     const cierre = { ...leerCierre(new FormData(formulario)), total: null };
     void this.peticion.ejecutar(async () => {

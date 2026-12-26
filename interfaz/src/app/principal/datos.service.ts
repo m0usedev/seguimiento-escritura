@@ -42,6 +42,8 @@ export interface Opciones {
   interrumpir: boolean;
   /** Vacío: lo que digan los ajustes. Con 0 no hay hitos. */
   palabras_por_hito: number | null;
+  /** Si empieza con los datos de la sesión desenfocados. */
+  ofuscar: boolean;
   alarma_tiempo: boolean;
   alarma_palabras: boolean;
   /** El de la meta de tiempo. */
@@ -66,12 +68,43 @@ export interface Sonido {
   nombre: string;
 }
 
+/**
+ * Un dato que se apunta a mano en cada sesión de un proyecto, como las páginas. Coincide con
+ * `Campo` en `crates/datos/src/campos.rs`.
+ */
+export interface Campo {
+  id: number;
+  proyecto_id: number;
+  nombre: string;
+  /** Las etiquetas con las que sale. Sin ninguna, sale siempre. */
+  etiquetas: number[];
+  /** Cada sesión cuenta una vez, aunque tenga varias de sus etiquetas. */
+  total: number;
+  por_etiqueta: { nombre: string; total: number }[];
+  /** Lo de las sesiones que no tienen ninguna de esas etiquetas. */
+  resto: number;
+}
+
+/** Lo que se rellena al crear o editar un campo. */
+export interface FichaCampo {
+  nombre: string;
+  etiquetas: number[];
+}
+
+/** Lo apuntado en una sesión en uno de sus campos. */
+export interface Valor {
+  campo: number;
+  valor: number;
+}
+
 /** Lo que se rellena en el resumen. */
 export interface Cierre {
   nota: string;
   etiquetas: number[];
   /** Total del proyecto según el editor. Vacío si no se corrige. */
   total: number | null;
+  /** Los campos propios que se han rellenado. */
+  campos: Valor[];
 }
 
 /** Una sesión con sus totales. Coincide con `FichaSesion` en `historial.rs`. */
@@ -99,6 +132,7 @@ export interface FichaSesion {
   meta_palabras_en: number | null;
   nota: string | null;
   etiquetas: number[];
+  campos: Valor[];
 }
 
 export type OrigenPausa = 'manual' | 'salida' | 'inactividad' | 'suspension' | 'cierre';
@@ -134,7 +168,7 @@ export interface Aplicacion extends ProgramaAbierto {
   papel: Papel;
 }
 
-export type TipoBorrado = 'sesion' | 'plantilla' | 'etiqueta' | 'proyecto';
+export type TipoBorrado = 'sesion' | 'plantilla' | 'etiqueta' | 'campo' | 'proyecto';
 
 /** Algo que está en la papelera. Coincide con `Borrado` en `crates/datos/src/papelera.rs`. */
 export interface Borrado {
@@ -143,6 +177,8 @@ export interface Borrado {
   /** El suyo o, en una sesión, el de su proyecto. */
   nombre: string;
   color: string | null;
+  /** De qué proyecto es, si es un campo. */
+  proyecto: string | null;
   borrado_en: number;
   caduca_en: number;
   /** Cuándo empezó, si es una sesión. */
@@ -181,6 +217,19 @@ export class DatosService {
   /** Suma palabras en un día, o las resta si el número es negativo. */
   anadirAMano(proyecto: number, dia: string, palabras: number): Promise<void> {
     return invoke('anadir_a_mano', { proyecto, dia, palabras });
+  }
+
+  /** Los campos propios de todos los proyectos. */
+  campos(): Promise<Campo[]> {
+    return invoke('listar_campos');
+  }
+
+  crearCampo(proyecto: number, ficha: FichaCampo): Promise<void> {
+    return invoke('crear_campo', { proyecto, ficha });
+  }
+
+  editarCampo(id: number, ficha: FichaCampo): Promise<void> {
+    return invoke('editar_campo', { id, ficha });
   }
 
   /** Inicia una sesión con lo que se ha rellenado a mano. */

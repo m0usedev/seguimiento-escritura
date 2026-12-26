@@ -1,4 +1,4 @@
-import { Cierre, Opciones } from './datos.service';
+import { Cierre, Opciones, Valor } from './datos.service';
 
 /** Evita que el navegador recargue la página y devuelve lo que se ha rellenado. */
 export function leerFormulario(suceso: SubmitEvent): FormData {
@@ -17,12 +17,30 @@ export function marcadas(campos: FormData, nombre: string): number[] {
   return campos.getAll(nombre).map(Number);
 }
 
+/** El nombre del `<input>` de un campo propio: «campo_3». */
+const PREFIJO_CAMPO = 'campo_';
+
+export function nombreDeCampo(id: number): string {
+  return PREFIJO_CAMPO + id;
+}
+
+/** Los campos propios que se han rellenado. Los vacíos no se apuntan. */
+function leerValores(campos: FormData): Valor[] {
+  return [...campos.entries()]
+    .filter(([nombre, valor]) => nombre.startsWith(PREFIJO_CAMPO) && valor !== '')
+    .map(([nombre, valor]) => ({
+      campo: Number(nombre.slice(PREFIJO_CAMPO.length)),
+      valor: Number(valor),
+    }));
+}
+
 /** Lee lo que se ha rellenado en `<app-campos-cierre>`. */
 export function leerCierre(campos: FormData): Cierre {
   return {
     nota: String(campos.get('nota')),
     etiquetas: marcadas(campos, 'etiquetas'),
     total: numeroOpcional(campos, 'total'),
+    campos: leerValores(campos),
   };
 }
 
@@ -39,6 +57,7 @@ export function leerOpciones(campos: FormData): Opciones {
     meta_principal: campos.get('meta_principal') === 'tiempo' ? 'tiempo' : 'palabras',
     interrumpir: campos.has('interrumpir'),
     palabras_por_hito: numeroOpcional(campos, 'palabras_por_hito'),
+    ofuscar: campos.has('ofuscar'),
     alarma_tiempo: campos.has('alarma_tiempo'),
     alarma_palabras: campos.has('alarma_palabras'),
     sonido: String(campos.get('sonido') ?? '') || null,
@@ -60,6 +79,7 @@ export function opcionesNormales(aplicaciones: number[]): Opciones {
     meta_principal: 'palabras',
     interrumpir: false,
     palabras_por_hito: null,
+    ofuscar: false,
     alarma_tiempo: true,
     alarma_palabras: true,
     sonido: null,

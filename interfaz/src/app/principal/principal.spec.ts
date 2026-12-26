@@ -7,6 +7,7 @@ import type { Mocked } from 'vitest';
 import {
   Aplicacion,
   Borrado,
+  Campo,
   DatosService,
   DetalleSesion,
   FichaSesion,
@@ -65,6 +66,20 @@ describe('Principal', () => {
     meta_palabras_en: null,
     nota: 'Capítulo 3',
     etiquetas: [3],
+    campos: [],
+  };
+  /** Un campo propio que solo sale con la etiqueta 4. */
+  const paginas: Campo = {
+    id: 12,
+    proyecto_id: 1,
+    nombre: 'Páginas',
+    etiquetas: [4],
+    total: 410,
+    por_etiqueta: [
+      { nombre: 'borrador-1', total: 200 },
+      { nombre: 'borrador-2', total: 210 },
+    ],
+    resto: 0,
   };
 
   const detalle: DetalleSesion = {
@@ -98,6 +113,7 @@ describe('Principal', () => {
     pausar: vi.fn(),
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
+    ofuscar: vi.fn(),
   };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
   const sonido = { tocar: vi.fn(), probar: vi.fn() };
@@ -165,6 +181,7 @@ describe('Principal', () => {
     ]);
     datos.plantillas.mockResolvedValue([mananas]);
     datos.etiquetas.mockResolvedValue([{ id: 3, nombre: 'borrador' }]);
+    datos.campos.mockResolvedValue([]);
     datos.sonidos.mockResolvedValue([
       { archivo: 'Alarm01', nombre: 'Alarma 1' },
       { archivo: 'tada', nombre: 'Fanfarria' },
@@ -360,6 +377,7 @@ describe('Principal', () => {
       nota: 'Fin del capítulo',
       etiquetas: [3],
       total: 1120,
+      campos: [],
     });
   });
 
@@ -373,6 +391,7 @@ describe('Principal', () => {
       nota: 'A medias',
       etiquetas: [3],
       total: null,
+      campos: [],
     });
     expect(nucleo.seguir).toHaveBeenCalledOnce();
     expect(datos.cerrarResumen).not.toHaveBeenCalled();
@@ -428,6 +447,7 @@ describe('Principal', () => {
       id: 1,
       nombre: 'Novela',
       color: '#1f6f5c',
+      proyecto: null,
       borrado_en: manana - 5 * 86_400,
       caduca_en: manana,
       inicio: null,
@@ -457,6 +477,81 @@ describe('Principal', () => {
     await esperar();
     expect(datos.vaciarPapelera).toHaveBeenCalledOnce();
     expect(elemento().textContent).toContain('Aquí aparecerá lo que borres');
+  });
+
+  it('un campo propio sale en el resumen al marcar su etiqueta y se apunta', async () => {
+    datos.etiquetas.mockResolvedValue([
+      { id: 3, nombre: 'esquema' },
+      { id: 4, nombre: 'borrador-1' },
+    ]);
+    const deOtro = { ...paginas, id: 13, proyecto_id: 2, etiquetas: [] };
+    datos.campos.mockResolvedValue([paginas, deOtro]);
+    sesion.set(terminada);
+    await esperar();
+    expect(elemento().querySelector('[name^=campo_]')).toBeNull();
+    elemento().querySelector<HTMLInputElement>('[name=etiquetas][value="4"]')!.click();
+    await esperar();
+    expect(elemento().querySelectorAll('[name^=campo_]').length).toBe(1);
+    rellenar('campo_12', '6');
+    await pulsar('Guardar y cerrar');
+    const [cierre] = datos.cerrarResumen.mock.calls[0];
+    expect(cierre.campos).toEqual([{ campo: 12, valor: 6 }]);
+    expect(cierre.etiquetas).toEqual([3, 4]);
+  });
+
+  it('en el historial se ve lo apuntado y se avisa si va a perderse', async () => {
+    const relatos = { ...novela, id: 2, nombre: 'Relatos' };
+    datos.proyectos.mockResolvedValue([novela, relatos]);
+    datos.campos.mockResolvedValue([paginas]);
+    datos.historial.mockResolvedValue([{ ...ficha, campos: [{ campo: 12, valor: 6 }] }]);
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
+    await esperar();
+    expect(elemento().textContent).toContain('Páginas: 6');
+
+    // Ya está apuntado: sale aunque la sesión no tenga su etiqueta.
+    await pulsar('Editar');
+    expect(elemento().querySelector<HTMLInputElement>('[name=campo_12]')!.value).toBe('6');
+    expect(elemento().querySelector('app-historial app-aviso')).toBeNull();
+    const proyecto = elemento().querySelector<HTMLSelectElement>('[name=proyecto]')!;
+    proyecto.value = '2';
+    proyecto.dispatchEvent(new Event('change', { bubbles: true }));
+    await esperar();
+    expect(elemento().querySelector('app-historial app-aviso')!.textContent).toContain(
+      'es del otro proyecto: Páginas: 6.',
+    );
+    await pulsar('Guardar cambios');
+    expect(datos.editarSesion.mock.calls[0][2].campos).toEqual([]);
+  });
+
+  it('un proyecto enseña los totales de sus campos y deja crearlos y borrarlos', async () => {
+    datos.campos.mockResolvedValue([paginas]);
+    await irA('proyectos');
+    expect(elemento().textContent).toContain('borrador-1: 200 · borrador-2: 210 · total: 410');
+    await pulsar('Campos');
+    rellenar('nombre', 'Capítulos');
+    elemento().querySelector<HTMLInputElement>('app-campos-propios [name=etiquetas]')!.click();
+    await pulsar('Añadir campo');
+    expect(datos.crearCampo).toHaveBeenCalledWith(1, { nombre: 'Capítulos', etiquetas: [3] });
+    elemento().querySelector<HTMLButtonElement>('app-campos-propios [data-sonido=quitar]')!.click();
+    await esperar();
+    expect(datos.borrar).toHaveBeenCalledWith('campo', 12);
+  });
+
+  it('el ojo desenfoca los datos de la sesión y los vuelve a enseñar', async () => {
+    expect(boton('Ofuscar los datos de la sesión')).toBeUndefined();
+    sesion.set({ ...SIN_SESION, situacion: 'activa', meta_palabras: 500, avance: 100 });
+    await esperar();
+    expect(elemento().querySelector('.progreso')).not.toBeNull();
+    await pulsar('Ofuscar los datos de la sesión');
+    expect(nucleo.ofuscar).toHaveBeenLastCalledWith(true);
+    sesion.update((antes) => ({ ...antes, ofuscada: true }));
+    await esperar();
+    expect(elemento().querySelectorAll('.dato.ofuscado').length).toBe(2);
+    // La barra diría cuánto falta aunque estuviera desenfocada.
+    expect(elemento().querySelector('.progreso')).toBeNull();
+    expect(elemento().querySelector('.estado')!.closest('.ofuscado')).toBeNull();
+    await pulsar('Enseñar los datos de la sesión');
+    expect(nucleo.ofuscar).toHaveBeenLastCalledWith(false);
   });
 
   it('el botón del widget devuelve la ventana al inicio', async () => {
@@ -620,6 +715,7 @@ describe('Principal', () => {
       nota: 'Capítulo 4',
       etiquetas: [3],
       total: 920,
+      campos: [],
     });
     expect(elemento().querySelector('form')).toBeNull();
   });
