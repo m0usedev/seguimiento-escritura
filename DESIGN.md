@@ -265,7 +265,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 
 - Se entienden en un segundo. Una cifra principal, su progreso y el estado.
 - No toman el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlos sí lo reciben.
-- Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Se remueve en su sitio como una tinta, a unas 20 imágenes por segundo, solo mientras la sesión cuenta; en pausa y con «Reducir movimiento», quieto. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
+- Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Se remueve en su sitio como una tinta, a unas 12 imágenes por segundo, solo mientras la sesión cuenta; en pausa y con «Reducir movimiento», quieto. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
 - Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
 
 ## 9. Textos y accesibilidad

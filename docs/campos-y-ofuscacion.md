@@ -95,9 +95,11 @@ para que un lector de pantalla tampoco las lea.
 
 Medido con una sesión en marcha y la pantalla al 175 %, la guía es 120 MB:
 
-| Situación | Memoria media |
-| --- | --- |
-| Datos a la vista | 118 a 120 MB, como la v0.3.2 |
-| Datos ofuscados | 128 a 132 MB |
+| Situación | Memoria media | CPU media |
+| --- | --- | --- |
+| Datos a la vista | 118 a 121 MB, como la v0.3.2 | Menos del 0,1 % |
+| Datos ofuscados | 115 a 132 MB | 0,15 a 0,5 % |
 
-El desenfoque necesita pintar aparte lo que cubre. Solo gasta mientras está puesto.
+El desenfoque necesita pintar aparte lo que cubre, y la tinta, repintarlo al moverse. Por eso
+va a unas 12 imágenes por segundo: a 20 gastaba de 0,8 a 1,1 %, y a 60, un 2,5 %. Solo gasta
+mientras está puesta y la sesión cuenta.

@@ -44,8 +44,8 @@ body {
  * desenfoque lo funde todo. Solo se mueve mientras la sesión cuenta («fluye»): en
  * pausa se queda quieta y no gasta nada.
  *
- * `steps(60)` la pinta unas 20 veces por segundo y no 60: tan borrosa y lenta no se nota,
- * y gasta cinco veces menos.
+ * `steps(36)` la pinta unas 12 veces por segundo y no 60. Cada paso mueve menos de un
+ * píxel, así que no se nota, y gasta unas cinco veces menos.
  */
 .ofuscado {
   position: relative;
@@ -65,13 +65,13 @@ body {
   background: currentColor;
   opacity: 0.22;
   pointer-events: none;
-  animation: remueve 6s steps(60) infinite alternate paused;
+  animation: remueve 6s steps(36) infinite alternate paused;
 }
 
 .ofuscado::after {
   inset: 30% 0 0 36%;
   border-radius: 36% 64% 58% 42% / 60% 38% 62% 40%;
-  animation: remueve 7s steps(60) -3s infinite alternate-reverse paused;
+  animation: remueve 7s steps(36) -3s infinite alternate-reverse paused;
 }
 
 .ofuscado.fluye::before,
