@@ -21,7 +21,7 @@ use tauri::{App, AppHandle, DeviceEventFilter, Manager, RunEvent};
 
 use crate::estado::Estado;
 use crate::ordenes::{
-    aplicaciones, copias, etiquetas, papelera, plantillas, preferencias, proyectos, sesion,
+    aplicaciones, campos, copias, etiquetas, papelera, plantillas, preferencias, proyectos, sesion,
 };
 
 fn main() {
@@ -40,6 +40,7 @@ fn main() {
             sesion::iniciar_a_mano,
             sesion::pausar_sesion,
             sesion::seguir_sesion,
+            sesion::ofuscar_sesion,
             sesion::abrir_resumen,
             sesion::confirmar_fin,
             sesion::cerrar_resumen,
@@ -64,6 +65,9 @@ fn main() {
             plantillas::elegir_plantilla,
             plantillas::listar_sonidos,
             plantillas::probar_sonido,
+            campos::listar_campos,
+            campos::crear_campo,
+            campos::editar_campo,
             etiquetas::listar_etiquetas,
             etiquetas::crear_etiqueta,
             etiquetas::renombrar_etiqueta,

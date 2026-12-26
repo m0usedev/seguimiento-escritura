@@ -8,6 +8,7 @@
 pub mod ajustes;
 pub mod aplicaciones;
 mod base;
+pub mod campos;
 pub mod copias;
 mod error;
 pub mod etiquetas;

@@ -52,6 +52,13 @@ pub fn seguir_sesion(estado: State<'_, Estado>) -> Result<(), String> {
     Ok(())
 }
 
+/// Desenfoca los datos de la sesión en las dos ventanas, o los vuelve a enseñar.
+#[tauri::command(async)]
+pub fn ofuscar_sesion(estado: State<'_, Estado>, ofuscar: bool) -> Result<(), String> {
+    estado.encargar(Encargo::Ofuscar(ofuscar))?;
+    Ok(())
+}
+
 /// Finaliza la sesión y abre su resumen en la ventana principal.
 #[tauri::command(async)]
 pub fn abrir_resumen(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {

@@ -1,4 +1,4 @@
-//! Las etiquetas y a qué se ponen: proyectos, plantillas y sesiones.
+//! Las etiquetas y a qué se ponen: proyectos, plantillas, sesiones y campos propios.
 
 use rusqlite::{params, Connection};
 use serde::Serialize;
@@ -109,6 +109,12 @@ pub(crate) const ETIQUETAS_DE_PLANTILLA: Union = Union {
 pub(crate) const ETIQUETAS_DE_SESION: Union = Union {
     tabla: "sesion_etiqueta",
     dueno: "sesion_id",
+    elemento: "etiqueta_id",
+    visibles: SIN_BORRAR,
+};
+pub(crate) const ETIQUETAS_DE_CAMPO: Union = Union {
+    tabla: "campo_etiqueta",
+    dueno: "campo_id",
     elemento: "etiqueta_id",
     visibles: SIN_BORRAR,
 };

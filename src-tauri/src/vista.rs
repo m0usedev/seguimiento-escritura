@@ -57,6 +57,8 @@ pub struct Vista {
     pub meta_principal: MetaPrincipal,
     /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
     pub cumplida: bool,
+    /// El tiempo y las palabras se enseñan desenfocados, en las dos ventanas.
+    pub ofuscada: bool,
 
     /// Por qué está en pausa: «manual», «salida» o «suspension».
     pub pausa: Option<&'static str>,

@@ -4,6 +4,7 @@ use nucleo::{Anterior, Cifras, Hecho, Lote, Meta, Metas, OrigenPausa, Papel};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
 
+use crate::campos::{cambiar_valores, Valor};
 use crate::etiquetas::{APLICACIONES_DE_SESION, ETIQUETAS_DE_SESION};
 use crate::plantillas::Opciones;
 use crate::registros::sumar_lote;
@@ -28,6 +29,8 @@ pub struct Cierre {
     pub etiquetas: Vec<i64>,
     /// Total del proyecto según el editor, si se quiere corregir.
     pub total: Option<i64>,
+    /// Los campos propios que se han rellenado.
+    pub campos: Vec<Valor>,
 }
 
 impl Base {
@@ -45,11 +48,12 @@ impl Base {
             "INSERT INTO sesion (proyecto_id, plantilla_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
                alarma_palabras, sonido, volumen, sonido_palabras, estado, inicio, dia_inicio,
-               ultima_senal, meta_principal, interrumpir, palabras_por_hito)
+               ultima_senal, meta_principal, interrumpir, palabras_por_hito,
+               ofuscar)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'activa',
                strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'),
                date(?13, 'unixepoch', 'localtime'),
-               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'), ?14, ?15, ?16)",
+               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'), ?14, ?15, ?16, ?17)",
             params![
                 proyecto,
                 plantilla,
@@ -66,7 +70,8 @@ impl Base {
                 ahora,
                 opciones.meta_principal.texto(),
                 opciones.interrumpir,
-                opciones.palabras_por_hito
+                opciones.palabras_por_hito,
+                opciones.ofuscar
             ],
         )?;
         let sesion = transaccion.last_insert_rowid();
@@ -244,6 +249,7 @@ impl Base {
             params![sesion, fin, nota],
         )?;
         ETIQUETAS_DE_SESION.cambiar(&transaccion, sesion, &cierre.etiquetas)?;
+        cambiar_valores(&transaccion, sesion, &cierre.campos)?;
         if let Some(total) = cierre.total {
             ajustar_total(&transaccion, sesion, total, fin)?;
         }
@@ -267,6 +273,7 @@ impl Base {
             params![sesion, proyecto],
         )?;
         ETIQUETAS_DE_SESION.cambiar(&transaccion, sesion, &cierre.etiquetas)?;
+        cambiar_valores(&transaccion, sesion, &cierre.campos)?;
         if let Some(total) = cierre.total {
             let diferencia = total - total_al_acabar(&transaccion, sesion)?;
             apuntar_ajuste(&transaccion, sesion, diferencia, fin)?;
@@ -869,6 +876,7 @@ mod pruebas {
             nota: " Capítulo 3 ".into(),
             etiquetas: vec![etiqueta],
             total: None,
+            ..Cierre::default()
         };
         base.editar_sesion(sesion, cuentos, &cierre).unwrap();
         let editada = base.ficha_sesion(sesion).unwrap();

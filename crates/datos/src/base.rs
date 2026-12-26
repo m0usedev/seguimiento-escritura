@@ -14,6 +14,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/003_sonido_por_meta.sql"),
     include_str!("../migraciones/004_papelera_y_meta_principal.sql"),
     include_str!("../migraciones/005_efectos_por_ventana.sql"),
+    include_str!("../migraciones/006_campos_y_ofuscacion.sql"),
 ];
 
 /// La base de datos abierta.

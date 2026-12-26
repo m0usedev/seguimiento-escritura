@@ -63,6 +63,8 @@ pub enum Encargo {
     ConfirmarFin(i64),
     /// Cerrar el resumen, con lo que se ha rellenado en él si se quiere guardar.
     CerrarResumen(Option<Cierre>),
+    /// Desenfocar los datos de la sesión abierta, o volver a enseñarlos.
+    Ofuscar(bool),
     /// Volver a leer el proyecto y la plantilla, porque pueden haber cambiado.
     Refrescar,
     /// Guardarlo todo porque la aplicación se cierra.
@@ -88,6 +90,8 @@ struct Abierta {
     recompensas: Recompensas,
     /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
     cumplida: bool,
+    /// Los datos se ven desenfocados. Se acaba con la sesión.
+    ofuscada: bool,
 }
 
 /// Lo que hay entre manos.
@@ -334,6 +338,11 @@ impl Hilo {
                 }
             }
             Encargo::CerrarResumen(cierre) => self.cerrar_resumen(cierre)?,
+            Encargo::Ofuscar(ofuscar) => {
+                if let Fase::Abierta(abierta) = &mut self.fase {
+                    abierta.ofuscada = ofuscar;
+                }
+            }
             Encargo::Refrescar => self.releer()?,
             Encargo::Cerrar => self.cerrar()?,
         }
@@ -401,6 +410,7 @@ impl Hilo {
         };
         self.fase = Fase::Abierta(Box::new(Abierta {
             numero,
+            ofuscada: opciones.ofuscar,
             sesion: Sesion::iniciar(opciones.condiciones(), opciones.metas(), momento),
             opciones,
             reglas,
@@ -476,6 +486,7 @@ impl Hilo {
             // Lo que ya llevaba no se celebra otra vez.
             recompensas: Recompensas::desde(continuada.anterior.cifras.avance()),
             cumplida: false,
+            ofuscada: opciones.ofuscar,
             sesion: Sesion::continuar(
                 opciones.condiciones(),
                 continuada.metas,
@@ -511,13 +522,14 @@ impl Hilo {
         self.finalizar(numero, fin)
     }
 
-    /// Finaliza la sesión. La nota y las etiquetas que ya tuviera se conservan.
+    /// Finaliza la sesión. Lo que ya se hubiera rellenado en ella se conserva.
     fn finalizar(&mut self, numero: i64, fin: i64) -> Result<(), String> {
         self.estado().con_base(|base| {
             let ficha = base.ficha_sesion(numero)?;
             let cierre = Cierre {
                 nota: ficha.nota.unwrap_or_default(),
                 etiquetas: ficha.etiquetas,
+                campos: ficha.campos,
                 total: None,
             };
             base.finalizar_sesion(numero, fin, &cierre, ahora())
@@ -760,6 +772,7 @@ fn vista_abierta(abierta: &Abierta, comun: Vista) -> Vista {
         meta_palabras: abierta.opciones.meta_palabras,
         meta_principal: abierta.opciones.meta_principal,
         cumplida: abierta.cumplida,
+        ofuscada: abierta.ofuscada,
         pausa: sesion.pausa().map(|pausa| match pausa.origen {
             OrigenPausa::Manual | OrigenPausa::Cierre => "manual",
             OrigenPausa::Salida => "salida",

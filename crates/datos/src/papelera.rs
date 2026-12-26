@@ -20,15 +20,17 @@ pub enum Tipo {
     Sesion,
     Plantilla,
     Etiqueta,
+    Campo,
     Proyecto,
 }
 
-/// Los cuatro tipos en el orden en que se eliminan. Los proyectos van al final, porque se
+/// Todos los tipos en el orden en que se eliminan. Los proyectos van al final, porque se
 /// llevan las sesiones que les queden.
-const TIPOS: [Tipo; 4] = [
+const TIPOS: [Tipo; 5] = [
     Tipo::Sesion,
     Tipo::Plantilla,
     Tipo::Etiqueta,
+    Tipo::Campo,
     Tipo::Proyecto,
 ];
 
@@ -39,6 +41,7 @@ impl Tipo {
             Self::Sesion => "sesion",
             Self::Plantilla => "plantilla",
             Self::Etiqueta => "etiqueta",
+            Self::Campo => "campo",
             Self::Proyecto => "proyecto",
         }
     }
@@ -52,6 +55,8 @@ pub struct Borrado {
     /// El suyo o, en una sesión, el de su proyecto.
     pub nombre: String,
     pub color: Option<String>,
+    /// De qué proyecto es, si es un campo.
+    pub proyecto: Option<String>,
     pub borrado_en: i64,
     /// Desde cuándo se elimina para siempre.
     pub caduca_en: i64,
@@ -63,26 +68,30 @@ pub struct Borrado {
     pub sesiones: Option<i64>,
 }
 
-/// Todo lo que hay, con las mismas columnas para los cuatro tipos.
+/// Todo lo que hay, con las mismas columnas para todos los tipos.
 const TODO: &str = "
     SELECT 0 AS tipo, s.id, p.nombre, p.color, unixepoch(s.borrado_en) AS borrado_s,
       unixepoch(s.inicio) AS inicio_s,
       (SELECT coalesce(sum(r.escritas + r.pegadas - r.borradas), 0)
         FROM registro_palabras r WHERE r.sesion_id = s.id) AS palabras,
-      NULL AS sesiones
+      NULL AS sesiones, NULL AS proyecto
     FROM sesion s JOIN proyecto p ON p.id = s.proyecto_id WHERE s.borrado_en IS NOT NULL
     UNION ALL
-    SELECT 1, id, nombre, NULL, unixepoch(borrado_en), NULL, NULL, NULL
+    SELECT 1, id, nombre, NULL, unixepoch(borrado_en), NULL, NULL, NULL, NULL
     FROM plantilla WHERE borrado_en IS NOT NULL
     UNION ALL
-    SELECT 2, id, nombre, NULL, unixepoch(borrado_en), NULL, NULL, NULL
+    SELECT 2, id, nombre, NULL, unixepoch(borrado_en), NULL, NULL, NULL, NULL
     FROM etiqueta WHERE borrado_en IS NOT NULL
     UNION ALL
-    SELECT 3, p.id, p.nombre, p.color, unixepoch(p.borrado_en), NULL,
+    SELECT 3, c.id, c.nombre, p.color, unixepoch(c.borrado_en), NULL, NULL, NULL, p.nombre
+    FROM campo c JOIN proyecto p ON p.id = c.proyecto_id WHERE c.borrado_en IS NOT NULL
+    UNION ALL
+    SELECT 4, p.id, p.nombre, p.color, unixepoch(p.borrado_en), NULL,
       p.palabras_iniciales + (SELECT coalesce(sum(r.escritas + r.pegadas - r.borradas), 0)
         FROM registro_palabras r LEFT JOIN sesion s ON s.id = r.sesion_id
         WHERE r.proyecto_id = p.id AND s.borrado_en IS NULL),
-      (SELECT count(*) FROM sesion s WHERE s.proyecto_id = p.id AND s.borrado_en IS NULL)
+      (SELECT count(*) FROM sesion s WHERE s.proyecto_id = p.id AND s.borrado_en IS NULL),
+      NULL
     FROM proyecto p WHERE p.borrado_en IS NOT NULL
     ORDER BY borrado_s DESC, tipo, id";
 
@@ -99,6 +108,7 @@ impl Base {
                 id: fila.get("id")?,
                 nombre: fila.get("nombre")?,
                 color: fila.get("color")?,
+                proyecto: fila.get("proyecto")?,
                 borrado_en,
                 caduca_en: borrado_en + dias * DIA,
                 inicio: fila.get("inicio_s")?,
@@ -117,7 +127,7 @@ impl Base {
                 fin_de(&self.conexion, id)?;
             }
             Tipo::Proyecto => comprobar_sin_abiertas(&self.conexion, id)?,
-            Tipo::Plantilla | Tipo::Etiqueta => {}
+            Tipo::Plantilla | Tipo::Etiqueta | Tipo::Campo => {}
         }
         self.conexion.execute(
             &format!(
@@ -134,8 +144,8 @@ impl Base {
     pub fn recuperar(&mut self, tipo: Tipo, id: i64) -> Resultado<()> {
         let transaccion = self.conexion.transaction()?;
         let borrado_en = borrado_en(&transaccion, tipo, id)?;
-        if tipo == Tipo::Sesion {
-            comprobar_su_proyecto(&transaccion, id)?;
+        if matches!(tipo, Tipo::Sesion | Tipo::Campo) {
+            comprobar_su_proyecto(&transaccion, tipo, id)?;
         }
         transaccion.execute(
             &format!(
@@ -228,12 +238,16 @@ fn comprobar_sin_abiertas(conexion: &Connection, proyecto: i64) -> Resultado<()>
     Ok(())
 }
 
-/// Una sesión solo se recupera si su proyecto está a la vista: si no, seguiría oculta.
-fn comprobar_su_proyecto(conexion: &Connection, sesion: i64) -> Resultado<()> {
+/// Una sesión o un campo solo se recuperan si su proyecto está a la vista: si no, seguirían
+/// ocultos.
+fn comprobar_su_proyecto(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
     let borrado: bool = conexion.query_row(
-        "SELECT p.borrado_en IS NOT NULL FROM sesion s JOIN proyecto p ON p.id = s.proyecto_id
-         WHERE s.id = ?1",
-        [sesion],
+        &format!(
+            "SELECT p.borrado_en IS NOT NULL FROM {} x JOIN proyecto p ON p.id = x.proyecto_id
+             WHERE x.id = ?1",
+            tipo.tabla()
+        ),
+        [id],
         |fila| fila.get(0),
     )?;
     if borrado {
@@ -247,7 +261,7 @@ fn comprobar_su_proyecto(conexion: &Connection, sesion: i64) -> Resultado<()> {
 /// Elimina algo con todo lo que depende de ello. Se usa dentro de una transacción.
 fn eliminar_uno(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
     // Las palabras no se van solas con su sesión: hay que eliminarlas antes. Las pausas,
-    // los tramos y las etiquetas sí, porque sus tablas llevan «ON DELETE CASCADE».
+    // los tramos, las etiquetas y los campos sí, porque sus tablas llevan «ON DELETE CASCADE».
     let antes: &[&str] = match tipo {
         Tipo::Sesion => &["DELETE FROM registro_palabras WHERE sesion_id = ?1"],
         Tipo::Proyecto => &[
@@ -255,7 +269,7 @@ fn eliminar_uno(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
             "DELETE FROM sesion WHERE proyecto_id = ?1",
             "UPDATE plantilla SET proyecto_id = NULL WHERE proyecto_id = ?1",
         ],
-        Tipo::Plantilla | Tipo::Etiqueta => &[],
+        Tipo::Plantilla | Tipo::Etiqueta | Tipo::Campo => &[],
     };
     for orden in antes {
         conexion.execute(orden, [id])?;
