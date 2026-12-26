@@ -641,6 +641,13 @@ Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al
 - **Racha con descansos:** días seguidos escribiendo; los días libres no la rompen.
 - **Atajo de teclado global:** iniciar, pausar y finalizar sin salir de Obsidian.
 
+### Para la próxima versión (v0.3.3)
+
+Pendientes de su plan.
+
+- **Ofuscar los datos de la sesión:** un botón del widget desenfoca lo que enseña de la sesión, como el tiempo, las palabras y lo que falta para las metas, para que no distraiga al escribir. Otro toque lo vuelve a enseñar. Al finalizar la sesión se quita solo. En cada plantilla y al empezar a mano se elige si la sesión arranca ya ofuscada.
+- **Campos propios:** datos que se apuntan a mano en cada sesión, como las páginas, y que se crean en el proyecto.
+
 ### Para más adelante
 
 - **Progreso por capítulo:** una barra por capítulo con su propia meta, eligiendo el capítulo al empezar la sesión.
