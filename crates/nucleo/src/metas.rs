@@ -33,6 +33,15 @@ impl Metas {
         }
     }
 
+    /// Si ya se ha alcanzado la meta que manda. Sin metas, nunca.
+    pub fn cumplida(&self) -> bool {
+        match self.principal() {
+            Some(Meta::Tiempo) => self.tiempo_en.is_some(),
+            Some(Meta::Palabras) => self.palabras_en.is_some(),
+            None => false,
+        }
+    }
+
     /// Mira si se acaba de alcanzar la meta de tiempo y anota el momento exacto.
     ///
     /// Se puede mirar algo tarde: si se llevan 3 segundos de más, se alcanzó hace 3.
@@ -68,6 +77,20 @@ impl Metas {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn solo_la_principal_la_da_por_cumplida() {
+        let mut metas = Metas {
+            segundos: Some(60),
+            palabras: Some(20),
+            ..Metas::default()
+        };
+        metas.revisar_tiempo(60, 1_060);
+        assert!(!metas.cumplida());
+        metas.revisar_palabras(20, 1_070);
+        assert!(metas.cumplida());
+        assert!(!Metas::default().cumplida());
+    }
 
     #[test]
     fn anota_el_momento_exacto_y_solo_una_vez() {

@@ -169,7 +169,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Durante la sesión
 
-- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y los hitos y el premio se celebran igual. Al finalizar se quita solo. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
+- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y los hitos y el premio se celebran igual. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
 - Se ven el tiempo trabajado, el avance de palabras y lo que falta para cada meta.
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.

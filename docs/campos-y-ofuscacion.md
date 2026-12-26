@@ -43,6 +43,9 @@ El estado vive en el núcleo, en `Abierta.ofuscada` (`sesion_en_marcha.rs`), y n
 ventana. El botón del ojo manda la orden `ofuscar_sesion`; el hilo de la sesión lo apunta y
 envía la vista a las dos ventanas, como hace con las palabras. Así nunca dicen cosas distintas.
 
+Al cumplir la meta principal, `poner_al_dia` lo quita antes de celebrar el premio, para que se
+vea la cifra. Es una sola vez: si lo vuelves a poner, se queda.
+
 Como pertenece a la sesión abierta, al finalizar desaparece con ella. No se guarda: si la
 aplicación se cierra a medias, al continuar vuelve a valer lo que decía la plantilla, que se
 copia a la sesión al empezar (columna `ofuscar`).

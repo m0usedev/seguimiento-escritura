@@ -210,7 +210,7 @@ export const TEXTOS = {
       'El tiempo se para y el widget pasa delante para que elijas si seguir o finalizar. Si lo has quitado, en Ajustes se elige si vuelve él o se abre la aplicación.',
     ofuscar: 'Empezar con los datos ofuscados',
     ayudaOfuscar:
-      'El tiempo y las palabras se ven desenfocados para no distraer. Los enseñas con el botón del ojo, y al finalizar vuelven solos.',
+      'El tiempo y las palabras se ven desenfocados para no distraer. Los enseñas con el botón del ojo, y vuelven solos al cumplir la meta principal o al finalizar.',
     alSalir: 'Al salir de la aplicación',
     pausar: 'Pausar',
     registrar: 'Solo anotarlo',

@@ -90,7 +90,7 @@ struct Abierta {
     recompensas: Recompensas,
     /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
     cumplida: bool,
-    /// Los datos se ven desenfocados. Se acaba con la sesión.
+    /// Los datos se ven desenfocados. Se acaba al cumplir la meta principal o al finalizar.
     ofuscada: bool,
 }
 
@@ -247,6 +247,10 @@ impl Hilo {
         let principal = abierta.sesion.metas().principal();
         let cumplida = principal.is_some_and(|meta| alarmas.contains(&meta));
         let interrumpe = cumplida && abierta.opciones.interrumpir;
+        if cumplida {
+            // Ya no hay nada que distraiga: se ve lo conseguido.
+            abierta.ofuscada = false;
+        }
         if interrumpe {
             abierta.sesion.pausar(ahora());
             abierta.cumplida = true;
@@ -486,7 +490,7 @@ impl Hilo {
             // Lo que ya llevaba no se celebra otra vez.
             recompensas: Recompensas::desde(continuada.anterior.cifras.avance()),
             cumplida: false,
-            ofuscada: opciones.ofuscar,
+            ofuscada: opciones.ofuscar && !continuada.metas.cumplida(),
             sesion: Sesion::continuar(
                 opciones.condiciones(),
                 continuada.metas,
