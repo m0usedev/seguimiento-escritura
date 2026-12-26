@@ -1,5 +1,16 @@
 # Cambios
 
+## v0.3.3 (26 de diciembre de 2026)
+
+Campos propios y datos ofuscados.
+
+- Campos propios: en cada proyecto puedes crear datos como «Páginas» y elegir con qué
+  etiquetas salen. Los rellenas al acabar la sesión o desde el historial, y el proyecto
+  enseña sus totales por etiqueta.
+- Botón con un ojo, en el widget y en la aplicación, que desenfoca el tiempo y las palabras
+  de la sesión para que no distraigan. Al finalizar se quita solo.
+- Cada plantilla puede empezar con los datos ofuscados.
+
 ## v0.3.2 (26 de diciembre de 2026)
 
 Papelera, meta principal, tema y zoom.

@@ -1,0 +1,71 @@
+# Campos propios y datos ofuscados (v0.3.3)
+
+Aquí se explica cómo están hechos; las reglas están en [`requisitos.md`](requisitos.md).
+
+## De «6 páginas» al total del proyecto
+
+Acabas una sesión, marcas `borrador-1`, aparece «Páginas» y escribes 6:
+
+1. **Sale el campo.** `campos/cierre.ts` guarda qué etiquetas están marcadas en ese momento y
+   filtra con ellas los campos del proyecto. Uno que ya tenía algo apuntado sale siempre: si
+   no, al quitar la etiqueta se perdería sin que lo vieras.
+2. **Se lee el formulario.** Cada campo es un `<input>` que se llama `campo_` y su número.
+   `leerCierre`, en `formularios.ts`, recoge los que no están vacíos.
+3. **Se guarda.** `cambiar_valores`, en `crates/datos/src/campos.rs`, sustituye lo apuntado en
+   la sesión por lo nuevo, dentro de la misma transacción que la nota y las etiquetas. Si algo
+   falla, no cambia nada.
+4. **Se suma al consultar.** No se guarda ningún total. `campos()` los calcula con la vista
+   `v_valor`, que se salta las sesiones de la papelera.
+
+## Los tres totales de un campo
+
+| Cifra | Qué suma |
+| --- | --- |
+| `total` | Todas las sesiones, cada una una vez |
+| `por_etiqueta` | Las sesiones con esa etiqueta. Una con dos etiquetas está en las dos filas |
+| `resto` | Las que no tienen ninguna de las etiquetas del campo |
+
+Por eso las partes pueden sumar más que el total. La interfaz enseña el total solo si hay más
+de una parte.
+
+## Lo que se quita y lo que no
+
+- **Campo en la papelera:** lo apuntado se queda en `sesion_campo`, pero no se lee. Corregir
+  la sesión mientras tanto no lo toca, y al recuperar el campo vuelve.
+- **Sesión que cambia de proyecto:** lo apuntado se elimina, porque los campos son del
+  proyecto anterior. El historial lo avisa antes de guardar.
+- **«Seguir escribiendo»:** se conserva. Al volver a finalizar, `finalizar` parte de lo que ya
+  tenía la sesión.
+
+## Ofuscar
+
+El estado vive en el núcleo, en `Abierta.ofuscada` (`sesion_en_marcha.rs`), y no en cada
+ventana. El botón del ojo manda la orden `ofuscar_sesion`; el hilo de la sesión lo apunta y
+envía la vista a las dos ventanas, como hace con las palabras. Así nunca dicen cosas distintas.
+
+Como pertenece a la sesión abierta, al finalizar desaparece con ella. No se guarda: si la
+aplicación se cierra a medias, al continuar vuelve a valer lo que decía la plantilla, que se
+copia a la sesión al empezar (columna `ofuscar`).
+
+En la pantalla es un desenfoque de CSS, `.ofuscado`. Las cifras llevan además `aria-hidden`,
+para que un lector de pantalla tampoco las lea.
+
+## Rust que aparece
+
+- **`matches!(tipo, Tipo::Sesion | Tipo::Campo)`** pregunta si un valor es uno de esos casos.
+  Es un `match` que devuelve sí o no.
+- **`for Valor { campo, valor } in valores`** saca los dos datos de cada elemento al recorrer
+  la lista. `valores` está prestada, así que son referencias y se leen con `*valor`.
+- **`borrado.proyecto.as_deref()`** convierte un `Option<String>` en `Option<&str>`, para
+  compararlo con un texto fijo sin copiarlo.
+
+## Consumo
+
+Medido con una sesión en marcha y la pantalla al 175 %, la guía es 120 MB:
+
+| Situación | Memoria media |
+| --- | --- |
+| Datos a la vista | 118 a 120 MB, como la v0.3.2 |
+| Datos ofuscados | 128 a 132 MB |
+
+El desenfoque necesita pintar aparte lo que cubre. Solo gasta mientras está puesto.
