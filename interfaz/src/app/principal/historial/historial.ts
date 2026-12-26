@@ -1,23 +1,39 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, duracion, fechaYHora, hora } from '../../formato';
+import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { CamposCierre } from '../campos/cierre';
 import { CifrasSesion } from '../campos/cifras-sesion';
 import { Reparto, nombrePrograma } from '../campos/reparto';
+import { BorradoService } from '../borrado.service';
+import { Cargando } from '../comun/cargando';
+import { Fallo } from '../comun/fallo';
 import { DatosService, DetalleSesion, Etiqueta, FichaSesion, Proyecto } from '../datos.service';
 import { leerCierre, leerFormulario } from '../formularios';
 
 /** Las últimas sesiones, para consultarlas, corregirlas o borrarlas. */
 @Component({
   selector: 'app-historial',
-  imports: [CamposCierre, CifrasSesion, Reparto],
+  imports: [
+    CamposCierre,
+    Cargando,
+    CifrasSesion,
+    Fallo,
+    HlmButtonImports,
+    HlmInputImports,
+    Recolocar,
+    Reparto,
+  ],
   templateUrl: './historial.html',
   styleUrl: './historial.css',
 })
 export class Historial {
   private readonly datos = inject(DatosService);
+  private readonly borrado = inject(BorradoService);
   private readonly nucleo = inject(NucleoService);
 
   protected readonly textos = TEXTOS.historial;
@@ -33,7 +49,6 @@ export class Historial {
   protected readonly abierta = signal<{ id: number; detalle: DetalleSesion } | null>(null);
   /** La que se está corrigiendo, con el total del proyecto al acabarla. */
   protected readonly enEdicion = signal<{ id: number; total: number } | null>(null);
-  protected readonly porBorrar = signal<number | null>(null);
   protected readonly etiquetas = signal<Etiqueta[]>([]);
   private readonly proyectos = signal<Proyecto[]>([]);
   private readonly situacion = computed(() => this.nucleo.sesion().situacion);
@@ -47,9 +62,14 @@ export class Historial {
   }
 
   private async cargar(): Promise<void> {
-    this.etiquetas.set(await this.datos.etiquetas());
-    this.proyectos.set(await this.datos.proyectos());
-    this.sesiones.set(await this.datos.historial());
+    const [etiquetas, proyectos, sesiones] = await Promise.all([
+      this.datos.etiquetas(),
+      this.datos.proyectos(),
+      this.datos.historial(),
+    ]);
+    this.etiquetas.set(etiquetas);
+    this.proyectos.set(proyectos);
+    this.sesiones.set(sesiones);
   }
 
   /** Los nombres de las etiquetas de una sesión. */
@@ -97,7 +117,7 @@ export class Historial {
   }
 
   protected borrar(id: number): void {
-    void this.cambiar(() => this.datos.borrarSesion(id));
+    void this.peticion.ejecutar(() => this.borrado.borrar('sesion', id, () => this.cargar()));
   }
 
   /** Hace un cambio, vuelve a leer la lista y cierra lo abierto si ha ido bien. */
@@ -109,7 +129,6 @@ export class Historial {
     if (!correcto) return;
     this.abierta.set(null);
     this.enEdicion.set(null);
-    this.porBorrar.set(null);
   }
 
   /** «10:31 – 10:40 · 9:00». Todo lo de una sesión finalizada tiene final. */

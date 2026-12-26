@@ -1,10 +1,9 @@
-@if (peticion.fallo(); as fallo) {
-  <p class="fallo" role="alert">{{ fallo }}</p>
-}
+<app-fallo [texto]="peticion.fallo()" />
 
-<label>
+<label class="campo">
   {{ textos.metaMinutos }}
   <input
+    hlmInput
     name="meta_minutos"
     type="number"
     min="1"
@@ -13,9 +12,10 @@
     [value]="opciones().meta_minutos ?? ''"
   />
 </label>
-<label>
+<label class="campo">
   {{ textos.metaPalabras }}
   <input
+    hlmInput
     name="meta_palabras"
     type="number"
     min="1"
@@ -23,6 +23,38 @@
     [placeholder]="textos.sinMeta"
     [value]="opciones().meta_palabras ?? ''"
   />
+</label>
+<label class="campo">
+  {{ textos.metaPrincipal }}
+  <select hlmInput name="meta_principal">
+    <option value="palabras" [selected]="opciones().meta_principal === 'palabras'">
+      {{ textos.lasPalabras }}
+    </option>
+    <option value="tiempo" [selected]="opciones().meta_principal === 'tiempo'">
+      {{ textos.elTiempo }}
+    </option>
+  </select>
+</label>
+<label class="campo">
+  {{ textos.palabrasPorHito }}
+  <input
+    hlmInput
+    name="palabras_por_hito"
+    type="number"
+    min="0"
+    max="100000"
+    step="1"
+    [placeholder]="hitoDeAjustes()"
+    [value]="opciones().palabras_por_hito ?? ''"
+  />
+</label>
+<p class="ayuda">{{ textos.ayudaPrincipal }}</p>
+<label class="casilla interrumpir">
+  <input name="interrumpir" type="checkbox" [checked]="opciones().interrumpir" />
+  <span>
+    {{ textos.interrumpir }}
+    <span class="ayuda block">{{ textos.ayudaInterrumpir }}</span>
+  </span>
 </label>
 
 <app-casillas
@@ -33,18 +65,19 @@
 />
 <p class="ayuda">{{ textos.ayudaAplicaciones }}</p>
 
-<label>
+<label class="campo">
   {{ textos.alSalir }}
-  <select name="al_salir">
+  <select hlmInput name="al_salir">
     <option value="pausar" [selected]="opciones().pausar_al_salir">{{ textos.pausar }}</option>
     <option value="registrar" [selected]="!opciones().pausar_al_salir">
       {{ textos.registrar }}
     </option>
   </select>
 </label>
-<label>
+<label class="campo">
   {{ textos.margen }}
   <input
+    hlmInput
     name="margen"
     type="number"
     min="0"
@@ -71,9 +104,9 @@
 </div>
 @for (alarma of alarmas(); track alarma.campo) {
   <div class="sonido">
-    <label>
+    <label class="campo">
       {{ alarma.titulo }}
-      <select [name]="alarma.campo" #sonido>
+      <select hlmInput [name]="alarma.campo" #sonido>
         @for (opcion of sonidos(); track opcion.archivo) {
           <option [value]="opcion.archivo" [selected]="opcion.archivo === alarma.elegido">
             {{ opcion.nombre }}
@@ -83,6 +116,8 @@
     </label>
     <button
       type="button"
+      hlmBtn
+      variant="outline"
       [attr.aria-label]="alarma.probar"
       (click)="probar(sonido.value, volumen.value)"
     >
@@ -90,7 +125,7 @@
     </button>
   </div>
 }
-<label>
+<label class="campo">
   {{ textos.volumen }}
   <input name="volumen" type="range" min="0" max="100" [value]="opciones().volumen" #volumen />
 </label>

@@ -1,16 +1,16 @@
+:host {
+  display: block;
+}
+
 dl {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 8px 20px;
-  margin: 0 0 16px;
+  margin-bottom: 16px;
 }
 
 dt {
-  color: #51625c;
-}
-
-dd {
-  margin: 0;
+  color: var(--muted-foreground);
 }
 
 .ruta {

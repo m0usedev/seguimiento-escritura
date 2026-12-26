@@ -10,6 +10,7 @@ mod conteo;
 mod cronometro;
 mod lugar;
 mod metas;
+mod recompensas;
 mod reparto;
 mod sesion;
 mod tecla;
@@ -20,7 +21,10 @@ pub use conteo::Contador;
 pub use cronometro::{Cronometro, OrigenPausa, Pausa};
 pub use lugar::{Foco, Lugar, Papel, Reglas};
 pub use metas::{Meta, Metas};
-pub use reparto::{bloques, partes, Bloque, Parte, PausaPasada, Tramo, BLOQUEO, SUSPENSION};
+pub use recompensas::{Recompensa, Recompensas};
+pub use reparto::{
+    bloques, partes, Bloque, Parte, PausaPasada, Tramo, BLOQUEO, ESTA_APLICACION, SUSPENSION,
+};
 pub use sesion::{AlSalir, Anterior, Condiciones, Hecho, Lote, Sesion};
 pub use tecla::ClaseTecla;
 pub use texto::TextoPegado;

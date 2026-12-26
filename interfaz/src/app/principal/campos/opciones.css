@@ -3,15 +3,11 @@
   display: contents;
 }
 
-input[type='number'] {
-  width: 150px;
-}
-
 .alarma {
   display: flex;
   flex-basis: 100%;
   flex-wrap: wrap;
-  gap: 6px 20px;
+  gap: 4px 20px;
 }
 
 /* Cada sonido con su botón para oírlo */
@@ -19,4 +15,14 @@ input[type='number'] {
   display: flex;
   align-items: flex-end;
   gap: 8px;
+}
+
+/* Lleva una explicación debajo: ocupa toda la fila */
+.interrumpir {
+  flex-basis: 100%;
+}
+
+/* Para que quepa entero lo que vale si se deja vacío */
+[name='palabras_por_hito'] {
+  width: 160px;
 }

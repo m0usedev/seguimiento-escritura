@@ -10,11 +10,12 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use datos::ajustes::Preferencias;
 use datos::Base;
 
 use crate::sesion_en_marcha::{Encargo, Mensaje, Respuesta};
 use crate::textos;
-use crate::vista::{Situacion, Vista};
+use crate::vista::{Situacion, Vista, VistaRecompensa};
 
 /// Ajuste con la carpeta de copias elegida por el usuario.
 const CARPETA_COPIAS: &str = "carpeta_copias";
@@ -34,7 +35,13 @@ pub struct Estado {
     /// Por aquí se habla con el hilo de la sesión.
     mensajes: Sender<Mensaje>,
     guardar_programas: AtomicBool,
+    /// En memoria, porque el hilo de la sesión las mira con cada tecla.
+    preferencias: Mutex<Preferencias>,
     fallo_de_copia: Mutex<Option<String>>,
+    /// La plantilla que se ha pedido editar desde el widget, hasta que la ventana la recoge.
+    por_editar: Mutex<Option<i64>>,
+    /// La recompensa de una ventana que aún se está abriendo, hasta que la recoge.
+    por_celebrar: Mutex<Option<VistaRecompensa>>,
     copias_por_defecto: PathBuf,
 }
 
@@ -51,6 +58,7 @@ impl Estado {
         let guardar_programas = base
             .ajuste(GUARDAR_PROGRAMAS)
             .map_err(|error| error.to_string())?;
+        let preferencias = base.preferencias().map_err(|error| error.to_string())?;
 
         let (mensajes, recibidos) = channel();
         let estado = Self {
@@ -58,7 +66,10 @@ impl Estado {
             vista: Mutex::new(Vista::default()),
             mensajes,
             guardar_programas: AtomicBool::new(guardar_programas.as_deref() != Some("0")),
+            preferencias: Mutex::new(preferencias),
             fallo_de_copia: Mutex::new(None),
+            por_editar: Mutex::new(None),
+            por_celebrar: Mutex::new(None),
             copias_por_defecto,
         };
         Ok((estado, recibidos))
@@ -70,6 +81,33 @@ impl Estado {
         accion: impl FnOnce(&mut Base) -> datos::Resultado<T>,
     ) -> Result<T, String> {
         accion(&mut turno(&self.base)).map_err(|error| error.to_string())
+    }
+
+    // --- Plantilla que se quiere editar ---
+
+    /// La deja apuntada: la ventana principal puede tardar en abrirse.
+    pub fn pedir_edicion(&self, plantilla: i64) {
+        *turno(&self.por_editar) = Some(plantilla);
+    }
+
+    /// La recoge, si hay alguna. Solo se puede recoger una vez.
+    pub fn recoger_edicion(&self) -> Option<i64> {
+        turno(&self.por_editar).take()
+    }
+
+    // --- Recompensa que espera a su ventana ---
+
+    pub fn dejar_recompensa(&self, recompensa: VistaRecompensa) {
+        *turno(&self.por_celebrar) = Some(recompensa);
+    }
+
+    /// La recoge la ventana que se llama así, si es la suya. Solo se puede recoger una vez.
+    pub fn recoger_recompensa(&self, ventana: &str) -> Option<VistaRecompensa> {
+        turno(&self.por_celebrar).take_if(|recompensa| recompensa.ventana.texto() == ventana)
+    }
+
+    pub fn olvidar_recompensa(&self) {
+        *turno(&self.por_celebrar) = None;
     }
 
     // --- Sesión ---
@@ -88,6 +126,15 @@ impl Estado {
     /// Una copia del canal, para que la escucha envíe por él sus avisos.
     pub fn canal(&self) -> Sender<Mensaje> {
         self.mensajes.clone()
+    }
+
+    /// Dice a la sesión que el widget puede haber pasado delante. No espera.
+    ///
+    /// El widget cuelga del escritorio, y por eso la primera vez que se pulsa Windows cree
+    /// que ya estaba activo y no avisa a nadie: ni a la escucha ni a la ventana.
+    pub fn widget_delante(&self) {
+        // Falla solo si la sesión ya se ha cerrado, y entonces no hay nada que mirar.
+        let _ = self.mensajes.send(Mensaje::WidgetDelante);
     }
 
     /// Lo último que se ha enseñado de la sesión.
@@ -121,6 +168,18 @@ impl Estado {
         Ok(())
     }
 
+    // --- Preferencias ---
+
+    pub fn preferencias(&self) -> Preferencias {
+        turno(&self.preferencias).clone()
+    }
+
+    pub fn cambiar_preferencias(&self, nuevas: Preferencias) -> Result<(), String> {
+        self.con_base(|base| base.guardar_preferencias(&nuevas))?;
+        *turno(&self.preferencias) = nuevas;
+        Ok(())
+    }
+
     // --- Copias ---
 
     /// La carpeta elegida o, si no hay ninguna, la que está junto a los datos.
@@ -147,11 +206,21 @@ impl Estado {
     }
 
     /// Hace la copia de hoy si falta. Un fallo no impide escribir: se enseña en Copias.
-    pub fn copia_diaria(&self) {
+    fn copia_diaria(&self) {
         let resultado = self
             .carpeta_copias()
             .and_then(|carpeta| self.con_base(|base| base.copia_diaria(&carpeta, ahora())));
         *turno(&self.fallo_de_copia) = resultado.err();
+    }
+
+    /// Lo que toca hacer de vez en cuando: la copia de hoy y vaciar lo caducado de la
+    /// papelera. En ese orden, para que la copia aún lo tenga.
+    pub fn mantenimiento(&self) {
+        self.copia_diaria();
+        let dias = self.preferencias().dias_papelera;
+        if let Err(error) = self.con_base(|base| base.eliminar_caducados(dias, ahora())) {
+            eprintln!("no se pudo vaciar lo caducado de la papelera: {error}");
+        }
     }
 
     /// Por qué falló la última copia, si falló.

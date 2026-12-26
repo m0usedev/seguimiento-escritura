@@ -1,5 +1,57 @@
 # Cambios
 
+## v0.3.2 (26 de diciembre de 2026)
+
+Papelera, meta principal, tema y zoom.
+
+- Papelera: las sesiones, los proyectos, las plantillas y las etiquetas se pueden recuperar
+  durante 5 días, que se cambian en Ajustes. Todo lo que se borra tiene «Deshacer».
+- Ya se pueden borrar proyectos, con sus sesiones y sus palabras.
+- Estar en la ventana principal o en el widget pausa la sesión, y al volver se reanuda.
+- Meta principal: eliges si la sesión se da por cumplida con las palabras o con el tiempo. La
+  barra y el premio siguen la elegida.
+- Opción para interrumpir al cumplir la meta: el tiempo se para y el widget pasa delante
+  para que elijas si seguir o finalizar. Baja al ir a otra ventana. Si lo tienes quitado,
+  eliges en Ajustes si vuelve él, solo hasta que respondas, o se abre la aplicación.
+- El widget tiene botones para abrir la aplicación por el inicio, para editar la plantilla
+  elegida y para quitarlo. Vuelve desde el menú del icono junto al reloj.
+- La aplicación tiene un botón para mostrar y ocultar el widget, al pie de la barra lateral.
+- La plantilla se elige en el widget con un desplegable. Las opciones de todos los
+  desplegables tienen el aspecto del resto de la aplicación y suenan al recorrerlas.
+- Un clic en ese icono trae el widget delante o, si está quitado, abre la aplicación.
+- Botón de silencio en la aplicación y en el widget: calla los dos y las alarmas de una vez.
+- El widget se monta pieza a pieza al aparecer, y se desmonta al quitarlo. Tarda medio
+  segundo menos en verse.
+- El proyecto se puede cambiar también desde el widget.
+- Sonidos, volumen y movimiento por separado para la ventana y para el widget, que ahora
+  tiene también sonido en los botones. Suenan además las casillas, los desplegables y las
+  barras de nivel.
+- Cada plantilla puede tener sus propias palabras por hito.
+- Los papelitos del premio son más grandes y duran unos 2 segundos.
+- Tema claro, oscuro o como Windows, y zoom del 80 al 150 %, por separado para la ventana y
+  para el widget. El zoom cambia también con Ctrl y +, − o 0.
+- Arreglado: «Usar este», en Proyectos, no hacía nada si la plantilla elegida tenía su propio
+  proyecto.
+- Arreglado: al borrar una tarjeta, la siguiente también hacía el gesto de irse.
+
+Al actualizar se conservan los datos, y antes se hace una copia de seguridad.
+
+## v0.3.1 (25 de diciembre de 2026)
+
+Diseño nuevo, recompensas y sonido.
+
+- Ventana principal nueva: apartados a la izquierda y la sesión siempre a la vista arriba.
+  Sigue el tema claro u oscuro de Windows.
+- «Finalizar» guarda la sesión en el momento. Después puedes añadir la nota y el total, o
+  pulsar «Seguir escribiendo» para volver a la misma sesión.
+- Recuento al finalizar, que se puede saltar con un clic, Intro o Escape.
+- El widget da un toque cada 100 palabras y celebra las metas cumplidas.
+- Sonidos de hitos, premios y botones, cada uno con su interruptor. Los de los botones
+  vienen desactivados.
+- Ajustes para el volumen, las palabras por hito y reducir el movimiento.
+- Las plantillas y las etiquetas se borran con «Deshacer» durante 6 segundos.
+- Si algo no se puede leer, hay un botón para volver a intentarlo.
+
 ## v0.3.0 (25 de diciembre de 2026)
 
 Sesiones con tiempo, pausas y metas.

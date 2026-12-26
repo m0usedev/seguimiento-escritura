@@ -24,8 +24,3 @@ pub fn renombrar_etiqueta(
 ) -> Result<(), String> {
     estado.con_base(|base| base.renombrar_etiqueta(id, &nombre))
 }
-
-#[tauri::command(async)]
-pub fn borrar_etiqueta(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
-    estado.con_base(|base| base.borrar_etiqueta(id))
-}

@@ -36,14 +36,14 @@ describe('NucleoService', () => {
     await nucleo.pausar();
     await nucleo.seguir();
     await nucleo.abrirResumen();
-    await nucleo.pasarPlantilla(true);
+    await nucleo.elegirPlantilla(7);
     await nucleo.abrirPrincipal();
     expect(ordenes).toEqual([
       'iniciar_sesion',
       'pausar_sesion',
       'seguir_sesion',
       'abrir_resumen',
-      'pasar_plantilla',
+      'elegir_plantilla',
       'abrir_principal',
     ]);
   });

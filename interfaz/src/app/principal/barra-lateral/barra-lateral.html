@@ -1,0 +1,35 @@
+<nav [appIndicador]="actual()" [attr.aria-label]="textos.apartados">
+  @for (apartado of apartados; track apartado) {
+    <button
+      type="button"
+      data-sonido="pestana"
+      [attr.data-apartado]="apartado"
+      [attr.aria-current]="apartado === actual() ? 'page' : null"
+      [title]="textos[apartado]"
+      (click)="ir.emit(apartado)"
+      (keydown.arrowdown)="mover($event, 1)"
+      (keydown.arrowup)="mover($event, -1)"
+    >
+      <ng-icon [name]="iconos[apartado]" />
+      <span class="nombre">{{ textos[apartado] }}</span>
+    </button>
+  }
+  <button
+    type="button"
+    class="al-pie"
+    [title]="silencio() ? textos.quitarSilencio : textos.silenciar"
+    (click)="alternarSilencio.emit()"
+  >
+    <ng-icon [name]="silencio() ? 'lucideVolumeX' : 'lucideVolume2'" />
+    <span class="nombre">{{ silencio() ? textos.quitarSilencio : textos.silenciar }}</span>
+  </button>
+  <button
+    type="button"
+    [attr.data-sonido]="conWidget() ? 'cerrar' : 'abrir'"
+    [title]="conWidget() ? textos.ocultarWidget : textos.mostrarWidget"
+    (click)="alternarWidget.emit()"
+  >
+    <ng-icon name="lucidePictureInPicture2" />
+    <span class="nombre">{{ conWidget() ? textos.ocultarWidget : textos.mostrarWidget }}</span>
+  </button>
+</nav>

@@ -1,22 +1,23 @@
-@if (peticion.fallo(); as fallo) {
-  <p class="fallo" role="alert">{{ fallo }}</p>
-}
-
+<app-fallo [texto]="peticion.fallo()" />
 <p class="ayuda">{{ textos.ayuda }}</p>
 
-<ul>
+<ul class="pila filas" appRecolocar>
   @for (etiqueta of todas(); track etiqueta.id) {
-    <li class="tarjeta">
+    <li animate.enter="entra" animate.leave="sale">
       @if (editando() === etiqueta.id) {
-        <form (submit)="renombrar($event, etiqueta.id)">
-          <label class="ancho">
+        <form class="formulario" (submit)="renombrar($event, etiqueta.id)">
+          <label class="campo ancho">
             {{ comun.nombre }}
-            <input name="etiqueta" required maxlength="60" [value]="etiqueta.nombre" />
+            <input hlmInput name="etiqueta" required maxlength="60" [value]="etiqueta.nombre" />
           </label>
-          <button type="submit" class="destacado" [disabled]="peticion.ocupado()">
-            {{ comun.guardar }}
-          </button>
-          <button type="button" class="enlace" (click)="editando.set(null)">
+          <button type="submit" hlmBtn [disabled]="peticion.ocupado()">{{ comun.guardar }}</button>
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            data-sonido="cerrar"
+            (click)="editando.set(null)"
+          >
             {{ comun.cancelar }}
           </button>
         </form>
@@ -24,32 +25,40 @@
         <div class="fila">
           <span>{{ etiqueta.nombre }}</span>
           <div class="acciones">
-            <button type="button" class="enlace" (click)="editando.set(etiqueta.id)">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="abrir"
+              (click)="editando.set(etiqueta.id)"
+            >
               {{ comun.editar }}
             </button>
-            <button type="button" class="enlace" (click)="porBorrar.set(etiqueta.id)">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
+              [disabled]="peticion.ocupado()"
+              (click)="borrar(etiqueta.id)"
+            >
               {{ comun.borrar }}
             </button>
           </div>
-        </div>
-      }
-      @if (porBorrar() === etiqueta.id) {
-        <p>{{ textos.avisoBorrar }}</p>
-        <div class="acciones">
-          <button type="button" (click)="borrar(etiqueta.id)">{{ comun.confirmarBorrar }}</button>
-          <button type="button" class="enlace" (click)="porBorrar.set(null)">
-            {{ comun.cancelar }}
-          </button>
         </div>
       }
     </li>
   }
 </ul>
 
-<form (submit)="crear($event)">
-  <label class="ancho">
+<form class="formulario" (submit)="crear($event)">
+  <label class="campo ancho">
     {{ textos.nueva }}
-    <input name="etiqueta" required maxlength="60" />
+    <input hlmInput name="etiqueta" required maxlength="60" />
   </label>
-  <button type="submit" [disabled]="peticion.ocupado()">{{ textos.anadir }}</button>
+  <button type="submit" hlmBtn variant="outline" [disabled]="peticion.ocupado()">
+    {{ textos.anadir }}
+  </button>
 </form>

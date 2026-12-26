@@ -1,0 +1,356 @@
+/*
+ * Estilos de la ventana principal: Tailwind, los componentes de spartan/ui y las piezas que
+ * se repiten en los apartados. El widget no carga esta hoja (ver `ventana.ts`).
+ */
+@import 'tailwindcss';
+@import '@spartan-ng/brain/hlm-tailwind-preset.css';
+
+/* Los nombres que esperan los componentes de spartan/ui, sacados de `tema.css` */
+:root {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --muted: var(--heat-0);
+  --accent: var(--heat-0);
+  --accent-foreground: var(--foreground);
+  --secondary: var(--heat-0);
+  --secondary-foreground: var(--foreground);
+  --input: color-mix(in srgb, var(--muted-foreground) 55%, var(--card));
+  --ring: var(--primary);
+}
+
+@theme inline {
+  --color-prize: var(--prize);
+  --radius-boton: var(--radius);
+  --radius-tarjeta: var(--radius-card);
+}
+
+@layer components {
+  /* --- Títulos y textos --- */
+
+  .titulo {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .subtitulo {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .ayuda {
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  /* El nombre de un grupo de datos dentro de una tarjeta */
+  .rotulo {
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Una cifra que importa dentro de una tarjeta */
+  .cifra {
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Cajas --- */
+
+  .cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    min-height: 40px;
+    margin-bottom: 16px;
+  }
+
+  .tarjeta {
+    padding: 16px;
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 3px 0 var(--border);
+  }
+
+  /* Lo que se ve cuando un apartado aún no tiene nada */
+  .vacio {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    padding: 40px 24px;
+    border: 1px dashed var(--input);
+    border-radius: var(--radius-card);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* El cuadrado con el color de un proyecto. Siempre va junto a su nombre. */
+  .muestra {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--color);
+  }
+
+  /*
+   * Una lista de tarjetas. Se separan con margen y no con `gap`: así, la que se va puede
+   * salirse de la fila sin cambiar de sitio.
+   */
+  .pila {
+    position: relative;
+  }
+
+  .pila > li:not(:last-child) {
+    margin-bottom: 12px;
+  }
+
+  .fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  summary {
+    padding-block: 6px;
+    cursor: pointer;
+  }
+
+  /* --- Formularios --- */
+
+  .formulario {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+  }
+
+  .formulario .acciones,
+  .formulario .ayuda {
+    flex-basis: 100%;
+  }
+
+  /* Un campo con su nombre encima */
+  .campo {
+    display: grid;
+    gap: 4px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  /* Un desplegable mide lo que su opción elegida: así cambia menos al elegir otra */
+  .campo select {
+    min-width: 144px;
+  }
+
+  .campo.ancho {
+    flex: 1 1 220px;
+  }
+
+  .campo.entero {
+    flex-basis: 100%;
+  }
+
+  /* Una casilla con su texto al lado */
+  .casilla {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    cursor: pointer;
+  }
+
+  .casilla > input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+  }
+
+  /* Un ajuste: su nombre a la izquierda y el control a la derecha */
+  .ajuste {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 52px;
+  }
+
+  .ajuste:not(:last-child) {
+    border-bottom: 1px solid var(--border);
+  }
+
+  input[type='range'] {
+    height: 32px;
+    accent-color: var(--primary);
+  }
+
+  /* Un interruptor. Por dentro es una casilla normal. */
+  .interruptor {
+    position: relative;
+    flex: none;
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: var(--input);
+    appearance: none;
+    cursor: pointer;
+    transition: background 200ms;
+  }
+
+  .interruptor::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--card);
+    transition: transform 300ms var(--muelle);
+  }
+
+  .interruptor:checked {
+    background: var(--primary);
+  }
+
+  .interruptor:checked::before {
+    transform: translateX(20px);
+  }
+
+  .interruptor:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* --- Movimiento --- */
+
+  /* El fondo de lo elegido, que se estira hasta lo siguiente. Lo mueve `indicador.ts`. */
+  .luz {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 100% 100% 0);
+    pointer-events: none;
+  }
+
+  /*
+   * Lo nuevo llega pieza a pieza, desde el lado de la pestaña pulsada: `--sentido` vale 1
+   * o -1 y lo pone la ventana principal.
+   *
+   * Solo las siete primeras: las demás no caben en pantalla, y cada una que se anima ocupa
+   * memoria gráfica. La clase «entra» la pone Angular solo al añadir la tarjeta: sin ella,
+   * la octava repetiría la entrada cada vez que se borra una de las primeras.
+   */
+  .por-piezas > :nth-child(-n + 7),
+  .pila > li.entra:nth-child(-n + 7) {
+    animation: llega 520ms var(--firme) backwards;
+    animation-delay: calc(50ms + var(--turno) * 38ms);
+  }
+
+  :is(.por-piezas, .pila) > :nth-child(1) {
+    --turno: 0;
+  }
+  :is(.por-piezas, .pila) > :nth-child(2) {
+    --turno: 1;
+  }
+  :is(.por-piezas, .pila) > :nth-child(3) {
+    --turno: 2;
+  }
+  :is(.por-piezas, .pila) > :nth-child(4) {
+    --turno: 3;
+  }
+  :is(.por-piezas, .pila) > :nth-child(5) {
+    --turno: 4;
+  }
+  :is(.por-piezas, .pila) > :nth-child(6) {
+    --turno: 5;
+  }
+  :is(.por-piezas, .pila) > :nth-child(7) {
+    --turno: 6;
+  }
+
+  /* El apartado que se deja se va deprisa y sin ocupar sitio */
+  .se-va {
+    position: absolute;
+    inset: 0 0 auto;
+    animation: se-va 130ms ease-in both;
+    pointer-events: none;
+  }
+
+  /* Lo que se borra sale por un lado mientras el resto se recoloca */
+  .pila > li.sale {
+    position: absolute;
+    right: 0;
+    left: 0;
+    animation: sale 260ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+    pointer-events: none;
+  }
+
+  /* Lo que se despliega dentro de una tarjeta */
+  .despliega {
+    animation: despliega 360ms var(--firme) backwards;
+  }
+
+  /* La cifra que vuela hasta su apartado. La crea y la quita `movimiento/volar.ts`. */
+  .vuela {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .vuela > b {
+    display: block;
+    padding: 4px 12px;
+    border-radius: 16px;
+    background: var(--prize);
+    color: var(--background);
+  }
+}
+
+@keyframes llega {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--sentido, 1) * 56px));
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes se-va {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--sentido, 1) * -36px));
+  }
+}
+
+@keyframes sale {
+  to {
+    opacity: 0;
+    transform: translateX(90px) rotate(2deg);
+  }
+}
+
+@keyframes despliega {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}

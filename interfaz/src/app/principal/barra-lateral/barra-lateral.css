@@ -1,0 +1,79 @@
+nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 184px;
+  height: 100%;
+  padding: 16px 12px;
+  border-right: 1px solid var(--border);
+  background: var(--card);
+
+  --luz: color-mix(in srgb, var(--primary) 14%, var(--card));
+}
+
+nav ::ng-deep .luz {
+  background: var(--luz);
+}
+
+button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+button:hover {
+  color: var(--foreground);
+}
+
+button[aria-current] {
+  color: var(--primary);
+}
+
+/* Desde este, al pie: no llevan a ningún apartado */
+.al-pie {
+  margin-top: auto;
+}
+
+ng-icon {
+  flex: none;
+  font-size: 20px;
+  transition: transform 300ms var(--muelle);
+}
+
+button[aria-current] ng-icon {
+  transform: scale(1.12);
+}
+
+button:active ng-icon {
+  transform: scale(0.85);
+}
+
+/* En una ventana estrecha solo quedan los iconos. El nombre sale al pasar el ratón. */
+@media (max-width: 759px) {
+  nav {
+    width: 64px;
+  }
+
+  button {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

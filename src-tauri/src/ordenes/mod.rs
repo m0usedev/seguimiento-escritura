@@ -6,7 +6,9 @@
 pub mod aplicaciones;
 pub mod copias;
 pub mod etiquetas;
+pub mod papelera;
 pub mod plantillas;
+pub mod preferencias;
 pub mod proyectos;
 pub mod sesion;
 pub mod widget;

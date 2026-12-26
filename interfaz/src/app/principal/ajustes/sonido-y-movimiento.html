@@ -1,0 +1,64 @@
+<h2 class="subtitulo mb-2">{{ textos.titulos[ventana()] }}</h2>
+<app-fallo [texto]="peticion.fallo()" />
+
+<div class="tarjeta">
+  <label class="ajuste">
+    <span>
+      {{ textos.sonido }}
+      @if (preferencias().silencio) {
+        <span class="ayuda block">{{ textos.silenciado }}</span>
+      }
+    </span>
+    <input
+      type="checkbox"
+      role="switch"
+      class="interruptor"
+      [name]="'sonido_' + ventana()"
+      [checked]="activado()"
+      (change)="alternar(`sonido_${ventana()}`, $event)"
+    />
+  </label>
+  <label class="ajuste">
+    <span>{{ textos.volumen }}</span>
+    <input
+      type="range"
+      [name]="'volumen_' + ventana()"
+      min="0"
+      max="100"
+      [disabled]="!activado()"
+      [value]="preferencias()[`volumen_${ventana()}`]"
+      (change)="cambiarVolumen($event)"
+    />
+  </label>
+  @for (grupo of grupos(); track grupo) {
+    <label class="ajuste">
+      <span>
+        {{ textos.grupos[grupo].nombre }}
+        <span class="ayuda block">{{ textos.grupos[grupo].ayuda }}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        class="interruptor"
+        [name]="grupo"
+        [disabled]="!activado()"
+        [checked]="preferencias()[grupo]"
+        (change)="alternar(grupo, $event)"
+      />
+    </label>
+  }
+  <label class="ajuste">
+    <span>
+      {{ textos.reducirMovimiento }}
+      <span class="ayuda block">{{ textos.ayudaMovimiento[ventana()] }}</span>
+    </span>
+    <input
+      type="checkbox"
+      role="switch"
+      class="interruptor"
+      [name]="'reducir_movimiento_' + ventana()"
+      [checked]="preferencias()[`reducir_movimiento_${ventana()}`]"
+      (change)="alternar(`reducir_movimiento_${ventana()}`, $event)"
+    />
+  </label>
+</div>

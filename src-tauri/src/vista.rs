@@ -1,5 +1,8 @@
 //! Lo que la interfaz necesita para pintar la sesión.
 
+use datos::ajustes::Ventana;
+use datos::plantillas::MetaPrincipal;
+use nucleo::Recompensa;
 use serde::Serialize;
 
 /// En qué punto está la sesión.
@@ -10,7 +13,8 @@ pub enum Situacion {
     Ninguna,
     Activa,
     EnPausa,
-    /// Se ha pulsado «Finalizar» y falta guardar el resumen.
+    /// Se está enseñando el resumen. La sesión ya está guardada, salvo que se interrumpiera
+    /// y falte elegir a qué hora terminó.
     Resumen,
     /// La aplicación se cerró con ella abierta.
     Interrumpida,
@@ -49,12 +53,16 @@ pub struct Vista {
     pub avance: i64,
     pub meta_minutos: Option<i64>,
     pub meta_palabras: Option<i64>,
+    /// La de la barra. Si está sin rellenar, manda la otra.
+    pub meta_principal: MetaPrincipal,
+    /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
+    pub cumplida: bool,
 
     /// Por qué está en pausa: «manual», «salida» o «suspension».
     pub pausa: Option<&'static str>,
     /// Programa al que se ha salido.
     pub salido_a: Option<String>,
-    /// Hora a la que se finalizaría.
+    /// Hora a la que ha terminado, o a la que terminaría si se interrumpió.
     pub fin: Option<i64>,
     /// Si esa hora se puede corregir, porque la sesión se interrumpió.
     pub fin_editable: bool,
@@ -62,6 +70,37 @@ pub struct Vista {
     /// El proyecto de la sesión o, si no hay ninguna, el de la próxima.
     pub proyecto: Option<VistaProyecto>,
     pub plantilla: Option<VistaPlantilla>,
-    pub hay_plantillas: bool,
+    /// Los que se pueden elegir. Solo sin sesión, que es cuando hace falta.
+    pub proyectos: Vec<VistaProyecto>,
+    /// Las que se pueden elegir. También solo sin sesión.
+    pub plantillas: Vec<VistaPlantilla>,
     pub fallo_al_guardar: bool,
+}
+
+/// Un hito o una meta que hay que celebrar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct VistaRecompensa {
+    /// «hito» o «meta».
+    tipo: &'static str,
+    /// Qué hito es: 1, 2, 3... En una meta vale 0.
+    hito: i64,
+    /// Si ya ha sonado una alarma. Entonces la recompensa no hace ruido.
+    en_silencio: bool,
+    /// La que la celebra. La otra no hace nada.
+    pub ventana: Ventana,
+}
+
+impl VistaRecompensa {
+    pub fn nueva(recompensa: Recompensa, ha_sonado: bool, ventana: Ventana) -> Self {
+        let (tipo, hito) = match recompensa {
+            Recompensa::Hito(numero) => ("hito", numero),
+            Recompensa::Meta => ("meta", 0),
+        };
+        Self {
+            tipo,
+            hito,
+            en_silencio: ha_sonado,
+            ventana,
+        }
+    }
 }

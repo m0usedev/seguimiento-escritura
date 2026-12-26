@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
+import { SonidoService } from '../sonido.service';
 import { Widget } from './widget';
 
 describe('Widget', () => {
@@ -8,15 +10,25 @@ describe('Widget', () => {
   const nucleo = {
     sesion,
     conectar: vi.fn(),
+    alPremiar: vi.fn<(celebrar: (recompensa: Recompensa) => void) => Promise<void>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
-    pasarPlantilla: vi.fn(),
+    elegirProyecto: vi.fn(),
+    elegirPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
+    abrirInicio: vi.fn(),
+    quitarWidget: vi.fn(),
+    usarWidget: vi.fn<() => Promise<void>>(),
     fijado: vi.fn(),
     fijar: vi.fn(),
+    conWidget: signal<boolean | null>(null),
+    seguirWidget: vi.fn(),
+    editarPlantilla: vi.fn(),
   };
+  const sonido = { tocar: vi.fn() };
+  const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
   let pantalla: ComponentFixture<Widget>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
@@ -31,8 +43,16 @@ describe('Widget', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    nucleo.conectar.mockResolvedValue(undefined);
     sesion.set(SIN_SESION);
-    TestBed.configureTestingModule({ providers: [{ provide: NucleoService, useValue: nucleo }] });
+    document.documentElement.classList.add('quieto');
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: NucleoService, useValue: nucleo },
+        { provide: SonidoService, useValue: sonido },
+        { provide: PreferenciasService, useValue: preferencias },
+      ],
+    });
     pantalla = TestBed.createComponent(Widget);
     // Deja terminar las peticiones encadenadas de la carga
     await new Promise((seguir) => setTimeout(seguir));
@@ -46,14 +66,63 @@ describe('Widget', () => {
     expect(boton('Finalizar')).toBeUndefined();
   });
 
-  it('deja cambiar de plantilla con las flechas', async () => {
-    expect(elemento().querySelector('.plantilla')).toBeNull();
-    sesion.set({ ...SIN_SESION, hay_plantillas: true, plantilla: { id: 7, nombre: 'Mañanas' } });
+  it('deja cambiar de proyecto, salvo durante una sesión', async () => {
+    const proyectos = [
+      { id: 1, nombre: 'Novela', color: '#1f6f5c' },
+      { id: 2, nombre: 'Relatos', color: '#ea580c' },
+    ];
+    sesion.set({ ...SIN_SESION, proyectos, proyecto: proyectos[0] });
     await pantalla.whenStable();
-    expect(texto('.plantilla .nombre')).toBe('Mañanas');
-    await pulsar('›');
-    await pulsar('‹');
-    expect(nucleo.pasarPlantilla.mock.calls).toEqual([[true], [false]]);
+    const campo = elemento().querySelector<HTMLSelectElement>('select.proyecto')!;
+    expect(campo.value).toBe('1');
+    expect(texto('.proyecto .elegido')).toBe('Novela');
+    campo.value = '2';
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+    await pantalla.whenStable();
+    expect(nucleo.elegirProyecto).toHaveBeenCalledWith(2);
+    sesion.set({ ...SIN_SESION, situacion: 'activa', proyecto: proyectos[1] });
+    await pantalla.whenStable();
+    expect(elemento().querySelector('select.proyecto')).toBeNull();
+    expect(texto('button.proyecto')).toBe('Relatos');
+  });
+
+  it('se monta al aparecer, y otra vez si se pide mientras se iba', async () => {
+    const montando = () => elemento().querySelector('main')!.classList.contains('montando');
+    expect(montando()).toBe(false);
+    document.documentElement.classList.remove('quieto');
+    let encajar = () => {};
+    const finished = new Promise<void>((listo) => (encajar = listo));
+    elemento().getAnimations = () => [{ finished } as unknown as Animation];
+    nucleo.conWidget.set(false);
+    await pantalla.whenStable();
+    nucleo.conWidget.set(true);
+    await pantalla.whenStable();
+    expect(montando()).toBe(true);
+    encajar();
+    await new Promise((seguir) => setTimeout(seguir));
+    await pantalla.whenStable();
+    expect(montando()).toBe(false);
+  });
+
+  it('deja elegir la plantilla y editarla', async () => {
+    expect(elemento().querySelector('.plantilla')).toBeNull();
+    const plantillas = [
+      { id: 7, nombre: 'Mañanas' },
+      { id: 8, nombre: 'Tardes' },
+    ];
+    sesion.set({ ...SIN_SESION, plantillas, plantilla: plantillas[0] });
+    await pantalla.whenStable();
+    const campo = elemento().querySelector<HTMLSelectElement>('select.plantilla')!;
+    expect(campo.value).toBe('7');
+    for (const valor of ['8', '']) {
+      campo.value = valor;
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    await pantalla.whenStable();
+    expect(nucleo.elegirPlantilla.mock.calls).toEqual([[8], [null]]);
+    expect(sonido.tocar).toHaveBeenLastCalledWith('elegir');
+    elemento().querySelector<HTMLElement>('[aria-label="Editar esta plantilla"]')!.click();
+    expect(nucleo.editarPlantilla).toHaveBeenCalledWith(7);
   });
 
   it('en sesión enseña el tiempo, el avance y lo que falta', async () => {
@@ -127,6 +196,76 @@ describe('Widget', () => {
     expect(nucleo.abrirPrincipal).toHaveBeenCalledOnce();
   });
 
+  it('se abre la aplicación por el inicio y se quita con sus botones', async () => {
+    const porNombre = (nombre: string) =>
+      elemento().querySelector<HTMLButtonElement>(`[aria-label='${nombre}']`)!;
+    porNombre('Abrir la aplicación por el inicio').click();
+    await pantalla.whenStable();
+    expect(nucleo.abrirInicio).toHaveBeenCalledOnce();
+    expect(sonido.tocar).toHaveBeenLastCalledWith('abrir', 0);
+    porNombre('Quitar el widget').click();
+    await pantalla.whenStable();
+    expect(nucleo.quitarWidget).toHaveBeenCalledOnce();
+    expect(sonido.tocar).toHaveBeenLastCalledWith('cerrar', 0);
+  });
+
+  it('desaparece cuando lo están quitando y vuelve si se pide otra vez', async () => {
+    const fuera = () => elemento().querySelector('main')!.classList.contains('fuera');
+    expect(fuera()).toBe(false);
+    nucleo.conWidget.set(false);
+    await pantalla.whenStable();
+    expect(fuera()).toBe(true);
+    nucleo.conWidget.set(true);
+    await pantalla.whenStable();
+    expect(fuera()).toBe(false);
+  });
+
+  it('silencia todo de una vez', async () => {
+    const boton = (nombre: string) =>
+      elemento().querySelector<HTMLElement>(`[aria-label="${nombre}"]`)!;
+    boton('Silenciar la aplicación y el widget').click();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ silencio: true });
+    preferencias.actuales.set({ ...EN_SILENCIO, silencio: true });
+    await pantalla.whenStable();
+    boton('Quitar el silencio').click();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ silencio: false });
+    preferencias.actuales.set(EN_SILENCIO);
+  });
+
+  it('cambia de tamaño con Ctrl y +', async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '+', ctrlKey: true }));
+    await pantalla.whenStable();
+    expect(preferencias.cambiar).toHaveBeenCalledWith({ zoom_widget: 110 });
+  });
+
+  it('avisa al núcleo de que se ha pulsado, para que la sesión se pause', () => {
+    nucleo.usarWidget.mockResolvedValue();
+    elemento().dispatchEvent(new Event('pointerdown'));
+    expect(nucleo.usarWidget).toHaveBeenCalledOnce();
+  });
+
+  it('al cumplir la meta deja elegir y no hace caso a las teclas que venían', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa', pausa: 'manual', cumplida: true });
+    await pantalla.whenStable();
+    expect(texto('[role=alert]')).toContain('Meta cumplida');
+    const tecla = () => {
+      const suceso = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+      document.dispatchEvent(suceso);
+      return suceso.defaultPrevented;
+    };
+    vi.advanceTimersByTime(1_400);
+    expect(tecla()).toBe(true);
+    // Mientras se siga tecleando, sigue sin hacer caso.
+    vi.advanceTimersByTime(700);
+    expect(tecla()).toBe(true);
+    vi.advanceTimersByTime(900);
+    expect(tecla()).toBe(false);
+    vi.useRealTimers();
+    await pulsar('Seguir');
+    expect(nucleo.seguir).toHaveBeenCalledOnce();
+  });
+
   it('avisa si el núcleo falla y deja volver a intentarlo', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     nucleo.iniciar.mockRejectedValueOnce('No se puede escuchar');
@@ -139,5 +278,17 @@ describe('Widget', () => {
     sesion.set({ ...SIN_SESION, situacion: 'activa', fallo_al_guardar: true });
     await pantalla.whenStable();
     expect(texto('[role=alert]')).toContain('No se ha podido guardar');
+  });
+
+  it('hace sonar los hitos y las metas, salvo si ya ha sonado una alarma', async () => {
+    const [celebrar] = nucleo.alPremiar.mock.calls[0];
+    celebrar({ tipo: 'hito', hito: 3, en_silencio: false, ventana: 'widget' });
+    celebrar({ tipo: 'meta', hito: 0, en_silencio: true, ventana: 'widget' });
+    celebrar({ tipo: 'meta', hito: 0, en_silencio: false, ventana: 'widget' });
+    await pantalla.whenStable();
+    expect(sonido.tocar.mock.calls).toEqual([
+      ['hito', 3],
+      ['premio', 0],
+    ]);
   });
 });

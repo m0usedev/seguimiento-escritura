@@ -1,0 +1,22 @@
+<!-- El lector de pantalla lo oye de una vez, sin las cifras a medias -->
+<p class="lector" role="status">
+  @for (linea of lineas(); track linea.nombre) {
+    {{ linea.nombre }}: {{ conMillares(linea.valor) }}.
+  }
+  {{ textos.avance }}: {{ conMillares(ficha().avance) }}.
+</p>
+
+<div class="lineas" aria-hidden="true">
+  @for (linea of lineas(); track linea.nombre) {
+    <p class="linea" [class.visible]="terminado() || $index < visibles()">
+      <span>{{ linea.nombre }}</span>
+      <span class="cifra">
+        {{ linea.valor ? linea.signo : '' }}{{ conMillares(cifraDe($index, linea.valor)) }}
+      </span>
+    </p>
+  }
+  <p class="linea total" [class.visible]="terminado() || total() !== null">
+    <span>{{ textos.avance }}</span>
+    <strong #cifra>{{ conMillares(terminado() ? ficha().avance : (total() ?? 0)) }}</strong>
+  </p>
+</div>

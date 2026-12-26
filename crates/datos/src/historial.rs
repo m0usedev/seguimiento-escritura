@@ -5,6 +5,7 @@ use rusqlite::{Connection, Row};
 use serde::Serialize;
 
 use crate::etiquetas::ETIQUETAS_DE_SESION;
+use crate::plantillas::MetaPrincipal;
 use crate::sesiones::total_al_acabar;
 use crate::{Base, Resultado};
 
@@ -30,6 +31,8 @@ pub struct FichaSesion {
     pub avance: i64,
     pub meta_minutos: Option<i64>,
     pub meta_palabras: Option<i64>,
+    /// La que da la sesión por cumplida. Si está sin rellenar, manda la otra.
+    pub meta_principal: MetaPrincipal,
     pub meta_tiempo_en: Option<i64>,
     pub meta_palabras_en: Option<i64>,
     pub nota: Option<String>,
@@ -87,11 +90,12 @@ pub struct DetalleSesion {
 
 /// Las columnas de una ficha. Cada consulta añade qué sesiones quiere.
 const FICHA: &str = "SELECT v.*, p.nombre AS proyecto, p.color, pl.nombre AS plantilla, s.nota,
+    s.meta_principal,
     unixepoch(v.inicio) AS inicio_s, unixepoch(coalesce(v.fin, s.ultima_senal)) AS fin_s,
     unixepoch(v.meta_tiempo_en) AS tiempo_en_s,
     unixepoch(v.meta_palabras_en) AS palabras_en_s
   FROM v_sesion v JOIN sesion s ON s.id = v.id JOIN proyecto p ON p.id = v.proyecto_id
-  LEFT JOIN plantilla pl ON pl.id = s.plantilla_id";
+  LEFT JOIN plantilla pl ON pl.id = s.plantilla_id AND pl.borrado_en IS NULL";
 
 impl Base {
     /// Las últimas sesiones finalizadas, la más reciente primero.
@@ -249,6 +253,7 @@ fn leer_ficha(fila: &Row) -> rusqlite::Result<FichaSesion> {
         avance: fila.get("avance")?,
         meta_minutos: fila.get("meta_minutos")?,
         meta_palabras: fila.get("meta_palabras")?,
+        meta_principal: MetaPrincipal::de_fila(fila)?,
         meta_tiempo_en: fila.get("tiempo_en_s")?,
         meta_palabras_en: fila.get("palabras_en_s")?,
         nota: fila.get("nota")?,

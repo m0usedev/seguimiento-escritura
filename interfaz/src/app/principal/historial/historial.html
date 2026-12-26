@@ -1,15 +1,20 @@
-@if (peticion.fallo(); as fallo) {
-  <p class="fallo" role="alert">{{ fallo }}</p>
-}
+<app-fallo [texto]="peticion.fallo()" />
 
 @if (sesiones(); as sesiones) {
-  <p class="ayuda">{{ sesiones.length ? textos.ayuda : textos.vacio }}</p>
-  <ul>
+  @if (sesiones.length) {
+    <p class="ayuda mb-3">{{ textos.ayuda }}</p>
+  } @else {
+    <p class="vacio">{{ textos.vacio }}</p>
+  }
+  <ul class="pila" appRecolocar>
     @for (sesion of sesiones; track sesion.id) {
-      <li class="tarjeta" [style.--color]="sesion.color">
+      <li class="tarjeta" animate.enter="entra" animate.leave="sale">
         <div class="fila">
-          <div>
-            <h2>{{ sesion.proyecto }}</h2>
+          <div class="min-w-0">
+            <h2 class="subtitulo flex items-center gap-2">
+              <span class="muestra" [style.--color]="sesion.color"></span>
+              {{ sesion.proyecto }}
+            </h2>
             <p class="ayuda">
               {{ fechaYHora(sesion.inicio) }} – {{ hora(sesion.fin) }}
               @if (sesion.plantilla) {
@@ -18,7 +23,7 @@
             </p>
           </div>
           <p class="cifras">
-            <strong>{{ conMillares(sesion.avance) }}</strong> {{ comun.palabras }} ·
+            <span class="cifra">{{ conMillares(sesion.avance) }}</span> {{ comun.palabras }} ·
             {{ duracion(sesion.trabajado_s) }}
           </p>
         </div>
@@ -29,45 +34,49 @@
           <p class="nota">{{ sesion.nota }}</p>
         }
         @if (abierta()?.id === sesion.id && abierta(); as abierta) {
-          <app-cifras-sesion [ficha]="sesion" />
-          <app-reparto [partes]="abierta.detalle.reparto" />
-          <h3>{{ textos.pausas }}</h3>
-          <ul class="lista">
-            @for (pausa of abierta.detalle.pausas; track $index) {
-              <li>
-                {{ tramo(pausa.inicio, pausa.fin) }} · {{ textos.origenes[pausa.origen] }}
-                @if (pausa.motivo) {
-                  · {{ pausa.motivo }}
-                }
-              </li>
-            } @empty {
-              <li>{{ textos.ninguna }}</li>
-            }
-          </ul>
-          <h3>{{ textos.salidas }}</h3>
-          <ul class="lista">
-            @for (salida of abierta.detalle.salidas; track $index) {
-              <li>
-                {{ tramo(salida.inicio, salida.fin) }} · {{ nombrePrograma(salida.programa) }}
-              </li>
-            } @empty {
-              <li>{{ textos.ningunPrograma }}</li>
-            }
-          </ul>
-          <h3>{{ textos.aplicaciones }}</h3>
-          <ul class="lista">
-            @for (parte of abierta.detalle.aplicaciones; track $index) {
-              <li>{{ parte.aplicacion ?? textos.cualquiera }}: {{ conMillares(parte.avance) }}</li>
-            } @empty {
-              <li>{{ textos.ninguna }}</li>
-            }
-          </ul>
+          <div class="despliega">
+            <app-cifras-sesion [ficha]="sesion" />
+            <app-reparto [partes]="abierta.detalle.reparto" />
+            <h3 class="rotulo">{{ textos.pausas }}</h3>
+            <ul class="lista">
+              @for (pausa of abierta.detalle.pausas; track $index) {
+                <li>
+                  {{ tramo(pausa.inicio, pausa.fin) }} · {{ textos.origenes[pausa.origen] }}
+                  @if (pausa.motivo) {
+                    · {{ pausa.motivo }}
+                  }
+                </li>
+              } @empty {
+                <li>{{ textos.ninguna }}</li>
+              }
+            </ul>
+            <h3 class="rotulo">{{ textos.salidas }}</h3>
+            <ul class="lista">
+              @for (salida of abierta.detalle.salidas; track $index) {
+                <li>
+                  {{ tramo(salida.inicio, salida.fin) }} · {{ nombrePrograma(salida.programa) }}
+                </li>
+              } @empty {
+                <li>{{ textos.ningunPrograma }}</li>
+              }
+            </ul>
+            <h3 class="rotulo">{{ textos.aplicaciones }}</h3>
+            <ul class="lista">
+              @for (parte of abierta.detalle.aplicaciones; track $index) {
+                <li>
+                  {{ parte.aplicacion ?? textos.cualquiera }}: {{ conMillares(parte.avance) }}
+                </li>
+              } @empty {
+                <li>{{ textos.ninguna }}</li>
+              }
+            </ul>
+          </div>
         }
         @if (enEdicion()?.id === sesion.id && enEdicion(); as editada) {
-          <form (submit)="guardar($event, sesion.id)">
-            <label class="ancho">
+          <form class="formulario despliega" (submit)="guardar($event, sesion.id)">
+            <label class="campo ancho">
               {{ textos.proyecto }}
-              <select name="proyecto">
+              <select hlmInput name="proyecto">
                 @for (proyecto of elegibles(sesion); track proyecto.id) {
                   <option [value]="proyecto.id" [selected]="proyecto.id === sesion.proyecto_id">
                     {{ proyecto.nombre }}
@@ -82,33 +91,52 @@
               [ayuda]="ayudaTotal(editada.total)"
             />
             <div class="acciones">
-              <button type="submit" class="destacado" [disabled]="peticion.ocupado()">
-                {{ comun.guardar }}
+              <button type="submit" hlmBtn [disabled]="peticion.ocupado()">
+                {{ textos.guardar }}
               </button>
-              <button type="button" class="enlace" (click)="enEdicion.set(null)">
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                data-sonido="cerrar"
+                (click)="enEdicion.set(null)"
+              >
                 {{ comun.cancelar }}
               </button>
             </div>
           </form>
-        } @else if (porBorrar() === sesion.id) {
-          <p>{{ textos.avisoBorrar }}</p>
-          <div class="acciones">
-            <button type="button" [disabled]="peticion.ocupado()" (click)="borrar(sesion.id)">
-              {{ comun.confirmarBorrar }}
-            </button>
-            <button type="button" class="enlace" (click)="porBorrar.set(null)">
-              {{ comun.cancelar }}
-            </button>
-          </div>
         } @else {
           <div class="acciones">
-            <button type="button" class="enlace" (click)="alternar(sesion.id)">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              [attr.data-sonido]="abierta()?.id === sesion.id ? 'cerrar' : 'abrir'"
+              [attr.aria-expanded]="abierta()?.id === sesion.id"
+              (click)="alternar(sesion.id)"
+            >
               {{ abierta()?.id === sesion.id ? textos.ocultar : textos.detalle }}
             </button>
-            <button type="button" class="enlace" (click)="editar(sesion.id)">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="abrir"
+              (click)="editar(sesion.id)"
+            >
               {{ comun.editar }}
             </button>
-            <button type="button" class="enlace" (click)="porBorrar.set(sesion.id)">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
+              [disabled]="peticion.ocupado()"
+              (click)="borrar(sesion.id)"
+            >
               {{ comun.borrar }}
             </button>
           </div>
@@ -116,4 +144,6 @@
       </li>
     }
   </ul>
+} @else {
+  <app-cargando [peticion]="peticion" />
 }

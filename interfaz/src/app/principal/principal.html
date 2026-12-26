@@ -1,43 +1,37 @@
-<header>
-  <h1>{{ textos.titulo }}</h1>
-  <nav>
-    @for (apartado of apartados; track apartado) {
-      <button
-        type="button"
-        [attr.aria-current]="apartado === actual() ? 'page' : null"
-        (click)="actual.set(apartado)"
-      >
-        {{ textos[apartado] }}
-      </button>
-    }
-  </nav>
-</header>
+<app-barra-lateral
+  [actual]="actual()"
+  [conWidget]="!!conWidget()"
+  (ir)="ir($event)"
+  (alternarWidget)="alternarWidget()"
+  [silencio]="silencio()"
+  (alternarSilencio)="alternarSilencio()"
+/>
 
-<main>
-  @if (peticion.fallo(); as fallo) {
-    <p class="fallo" role="alert">{{ fallo }}</p>
-  }
-  @if (bloqueado()) {
-    <p class="aviso">{{ textos.haySesion }}</p>
-  }
-  @switch (actual()) {
-    @case ('sesion') {
-      <app-sesion (irAProyectos)="actual.set('proyectos')" />
+<div class="derecha">
+  <app-barra-sesion (ir)="ir($event)" (configurar)="configurarAMano()" />
+
+  <main #contenido [style.--sentido]="sentido()">
+    <app-fallo [texto]="peticion.fallo()" />
+    @switch (actual()) {
+      @case ('sesiones') {
+        <app-sesiones
+          class="apartado"
+          animate.leave="se-va"
+          [aMano]="aMano()"
+          (cerrarAMano)="aMano.set(false)"
+        />
+      }
+      @case ('proyectos') {
+        <app-proyectos class="apartado" animate.leave="se-va" />
+      }
+      @case ('papelera') {
+        <app-papelera class="apartado" animate.leave="se-va" />
+      }
+      @case ('ajustes') {
+        <app-ajustes class="apartado" animate.leave="se-va" />
+      }
     }
-    @case ('historial') {
-      <app-historial />
-    }
-    @case ('plantillas') {
-      <app-plantillas />
-    }
-    @case ('proyectos') {
-      <app-proyectos />
-    }
-    @case ('aplicaciones') {
-      <app-aplicaciones />
-    }
-    @case ('copias') {
-      <app-copias />
-    }
-  }
-</main>
+  </main>
+</div>
+
+<hlm-toaster />

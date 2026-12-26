@@ -1,16 +1,14 @@
-@if (peticion.fallo(); as fallo) {
-  <p class="fallo" role="alert">{{ fallo }}</p>
-}
+<app-fallo [texto]="peticion.fallo()" />
 
 @if (formulario(); as abierto) {
-  <form class="tarjeta" (submit)="guardar($event, abierto.id)">
-    <label class="ancho">
+  <form class="tarjeta formulario despliega" (submit)="guardar($event, abierto.id)">
+    <label class="campo ancho">
       {{ comun.nombre }}
-      <input name="nombre" required maxlength="120" [value]="abierto.ficha.nombre" />
+      <input hlmInput name="nombre" required maxlength="120" [value]="abierto.ficha.nombre" />
     </label>
-    <label class="ancho">
+    <label class="campo ancho">
       {{ textos.proyecto }}
-      <select name="proyecto">
+      <select hlmInput name="proyecto">
         <option value="">{{ textos.ultimoProyecto }}</option>
         @for (proyecto of proyectos(); track proyecto.id) {
           <option [value]="proyecto.id" [selected]="proyecto.id === abierto.ficha.proyecto_id">
@@ -25,52 +23,73 @@
       [etiquetas]="etiquetas()"
     />
     <div class="acciones">
-      <button type="submit" class="destacado" [disabled]="peticion.ocupado()">
-        {{ comun.guardar }}
-      </button>
-      <button type="button" class="enlace" (click)="formulario.set(null)">
+      <button type="submit" hlmBtn [disabled]="peticion.ocupado()">{{ textos.guardar }}</button>
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        data-sonido="cerrar"
+        (click)="formulario.set(null)"
+      >
         {{ comun.cancelar }}
       </button>
     </div>
   </form>
 } @else if (todas(); as todas) {
-  @if (!todas.length) {
-    <p>{{ textos.vacio }}</p>
+  @if (todas.length) {
+    <div class="cabecera">
+      <p class="ayuda">{{ textos.ayuda }}</p>
+      <button type="button" hlmBtn data-sonido="abrir" (click)="nueva()">{{ textos.nueva }}</button>
+    </div>
+  } @else {
+    <div class="vacio">
+      <p>{{ textos.vacio }}</p>
+      <button type="button" hlmBtn data-sonido="abrir" (click)="nueva()">{{ textos.nueva }}</button>
+    </div>
   }
-  <ul>
+  <ul class="pila" appRecolocar>
     @for (plantilla of todas; track plantilla.id) {
-      <li class="tarjeta">
-        <h2>{{ plantilla.nombre }}</h2>
-        <p class="ayuda">{{ resumen(plantilla) }}</p>
-        @if (porBorrar() === plantilla.id) {
-          <p>{{ textos.confirmarBorrar }}</p>
-          <div class="acciones">
-            <button type="button" (click)="borrar(plantilla.id)">
-              {{ comun.confirmarBorrar }}
-            </button>
-            <button type="button" class="enlace" (click)="porBorrar.set(null)">
-              {{ comun.cancelar }}
-            </button>
-          </div>
-        } @else {
-          <div class="acciones">
-            <button
-              type="button"
-              class="enlace"
-              (click)="formulario.set({ id: plantilla.id, ficha: plantilla })"
-            >
-              {{ comun.editar }}
-            </button>
-            <button type="button" class="enlace" (click)="duplicar(plantilla)">
-              {{ textos.duplicar }}
-            </button>
-            <button type="button" class="enlace" (click)="porBorrar.set(plantilla.id)">
-              {{ comun.borrar }}
-            </button>
-          </div>
-        }
+      <li class="tarjeta fila flex-wrap" animate.enter="entra" animate.leave="sale">
+        <div class="min-w-0">
+          <h2 class="subtitulo">{{ plantilla.nombre }}</h2>
+          <p class="ayuda">{{ resumen(plantilla) }}</p>
+        </div>
+        <div class="acciones">
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            data-sonido="abrir"
+            (click)="formulario.set({ id: plantilla.id, ficha: plantilla })"
+          >
+            {{ comun.editar }}
+          </button>
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            data-sonido="abrir"
+            (click)="duplicar(plantilla)"
+          >
+            {{ textos.duplicar }}
+          </button>
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            data-sonido="quitar"
+            [disabled]="peticion.ocupado()"
+            (click)="borrar(plantilla.id)"
+          >
+            {{ comun.borrar }}
+          </button>
+        </div>
       </li>
     }
   </ul>
-  <button type="button" class="destacado" (click)="nueva()">{{ textos.nueva }}</button>
+} @else {
+  <app-cargando [peticion]="peticion" />
 }

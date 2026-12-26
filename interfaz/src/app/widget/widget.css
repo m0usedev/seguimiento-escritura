@@ -4,15 +4,158 @@
 }
 
 main {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
-  padding: 12px 16px 14px;
-  background: #17211e;
-  color: #e8f1ee;
-  font-size: 13px;
+  padding: 12px 16px;
+  color: var(--foreground);
+  isolation: isolate;
+}
+
+/* La placa sobre la que se monta todo lo demás */
+main::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--card);
+  content: '';
+}
+
+/*
+ * Al aparecer se monta: la placa se abre, primero a lo ancho y después a lo alto; cada pieza
+ * llega desde su lado y encaja con un rebote; y con la última, el conjunto da un golpe.
+ *
+ * Las piezas empiezan casi transparentes, pero no del todo. Si no hay nada que ver, el
+ * navegador retiene medio segundo el primer dibujo de la página.
+ */
+main.montando {
+  animation: golpe 720ms ease-out;
+}
+
+main.montando::before {
+  animation: placa 240ms backwards;
+}
+
+main:is(.montando, .fuera) :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+  --x: 0;
+  --y: 0;
+  --giro-pieza: 0deg;
+  --orden: 0;
+}
+
+main.montando :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+  animation: encaja 420ms calc(130ms + var(--orden) * 45ms) var(--muelle) backwards;
+}
+
+/* De dónde viene cada una */
+main:is(.montando, .fuera) .proyecto {
+  --x: -56px;
+}
+
+main:is(.montando, .fuera) header .icono {
+  --y: -40px;
+  --giro-pieza: 60deg;
+  --orden: 1;
+}
+
+main:is(.montando, .fuera) header .icono:nth-last-child(2) {
+  --orden: 2;
+}
+
+main:is(.montando, .fuera) header .icono:last-child {
+  --orden: 3;
+}
+
+main:is(.montando, .fuera) :is(.plantilla, .cifras > *) {
+  --x: 72px;
+  --orden: 3;
+}
+
+main:is(.montando, .fuera) .cifras > :nth-child(even) {
+  --x: -72px;
+  --orden: 4;
+}
+
+main:is(.montando, .fuera) .estado {
+  --x: -56px;
+  --orden: 4;
+}
+
+main:is(.montando, .fuera) footer > * {
+  --y: 48px;
+  --orden: 5;
+}
+
+main:is(.montando, .fuera) footer > :last-child {
+  --giro-pieza: -8deg;
+  --orden: 6;
+}
+
+/* Lo están quitando. Rust espera a que acabe para cerrar la ventana (`widget.rs`). */
+main.fuera {
+  pointer-events: none;
+}
+
+main.fuera :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+  animation: suelta 130ms calc(var(--orden) * 10ms) ease-in forwards;
+}
+
+main.fuera::before {
+  animation: pliega 170ms 100ms ease-in forwards;
+}
+
+:host-context(.quieto) main.fuera {
+  visibility: hidden;
+}
+
+@keyframes placa {
+  from {
+    transform: scale(0.1, 0.05);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  40% {
+    transform: scale(1, 0.05);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  }
+}
+
+@keyframes encaja {
+  from {
+    opacity: 0.01;
+    transform: translate(var(--x), var(--y)) rotate(var(--giro-pieza)) scale(0.6);
+  }
+}
+
+@keyframes golpe {
+  0%,
+  72% {
+    transform: none;
+  }
+
+  82% {
+    transform: scale(0.975);
+  }
+}
+
+@keyframes suelta {
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--giro-pieza)) scale(0.6);
+  }
+}
+
+@keyframes pliega {
+  60% {
+    transform: scale(1, 0.05);
+  }
+
+  to {
+    transform: scale(0, 0.05);
+  }
 }
 
 button {
@@ -28,23 +171,23 @@ header {
   gap: 8px;
 }
 
-/* Vacía si está suelta y rellena si está puesta */
-.chincheta {
+/* Los botones pequeños de arriba a la derecha, pegados entre sí */
+.icono {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin: -6px -8px -6px 0;
-  padding: 5px;
-  border-radius: 6px;
+  padding: 7px;
+  border-radius: var(--radius);
   background: none;
-  color: #a9bab4;
+  color: var(--muted-foreground);
 }
 
-.chincheta:hover {
-  background: #30423c;
+.icono:hover {
+  background: var(--heat-0);
 }
 
-.chincheta svg {
+.icono svg {
   display: block;
   fill: none;
   stroke: currentColor;
@@ -52,39 +195,60 @@ header {
   stroke-width: 2;
 }
 
+/* La chincheta está vacía si está suelta y rellena si está puesta */
 .chincheta[aria-pressed='true'] {
-  color: #9fe3cf;
+  color: var(--primary);
 }
 
 .chincheta[aria-pressed='true'] svg {
   fill: currentColor;
 }
 
-button:focus-visible {
-  outline: 2px solid #9fe3cf;
-  outline-offset: 2px;
+/* Sin sesión es un desplegable; con ella, un botón que abre la aplicación */
+.proyecto {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
 }
 
-.proyecto {
+select.proyecto {
+  flex: 0 1 auto;
+  margin-right: auto;
+  border-radius: var(--radius);
+}
+
+button.proyecto {
   overflow: hidden;
-  padding: 0;
-  background: none;
-  color: #e8f1ee;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.proyecto::before {
+.elegido::before,
+.proyecto option::before {
   content: '';
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  flex: none;
+  width: 12px;
+  height: 12px;
   margin-right: 8px;
-  border-radius: 3px;
-  background: var(--color, #62736d);
+  border-radius: 4px;
+  background: var(--color, var(--muted-foreground));
+  vertical-align: -1px;
 }
 
-.proyecto:hover {
+.proyecto option::before {
+  margin-right: 0;
+}
+
+.proyecto:hover .elegido,
+.proyecto.elegido:hover {
   text-decoration: underline;
 }
 
@@ -92,35 +256,28 @@ p {
   margin: 0;
 }
 
-/* La plantilla de la próxima sesión, entre dos flechas */
+/* La plantilla de la próxima sesión, a todo lo ancho */
 .plantilla {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.plantilla .nombre {
-  overflow: hidden;
-  font-size: 15px;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--muted-foreground);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.flecha {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 6px;
-  background: #24322d;
-  color: #e8f1ee;
-  font-size: 18px;
-  line-height: 1;
-}
-
-.flecha:hover {
-  background: #30423c;
+/* Las opciones no pueden salirse de la ventana: ocupan lo que hay bajo la cabecera */
+.plantilla::picker(select),
+.proyecto::picker(select) {
+  position-area: none;
+  inset: 44px 16px auto;
+  width: auto;
+  max-height: calc(100vh - 56px);
+  scrollbar-width: none;
+  margin: 0;
 }
 
 .cifras p {
@@ -129,35 +286,64 @@ p {
   white-space: nowrap;
 }
 
+/* Mientras se escribe, la cifra rueda deprisa y sin llamar la atención */
 .cifras strong {
+  --giro: 220ms;
+
+  display: inline-block;
   font-size: 24px;
   font-weight: 600;
 }
 
 /* Lo que falta para la meta, a la derecha */
-.cifras span {
+.cifras p > span {
   float: right;
   margin-top: 9px;
-  color: #a9bab4;
+  color: var(--muted-foreground);
   font-size: 12px;
 }
 
 .cifras .detalle {
-  color: #a9bab4;
+  color: var(--muted-foreground);
   font-size: 12px;
+}
+
+.barra {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--heat-0);
+}
+
+.barra::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary);
+  transform: scaleX(var(--p));
+  transform-origin: 0 50%;
+  transition: transform 220ms var(--firme);
+}
+
+.barra.llena::before {
+  background: var(--prize);
 }
 
 footer {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
+  padding-bottom: 4px;
 }
 
 /* El punto indica si se está contando; el texto lo dice también sin color */
 .estado {
   overflow: hidden;
-  color: #a9bab4;
+  color: var(--muted-foreground);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -169,45 +355,74 @@ footer {
   height: 8px;
   margin-right: 8px;
   border-radius: 50%;
-  background: #62736d;
+  background: var(--muted-foreground);
 }
 
 .estado.contando {
-  color: #e8f1ee;
+  color: inherit;
 }
 
 .estado.contando::before {
-  background: #4fd1a5;
+  background: var(--primary);
+}
+
+/* La noticia de que se ha cumplido la meta y el tiempo está parado */
+.cumplida::before {
+  box-shadow: inset 0 0 0 3px var(--prize);
+}
+
+.cumplida .estado {
+  color: var(--prize);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cumplida .estado::before {
+  background: var(--prize);
 }
 
 .fallo {
   display: -webkit-box;
   overflow: hidden;
-  color: #ffb4a6;
-  font-size: 11px;
+  color: var(--destructive);
+  font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+/* Botones con canto: al pulsar bajan sus 4 px y vuelven con rebote */
 footer button {
-  padding: 5px 14px;
-  border-radius: 6px;
-  background: #30423c;
-  color: #e8f1ee;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  background: var(--heat-0);
+  box-shadow: 0 4px 0 var(--border);
+  color: inherit;
   font-weight: 600;
+  transition:
+    transform 180ms var(--muelle),
+    box-shadow 180ms var(--muelle);
 }
 
-footer button:hover {
-  background: #3d544c;
+/* El silencio, a la izquierda y sin canto: no es de la sesión */
+footer .silencio {
+  margin: 0 auto 0 -8px;
+  padding: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted-foreground);
 }
 
 footer button.destacado {
-  background: #9fe3cf;
-  color: #10201b;
+  background: var(--primary);
+  box-shadow: 0 4px 0 var(--primary-low);
+  color: var(--primary-foreground);
 }
 
-footer button.destacado:hover {
-  background: #b9eddd;
+footer button:active:enabled {
+  box-shadow: 0 0 0 transparent;
+  transform: translateY(4px);
+  transition-duration: 30ms;
 }
 
 footer button:disabled {

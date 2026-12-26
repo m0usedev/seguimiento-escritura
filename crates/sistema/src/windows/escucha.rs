@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::thread::{self, JoinHandle};
 
-use nucleo::{Foco, Lugar, Reglas, BLOQUEO};
+use nucleo::{Foco, Lugar, Reglas, BLOQUEO, ESTA_APLICACION};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::HWINEVENTHOOK;
@@ -84,6 +84,16 @@ impl Escucha {
             .map_err(|error| format!("no se pudo desconectar el teclado: {error}"))
     }
 
+    /// Pide que se mire otra vez qué programa está delante.
+    ///
+    /// Hace falta con el widget: está pegado al escritorio y, la primera vez que se pulsa,
+    /// Windows no envía el aviso.
+    pub fn revisar_foco(&self) -> Result<(), String> {
+        // SAFETY: solo se envía un mensaje sin datos.
+        unsafe { PostThreadMessageW(self.numero_hilo, foco::MENSAJE_FOCO, WPARAM(0), LPARAM(0)) }
+            .map_err(|error| format!("no se pudo mirar qué hay delante: {error}"))
+    }
+
     /// Desconecta el foco y el teclado, y espera a que el hilo termine.
     pub fn detener(self) -> Result<(), String> {
         // SAFETY: solo se envía un mensaje sin datos. WM_QUIT acaba el bucle del hilo.
@@ -118,7 +128,7 @@ impl Vigilancia {
         if ruta.is_some() && ruta == self.propio.as_deref() {
             return Lugar {
                 foco: Foco::Propio,
-                programa: None,
+                programa: Some(ESTA_APLICACION.into()),
             };
         }
         let ejecutable = ruta
@@ -251,7 +261,7 @@ impl Conexion {
             let _ = teclado::desconectar();
         } else if !teclado_conectado_en(self.ventana()) {
             // Sin teclado no se puede contar: mejor que se vea «No contando».
-            lugar.foco = Foco::Propio;
+            lugar.foco = Foco::Desconocido;
         }
         (vigilancia.avisar)(Aviso::Lugar(lugar.clone()));
         vigilancia.lugar = Some(lugar);

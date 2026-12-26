@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares } from '../../formato';
 import { TEXTOS } from '../../textos';
 import { Etiqueta, FichaSesion } from '../datos.service';
@@ -10,11 +11,11 @@ import { Casillas } from './casillas';
  */
 @Component({
   selector: 'app-campos-cierre',
-  imports: [Casillas],
+  imports: [Casillas, HlmInputImports],
   template: `
-    <label class="entero">
+    <label class="campo entero">
       {{ textos.nota }}
-      <textarea name="nota" rows="3" maxlength="4000">{{ ficha().nota }}</textarea>
+      <textarea hlmInput name="nota" rows="3" maxlength="4000">{{ ficha().nota }}</textarea>
     </label>
     <app-casillas
       campo="etiquetas"
@@ -22,9 +23,16 @@ import { Casillas } from './casillas';
       [elementos]="etiquetas()"
       [marcados]="ficha().etiquetas"
     />
-    <label>
+    <label class="campo">
       {{ textos.total }}
-      <input name="total" type="number" min="0" step="1" [placeholder]="conMillares(total())" />
+      <input
+        hlmInput
+        name="total"
+        type="number"
+        min="0"
+        step="1"
+        [placeholder]="conMillares(total())"
+      />
     </label>
     <p class="ayuda">{{ ayuda() }}</p>
   `,
@@ -32,9 +40,6 @@ import { Casillas } from './casillas';
     /* Sus campos se colocan como si estuvieran directamente en el formulario */
     :host {
       display: contents;
-    }
-    .entero {
-      flex-basis: 100%;
     }
   `,
 })

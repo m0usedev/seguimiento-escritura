@@ -1,0 +1,62 @@
+<div class="cabecera">
+  <h1 class="titulo">{{ textos.titulo }}</h1>
+  @if (borrados()?.length) {
+    <app-confirmar
+      [boton]="textos.vaciar"
+      [titulo]="textos.tituloVaciar"
+      [texto]="textos.avisoVaciar"
+      [accion]="textos.vaciar"
+      [disabled]="peticion.ocupado()"
+      (confirmado)="vaciar()"
+    />
+  }
+</div>
+
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (borrados(); as borrados) {
+  @if (borrados.length) {
+    <p class="ayuda mb-3">{{ ayuda() }}</p>
+  } @else {
+    <p class="vacio">{{ textos.vacio }} {{ ayuda() }}</p>
+  }
+  <ul class="pila" appRecolocar>
+    @for (borrado of borrados; track borrado.tipo + borrado.id) {
+      <li class="tarjeta fila flex-wrap" animate.enter="entra" animate.leave="sale">
+        <div class="min-w-0">
+          <h2 class="subtitulo flex items-center gap-2">
+            @if (borrado.color) {
+              <span class="muestra" [style.--color]="borrado.color"></span>
+            }
+            {{ borrado.nombre }}
+          </h2>
+          <p class="ayuda">{{ descripcion(borrado) }}</p>
+          <p class="ayuda">{{ plazo(borrado) }}</p>
+        </div>
+        <div class="acciones">
+          <button
+            type="button"
+            hlmBtn
+            variant="outline"
+            size="sm"
+            data-sonido="volver"
+            [disabled]="peticion.ocupado()"
+            (click)="recuperar(borrado)"
+          >
+            {{ textos.recuperar }}
+          </button>
+          <app-confirmar
+            [boton]="textos.eliminar"
+            [titulo]="textos.tituloEliminar"
+            [texto]="textos.avisoEliminar"
+            [accion]="textos.eliminar"
+            [disabled]="peticion.ocupado()"
+            (confirmado)="eliminar(borrado)"
+          />
+        </div>
+      </li>
+    }
+  </ul>
+} @else {
+  <app-cargando [peticion]="peticion" />
+}

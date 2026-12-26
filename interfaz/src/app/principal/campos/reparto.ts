@@ -10,7 +10,7 @@ const textos = TEXTOS.reparto;
   selector: 'app-reparto',
   template: `
     @for (grupo of grupos(); track grupo.titulo) {
-      <h3>{{ grupo.titulo }}</h3>
+      <h3 class="rotulo">{{ grupo.titulo }}</h3>
       <ul>
         @for (parte of grupo.partes; track parte.nombre) {
           <li>{{ parte.nombre }} · {{ parte.tiempo }} · {{ parte.porcentaje }}</li>
@@ -22,12 +22,6 @@ const textos = TEXTOS.reparto;
     :host {
       display: block;
       flex-basis: 100%;
-    }
-    h3 {
-      margin: 0 0 4px;
-      color: #51625c;
-      font-size: 13px;
-      font-weight: 600;
     }
     ul {
       margin-bottom: 12px;

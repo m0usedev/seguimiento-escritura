@@ -1,12 +1,16 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { fechaCorta } from '../../formato';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
+import { Cargando } from '../comun/cargando';
+import { Fallo } from '../comun/fallo';
 import { DatosService, VistaCopias } from '../datos.service';
 
 /** Dónde se guardan las copias de seguridad y cuándo se hizo la última. */
 @Component({
   selector: 'app-copias',
+  imports: [Cargando, Fallo, HlmButtonImports],
   templateUrl: './copias.html',
   styleUrl: './copias.css',
 })

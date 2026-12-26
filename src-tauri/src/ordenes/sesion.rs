@@ -3,12 +3,12 @@
 use datos::historial::{DetalleSesion, FichaSesion};
 use datos::plantillas::Opciones;
 use datos::sesiones::Cierre;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, State, WebviewWindow};
 
 use crate::estado::Estado;
 use crate::principal;
 use crate::sesion_en_marcha::{Encargo, Respuesta};
-use crate::vista::Vista;
+use crate::vista::{Vista, VistaRecompensa};
 
 /// Sesiones que se enseñan en el historial.
 const EN_EL_HISTORIAL: i64 = 50;
@@ -45,14 +45,14 @@ pub fn pausar_sesion(estado: State<'_, Estado>) -> Result<(), String> {
     Ok(())
 }
 
-/// Reanuda, continúa una interrumpida o vuelve del resumen a la sesión.
+/// Reanuda, continúa una interrumpida o reabre la que se acaba de finalizar.
 #[tauri::command(async)]
 pub fn seguir_sesion(estado: State<'_, Estado>) -> Result<(), String> {
     estado.encargar(Encargo::Seguir)?;
     Ok(())
 }
 
-/// Para el tiempo y abre el resumen en la ventana principal.
+/// Finaliza la sesión y abre su resumen en la ventana principal.
 #[tauri::command(async)]
 pub fn abrir_resumen(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {
     let resultado = estado.encargar(Encargo::AbrirResumen);
@@ -60,14 +60,17 @@ pub fn abrir_resumen(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result
     resultado.map(|_| ())
 }
 
-/// Guarda el resumen y finaliza. `fin` solo se usa en una sesión interrumpida.
+/// Finaliza una sesión interrumpida a la hora elegida.
 #[tauri::command(async)]
-pub fn finalizar_sesion(
-    estado: State<'_, Estado>,
-    cierre: Cierre,
-    fin: Option<i64>,
-) -> Result<(), String> {
-    estado.encargar(Encargo::Finalizar { cierre, fin })?;
+pub fn confirmar_fin(estado: State<'_, Estado>, fin: i64) -> Result<(), String> {
+    estado.encargar(Encargo::ConfirmarFin(fin))?;
+    Ok(())
+}
+
+/// Añade a la sesión lo que se ha rellenado en el resumen y lo cierra.
+#[tauri::command(async)]
+pub fn cerrar_resumen(estado: State<'_, Estado>, cierre: Cierre) -> Result<(), String> {
+    estado.encargar(Encargo::CerrarResumen(Some(cierre)))?;
     Ok(())
 }
 
@@ -78,6 +81,15 @@ pub fn anotar_motivo(estado: State<'_, Estado>, motivo: String) -> Result<(), St
         return Ok(());
     };
     estado.con_base(|base| base.anotar_motivo(sesion, &motivo))
+}
+
+/// La recompensa que se dio mientras se abría la ventana que lo pregunta, si hay alguna.
+#[tauri::command(async)]
+pub fn recoger_recompensa(
+    ventana: WebviewWindow,
+    estado: State<'_, Estado>,
+) -> Option<VistaRecompensa> {
+    estado.recoger_recompensa(ventana.label())
 }
 
 /// Los totales de una sesión.
@@ -109,14 +121,14 @@ pub fn editar_sesion(
     estado.con_base(|base| base.editar_sesion(id, proyecto, &cierre))
 }
 
-/// Borra una sesión finalizada con sus palabras.
-#[tauri::command(async)]
-pub fn borrar_sesion(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
-    estado.con_base(|base| base.borrar_sesion(id))
-}
-
-/// Abre la ventana principal.
+/// Abre la ventana principal. Si ya estaba abierta, sigue en el apartado en el que estaba.
 #[tauri::command(async)]
 pub fn abrir_principal(aplicacion: AppHandle) {
     principal::abrir(&aplicacion);
+}
+
+/// Abre la ventana principal por el inicio, aunque estuviera en otro apartado.
+#[tauri::command(async)]
+pub fn abrir_inicio(aplicacion: AppHandle) {
+    principal::abrir_por_el_inicio(&aplicacion);
 }

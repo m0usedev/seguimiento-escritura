@@ -1,17 +1,61 @@
-<main data-tauri-drag-region>
+<main
+  [class.cumplida]="cumplida()"
+  [class.montando]="montando()"
+  [class.fuera]="conWidget() === false"
+  data-tauri-drag-region
+>
   <header data-tauri-drag-region>
+    @if (sesion().proyectos.length) {
+      <select
+        class="proyecto"
+        [attr.aria-label]="textos.proyecto"
+        [title]="textos.proyecto"
+        (change)="elegirProyecto($event)"
+      >
+        <!-- Lo que se ve cerrado. (ver `desplegable.css`) -->
+        <button type="button" class="elegido" [style.--color]="sesion().proyecto?.color">
+          {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+        </button>
+        @if (!sesion().proyecto) {
+          <option value="" disabled selected>{{ textos.sinProyecto }}</option>
+        }
+        @for (proyecto of sesion().proyectos; track proyecto.id) {
+          <option
+            [value]="proyecto.id"
+            [selected]="proyecto.id === sesion().proyecto?.id"
+            [style.--color]="proyecto.color"
+          >
+            {{ proyecto.nombre }}
+          </option>
+        }
+      </select>
+    } @else {
+      <button
+        type="button"
+        class="proyecto elegido"
+        data-sonido="abrir"
+        [title]="textos.abrir"
+        [style.--color]="sesion().proyecto?.color"
+        (click)="pedir('abrirPrincipal')"
+      >
+        {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+      </button>
+    }
     <button
       type="button"
-      class="proyecto"
-      [title]="textos.abrir"
-      [style.--color]="sesion().proyecto?.color"
-      (click)="pedir('abrirPrincipal')"
+      class="icono"
+      data-sonido="abrir"
+      [attr.aria-label]="textos.inicio"
+      [title]="textos.inicio"
+      (click)="pedir('abrirInicio')"
     >
-      {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+      </svg>
     </button>
     <button
       type="button"
-      class="chincheta"
+      class="icono chincheta"
       [attr.aria-pressed]="fijado()"
       [attr.aria-label]="textos.fijar"
       [title]="fijado() ? textos.soltar : textos.fijar"
@@ -21,33 +65,38 @@
         <path d="M8 3h8l-1.5 7 3.5 4H6l3.5-4zM12 14v7" />
       </svg>
     </button>
+    <button
+      type="button"
+      class="icono"
+      data-sonido="cerrar"
+      [attr.aria-label]="textos.quitar"
+      [title]="textos.ayudaQuitar"
+      (click)="pedir('quitarWidget')"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
   </header>
 
   @if (sesion().situacion === 'ninguna') {
-    @if (sesion().hay_plantillas) {
-      <div class="plantilla" data-tauri-drag-region>
-        <button
-          type="button"
-          class="flecha"
-          [attr.aria-label]="textos.anterior"
-          [title]="textos.anterior"
-          (click)="pasarPlantilla(false)"
-        >
-          ‹
-        </button>
-        <span class="nombre" data-tauri-drag-region>
+    @if (sesion().plantillas.length) {
+      <select
+        class="plantilla"
+        [attr.aria-label]="textos.plantilla"
+        [title]="textos.plantilla"
+        (change)="elegirPlantilla($event)"
+      >
+        <button type="button">
           {{ sesion().plantilla?.nombre ?? deSesion.sinPlantilla }}
-        </span>
-        <button
-          type="button"
-          class="flecha"
-          [attr.aria-label]="textos.siguiente"
-          [title]="textos.siguiente"
-          (click)="pasarPlantilla(true)"
-        >
-          ›
         </button>
-      </div>
+        <option value="">{{ deSesion.sinPlantilla }}</option>
+        @for (plantilla of sesion().plantillas; track plantilla.id) {
+          <option [value]="plantilla.id" [selected]="plantilla.id === sesion().plantilla?.id">
+            {{ plantilla.nombre }}
+          </option>
+        }
+      </select>
     }
   } @else {
     <div class="cifras" data-tauri-drag-region>
@@ -58,7 +107,7 @@
         }
       </p>
       <p class="palabras" data-tauri-drag-region>
-        <strong data-tauri-drag-region>{{ marcador().avance }}</strong>
+        <strong data-tauri-drag-region #avance><app-cifra [valor]="sesion().avance" /></strong>
         {{ comun.palabras }}
         <span data-tauri-drag-region>{{ marcador().faltaPalabras }}</span>
       </p>
@@ -66,6 +115,9 @@
         {{ conMillares(sesion().escritas) }} {{ deSesion.escritas }} ·
         {{ conMillares(sesion().borradas) }} {{ deSesion.borradas }}
       </p>
+      @if (marcador().progreso; as progreso) {
+        <div class="barra" [class.llena]="progreso === 1" [style.--p]="progreso"></div>
+      }
     </div>
   }
 
@@ -78,6 +130,7 @@
       <p
         class="estado"
         [class.contando]="sesion().contando"
+        [attr.role]="cumplida() ? 'alert' : null"
         [title]="marcador().estado"
         data-tauri-drag-region
       >
@@ -85,11 +138,39 @@
       </p>
     }
     <footer data-tauri-drag-region>
+      <button
+        type="button"
+        class="icono silencio"
+        [attr.aria-label]="silencio() ? textos.quitarSilencio : textos.silenciar"
+        [title]="silencio() ? textos.quitarSilencio : textos.silenciar"
+        (click)="alternarSilencio()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9z" />
+          @if (silencio()) {
+            <path d="M17 9l5 6M22 9l-5 6" />
+          } @else {
+            <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />
+          }
+        </svg>
+      </button>
       @switch (sesion().situacion) {
         @case ('ninguna') {
+          @if (sesion().plantilla; as plantilla) {
+            <button
+              type="button"
+              data-sonido="abrir"
+              [attr.aria-label]="textos.editarPlantilla"
+              [title]="textos.editarPlantilla"
+              (click)="editarPlantilla(plantilla.id)"
+            >
+              {{ comun.editar }}
+            </button>
+          }
           <button
             type="button"
             class="destacado"
+            data-sonido="empezar"
             [disabled]="peticion.ocupado()"
             (click)="pedir('iniciar')"
           >
@@ -97,7 +178,12 @@
           </button>
         }
         @case ('activa') {
-          <button type="button" [disabled]="peticion.ocupado()" (click)="pedir('pausar')">
+          <button
+            type="button"
+            data-sonido="pausar"
+            [disabled]="peticion.ocupado()"
+            (click)="pedir('pausar')"
+          >
             {{ deSesion.pausar }}
           </button>
         }
@@ -105,20 +191,22 @@
           <button
             type="button"
             class="destacado"
+            data-sonido="empezar"
             [disabled]="peticion.ocupado()"
             (click)="pedir('seguir')"
           >
-            {{ deSesion.reanudar }}
+            {{ cumplida() ? deSesion.seguir : deSesion.reanudar }}
           </button>
         }
         @default {
           <button
             type="button"
             class="destacado"
+            data-sonido="empezar"
             [disabled]="peticion.ocupado()"
             (click)="pedir('seguir')"
           >
-            {{ deSesion.continuar }}
+            {{ sesion().situacion === 'resumen' ? deSesion.seguir : deSesion.continuar }}
           </button>
         }
       }

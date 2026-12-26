@@ -95,6 +95,10 @@ pub struct Sesion {
 
     lugar: Lugar,
     salida: Option<SalidaEnDuda>,
+    /// Se ha pulsado «Iniciar» o «Reanudar» y aún no se ha entrado en una aplicación de la
+    /// sesión. Al entrar arranca sola, aunque esté configurada para esperar a un clic: ese
+    /// clic ya se ha dado.
+    por_entrar: bool,
     /// Lo que hay anotado como programa delante.
     tramo: Option<Lugar>,
 
@@ -137,10 +141,11 @@ impl Sesion {
             cronometro: Cronometro::nuevo(anterior.inicio, anterior.pausado),
             metas,
             lugar: Lugar {
-                foco: Foco::Propio,
+                foco: Foco::Desconocido,
                 programa: None,
             },
             salida: None,
+            por_entrar: true,
             tramo: None,
             base: anterior.cifras,
             contadores: BTreeMap::new(),
@@ -185,15 +190,18 @@ impl Sesion {
             Foco::Escritura(_) | Foco::Apoyo(_) => {
                 self.salida = None;
                 self.reanudar_si_procede(ahora);
+                self.por_entrar = false;
                 self.poner_tramo(Some(lugar), ahora);
             }
-            Foco::Propio => {
+            Foco::Desconocido => {
                 self.salida = None;
                 self.poner_tramo(None, ahora);
             }
-            Foco::Fuera | Foco::Bloqueo if self.corre() => self.salir(lugar, ahora),
+            Foco::Propio | Foco::Fuera | Foco::Bloqueo if self.corre() => {
+                self.salir(lugar, ahora);
+            }
             // En pausa solo se apunta en qué se va el tiempo.
-            Foco::Fuera | Foco::Bloqueo => self.poner_tramo(Some(lugar), ahora),
+            Foco::Propio | Foco::Fuera | Foco::Bloqueo => self.apuntar_en_pausa(lugar, ahora),
         }
         self.avanzar(ahora);
     }
@@ -239,8 +247,9 @@ impl Sesion {
         self.quitar_pausa(ahora);
         self.poner_pausa(OrigenPausa::Manual, ahora);
         // Una salida a medias se queda sin confirmar: lo de fuera se apunta desde aquí.
-        if let Some((_, lugar)) = self.salida.take().and_then(|mut s| s.lugares.pop()) {
-            self.poner_tramo(Some(lugar), ahora);
+        self.salida = None;
+        if es_de_fuera(&self.lugar) {
+            self.apuntar_en_pausa(self.lugar.clone(), ahora);
         }
     }
 
@@ -252,8 +261,9 @@ impl Sesion {
             return;
         }
         self.quitar_pausa(ahora);
+        self.por_entrar = true;
         // Hasta el próximo aviso no se sabe qué hay delante.
-        self.lugar.foco = Foco::Propio;
+        self.lugar.foco = Foco::Desconocido;
         self.poner_tramo(None, ahora);
     }
 
@@ -290,7 +300,8 @@ impl Sesion {
     /// Si el teclado puede estar conectado: con el tiempo corriendo, o parado pero a punto
     /// de reanudarse solo. En las demás pausas solo se mira qué programa está delante.
     pub fn admite_teclado(&self) -> bool {
-        self.corre() || (!self.pausa_manual() && self.condiciones.reanudar_al_volver)
+        let se_reanuda_sola = self.condiciones.reanudar_al_volver || self.por_entrar;
+        self.corre() || (!self.pausa_manual() && se_reanuda_sola)
     }
 
     /// Segundos trabajados.
@@ -373,6 +384,15 @@ impl Sesion {
         if self.condiciones.al_salir == AlSalir::Pausar {
             self.poner_pausa(OrigenPausa::Salida, salida.desde);
         }
+    }
+
+    /// Apunta un programa de fuera con el tiempo parado.
+    ///
+    /// En una pausa a mano, esta aplicación no se apunta: quien pausa desde el widget y se
+    /// levanta lo deja delante, y ese rato es la pausa.
+    fn apuntar_en_pausa(&mut self, lugar: Lugar, ahora: i64) {
+        let es_la_pausa = lugar.foco == Foco::Propio && self.pausa_manual();
+        self.poner_tramo((!es_la_pausa).then_some(lugar), ahora);
     }
 
     /// Para el tiempo por una suspensión.
@@ -516,7 +536,7 @@ impl Sesion {
 
 /// Si un programa no es de la sesión.
 fn es_de_fuera(lugar: &Lugar) -> bool {
-    matches!(lugar.foco, Foco::Fuera | Foco::Bloqueo)
+    matches!(lugar.foco, Foco::Propio | Foco::Fuera | Foco::Bloqueo)
 }
 
 #[cfg(test)]
@@ -716,18 +736,72 @@ mod pruebas {
     }
 
     #[test]
-    fn usar_esta_aplicacion_ni_pausa_ni_reanuda() {
+    fn usar_esta_aplicacion_pausa_tras_el_margen_y_volver_reanuda() {
         let mut sesion = en_obsidian();
+        // Un clic rápido en el widget no pausa.
         sesion.cambiar_lugar(lugar(Foco::Propio), 10);
-        pasar(&mut sesion, 10, 60);
+        sesion.avanzar(14);
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 14);
         assert!(sesion.corre());
+        assert_eq!(sesion.trabajado(14), 14);
 
-        sesion.cambiar_lugar(fuera("Chrome"), 60);
+        // Dejarla delante, sí. La pausa cuenta desde que se entró en ella.
+        pasar(&mut sesion, 14, 60);
+        sesion.cambiar_lugar(lugar(Foco::Propio), 60);
         sesion.avanzar(65);
-        sesion.cambiar_lugar(lugar(Foco::Propio), 90);
-        assert!(!sesion.corre());
+        assert_eq!(sesion.pausa().unwrap().origen, OrigenPausa::Salida);
+        assert_eq!(sesion.trabajado(100), 60);
         sesion.cambiar_lugar(lugar(OBSIDIAN), 100);
         assert!(sesion.corre());
+    }
+
+    #[test]
+    fn tras_iniciar_o_reanudar_arranca_al_entrar_aunque_espere_a_un_clic() {
+        let condiciones = Condiciones {
+            margen: 0,
+            reanudar_al_volver: false,
+            ..PAUSAR
+        };
+        let mut sesion = Sesion::iniciar(condiciones, Metas::default(), 0);
+        // Se ha pulsado «Iniciar» en el widget, que sigue delante.
+        sesion.cambiar_lugar(lugar(Foco::Propio), 0);
+        assert!(!sesion.corre());
+        assert!(sesion.admite_teclado());
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 10);
+        assert!(sesion.corre());
+
+        // Después, al salir y volver, espera al clic.
+        sesion.cambiar_lugar(lugar(Foco::Propio), 20);
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 30);
+        assert!(!sesion.corre());
+        sesion.reanudar(40);
+        sesion.cambiar_lugar(lugar(Foco::Propio), 40);
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 50);
+        assert!(sesion.corre());
+    }
+
+    #[test]
+    fn pausar_desde_el_widget_es_una_pausa_a_mano_y_no_un_programa() {
+        let mut sesion = en_obsidian();
+        sesion.dar_por_guardado();
+        sesion.cambiar_lugar(lugar(Foco::Propio), 10);
+        sesion.pausar(12);
+        sesion.avanzar(100);
+        assert_eq!(sesion.trabajado(100), 12);
+        let tramos = sesion
+            .hechos_pendientes()
+            .iter()
+            .filter(|hecho| matches!(hecho, Hecho::TramoEmpieza { .. }));
+        assert_eq!(tramos.count(), 0);
+    }
+
+    #[test]
+    fn sin_saber_que_hay_delante_el_tiempo_sigue() {
+        let mut sesion = en_obsidian();
+        sesion.cambiar_lugar(lugar(Foco::Desconocido), 10);
+        pasar(&mut sesion, 10, 60);
+        assert!(sesion.corre());
+        assert!(!sesion.contando());
     }
 
     #[test]
@@ -949,6 +1023,7 @@ mod pruebas {
             palabras: Some(3),
             tiempo_en: Some(60),
             palabras_en: None,
+            ..Metas::default()
         };
         let anterior = Anterior {
             inicio: 0,

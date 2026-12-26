@@ -1,5 +1,6 @@
 //! Versión para Windows.
 
+pub mod barra_de_titulo;
 mod equipo;
 pub mod escritorio;
 pub mod escucha;

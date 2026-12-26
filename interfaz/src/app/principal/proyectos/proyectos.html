@@ -1,14 +1,37 @@
-@if (peticion.fallo(); as fallo) {
-  <p class="fallo" role="alert">{{ fallo }}</p>
+<div class="cabecera">
+  <h1 class="titulo">{{ textos.titulo }}</h1>
+  @if (activos().length && formulario()?.tipo !== 'nuevo') {
+    <button type="button" hlmBtn data-sonido="abrir" (click)="formulario.set({ tipo: 'nuevo' })">
+      {{ textos.nuevo }}
+    </button>
+  }
+</div>
+
+<app-fallo [texto]="peticion.fallo()" />
+@if (haySesion()) {
+  <app-aviso>{{ textos.haySesion }}</app-aviso>
 }
 
-@if (cargados() && !activos().length) {
-  <p class="vacio">{{ textos.vacio }}</p>
+@if (formulario()?.tipo === 'nuevo') {
+  <div class="tarjeta nuevo despliega">
+    <ng-container [ngTemplateOutlet]="ficha" [ngTemplateOutletContext]="{ $implicit: null }" />
+  </div>
 }
 
-<ul>
+@if (!cargados()) {
+  <app-cargando [peticion]="peticion" />
+} @else if (!activos().length && !formulario()) {
+  <div class="vacio">
+    <p>{{ textos.vacio }}</p>
+    <button type="button" hlmBtn data-sonido="abrir" (click)="formulario.set({ tipo: 'nuevo' })">
+      {{ textos.nuevo }}
+    </button>
+  </div>
+}
+
+<ul class="pila" appRecolocar>
   @for (proyecto of activos(); track proyecto.id) {
-    <li class="tarjeta" [style.--color]="proyecto.color">
+    <li class="tarjeta" animate.enter="entra" animate.leave="sale">
       @if (abierto('editar', proyecto.id)) {
         <ng-container
           [ngTemplateOutlet]="ficha"
@@ -16,59 +39,92 @@
         />
       } @else {
         <div class="fila">
-          <div class="datos">
-            <h2>{{ proyecto.nombre }}</h2>
+          <div class="min-w-0">
+            <h2 class="subtitulo flex items-center gap-2">
+              <span class="muestra" [style.--color]="proyecto.color"></span>
+              {{ proyecto.nombre }}
+            </h2>
             <p>
-              <strong>{{ conMillares(proyecto.total) }}</strong> {{ comun.palabras }}
+              <span class="cifra"><app-cifra [valor]="proyecto.total" /></span>
+              {{ comun.palabras }}
             </p>
             @if (nombres(proyecto); as nombres) {
-              <p>{{ comun.etiquetas }}: {{ nombres }}</p>
+              <p class="ayuda">{{ comun.etiquetas }}: {{ nombres }}</p>
             }
           </div>
           @if (proyecto.id === enUso()) {
-            <span class="en-uso">{{ textos.enUso }}</span>
+            <span hlmBadge><ng-icon name="lucideCheck" />{{ textos.enUso }}</span>
           } @else {
-            <button type="button" [disabled]="haySesion()" (click)="elegir(proyecto.id)">
+            <button
+              type="button"
+              hlmBtn
+              variant="outline"
+              [disabled]="haySesion()"
+              (click)="elegir(proyecto.id)"
+            >
               {{ textos.usar }}
             </button>
           }
         </div>
         @if (abierto('a-mano', proyecto.id)) {
-          <form (submit)="guardarAMano($event, proyecto.id)">
-            <label>
+          <form class="formulario despliega" (submit)="guardarAMano($event, proyecto.id)">
+            <label class="campo">
               {{ textos.dia }}
-              <input name="dia" type="date" required [value]="hoy()" [max]="hoy()" />
+              <input hlmInput name="dia" type="date" required [value]="hoy()" [max]="hoy()" />
             </label>
-            <label>
+            <label class="campo">
               {{ textos.cantidad }}
-              <input name="palabras" type="number" step="1" required />
+              <input hlmInput name="palabras" type="number" step="1" required />
             </label>
             <p class="ayuda">{{ textos.ayudaCantidad }}</p>
-            <ng-container [ngTemplateOutlet]="botones" />
+            <ng-container
+              [ngTemplateOutlet]="botones"
+              [ngTemplateOutletContext]="{ $implicit: textos.guardarPalabras }"
+            />
           </form>
         } @else {
           <div class="acciones">
             <button
               type="button"
-              class="enlace"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="abrir"
               (click)="formulario.set({ tipo: 'a-mano', id: proyecto.id })"
             >
               {{ textos.aMano }}
             </button>
             <button
               type="button"
-              class="enlace"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="abrir"
               (click)="formulario.set({ tipo: 'editar', id: proyecto.id })"
             >
               {{ comun.editar }}
             </button>
             <button
               type="button"
-              class="enlace"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
               [disabled]="haySesion()"
               (click)="archivar(proyecto.id, true)"
             >
               {{ textos.archivar }}
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
+              [disabled]="haySesion() || peticion.ocupado()"
+              (click)="borrar(proyecto.id)"
+            >
+              {{ comun.borrar }}
             </button>
           </div>
         }
@@ -77,53 +133,62 @@
   }
 </ul>
 
-@if (formulario()?.tipo === 'nuevo') {
-  <div class="tarjeta">
-    <ng-container [ngTemplateOutlet]="ficha" [ngTemplateOutletContext]="{ $implicit: null }" />
-  </div>
-} @else {
-  <button type="button" class="destacado" (click)="formulario.set({ tipo: 'nuevo' })">
-    {{ textos.nuevo }}
-  </button>
-}
-
 @if (archivados().length) {
-  <details>
-    <summary>{{ textos.archivados }} ({{ archivados().length }})</summary>
-    <ul>
+  <details class="tarjeta">
+    <summary class="subtitulo" data-sonido="abrir">
+      {{ textos.archivados }} ({{ archivados().length }})
+    </summary>
+    <ul class="despliega">
       @for (proyecto of archivados(); track proyecto.id) {
-        <li class="fila">
+        <li class="fila archivado">
           <span>
             {{ proyecto.nombre }} · {{ conMillares(proyecto.total) }} {{ comun.palabras }}
           </span>
-          <button
-            type="button"
-            class="enlace"
-            [disabled]="haySesion()"
-            (click)="archivar(proyecto.id, false)"
-          >
-            {{ textos.recuperar }}
-          </button>
+          <span class="acciones">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="volver"
+              [disabled]="haySesion()"
+              (click)="archivar(proyecto.id, false)"
+            >
+              {{ textos.desarchivar }}
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
+              [disabled]="haySesion() || peticion.ocupado()"
+              (click)="borrar(proyecto.id)"
+            >
+              {{ comun.borrar }}
+            </button>
+          </span>
         </li>
       }
     </ul>
   </details>
 }
 
-<details>
-  <summary>{{ comun.etiquetas }}</summary>
-  <app-etiquetas (cambio)="etiquetas.set($event)" />
+<details class="tarjeta">
+  <summary class="subtitulo" data-sonido="abrir">{{ comun.etiquetas }}</summary>
+  <app-etiquetas class="despliega block" />
 </details>
 
 <ng-template #ficha let-proyecto>
-  <form (submit)="guardarFicha($event, proyecto?.id)">
-    <label class="ancho">
+  <form class="formulario" (submit)="guardarFicha($event, proyecto?.id)">
+    <label class="campo ancho">
       {{ comun.nombre }}
-      <input name="nombre" required maxlength="120" [value]="proyecto?.nombre ?? ''" />
+      <input hlmInput name="nombre" required maxlength="120" [value]="proyecto?.nombre ?? ''" />
     </label>
-    <label>
+    <label class="campo">
       {{ textos.iniciales }}
       <input
+        hlmInput
         name="iniciales"
         type="number"
         min="0"
@@ -132,9 +197,9 @@
         [value]="proyecto?.palabras_iniciales ?? 0"
       />
     </label>
-    <label>
+    <label class="campo">
       {{ textos.color }}
-      <input name="color" type="color" [value]="proyecto?.color ?? '#1f6f5c'" />
+      <input hlmInput name="color" type="color" [value]="proyecto?.color ?? COLOR_INICIAL" />
     </label>
     <app-casillas
       campo="etiquetas"
@@ -142,16 +207,23 @@
       [elementos]="etiquetas()"
       [marcados]="proyecto?.etiquetas ?? []"
     />
-    <ng-container [ngTemplateOutlet]="botones" />
+    <ng-container
+      [ngTemplateOutlet]="botones"
+      [ngTemplateOutletContext]="{ $implicit: textos.guardar }"
+    />
   </form>
 </ng-template>
 
-<ng-template #botones>
+<ng-template #botones let-guardar>
   <div class="acciones">
-    <button type="submit" class="destacado" [disabled]="peticion.ocupado()">
-      {{ comun.guardar }}
-    </button>
-    <button type="button" class="enlace" (click)="formulario.set(null)">
+    <button type="submit" hlmBtn [disabled]="peticion.ocupado()">{{ guardar }}</button>
+    <button
+      type="button"
+      hlmBtn
+      variant="ghost"
+      data-sonido="cerrar"
+      (click)="formulario.set(null)"
+    >
       {{ comun.cancelar }}
     </button>
   </div>

@@ -1,0 +1,4 @@
+/* La primera y la última fila se arriman al borde de la tarjeta */
+.tarjeta {
+  padding-block: 8px;
+}

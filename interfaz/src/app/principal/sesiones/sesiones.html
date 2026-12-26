@@ -1,0 +1,25 @@
+@if (enResumen()) {
+  <app-resumen />
+} @else if (aMano()) {
+  <app-a-mano (cerrar)="cerrarAMano.emit()" />
+} @else {
+  <div hlmTabs [tab]="pestana()" (tabActivated)="pestana.set($event)">
+    <div class="cabecera">
+      <h1 class="titulo">{{ textos.sesiones }}</h1>
+      <div hlmTabsList [appIndicador]="pestana()">
+        <button type="button" hlmTabsTrigger="historial" data-sonido="pestana">
+          {{ textos.historial }}
+        </button>
+        <button type="button" hlmTabsTrigger="plantillas" data-sonido="pestana">
+          {{ textos.plantillas }}
+        </button>
+      </div>
+    </div>
+    <div hlmTabsContent="historial">
+      <ng-template hlmTabsContentLazy><app-historial /></ng-template>
+    </div>
+    <div hlmTabsContent="plantillas">
+      <ng-template hlmTabsContentLazy><app-plantillas /></ng-template>
+    </div>
+  </div>
+}

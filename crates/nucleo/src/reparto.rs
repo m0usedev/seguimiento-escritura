@@ -11,7 +11,7 @@ pub const BLOQUEO: &str = "@bloqueo";
 pub const SUSPENSION: &str = "@suspension";
 const CIERRE: &str = "@cierre";
 const PAUSA_A_MANO: &str = "@pausa";
-const ESTA_APLICACION: &str = "@propia";
+pub const ESTA_APLICACION: &str = "@propia";
 const SIN_NOMBRE: &str = "@otro";
 
 /// Una pausa ya terminada.
@@ -117,7 +117,8 @@ fn nombre_de<'a>(pausa: Option<&PausaPasada>, tramo: Option<&'a Tramo>) -> &'a s
         Some(OrigenPausa::Manual) => PAUSA_A_MANO,
         Some(OrigenPausa::Suspension) => SUSPENSION,
         Some(OrigenPausa::Cierre) => CIERRE,
-        // Esta aplicación no se anota: es lo que falta cuando no hay nada más.
+        // En las sesiones de antes de la 0.3.2 esta aplicación no se anotaba: es lo que falta
+        // cuando no hay nada más.
         Some(OrigenPausa::Salida) | None => ESTA_APLICACION,
     }
 }
