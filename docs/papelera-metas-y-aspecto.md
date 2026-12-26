@@ -141,6 +141,14 @@ una y con las herramientas de depuración conectadas:
 | Lo mismo, con el widget al 150 % | **125,4 MB, se pasa** | 120 MB |
 | Con la ventana principal, tras recorrerla | 255,8 MB | 300 MB |
 
+El 26 de diciembre, con la pantalla de Windows al 175 %, tres mediciones de cada versión en una
+sesión activa tras un hito y un premio:
+
+| Versión | Memoria media | Máxima |
+| --- | --- | --- |
+| Sin el montaje ni el desplegable de proyecto | 115,2 a 117,3 MB | 120,6 MB |
+| Con ellos | 119,3 a 120,7 MB | 122,3 MB, se pasa |
+
 La CPU se queda por debajo del 0,25 % en todas.
 
 - Al **cambiar** el zoom con el widget abierto se llega a unos 135 MB. Baja al volver a abrir

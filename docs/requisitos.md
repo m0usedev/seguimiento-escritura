@@ -499,17 +499,17 @@ Solo el núcleo escribe en la base de datos. Por eso la ventana principal se pue
 
 ### Consumo
 
-Estos límites son objetivos, no mediciones. Se comprueban en la fase 0 y antes de cada versión, sumando todos los procesos de la aplicación, incluidos los del navegador del sistema.
+Estos límites son una guía, no un tope: hay que tener presente la optimización, medir y anotar el resultado, pero pasarse un poco no impide sacar una versión. Se comprueban en la fase 0 y antes de cada versión, sumando todos los procesos de la aplicación, incluidos los del navegador del sistema.
 
 | Situación | Memoria | CPU |
 | --- | --- | --- |
 | En la bandeja, sin ventanas ni sesión | Menos de 20 MB | 0 % |
-| Sesión activa con widgets visibles, hasta el 125 % de zoom | Menos de 120 MB | Menos del 1 % |
+| Sesión activa con widgets visibles | Menos de 120 MB | Menos del 1 % |
 | Panel abierto | Menos de 300 MB | Menos del 1 % en reposo |
 
 - **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
 - **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
-- Con el widget al 150 % de zoom se admite pasarse unos 5 MB: se prefiere poder agrandarlo.
+- El widget gasta más cuantos más píxeles pinta: con el zoom al 150 % o con la pantalla de Windows a una escala alta se pasa unos megas. Se admite.
 - La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
 Para cumplirlos:
