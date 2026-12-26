@@ -19,11 +19,21 @@
   </div>
 
   @if (sesion().situacion !== 'ninguna') {
-    <p class="dato" [class.ofuscado]="sesion().ofuscada" [attr.aria-hidden]="sesion().ofuscada">
+    <p
+      class="dato"
+      [class.ofuscado]="sesion().ofuscada"
+      [class.fluye]="sesion().contando"
+      [attr.aria-hidden]="sesion().ofuscada"
+    >
       <span class="cifra">{{ marcador().tiempo }}</span>
       <span class="ayuda">{{ marcador().faltaTiempo || textos.tiempo }}</span>
     </p>
-    <p class="dato" [class.ofuscado]="sesion().ofuscada" [attr.aria-hidden]="sesion().ofuscada">
+    <p
+      class="dato"
+      [class.ofuscado]="sesion().ofuscada"
+      [class.fluye]="sesion().contando"
+      [attr.aria-hidden]="sesion().ofuscada"
+    >
       <span #avance class="cifra"
         ><app-cifra [valor]="sesion().avance" /> {{ comun.palabras }}</span
       >
