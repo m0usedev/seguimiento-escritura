@@ -164,6 +164,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 - **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Se queda por encima hasta que se va a otra ventana; si Windows no le da el foco, unos 10 segundos.
 - **Con el widget quitado**, se elige en los ajustes qué pasa delante al interrumpir: el widget, que vuelve, o la ventana principal. La que sea da la noticia y celebra el premio, aunque haya que abrirla en ese momento. Si es el widget, se quita otra vez al pulsar «Seguir» o «Finalizar», salvo que se le haya puesto la chincheta.
 - Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
+- Al elegir una plantilla con proyecto propio se elige también ese proyecto. Después se puede cambiar a otro, desde la aplicación o desde el widget, y vale el último elegido. Una sesión a mano con otro proyecto no cambia el elegido si la plantilla tiene el suyo.
 - Las plantillas se crean, editan, duplican y borran. Cambiar una plantilla no altera las sesiones ya hechas con ella.
 
 ### Durante la sesión
@@ -395,8 +396,9 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 - **Dónde aparecen:** se elige en los ajustes sobre un dibujo del monitor dividido en cuadros: esquinas, bordes y centro. Con varios monitores, también en cuál. Se pueden arrastrar a otro sitio, pero al volver a abrir la aplicación o reiniciar el equipo aparecen en el cuadro elegido. La opción «Donde lo dejé» recuerda en su lugar la última posición.
 - Recuerdan su tamaño. Si el monitor elegido no está conectado, pasan al principal.
 - La opacidad y el tema son configurables. El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal. El zoom de la que tenga el foco cambia también con Ctrl y +, − o 0.
-- Un botón abre la ventana principal por su primer apartado, y otro, el formulario de la plantilla elegida. La plantilla se elige en un desplegable.
-- Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema y puede arrancar con Windows.
+- Un botón abre la ventana principal por su primer apartado, y otro, el formulario de la plantilla elegida. La plantilla y el proyecto de la próxima sesión se eligen en desplegables. Durante una sesión el proyecto no se cambia; se puede corregir después, desde el historial.
+- Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema.
+- **Arranque con Windows:** una opción en los ajustes, apagada de fábrica, inicia la aplicación al encender el equipo. Llega en la fase 3.
 - Todo lo que hace un widget se puede hacer también desde la aplicación.
 
 Tener la aplicación en segundo plano o un widget visible no registra nada. Solo se cuenta desde que se inicia una sesión hasta que se pausa o finaliza.
@@ -502,11 +504,12 @@ Estos límites son objetivos, no mediciones. Se comprueban en la fase 0 y antes 
 | Situación | Memoria | CPU |
 | --- | --- | --- |
 | En la bandeja, sin ventanas ni sesión | Menos de 20 MB | 0 % |
-| Sesión activa con widgets visibles | Menos de 120 MB | Menos del 1 % |
+| Sesión activa con widgets visibles, hasta el 125 % de zoom | Menos de 120 MB | Menos del 1 % |
 | Panel abierto | Menos de 300 MB | Menos del 1 % en reposo |
 
 - **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
 - **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
+- Con el widget al 150 % de zoom se admite pasarse unos 5 MB: se prefiere poder agrandarlo.
 - La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
 Para cumplirlos:

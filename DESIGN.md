@@ -49,6 +49,7 @@ Reglas:
 - El generador `@spartan-ng/cli` se instala para generar y se desinstala después. Arrastra más de 100 MB de herramientas que no hacen falta en el repositorio.
 - No uses el componente de gráficas de spartan/ui. Se apoya en una versión de TanStack Charts anterior a la 1.0, y los requisitos ya fijan ECharts.
 - Los desplegables son el `<select>` del navegador con `appearance: base-select`, en `interfaz/src/desplegable.css`. Con un WebView2 que no lo admita se ven las opciones de Windows.
+- **Nada empieza transparente del todo al abrirse una ventana.** Si no ve contenido, el navegador retiene medio segundo el primer dibujo. Se empieza con opacidad 0,01.
 - **El widget no puede engordar.** La hoja de Tailwind solo la carga la ventana principal. Compara «Initial total» de `npm run build` antes y después: no debe crecer por culpa de los componentes.
 - Colores, tamaños y radios salen de las variables de la sección 4, nunca escritos a mano.
 
@@ -206,7 +207,8 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 | Arrastrar una tarjeta | Sigue al puntero sin retraso y se inclina según la velocidad. Las demás le hacen sitio | 420 ms |
 | Soltarla | Cae en su hueco con un rebote pequeño | 520 ms |
 | Borrar, filtrar u ordenar una lista | Lo que sale se va por un lado; el resto se recoloca; lo nuevo llega después | 260 y 460 ms |
-| Mostrar y quitar el widget | Llega desde abajo creciendo un poco, y se va por donde vino | 360 y 200 ms |
+| Mostrar el widget | Se monta: la placa se abre, cada pieza llega desde su lado y encaja con un rebote, y al final el conjunto da un golpe pequeño | 820 ms, con 45 ms entre piezas. Se puede usar desde el principio |
+| Quitar el widget | Las piezas se sueltan y la placa se pliega | 270 ms |
 | Abrir un desplegable | Las opciones bajan desde el campo y la flecha da la vuelta | 240 ms |
 | Desplegar un objetivo | Crece la tarjeta y su contenido entra en cascada | 500 ms |
 | Cambiar de mes | El calendario se desliza en el sentido del tiempo | 460 ms |

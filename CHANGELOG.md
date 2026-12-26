@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.3.2 (25 de diciembre de 2026)
+## v0.3.2 (26 de diciembre de 2026)
 
 Papelera, meta principal, tema y zoom.
 
@@ -20,7 +20,9 @@ Papelera, meta principal, tema y zoom.
   desplegables tienen el aspecto del resto de la aplicación y suenan al recorrerlas.
 - Un clic en ese icono trae el widget delante o, si está quitado, abre la aplicación.
 - Botón de silencio en la aplicación y en el widget: calla los dos y las alarmas de una vez.
-- El widget aparece y desaparece con una animación.
+- El widget se monta pieza a pieza al aparecer, y se desmonta al quitarlo. Tarda medio
+  segundo menos en verse.
+- El proyecto se puede cambiar también desde el widget.
 - Sonidos, volumen y movimiento por separado para la ventana y para el widget, que ahora
   tiene también sonido en los botones. Suenan además las casillas, los desplegables y las
   barras de nivel.
@@ -28,6 +30,8 @@ Papelera, meta principal, tema y zoom.
 - Los papelitos del premio son más grandes y duran unos 2 segundos.
 - Tema claro, oscuro o como Windows, y zoom del 80 al 150 %, por separado para la ventana y
   para el widget. El zoom cambia también con Ctrl y +, − o 0.
+- Arreglado: «Usar este», en Proyectos, no hacía nada si la plantilla elegida tenía su propio
+  proyecto.
 - Arreglado: al borrar una tarjeta, la siguiente también hacía el gesto de irse.
 
 Al actualizar se conservan los datos, y antes se hace una copia de seguridad.

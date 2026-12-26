@@ -55,6 +55,12 @@ otra. Al cumplirla, `sesion_en_marcha.rs` avisa del premio. Con «Interrumpir» 
 Funciona igual que el premio: la orden `editar_plantilla` apunta cuál es en `Estado`, avisa y
 abre la ventana principal. Si estaba abierta, oye el aviso; si no, la recoge al cargar.
 
+## Qué proyecto toca
+
+El ajuste `proyecto_actual` es el único que lo dice. Lo cambian «Usar este», el desplegable del
+widget y elegir una plantilla que tenga el suyo (`elegir_plantilla`, en `plantillas.rs`). Antes
+la plantilla mandaba siempre, y elegir otro proyecto no se notaba.
+
 ## Sonido y movimiento por ventana
 
 Cada preferencia lleva el nombre de su ventana: `volumen_principal`, `volumen_widget`. La
@@ -74,9 +80,13 @@ Una ventana de Windows aparece y desaparece de golpe. Para animarla, la del widg
 transparente y el fondo lo pinta la página:
 
 1. `quitar`, en `widget.rs`, avisa con `widget: false`. La página pone la clase `fuera` y se
-   desvanece en 200 ms.
-2. A los 240 ms se oculta la ventana y poco después se destruye, para liberar su memoria.
+   desmonta en 270 ms.
+2. A los 300 ms se oculta la ventana y poco después se destruye, para liberar su memoria.
 3. Si entre medias se pide otra vez, `mostrar` avisa con `widget: true` y vuelve a aparecer.
+
+Al aparecer, `main` lleva la clase `montando` y cada pieza tiene en `widget.css` de dónde viene
+y en qué orden. Cuando acaban las animaciones, `widget.ts` quita la clase: así lo que cambie
+después, como un botón al iniciar, no se vuelve a montar.
 
 El mismo aviso le sirve a la ventana principal para saber qué debe decir su botón.
 
@@ -138,4 +148,4 @@ La CPU se queda por debajo del 0,25 % en todas.
 - El widget se crea ya con su tamaño, y no pequeño para agrandarlo después: ahorra unos 10 MB.
 - Los primeros papelitos de esta versión, 36 y con las esquinas redondeadas, gastaban unos
   10 MB. Los de ahora, unos 3.
-- El paquete inicial del widget pasa de 169 a 183 kB.
+- El paquete inicial del widget pasa de 169 a 189 kB.
