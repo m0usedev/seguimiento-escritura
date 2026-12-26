@@ -138,9 +138,8 @@
   <input name="volumen" type="range" min="0" max="100" [value]="opciones().volumen" #volumen />
 </label>
 
-<app-casillas
-  campo="etiquetas"
+<app-selector-etiquetas
   [titulo]="comun.etiquetas"
-  [elementos]="etiquetas()"
-  [marcados]="opciones().etiquetas"
+  [proyecto]="proyecto()"
+  [marcadas]="opciones().etiquetas"
 />

@@ -92,7 +92,6 @@
             class="despliega mt-4 block"
             [proyecto]="proyecto.id"
             [campos]="camposDe(proyecto.id)"
-            [etiquetas]="etiquetas()"
             [releer]="cargar"
             (cerrar)="formulario.set(null)"
           />
@@ -200,7 +199,7 @@
 
 <details class="tarjeta">
   <summary class="subtitulo" data-sonido="abrir">{{ comun.etiquetas }}</summary>
-  <app-etiquetas class="despliega block" />
+  <app-etiquetas class="despliega block" [proyectos]="todos() ?? []" />
 </details>
 
 <ng-template #ficha let-proyecto>
@@ -225,11 +224,11 @@
       {{ textos.color }}
       <input hlmInput name="color" type="color" [value]="proyecto?.color ?? COLOR_INICIAL" />
     </label>
-    <app-casillas
-      campo="etiquetas"
+    <!-- Clasifican unos proyectos frente a otros: solo tienen sentido las generales -->
+    <app-selector-etiquetas
       [titulo]="comun.etiquetas"
-      [elementos]="etiquetas()"
-      [marcados]="proyecto?.etiquetas ?? []"
+      [proyecto]="null"
+      [marcadas]="proyecto?.etiquetas ?? []"
     />
     <ng-container
       [ngTemplateOutlet]="botones"

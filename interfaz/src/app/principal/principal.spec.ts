@@ -147,6 +147,27 @@ describe('Principal', () => {
     elemento().querySelector<HTMLInputElement>(`[name=${nombre}]`)!.value = valor;
   };
 
+  /** El buscador de etiquetas que se ve. */
+  const buscador = () => elemento().querySelector<HTMLInputElement>('[role=combobox]')!;
+  const opciones = () =>
+    [...elemento().querySelectorAll('[role=option]')].map((opcion) => opcion.textContent!.trim());
+  const buscarEtiqueta = async (texto: string) => {
+    buscador().focus();
+    buscador().value = texto;
+    buscador().dispatchEvent(new Event('input', { bubbles: true }));
+    await esperar();
+  };
+  const teclaEnBuscador = async (key: string) => {
+    buscador().dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    );
+    await esperar();
+  };
+  const elegirEtiqueta = async (nombre: string) => {
+    await buscarEtiqueta(nombre);
+    await teclaEnBuscador('Enter');
+  };
+
   /** Un botón de la barra lateral. */
   const irA = async (apartado: string) => {
     elemento().querySelector<HTMLElement>(`[data-apartado=${apartado}]`)!.click();
@@ -180,7 +201,7 @@ describe('Principal', () => {
       { nombre: 'Bloc de notas', ejecutable: 'Notepad.exe' },
     ]);
     datos.plantillas.mockResolvedValue([mananas]);
-    datos.etiquetas.mockResolvedValue([{ id: 3, nombre: 'borrador' }]);
+    datos.etiquetas.mockResolvedValue([{ id: 3, nombre: 'borrador', proyecto_id: null }]);
     datos.campos.mockResolvedValue([]);
     datos.sonidos.mockResolvedValue([
       { archivo: 'Alarm01', nombre: 'Alarma 1' },
@@ -300,7 +321,7 @@ describe('Principal', () => {
     rellenar('nombre', 'Tardes');
     rellenar('meta_palabras', '200');
     elemento().querySelector<HTMLInputElement>('[name=alarma_tiempo]')!.checked = false;
-    elemento().querySelector<HTMLInputElement>('[name=etiquetas]')!.checked = true;
+    await elegirEtiqueta('borrador');
     await pulsar('Guardar plantilla');
     expect(datos.guardarPlantilla).toHaveBeenCalledWith(null, {
       nombre: 'Tardes',
@@ -481,16 +502,15 @@ describe('Principal', () => {
 
   it('un campo propio sale en el resumen al marcar su etiqueta y se apunta', async () => {
     datos.etiquetas.mockResolvedValue([
-      { id: 3, nombre: 'esquema' },
-      { id: 4, nombre: 'borrador-1' },
+      { id: 3, nombre: 'esquema', proyecto_id: null },
+      { id: 4, nombre: 'borrador-1', proyecto_id: 1 },
     ]);
     const deOtro = { ...paginas, id: 13, proyecto_id: 2, etiquetas: [] };
     datos.campos.mockResolvedValue([paginas, deOtro]);
     sesion.set(terminada);
     await esperar();
     expect(elemento().querySelector('[name^=campo_]')).toBeNull();
-    elemento().querySelector<HTMLInputElement>('[name=etiquetas][value="4"]')!.click();
-    await esperar();
+    await elegirEtiqueta('borrador-1');
     expect(elemento().querySelectorAll('[name^=campo_]').length).toBe(1);
     rellenar('campo_12', '6');
     await pulsar('Guardar y cerrar');
@@ -517,7 +537,7 @@ describe('Principal', () => {
     proyecto.dispatchEvent(new Event('change', { bubbles: true }));
     await esperar();
     expect(elemento().querySelector('app-historial app-aviso')!.textContent).toContain(
-      'es del otro proyecto: Páginas: 6.',
+      'es solo del otro proyecto: Páginas: 6.',
     );
     await pulsar('Guardar cambios');
     expect(datos.editarSesion.mock.calls[0][2].campos).toEqual([]);
@@ -529,12 +549,100 @@ describe('Principal', () => {
     expect(elemento().textContent).toContain('borrador-1: 200 · borrador-2: 210 · total: 410');
     await pulsar('Campos');
     rellenar('nombre', 'Capítulos');
-    elemento().querySelector<HTMLInputElement>('app-campos-propios [name=etiquetas]')!.click();
+    await elegirEtiqueta('borrador');
     await pulsar('Añadir campo');
     expect(datos.crearCampo).toHaveBeenCalledWith(1, { nombre: 'Capítulos', etiquetas: [3] });
     elemento().querySelector<HTMLButtonElement>('app-campos-propios [data-sonido=quitar]')!.click();
     await esperar();
     expect(datos.borrar).toHaveBeenCalledWith('campo', 12);
+  });
+
+  it('el selector busca sin tildes, ordena por sitio y se maneja con el teclado', async () => {
+    datos.etiquetas.mockResolvedValue([
+      { id: 3, nombre: 'Edición', proyecto_id: null },
+      { id: 4, nombre: 'edición final', proyecto_id: 1 },
+      { id: 5, nombre: 'edición ajena', proyecto_id: 2 },
+      { id: 6, nombre: 'esquema', proyecto_id: null },
+    ]);
+    await irA('proyectos');
+    await pulsar('Campos');
+    await buscarEtiqueta('edicion');
+    // Primero la del proyecto. La de otro no sale, y no propone crear una que ya existe.
+    expect(opciones()).toEqual(['edición final', 'Edición']);
+    await teclaEnBuscador('ArrowDown');
+    await teclaEnBuscador('Enter');
+    const puestas = () =>
+      [...elemento().querySelectorAll<HTMLInputElement>('[name=etiquetas]')].map((i) => i.value);
+    expect(puestas()).toEqual(['3']);
+    expect(datos.crearCampo).not.toHaveBeenCalled();
+    expect(opciones()).toEqual(['edición final', 'esquema']);
+    await teclaEnBuscador('Backspace');
+    expect(puestas()).toEqual([]);
+    await teclaEnBuscador('Escape');
+    expect(opciones()).toEqual([]);
+  });
+
+  it('crea una etiqueta sin salir del campo, para ese proyecto o para todos', async () => {
+    datos.crearEtiqueta.mockImplementation((nombre, proyecto_id) => {
+      const todas = [{ id: 3, nombre: 'borrador', proyecto_id: null }];
+      datos.etiquetas.mockResolvedValue([...todas, { id: 8, nombre, proyecto_id }]);
+      return Promise.resolve(8);
+    });
+    await irA('proyectos');
+    await pulsar('Campos');
+    rellenar('nombre', 'Páginas');
+    await buscarEtiqueta('borrador-2');
+    expect(elemento().querySelector('[role=listbox]')!.textContent).toContain('Crear «borrador-2»');
+    expect(opciones()).toEqual(['Solo para este proyecto', 'Para todos los proyectos']);
+    await teclaEnBuscador('Enter');
+    expect(datos.crearEtiqueta).toHaveBeenCalledWith('borrador-2', 1);
+    expect(boton('Quitar borrador-2')).toBeDefined();
+    await pulsar('Añadir campo');
+    expect(datos.crearCampo).toHaveBeenCalledWith(1, { nombre: 'Páginas', etiquetas: [8] });
+    // El formulario queda listo para otro campo.
+    expect(boton('Quitar borrador-2')).toBeUndefined();
+  });
+
+  it('al cambiar de proyecto avisa de las etiquetas que son solo del otro', async () => {
+    datos.proyectos.mockResolvedValue([novela, { ...novela, id: 2, nombre: 'Relatos' }]);
+    datos.etiquetas.mockResolvedValue([
+      { id: 3, nombre: 'esquema', proyecto_id: null },
+      { id: 4, nombre: 'borrador-1', proyecto_id: 1 },
+    ]);
+    datos.historial.mockResolvedValue([{ ...ficha, etiquetas: [3, 4] }]);
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
+    await esperar();
+    await pulsar('Editar');
+    const proyecto = elemento().querySelector<HTMLSelectElement>('[name=proyecto]')!;
+    proyecto.value = '2';
+    proyecto.dispatchEvent(new Event('change', { bubbles: true }));
+    await esperar();
+    expect(elemento().querySelector('app-historial app-aviso')!.textContent).toContain(
+      'es solo del otro proyecto: borrador-1.',
+    );
+    await pulsar('Guardar cambios');
+    expect(datos.editarSesion.mock.calls[0][2].etiquetas).toEqual([3]);
+  });
+
+  it('las etiquetas se agrupan por proyecto, se buscan y cambian de sitio', async () => {
+    datos.etiquetas.mockResolvedValue([
+      { id: 3, nombre: 'esquema', proyecto_id: null },
+      { id: 4, nombre: 'borrador-1', proyecto_id: 1 },
+    ]);
+    await irA('proyectos');
+    const lista = elemento().querySelector('app-etiquetas')!;
+    const grupos = () => [...lista.querySelectorAll('h3')].map((h) => h.textContent!.trim());
+    expect(grupos()).toEqual(['Generales', 'Novela']);
+    const busqueda = lista.querySelector<HTMLInputElement>('[type=search]')!;
+    busqueda.value = 'BORRA';
+    busqueda.dispatchEvent(new Event('input', { bubbles: true }));
+    await esperar();
+    expect(grupos()).toEqual(['Novela']);
+    lista.querySelector<HTMLButtonElement>('[data-sonido=abrir]')!.click();
+    await esperar();
+    lista.querySelector<HTMLSelectElement>('li [name=proyecto]')!.value = '';
+    await pulsar('Guardar');
+    expect(datos.editarEtiqueta).toHaveBeenCalledWith(4, 'borrador-1', null);
   });
 
   it('el ojo desenfoca los datos de la sesión y los vuelve a enseñar', async () => {

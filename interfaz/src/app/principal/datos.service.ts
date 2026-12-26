@@ -25,6 +25,8 @@ export interface FichaProyecto {
 export interface Etiqueta {
   id: number;
   nombre: string;
+  /** El único proyecto en el que sale. Vacío si es general. */
+  proyecto_id: number | null;
 }
 
 /** Lo que se elige al empezar. Coincide con `Opciones` en `crates/datos/src/plantillas.rs`. */
@@ -177,7 +179,7 @@ export interface Borrado {
   /** El suyo o, en una sesión, el de su proyecto. */
   nombre: string;
   color: string | null;
-  /** De qué proyecto es, si es un campo. */
+  /** De qué proyecto es, si es un campo o una etiqueta de uno. */
   proyecto: string | null;
   borrado_en: number;
   caduca_en: number;
@@ -318,12 +320,13 @@ export class DatosService {
     return invoke('listar_etiquetas');
   }
 
-  crearEtiqueta(nombre: string): Promise<number> {
-    return invoke('crear_etiqueta', { nombre });
+  /** Crea una etiqueta y devuelve su número. Sin proyecto es general. */
+  crearEtiqueta(nombre: string, proyecto: number | null): Promise<number> {
+    return invoke('crear_etiqueta', { nombre, proyecto });
   }
 
-  renombrarEtiqueta(id: number, nombre: string): Promise<void> {
-    return invoke('renombrar_etiqueta', { id, nombre });
+  editarEtiqueta(id: number, nombre: string, proyecto: number | null): Promise<void> {
+    return invoke('editar_etiqueta', { id, nombre, proyecto });
   }
 
   /** Si se guarda a qué programa se sale. */

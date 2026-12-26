@@ -278,7 +278,7 @@ mod pruebas {
     fn las_ultimas_primero_y_solo_las_finalizadas() {
         let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
-        let etiqueta = base.crear_etiqueta("borrador").unwrap();
+        let etiqueta = base.crear_etiqueta("borrador", None).unwrap();
         let opciones = Opciones::por_defecto(vec![]);
         for inicio in [1_000, 2_000, 3_000] {
             let sesion = base

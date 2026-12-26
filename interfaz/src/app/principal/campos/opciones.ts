@@ -6,7 +6,8 @@ import { Peticion } from '../../peticion';
 import { PreferenciasService } from '../../preferencias.service';
 import { TEXTOS } from '../../textos';
 import { Fallo } from '../comun/fallo';
-import { Aplicacion, DatosService, Etiqueta, Opciones, Sonido } from '../datos.service';
+import { Aplicacion, DatosService, Opciones, Sonido } from '../datos.service';
+import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 import { Casillas } from './casillas';
 
 /**
@@ -15,7 +16,7 @@ import { Casillas } from './casillas';
  */
 @Component({
   selector: 'app-campos-opciones',
-  imports: [Casillas, Fallo, HlmButtonImports, HlmInputImports],
+  imports: [Casillas, Fallo, HlmButtonImports, HlmInputImports, SelectorEtiquetas],
   templateUrl: './opciones.html',
   styleUrl: './opciones.css',
 })
@@ -25,7 +26,8 @@ export class CamposOpciones implements OnInit {
 
   readonly opciones = input.required<Opciones>();
   readonly aplicaciones = input.required<readonly Aplicacion[]>();
-  readonly etiquetas = input.required<readonly Etiqueta[]>();
+  /** El proyecto elegido, que añade sus etiquetas a las generales. Vacío: el último usado. */
+  readonly proyecto = input.required<number | null>();
 
   protected readonly textos = TEXTOS.opciones;
   protected readonly comun = TEXTOS.comun;

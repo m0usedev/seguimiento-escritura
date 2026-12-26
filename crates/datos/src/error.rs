@@ -7,6 +7,8 @@ use std::fmt;
 pub enum ErrorDatos {
     /// Los datos no son válidos. El texto está pensado para el usuario.
     NoValido(&'static str),
+    /// Lo mismo, con nombres dentro que solo se saben en ese momento.
+    Explicado(String),
     /// Ha fallado SQLite.
     Sql(rusqlite::Error),
     /// Ha fallado un archivo o una carpeta.
@@ -20,6 +22,7 @@ impl fmt::Display for ErrorDatos {
     fn fmt(&self, salida: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoValido(motivo) => write!(salida, "{motivo}"),
+            Self::Explicado(motivo) => write!(salida, "{motivo}"),
             Self::Sql(error) => write!(salida, "Error de la base de datos: {error}"),
             Self::Archivo(error) => write!(salida, "Error al acceder al archivo: {error}"),
         }

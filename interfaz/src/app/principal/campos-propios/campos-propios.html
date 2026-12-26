@@ -86,13 +86,10 @@
       [value]="campo?.nombre ?? ''"
     />
   </label>
-  @if (etiquetas().length) {
-    <app-casillas
-      campo="etiquetas"
-      [titulo]="textos.etiquetas"
-      [elementos]="etiquetas()"
-      [marcados]="campo?.etiquetas ?? []"
-    />
-    <p class="ayuda">{{ textos.ayudaEtiquetas }}</p>
-  }
+  <app-selector-etiquetas
+    [titulo]="textos.etiquetas"
+    [proyecto]="proyecto()"
+    [marcadas]="campo ? campo.etiquetas : deNuevo()"
+  />
+  <p class="ayuda">{{ textos.ayudaEtiquetas }}</p>
 </ng-template>

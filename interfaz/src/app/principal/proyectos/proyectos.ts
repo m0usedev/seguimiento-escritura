@@ -11,7 +11,6 @@ import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
-import { Casillas } from '../campos/casillas';
 import { CamposPropios } from '../campos-propios/campos-propios';
 import { BorradoService } from '../borrado.service';
 import { Aviso } from '../comun/aviso';
@@ -21,6 +20,7 @@ import { Campo, DatosService, FichaProyecto, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Etiquetas } from '../etiquetas/etiquetas';
 import { leerFormulario, marcadas } from '../formularios';
+import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 
 /** Qué formulario está abierto: el de crear, o uno de un proyecto concreto. */
 type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano' | 'campos'; id: number };
@@ -35,7 +35,6 @@ const COLOR_INICIAL = '#0f766e';
     Aviso,
     CamposPropios,
     Cargando,
-    Casillas,
     Cifra,
     Etiquetas,
     Fallo,
@@ -45,6 +44,7 @@ const COLOR_INICIAL = '#0f766e';
     NgIcon,
     NgTemplateOutlet,
     Recolocar,
+    SelectorEtiquetas,
   ],
   viewProviders: [provideIcons({ lucideCheck })],
   templateUrl: './proyectos.html',
@@ -62,7 +62,7 @@ export class Proyectos {
   protected readonly hoy = hoy;
   protected readonly peticion = new Peticion();
 
-  private readonly todos = signal<Proyecto[] | null>(null);
+  protected readonly todos = signal<Proyecto[] | null>(null);
   private readonly campos = signal<Campo[]>([]);
   protected readonly cargados = computed(() => this.todos() !== null);
   protected readonly activos = computed(() => (this.todos() ?? []).filter((p) => !p.archivado));
@@ -70,16 +70,15 @@ export class Proyectos {
   protected readonly haySesion = computed(() => this.nucleo.sesion().situacion !== 'ninguna');
   protected readonly enUso = computed(() => this.nucleo.sesion().proyecto?.id);
   private readonly almacen = inject(EtiquetasService);
-  /** Las carga la lista de etiquetas, que está en este mismo apartado. */
   protected readonly etiquetas = this.almacen.todas;
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {
     // Se carga al abrir y otra vez al empezar o terminar una sesión, que cambia los totales,
-    // y al borrar o recuperar una etiqueta, que cambia quién la lleva.
+    // y al cambiar o borrar una etiqueta, que cambia quién la lleva.
     effect(() => {
       this.haySesion();
-      this.almacen.borradas();
+      this.almacen.cambios();
       void this.peticion.ejecutar(() => this.cargar());
     });
   }
@@ -160,7 +159,11 @@ export class Proyectos {
 
   /** Con flecha, porque también se le pasa a la lista de campos para que lo use ella. */
   protected readonly cargar = async (): Promise<void> => {
-    const [proyectos, campos] = await Promise.all([this.datos.proyectos(), this.datos.campos()]);
+    const [proyectos, campos] = await Promise.all([
+      this.datos.proyectos(),
+      this.datos.campos(),
+      this.almacen.cargar(),
+    ]);
     this.todos.set(proyectos);
     this.campos.set(campos);
   };

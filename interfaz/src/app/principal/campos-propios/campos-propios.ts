@@ -6,15 +6,23 @@ import { Recolocar } from '../../movimiento/recolocar';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { BorradoService } from '../borrado.service';
-import { Casillas } from '../campos/casillas';
 import { Fallo } from '../comun/fallo';
-import { Campo, DatosService, Etiqueta, FichaCampo } from '../datos.service';
+import { Campo, DatosService, FichaCampo } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
 import { leerFormulario, marcadas } from '../formularios';
+import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 
 /** Crea, cambia y borra los campos propios de un proyecto. */
 @Component({
   selector: 'app-campos-propios',
-  imports: [Casillas, Fallo, HlmButtonImports, HlmInputImports, NgTemplateOutlet, Recolocar],
+  imports: [
+    Fallo,
+    HlmButtonImports,
+    HlmInputImports,
+    NgTemplateOutlet,
+    Recolocar,
+    SelectorEtiquetas,
+  ],
   templateUrl: './campos-propios.html',
   styles: `
     .filas {
@@ -30,11 +38,11 @@ import { leerFormulario, marcadas } from '../formularios';
 export class CamposPropios {
   private readonly datos = inject(DatosService);
   private readonly borrado = inject(BorradoService);
+  private readonly etiquetas = inject(EtiquetasService).todas;
 
   readonly proyecto = input.required<number>();
   /** Los de ese proyecto. */
   readonly campos = input.required<readonly Campo[]>();
-  readonly etiquetas = input.required<readonly Etiqueta[]>();
   /** Vuelve a leer los campos, que cambian también los totales del proyecto. */
   readonly releer = input.required<() => Promise<void>>();
   readonly cerrar = output();
@@ -43,6 +51,8 @@ export class CamposPropios {
   protected readonly comun = TEXTOS.comun;
   protected readonly peticion = new Peticion();
   protected readonly editando = signal<number | null>(null);
+  /** Las del formulario de crear. Una lista nueva lo vacía. */
+  protected readonly deNuevo = signal<number[]>([]);
 
   /** «Con borrador-1, borrador-2» o «Siempre». */
   protected cuandoSale(campo: Campo): string {
@@ -56,7 +66,9 @@ export class CamposPropios {
     const formulario = suceso.target as HTMLFormElement;
     const ficha = leerFicha(suceso);
     const correcto = await this.cambiar(() => this.datos.crearCampo(this.proyecto(), ficha));
-    if (correcto) formulario.reset();
+    if (!correcto) return;
+    formulario.reset();
+    this.deNuevo.set([]);
   }
 
   protected async editar(suceso: SubmitEvent, id: number): Promise<void> {

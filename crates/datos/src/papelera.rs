@@ -55,7 +55,7 @@ pub struct Borrado {
     /// El suyo o, en una sesión, el de su proyecto.
     pub nombre: String,
     pub color: Option<String>,
-    /// De qué proyecto es, si es un campo.
+    /// De qué proyecto es, si es un campo o una etiqueta de uno.
     pub proyecto: Option<String>,
     pub borrado_en: i64,
     /// Desde cuándo se elimina para siempre.
@@ -80,8 +80,8 @@ const TODO: &str = "
     SELECT 1, id, nombre, NULL, unixepoch(borrado_en), NULL, NULL, NULL, NULL
     FROM plantilla WHERE borrado_en IS NOT NULL
     UNION ALL
-    SELECT 2, id, nombre, NULL, unixepoch(borrado_en), NULL, NULL, NULL, NULL
-    FROM etiqueta WHERE borrado_en IS NOT NULL
+    SELECT 2, e.id, e.nombre, p.color, unixepoch(e.borrado_en), NULL, NULL, NULL, p.nombre
+    FROM etiqueta e LEFT JOIN proyecto p ON p.id = e.proyecto_id WHERE e.borrado_en IS NOT NULL
     UNION ALL
     SELECT 3, c.id, c.nombre, p.color, unixepoch(c.borrado_en), NULL, NULL, NULL, p.nombre
     FROM campo c JOIN proyecto p ON p.id = c.proyecto_id WHERE c.borrado_en IS NOT NULL
@@ -144,7 +144,7 @@ impl Base {
     pub fn recuperar(&mut self, tipo: Tipo, id: i64) -> Resultado<()> {
         let transaccion = self.conexion.transaction()?;
         let borrado_en = borrado_en(&transaccion, tipo, id)?;
-        if matches!(tipo, Tipo::Sesion | Tipo::Campo) {
+        if matches!(tipo, Tipo::Sesion | Tipo::Campo | Tipo::Etiqueta) {
             comprobar_su_proyecto(&transaccion, tipo, id)?;
         }
         transaccion.execute(
@@ -238,12 +238,12 @@ fn comprobar_sin_abiertas(conexion: &Connection, proyecto: i64) -> Resultado<()>
     Ok(())
 }
 
-/// Una sesión o un campo solo se recuperan si su proyecto está a la vista: si no, seguirían
-/// ocultos.
+/// Lo que es de un proyecto solo se recupera si el proyecto está a la vista: si no, seguiría
+/// oculto. Una etiqueta general no es de ninguno.
 fn comprobar_su_proyecto(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
     let borrado: bool = conexion.query_row(
         &format!(
-            "SELECT p.borrado_en IS NOT NULL FROM {} x JOIN proyecto p ON p.id = x.proyecto_id
+            "SELECT p.borrado_en IS NOT NULL FROM {} x LEFT JOIN proyecto p ON p.id = x.proyecto_id
              WHERE x.id = ?1",
             tipo.tabla()
         ),
@@ -456,8 +456,8 @@ mod pruebas {
         let novela = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
         base.crear_proyecto(&ficha("Cuento", 0), 0).unwrap();
         let borrada = sesion(&mut base, novela, 1_000, 50, None);
-        let etiqueta = base.crear_etiqueta("borrador").unwrap();
-        base.crear_etiqueta("personajes").unwrap();
+        let etiqueta = base.crear_etiqueta("borrador", None).unwrap();
+        base.crear_etiqueta("personajes", None).unwrap();
         base.borrar(Tipo::Sesion, borrada, 5_000).unwrap();
         base.borrar(Tipo::Etiqueta, etiqueta, 5_000).unwrap();
         base.borrar(Tipo::Proyecto, novela, 5_000).unwrap();

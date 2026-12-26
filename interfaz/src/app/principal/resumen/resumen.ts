@@ -11,7 +11,8 @@ import { CifrasSesion } from '../campos/cifras-sesion';
 import { Reparto } from '../campos/reparto';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import { Campo, DatosService, DetalleSesion, Etiqueta, FichaSesion } from '../datos.service';
+import { Campo, DatosService, DetalleSesion, FichaSesion } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
 import { leerCierre, leerFormulario } from '../formularios';
 import { Recuento } from './recuento';
 
@@ -19,7 +20,6 @@ import { Recuento } from './recuento';
 interface Datos {
   ficha: FichaSesion;
   detalle: DetalleSesion;
-  etiquetas: Etiqueta[];
   campos: Campo[];
 }
 
@@ -44,6 +44,7 @@ interface Datos {
 export class Resumen {
   private readonly datos = inject(DatosService);
   private readonly nucleo = inject(NucleoService);
+  private readonly etiquetas = inject(EtiquetasService);
   private readonly recuento = viewChild(Recuento);
 
   protected readonly textos = TEXTOS.resumen;
@@ -70,14 +71,14 @@ export class Resumen {
   }
 
   private async cargar(numero: number): Promise<void> {
-    const [ficha, detalle, etiquetas, todos] = await Promise.all([
+    const [ficha, detalle, todos] = await Promise.all([
       this.datos.ficha(numero),
       this.datos.detalle(numero),
-      this.datos.etiquetas(),
       this.datos.campos(),
+      this.etiquetas.cargar(),
     ]);
     const campos = todos.filter(({ proyecto_id }) => proyecto_id === ficha.proyecto_id);
-    this.leidos.set({ ficha, detalle, etiquetas, campos });
+    this.leidos.set({ ficha, detalle, campos });
   }
 
   protected confirmarHora(suceso: SubmitEvent): void {

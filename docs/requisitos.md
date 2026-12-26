@@ -22,7 +22,7 @@ Estas decisiones marcan el resto del documento.
 Estos nombres se usan igual en la interfaz, en el código y en la base de datos.
 
 - **Proyecto:** aquello que se escribe, por ejemplo la novela «Pepe Molina». Tiene nombre, color y las palabras que ya llevaba al crearlo.
-- **Etiqueta:** clasificación libre para filtrar, por ejemplo «borrador», «revisión» o «personajes». Se puede poner a proyectos, plantillas y sesiones.
+- **Etiqueta:** clasificación libre para filtrar, por ejemplo «borrador», «revisión» o «personajes». Puede ser **general**, y salir en todas partes, o **de un proyecto**, y salir solo en él.
 - **Sesión:** un rato de trabajo con principio y fin, asociado a un proyecto. Es lo único que genera datos.
 - **Aplicación:** un programa en el que se escribe, como Obsidian o Word.
 - **Salida:** cada vez que, durante una sesión, se pasa a un programa que no forma parte de ella.
@@ -169,7 +169,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Durante la sesión
 
-- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y los hitos y el premio se celebran igual. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
+- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. Lo desenfocado se mueve despacio, como una tinta, mientras la sesión cuenta, y se queda quieto en pausa. «Contando» y «En pausa» se siguen leyendo, y los hitos y el premio se celebran igual. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
 - Se ven el tiempo trabajado, el avance de palabras y lo que falta para cada meta.
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
@@ -187,6 +187,15 @@ La diferencia con el total del editor es un ajuste: cambia el avance, no las pal
 
 El resumen enseña también cuánto tiempo se ha llevado cada programa, trabajando y en pausa.
 
+### Etiquetas
+
+Las generales se pueden poner a proyectos, plantillas, sesiones y campos propios. Las de un proyecto, solo a sus sesiones, a sus campos y a las plantillas que lo tengan fijado. Así, cien etiquetas de un libro no estorban en los demás.
+
+- Dos proyectos pueden tener cada uno su `borrador-1`, y se cuentan por separado. En un mismo sitio no hay dos con el mismo nombre: una general no puede llamarse como una de un proyecto, ni al revés.
+- Se eligen con un buscador al que no le importan las tildes ni las mayúsculas. Salen primero las del proyecto.
+- Si no existe la que se escribe, se crea ahí mismo, para ese proyecto o para todos.
+- En la lista de Proyectos se renombran, se borran y se cambian de sitio. Una que se usa fuera de un proyecto no puede pasar a ser solo de él: se avisa de dónde está.
+
 ### Campos propios
 
 Datos que se apuntan a mano al acabar cada sesión, como las páginas o los capítulos. Se crean en cada proyecto, con las etiquetas con las que salen: «Páginas» puede salir con `borrador-1` y no con `esquema`. Sin etiquetas, salen siempre.
@@ -203,7 +212,7 @@ Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas, los ca
 
 - El total es el que marcaba el editor **al acabar esa sesión**.
 - Si después hay otra sesión con su propio total, ese sigue valiendo: el cambio se descuenta en ella.
-- Cambiar de proyecto se lleva las palabras de la sesión. Lo apuntado en sus campos propios se quita, porque son del otro proyecto, y se avisa antes.
+- Cambiar de proyecto se lleva las palabras de la sesión. Las etiquetas y los campos propios que son solo del otro proyecto se quitan, y se avisa antes.
 
 ### Papelera
 
@@ -211,7 +220,7 @@ Las sesiones, los proyectos, las plantillas, las etiquetas y los campos propios 
 
 - Lo que está en la papelera no sale en ninguna lista ni suma en ningún total.
 - Se elimina solo a los **5 días**, que se pueden cambiar en los ajustes, de 1 a 365. Se comprueba al abrir la aplicación y al empezar o acabar una sesión.
-- Un proyecto se lleva sus sesiones y sus palabras, y al recuperarlo vuelven con él. No se puede borrar con una sesión abierta.
+- Un proyecto se lleva sus sesiones, sus palabras y sus etiquetas, y al recuperarlo vuelven con él. No se puede borrar con una sesión abierta.
 - Una etiqueta desaparece de todo lo que la lleva y, al recuperarla, vuelve a su sitio. Al borrar una plantilla, sus sesiones se conservan.
 - Eliminar para siempre y vaciar la papelera piden confirmación. Lo eliminado sigue en las copias de seguridad hasta que caduquen.
 - Quitar una aplicación no pasa por la papelera: pide confirmación.
@@ -740,10 +749,17 @@ CREATE TABLE aplicacion (
 
 CREATE TABLE etiqueta (
   id INTEGER PRIMARY KEY,
-  nombre TEXT NOT NULL UNIQUE,
+  nombre TEXT NOT NULL,
   color TEXT,
-  borrado_en TEXT
+  borrado_en TEXT,
+  proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE -- vacío: es general
 );
+
+-- El mismo nombre puede estar en dos proyectos. Que una general no se llame como la de un
+-- proyecto lo comprueba el programa
+CREATE UNIQUE INDEX etiqueta_general ON etiqueta (nombre) WHERE proyecto_id IS NULL;
+CREATE UNIQUE INDEX etiqueta_de_proyecto ON etiqueta (proyecto_id, nombre)
+  WHERE proyecto_id IS NOT NULL;
 
 CREATE TABLE plantilla (
   id INTEGER PRIMARY KEY,

@@ -87,14 +87,12 @@
                 }
               </select>
             </label>
-            @if (editada.proyecto !== sesion.proyecto_id && sesion.campos.length) {
-              <app-aviso class="basis-full">
-                {{ textos.sinCampos }} {{ apuntado(sesion) }}.
-              </app-aviso>
+            @if (loQuePierde(sesion, editada.proyecto); as pierde) {
+              <app-aviso class="basis-full">{{ textos.pierde }} {{ pierde }}.</app-aviso>
             }
             <app-campos-cierre
               [ficha]="sesion"
-              [etiquetas]="etiquetas()"
+              [proyecto]="editada.proyecto"
               [campos]="camposDe(editada.proyecto)"
               [total]="editada.total"
               [ayuda]="ayudaTotal(editada.total)"

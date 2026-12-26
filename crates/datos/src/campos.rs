@@ -100,6 +100,7 @@ impl Base {
             .map_err(|error| si_se_repite(error, motivo))?;
         let numero = transaccion.last_insert_rowid();
         ETIQUETAS_DE_CAMPO.cambiar(&transaccion, numero, &ficha.etiquetas)?;
+        ETIQUETAS_DE_CAMPO.quitar_ajenas(&transaccion, numero, Some(proyecto))?;
         transaccion.commit()?;
         Ok(numero)
     }
@@ -121,6 +122,7 @@ impl Base {
             )
             .map_err(|error| si_se_repite(error, motivo))?;
         ETIQUETAS_DE_CAMPO.cambiar(&transaccion, id, &ficha.etiquetas)?;
+        ETIQUETAS_DE_CAMPO.quitar_ajenas(&transaccion, id, Some(proyecto))?;
         transaccion.commit()?;
         Ok(())
     }
@@ -278,9 +280,9 @@ mod pruebas {
     fn se_suma_por_etiqueta_y_el_total_no_repite_sesiones() {
         let mut base = en_memoria();
         let libro = base.crear_proyecto(&ficha("Libro", 0), 0).unwrap();
-        let primero = base.crear_etiqueta("borrador-1").unwrap();
-        let segundo = base.crear_etiqueta("borrador-2").unwrap();
-        let esquema = base.crear_etiqueta("esquema").unwrap();
+        let primero = base.crear_etiqueta("borrador-1", None).unwrap();
+        let segundo = base.crear_etiqueta("borrador-2", None).unwrap();
+        let esquema = base.crear_etiqueta("esquema", None).unwrap();
         let paginas = base
             .crear_campo(libro, &campo(" Páginas ", &[primero, segundo]))
             .unwrap();

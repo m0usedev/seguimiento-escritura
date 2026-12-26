@@ -76,7 +76,7 @@ impl Base {
         )?;
         let sesion = transaccion.last_insert_rowid();
         APLICACIONES_DE_SESION.cambiar(&transaccion, sesion, &opciones.aplicaciones)?;
-        ETIQUETAS_DE_SESION.cambiar(&transaccion, sesion, &opciones.etiquetas)?;
+        cambiar_etiquetas_de_sesion(&transaccion, sesion, &opciones.etiquetas)?;
         transaccion.commit()?;
         Ok(sesion)
     }
@@ -248,7 +248,7 @@ impl Base {
              WHERE id = ?1",
             params![sesion, fin, nota],
         )?;
-        ETIQUETAS_DE_SESION.cambiar(&transaccion, sesion, &cierre.etiquetas)?;
+        cambiar_etiquetas_de_sesion(&transaccion, sesion, &cierre.etiquetas)?;
         cambiar_valores(&transaccion, sesion, &cierre.campos)?;
         if let Some(total) = cierre.total {
             ajustar_total(&transaccion, sesion, total, fin)?;
@@ -272,7 +272,7 @@ impl Base {
             "UPDATE registro_palabras SET proyecto_id = ?2 WHERE sesion_id = ?1",
             params![sesion, proyecto],
         )?;
-        ETIQUETAS_DE_SESION.cambiar(&transaccion, sesion, &cierre.etiquetas)?;
+        cambiar_etiquetas_de_sesion(&transaccion, sesion, &cierre.etiquetas)?;
         cambiar_valores(&transaccion, sesion, &cierre.campos)?;
         if let Some(total) = cierre.total {
             let diferencia = total - total_al_acabar(&transaccion, sesion)?;
@@ -292,6 +292,21 @@ impl Base {
         )?;
         Ok(())
     }
+}
+
+/// Sustituye las etiquetas de una sesión, sin las que son de otro proyecto.
+fn cambiar_etiquetas_de_sesion(
+    conexion: &Connection,
+    sesion: i64,
+    etiquetas: &[i64],
+) -> Resultado<()> {
+    let proyecto = conexion.query_row(
+        "SELECT proyecto_id FROM sesion WHERE id = ?1",
+        [sesion],
+        |fila| fila.get(0),
+    )?;
+    ETIQUETAS_DE_SESION.cambiar(conexion, sesion, etiquetas)?;
+    ETIQUETAS_DE_SESION.quitar_ajenas(conexion, sesion, Some(proyecto))
 }
 
 /// Guarda algo que ha pasado en una sesión.
@@ -869,7 +884,7 @@ mod pruebas {
         let mut base = en_memoria();
         let novela = base.crear_proyecto(&ficha("Novela", 100), 0).unwrap();
         let cuentos = base.crear_proyecto(&ficha("Cuentos", 0), 0).unwrap();
-        let etiqueta = base.crear_etiqueta("borrador").unwrap();
+        let etiqueta = base.crear_etiqueta("borrador", None).unwrap();
         let sesion = hecha(&mut base, novela, 1_000, 40, None);
 
         let cierre = Cierre {

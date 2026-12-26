@@ -1,0 +1,103 @@
+:host {
+  position: relative;
+  flex-basis: 100%;
+}
+
+/* Igual que el nombre de los demás campos */
+.titulo-campo {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* Las elegidas y el buscador, en un solo recuadro como los demás campos */
+.caja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.caja:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.caja > input {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  outline: none;
+}
+
+.caja > input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: 12px;
+  border-radius: 16px;
+  background: var(--heat-0);
+  overflow-wrap: anywhere;
+}
+
+.ficha > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.ficha > button:hover {
+  color: var(--foreground);
+}
+
+/* Las que se pueden elegir, por encima de lo que haya debajo */
+.lista {
+  position: absolute;
+  z-index: 10;
+  inset: 100% 0 auto;
+  max-height: 240px;
+  margin-top: 4px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--border);
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+  animation: despliega 240ms var(--firme);
+}
+
+.lista > .rotulo {
+  padding: 4px 12px;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.opcion.senalada {
+  background: var(--heat-0);
+}

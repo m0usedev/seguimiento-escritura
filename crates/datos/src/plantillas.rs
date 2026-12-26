@@ -274,6 +274,7 @@ impl Base {
         )?;
         APLICACIONES_DE_PLANTILLA.cambiar(&transaccion, numero, &opciones.aplicaciones)?;
         ETIQUETAS_DE_PLANTILLA.cambiar(&transaccion, numero, &opciones.etiquetas)?;
+        ETIQUETAS_DE_PLANTILLA.quitar_ajenas(&transaccion, numero, ficha.proyecto_id)?;
         transaccion.commit()?;
         Ok(numero)
     }
@@ -375,7 +376,7 @@ pub(crate) mod pruebas {
         let obsidian = base
             .anadir_aplicacion("Obsidian", "Obsidian.exe", Papel::Escritura)
             .unwrap();
-        let etiqueta = base.crear_etiqueta("borrador").unwrap();
+        let etiqueta = base.crear_etiqueta("borrador", None).unwrap();
         let mut ficha = plantilla(
             "Mañanas",
             Opciones {

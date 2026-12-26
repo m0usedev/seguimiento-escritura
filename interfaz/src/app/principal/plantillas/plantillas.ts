@@ -1,4 +1,4 @@
-import { Component, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, linkedSignal, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares } from '../../formato';
@@ -8,14 +8,8 @@ import { TEXTOS } from '../../textos';
 import { CamposOpciones } from '../campos/opciones';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import {
-  Aplicacion,
-  DatosService,
-  Etiqueta,
-  FichaPlantilla,
-  Plantilla,
-  Proyecto,
-} from '../datos.service';
+import { Aplicacion, DatosService, FichaPlantilla, Plantilla, Proyecto } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
 import { leerFormulario, leerOpciones, numeroOpcional, opcionesNormales } from '../formularios';
 import { PlantillasService } from '../plantillas.service';
 
@@ -28,6 +22,7 @@ import { PlantillasService } from '../plantillas.service';
 export class Plantillas implements OnInit {
   private readonly datos = inject(DatosService);
   private readonly almacen = inject(PlantillasService);
+  private readonly etiquetas = inject(EtiquetasService);
 
   protected readonly textos = TEXTOS.plantillas;
   protected readonly comun = TEXTOS.comun;
@@ -36,10 +31,12 @@ export class Plantillas implements OnInit {
   protected readonly todas = this.almacen.todas;
   protected readonly proyectos = signal<Proyecto[]>([]);
   protected readonly aplicaciones = signal<Aplicacion[]>([]);
-  protected readonly etiquetas = signal<Etiqueta[]>([]);
 
   /** Lo que se está rellenando. Sin número es una plantilla nueva. */
   protected readonly formulario = signal<{ id: number | null; ficha: FichaPlantilla } | null>(null);
+
+  /** El proyecto elegido en el formulario, que decide qué etiquetas se ofrecen. */
+  protected readonly proyecto = linkedSignal(() => this.formulario()?.ficha.proyecto_id ?? null);
 
   /** Si ya está todo lo que necesita el formulario. */
   private readonly listo = signal(false);
@@ -57,14 +54,13 @@ export class Plantillas implements OnInit {
 
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => {
-      const [proyectos, aplicaciones, etiquetas] = await Promise.all([
+      const [proyectos, aplicaciones] = await Promise.all([
         this.datos.proyectos(),
         this.datos.aplicaciones(),
-        this.datos.etiquetas(),
+        this.etiquetas.cargar(),
       ]);
       this.proyectos.set(proyectos.filter((proyecto) => !proyecto.archivado));
       this.aplicaciones.set(aplicaciones);
-      this.etiquetas.set(etiquetas);
       await this.almacen.cargar();
       this.listo.set(true);
     });
@@ -82,6 +78,11 @@ export class Plantillas implements OnInit {
       proyecto?.nombre ?? this.textos.ultimoProyecto,
       metas.join(' · ') || this.textos.sinMetas,
     ].join(' · ');
+  }
+
+  protected cambiarProyecto(suceso: Event): void {
+    const valor = (suceso.target as HTMLSelectElement).value;
+    this.proyecto.set(valor ? Number(valor) : null);
   }
 
   protected nueva(): void {

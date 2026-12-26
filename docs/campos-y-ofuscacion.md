@@ -1,4 +1,4 @@
-# Campos propios y datos ofuscados (v0.3.3)
+# Campos propios, etiquetas por proyecto y datos ofuscados (v0.3.3)
 
 Aquí se explica cómo están hechos; las reglas están en [`requisitos.md`](requisitos.md).
 
@@ -37,6 +37,30 @@ de una parte.
 - **«Seguir escribiendo»:** se conserva. Al volver a finalizar, `finalizar` parte de lo que ya
   tenía la sesión.
 
+## Etiquetas de un proyecto
+
+La columna `proyecto_id` de `etiqueta` dice de quién es; vacía, es general.
+
+- **La migración 007 rehace la tabla.** Antes el nombre era único en toda ella, y SQLite no
+  deja quitar eso sin crearla de nuevo. Con la vigilancia de relaciones activada, borrar la
+  tabla antigua quitaría en cadena todas las etiquetas puestas. Por eso `Base::preparar` la
+  apaga mientras migra y después comprueba con `foreign_key_check` que nada quedó suelto.
+- **Nombres.** Dos índices impiden repetir entre las generales y dentro de un proyecto. El
+  choque entre una general y una de un proyecto lo mira `comprobar_libre`.
+- **Nadie se queda con una ajena.** Cada vez que se guardan las etiquetas de algo,
+  `quitar_ajenas` retira las de otro proyecto. Así vale igual al cambiar una sesión de
+  proyecto o al quitar el proyecto fijo de una plantilla.
+- **Cambiar de sitio.** `comprobar_sin_usar_fuera` busca en las cuatro tablas dónde se usa y
+  lo dice en el aviso.
+
+### De lo que escribes en el buscador a la etiqueta puesta
+
+1. `selector-etiquetas.ts` filtra las de `EtiquetasService` con lo escrito, sin tildes.
+2. Al elegir «Solo para este proyecto», manda `crear_etiqueta` con el número del proyecto.
+3. El núcleo la guarda y devuelve su número; el servicio lee la lista otra vez.
+4. El selector la añade como ficha, con un `<input type="hidden" name="etiquetas">` dentro.
+   Para el formulario es lo mismo que una casilla marcada, así que `marcadas` no cambia.
+
 ## Ofuscar
 
 El estado vive en el núcleo, en `Abierta.ofuscada` (`sesion_en_marcha.rs`), y no en cada
@@ -50,7 +74,8 @@ Como pertenece a la sesión abierta, al finalizar desaparece con ella. No se gua
 aplicación se cierra a medias, al continuar vuelve a valer lo que decía la plantilla, que se
 copia a la sesión al empezar (columna `ofuscar`).
 
-En la pantalla es un desenfoque de CSS, `.ofuscado`. Las cifras llevan además `aria-hidden`,
+En la pantalla es un desenfoque de CSS, `.ofuscado`, sobre el texto muy tenue y dos gotas que
+se mueven y cambian de forma. La clase `fluye` las pone en marcha solo mientras se cuenta. Las cifras llevan además `aria-hidden`,
 para que un lector de pantalla tampoco las lea.
 
 ## Rust que aparece
@@ -61,6 +86,10 @@ para que un lector de pantalla tampoco las lea.
   la lista. `valores` está prestada, así que son referencias y se leen con `*valor`.
 - **`borrado.proyecto.as_deref()`** convierte un `Option<String>` en `Option<&str>`, para
   compararlo con un texto fijo sin copiarlo.
+
+- **`conexion.prepare(…)?.exists(())?`** prepara la consulta y dice solo si devuelve algo.
+- **`let Some((a, b)) = repetida else { return Ok(()) };`** saca los datos si los hay y, si
+  no, termina ahí. Ahorra anidar todo lo demás dentro de un `if`.
 
 ## Consumo
 

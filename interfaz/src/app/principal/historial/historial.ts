@@ -21,6 +21,7 @@ import {
   FichaSesion,
   Proyecto,
 } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
 import { leerCierre, leerFormulario } from '../formularios';
 
 /** Las últimas sesiones, para consultarlas, corregirlas o borrarlas. */
@@ -44,6 +45,7 @@ export class Historial {
   private readonly datos = inject(DatosService);
   private readonly borrado = inject(BorradoService);
   private readonly nucleo = inject(NucleoService);
+  private readonly almacen = inject(EtiquetasService);
 
   protected readonly textos = TEXTOS.historial;
   protected readonly comun = TEXTOS.comun;
@@ -60,7 +62,6 @@ export class Historial {
   protected readonly enEdicion = signal<{ id: number; total: number; proyecto: number } | null>(
     null,
   );
-  protected readonly etiquetas = signal<Etiqueta[]>([]);
   private readonly proyectos = signal<Proyecto[]>([]);
   private readonly campos = signal<Campo[]>([]);
   private readonly situacion = computed(() => this.nucleo.sesion().situacion);
@@ -74,13 +75,12 @@ export class Historial {
   }
 
   private async cargar(): Promise<void> {
-    const [etiquetas, proyectos, campos, sesiones] = await Promise.all([
-      this.datos.etiquetas(),
+    const [proyectos, campos, sesiones] = await Promise.all([
       this.datos.proyectos(),
       this.datos.campos(),
       this.datos.historial(),
+      this.almacen.cargar(),
     ]);
-    this.etiquetas.set(etiquetas);
     this.proyectos.set(proyectos);
     this.campos.set(campos);
     this.sesiones.set(sesiones);
@@ -88,10 +88,25 @@ export class Historial {
 
   /** Los nombres de las etiquetas de una sesión. */
   protected nombres(ficha: FichaSesion): string {
-    return this.etiquetas()
-      .filter(({ id }) => ficha.etiquetas.includes(id))
+    return this.etiquetasDe(ficha)
       .map(({ nombre }) => nombre)
       .join(', ');
+  }
+
+  private etiquetasDe(ficha: FichaSesion): Etiqueta[] {
+    return this.almacen.todas().filter(({ id }) => ficha.etiquetas.includes(id));
+  }
+
+  /**
+   * Lo que perdería una sesión al pasar a otro proyecto: sus etiquetas y campos que son solo
+   * del que deja. «borrador-1 · Páginas: 6».
+   */
+  protected loQuePierde(ficha: FichaSesion, proyecto: number): string {
+    if (proyecto === ficha.proyecto_id) return '';
+    const propias = this.etiquetasDe(ficha).filter(({ proyecto_id }) => proyecto_id !== null);
+    return [...propias.map(({ nombre }) => nombre), this.apuntado(ficha)]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   /** Lo apuntado en sus campos propios: «Páginas: 6 · Capítulos: 1». */

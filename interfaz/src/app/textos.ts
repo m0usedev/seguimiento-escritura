@@ -167,7 +167,7 @@ export const TEXTOS = {
     ninguna: 'Ninguna',
     ningunPrograma: 'Ninguno',
     proyecto: 'Proyecto',
-    sinCampos: 'Al guardar se quita lo apuntado, porque es del otro proyecto:',
+    pierde: 'Al guardar se quita esto, porque es solo del otro proyecto:',
     ayudaTotal:
       'Opcional. Según la aplicación, el proyecto llevaba {total} al acabar esta sesión. Si tu editor marcaba otra cifra, escríbela y se guardará la diferencia como ajuste.',
     cualquiera: 'Cualquier programa',
@@ -226,9 +226,25 @@ export const TEXTOS = {
     probarPalabras: 'Oír el sonido de las palabras',
   },
   etiquetas: {
-    ayuda: 'Sirven para clasificar proyectos, plantillas y sesiones.',
+    ayuda:
+      'Sirven para clasificar. Las generales salen en todas partes, y las de un proyecto, solo en él.',
+    buscar: 'Buscar',
+    sinResultados: 'Ninguna etiqueta se llama así.',
+    generales: 'Generales',
     nueva: 'Nueva etiqueta',
+    donde: 'Dónde sale',
+    enTodos: 'En todos los proyectos',
     anadir: 'Añadir',
+  },
+  selectorEtiquetas: {
+    buscar: 'Buscar o crear',
+    quitar: 'Quitar',
+    deProyecto: 'De este proyecto',
+    generales: 'Generales',
+    crear: 'Crear «{nombre}»',
+    paraEste: 'Solo para este proyecto',
+    paraTodos: 'Para todos los proyectos',
+    sinOpciones: 'No hay más etiquetas. Escribe para crear una.',
   },
   proyectos: {
     titulo: 'Proyectos',

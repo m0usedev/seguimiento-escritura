@@ -70,7 +70,7 @@ fn main() {
             campos::editar_campo,
             etiquetas::listar_etiquetas,
             etiquetas::crear_etiqueta,
-            etiquetas::renombrar_etiqueta,
+            etiquetas::editar_etiqueta,
             papelera::listar_papelera,
             papelera::borrar,
             papelera::recuperar,

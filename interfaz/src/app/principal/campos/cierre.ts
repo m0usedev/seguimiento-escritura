@@ -2,9 +2,9 @@ import { Component, computed, input, linkedSignal } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares } from '../../formato';
 import { TEXTOS } from '../../textos';
-import { Campo, Etiqueta, FichaSesion } from '../datos.service';
+import { Campo, FichaSesion } from '../datos.service';
 import { nombreDeCampo } from '../formularios';
-import { Casillas } from './casillas';
+import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 
 /**
  * La nota, las etiquetas, los campos propios y el total de una sesión, sin el formulario que los rodea.
@@ -12,18 +12,17 @@ import { Casillas } from './casillas';
  */
 @Component({
   selector: 'app-campos-cierre',
-  imports: [Casillas, HlmInputImports],
+  imports: [HlmInputImports, SelectorEtiquetas],
   template: `
     <label class="campo entero">
       {{ textos.nota }}
       <textarea hlmInput name="nota" rows="3" maxlength="4000">{{ ficha().nota }}</textarea>
     </label>
-    <app-casillas
-      campo="etiquetas"
+    <app-selector-etiquetas
       [titulo]="comun.etiquetas"
-      [elementos]="etiquetas()"
-      [marcados]="ficha().etiquetas"
-      (change)="marcar($event)"
+      [proyecto]="proyecto()"
+      [marcadas]="ficha().etiquetas"
+      (cambio)="marcadas.set($event)"
     />
     @for (campo of visibles(); track campo.id) {
       <label class="campo">
@@ -60,8 +59,9 @@ import { Casillas } from './casillas';
 })
 export class CamposCierre {
   readonly ficha = input.required<FichaSesion>();
-  readonly etiquetas = input.required<readonly Etiqueta[]>();
-  /** Los campos propios de su proyecto. */
+  /** Su proyecto, que en el historial se puede cambiar. */
+  readonly proyecto = input.required<number>();
+  /** Los campos propios de ese proyecto. */
   readonly campos = input.required<readonly Campo[]>();
   /** Total del proyecto según la aplicación. */
   readonly total = input.required<number>();
@@ -74,7 +74,7 @@ export class CamposCierre {
   protected readonly nombreDeCampo = nombreDeCampo;
 
   /** Las etiquetas marcadas ahora mismo, que deciden qué campos salen. */
-  private readonly marcadas = linkedSignal(() => this.ficha().etiquetas);
+  protected readonly marcadas = linkedSignal(() => this.ficha().etiquetas);
 
   /** Los que tocan con esas etiquetas. Uno ya apuntado sale siempre, para no perderlo. */
   protected readonly visibles = computed(() =>
@@ -89,13 +89,5 @@ export class CamposCierre {
   /** Lo que ya estaba apuntado en un campo. */
   protected valorDe(campo: number): number | undefined {
     return this.ficha().campos.find((apuntado) => apuntado.campo === campo)?.valor;
-  }
-
-  protected marcar(suceso: Event): void {
-    const casilla = suceso.target as HTMLInputElement;
-    const id = Number(casilla.value);
-    this.marcadas.update((antes) =>
-      casilla.checked ? [...antes, id] : antes.filter((otra) => otra !== id),
-    );
   }
 }

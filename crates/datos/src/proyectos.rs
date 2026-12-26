@@ -98,6 +98,7 @@ impl Base {
             .map_err(|error| si_se_repite(error, motivo))?;
         let numero = transaccion.last_insert_rowid();
         ETIQUETAS_DE_PROYECTO.cambiar(&transaccion, numero, &ficha.etiquetas)?;
+        ETIQUETAS_DE_PROYECTO.quitar_ajenas(&transaccion, numero, None)?;
         transaccion.commit()?;
         Ok(numero)
     }
@@ -115,6 +116,7 @@ impl Base {
             )
             .map_err(|error| si_se_repite(error, motivo))?;
         ETIQUETAS_DE_PROYECTO.cambiar(&transaccion, id, &ficha.etiquetas)?;
+        ETIQUETAS_DE_PROYECTO.quitar_ajenas(&transaccion, id, None)?;
         transaccion.commit()?;
         Ok(())
     }
