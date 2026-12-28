@@ -1,0 +1,106 @@
+import { Casilla } from '../comun/mes';
+import { Unidad, arriba, cantidad, cifraCorta, conNumero, queToca } from './frases';
+import { DiaDeObjetivo, Libre, Objetivo } from './tipos';
+import { TEXTOS } from '../../textos';
+
+const textos = TEXTOS.objetivos.libres;
+
+/** Lo que hace falta de cada objetivo para pintarlo en el calendario. */
+export interface EnCalendario {
+  objetivo: Objetivo;
+  unidad: Unidad;
+  color: string;
+  /** Con lo que se reconoce en cada día, porque el color puede repetirse. */
+  letra: string;
+  ofuscado: boolean;
+}
+
+/** Un objetivo en un día. */
+export interface Linea extends EnCalendario {
+  dato: DiaDeObjetivo;
+  toca: boolean;
+  esLimite: boolean;
+  /** Lo hecho. Vacío si no hay nada. */
+  cifra: string;
+  /** Lo que toca. Vacío si nada. */
+  previsto: string;
+  tapado: boolean;
+}
+
+/** `visibles` son los objetivos de los que hay algo que decir ese día. */
+export type CasillaDeTodos = Casilla & {
+  lineas: Linea[];
+  visibles: Linea[];
+  deTodos: boolean;
+  /** Si es libre para lo que se está viendo: para todos o para el elegido. */
+  libre: Libre;
+};
+
+/** Un objetivo en los días elegidos, ya escrito. */
+export interface Fila extends EnCalendario {
+  /** Lo hecho y lo que toca. */
+  cifras: string;
+  /** Lo que tienen de especial esos días. */
+  notas: string;
+  tapado: boolean;
+}
+
+/** Junta un objetivo con lo que se sabe de él en un día. */
+export function linea(uno: EnCalendario, dato: DiaDeObjetivo, hoy: string): Linea {
+  const { objetivo } = uno;
+  return {
+    ...uno,
+    dato,
+    toca: dato.de_escritura && !dato.libre,
+    esLimite: objetivo.plazos.some(({ tipo, valor }) => tipo === 'fecha' && valor === dato.dia),
+    cifra: Math.floor(dato.hecho) ? cifraCorta(dato.hecho, objetivo.medida) : '',
+    previsto: dato.previsto === null ? '' : cifraCorta(arriba(dato.previsto), objetivo.medida),
+    tapado: uno.ofuscado && dato.dia === hoy,
+  };
+}
+
+/** Un día sin nada hecho ni asignado no se pinta: así se ve de un vistazo dónde hay algo. */
+export function diceAlgo({ cifra, previsto, esLimite, dato }: Linea): boolean {
+  return !!cifra || !!previsto || esLimite || dato.libre === 'este' || dato.extra;
+}
+
+/** Suma cada objetivo en los días elegidos. Salen los que tienen algo que decir en alguno. */
+export function enFilas(casillas: readonly CasillaDeTodos[]): Fila[] {
+  const lineas = casillas.flatMap(({ visibles }) => visibles);
+  const objetivos = new Set(casillas.flatMap((una) => una.lineas.map(({ objetivo }) => objetivo)));
+  const unSoloDia = casillas.length === 1;
+  return [...objetivos]
+    .map((objetivo) => lineas.filter((una) => una.objetivo === objetivo))
+    .filter((suyas) => suyas.length)
+    .map((suyas) => ({
+      ...suyas[0],
+      cifras: cifras(suyas, unSoloDia),
+      notas: notas(suyas, unSoloDia),
+      tapado: suyas.some(({ tapado }) => tapado),
+    }));
+}
+
+/** «99 de 428 palabras» en un día; en varios, «822 palabras · Tocan 1.284 palabras». */
+function cifras(suyas: readonly Linea[], unSoloDia: boolean): string {
+  const { unidad } = suyas[0];
+  const hecho = suyas.reduce((suma, { dato }) => suma + Math.floor(dato.hecho), 0);
+  const toca = suyas.reduce((suma, { dato }) => suma + arriba(dato.previsto ?? 0), 0);
+  if (unSoloDia && hecho && toca) return `${conNumero(hecho, unidad)} de ${cantidad(toca, unidad)}`;
+  return [hecho && cantidad(hecho, unidad), toca && queToca(toca, unidad)]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** «Libre · Fecha límite». En varios días solo se dice si alguno es la fecha límite. */
+function notas(suyas: readonly Linea[], unSoloDia: boolean): string {
+  const limite = suyas.some(({ esLimite }) => esLimite) ? textos.limite : '';
+  if (!unSoloDia) return limite;
+  const [{ dato }] = suyas;
+  const partes = [
+    dato.libre === 'este' ? textos.libreEste : '',
+    dato.extra ? textos.extra : '',
+    limite,
+    dato.cumplido ? textos.cumplido : '',
+  ];
+  return partes.filter(Boolean).join(' · ');
+}

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { Mocked } from 'vitest';
 import { hoy, masDias } from '../../formato';
 import { NucleoService, SIN_SESION, VistaSesion } from '../../nucleo.service';
+import { EN_SILENCIO, Preferencias, PreferenciasService } from '../../preferencias.service';
 import { SonidoService } from '../../sonido.service';
 import { BorradoService } from '../borrado.service';
 import { simularGlobos } from '../comun/globos.falso';
@@ -103,7 +104,14 @@ describe('Objetivos', () => {
   const datos = Object.fromEntries(
     Object.getOwnPropertyNames(DatosService.prototype).map((nombre) => [nombre, vi.fn()]),
   ) as unknown as Mocked<DatosService>;
+  const actuales = signal(EN_SILENCIO);
+  const preferencias = {
+    actuales,
+    cambiar: (cambios: Partial<Preferencias>) =>
+      Promise.resolve(actuales.update((antes) => ({ ...antes, ...cambios }))),
+  };
   const borrado = { borrar: vi.fn() };
+  const bajar = vi.fn();
   let guardado: () => void;
   let pantalla: ComponentFixture<Objetivos>;
 
@@ -125,6 +133,21 @@ describe('Objetivos', () => {
     campo(nombre).dispatchEvent(new Event('change', { bubbles: true }));
     await esperar();
   };
+  const en = (n: number) => masDias(MES, n - 1);
+  const dia = (n: number) =>
+    elemento().querySelector<HTMLButtonElement>(`app-calendario-objetivos [data-dia="${en(n)}"]`)!;
+  const pulsarDia = async (n: number, shiftKey = false) => {
+    dia(n).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }));
+    await esperar();
+  };
+  const alcance = () =>
+    elemento().querySelector<HTMLSelectElement>('app-calendario-objetivos select')!;
+  const ver = async (cual: string) => {
+    alcance().value = cual;
+    alcance().dispatchEvent(new Event('change'));
+    await esperar();
+  };
+  const detalle = () => elemento().querySelector('app-detalle-dias')!;
   const marcar = async (nombre: string) => {
     campo(nombre).click();
     await esperar();
@@ -132,6 +155,8 @@ describe('Objetivos', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    actuales.set(EN_SILENCIO);
+    Element.prototype.scrollIntoView = bajar;
     document.documentElement.classList.add('quieto');
     sesion.set({ ...SIN_SESION, proyecto: { id: 1, nombre: 'Novela', color: '#7c3aed' } });
     datos.objetivos.mockResolvedValue([diario, agotado, { ...diario, id: 3, archivado: true }]);
@@ -164,6 +189,7 @@ describe('Objetivos', () => {
       providers: [
         { provide: NucleoService, useValue: { sesion } },
         { provide: DatosService, useValue: datos },
+        { provide: PreferenciasService, useValue: preferencias },
         { provide: BorradoService, useValue: borrado },
         { provide: SonidoService, useValue: { tocar: vi.fn() } },
       ],
@@ -283,91 +309,93 @@ describe('Objetivos', () => {
     expect(campo('sesiones').value).toBe('40');
   });
 
-  it('marca días libres para uno o para todos, y con Mayús un rango', async () => {
-    await pulsar('Calendario');
-    expect(datos.calendarioObjetivo).toHaveBeenCalledWith(1, MES);
-    const boton = (n: number) => elemento().querySelectorAll<HTMLButtonElement>('.dia')[n - 1];
-    const en = (n: number) => masDias(MES, n - 1);
-    boton(10).click();
-    await esperar();
-    expect(datos.marcarLibres).toHaveBeenLastCalledWith(1, en(10), en(10), true);
-    boton(7).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
-    await esperar();
-    expect(datos.marcarLibres).toHaveBeenLastCalledWith(1, en(7), en(10), true);
-    // El que es libre para todos deja de serlo para todos.
-    boton(5).click();
-    await esperar();
-    expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(5), en(5), false);
-  });
-
-  it('dice qué toca cada día', async () => {
-    await pulsar('Calendario');
-    const dia = elemento().querySelector<HTMLElement>('.toca')!;
-    expect(dia.title).toContain('Tocan 500 palabras');
-    expect(dia.querySelector('.previsto')!.textContent).toContain('500');
-    expect(elemento().querySelector('app-calendario-objetivos .aviso')).toBeNull();
-  });
-
-  it('avisa si no hay nada repartido por días', async () => {
-    await pulsar('Calendario', 1);
-    expect(elemento().querySelector('app-calendario-objetivos .aviso')).not.toBeNull();
-  });
-
-  it('en el calendario de todos se marca y se mueve para todos o para uno', async () => {
-    await pulsar('Calendario de todos');
+  it('al pulsar un día enseña qué toca, y con Mayús suma varios', async () => {
     expect(datos.calendarioDeTodos).toHaveBeenCalledWith(MES);
-    const en = (n: number) => masDias(MES, n - 1);
-    const boton = (n: number) =>
-      elemento().querySelector<HTMLButtonElement>(
-        `app-calendario-objetivos [data-dia="${en(n)}"]`,
-      )!;
-    expect(boton(10).title).toContain('Un poco cada día: Tocan 500 palabras');
-    expect(boton(10).querySelectorAll('.letra')).toHaveLength(2);
-    // Un día del que no hay nada que decir no se llena de letras.
-    expect(boton(11).querySelectorAll('.letra')).toHaveLength(0);
-    expect(elemento().querySelector('app-calendario-objetivos .aviso')!.textContent).toContain(
-      'Borrador.',
+    expect(detalle().textContent).toContain('Hoy, ');
+    await pulsarDia(10);
+    expect(detalle().textContent).toContain(' 10 de ');
+    const filas = [...detalle().querySelectorAll('.fila')].map((fila) =>
+      fila.textContent!.replace(/\s+/g, ' ').trim(),
     );
+    expect(filas).toEqual([
+      'A Un poco cada día Tocan 500 palabras',
+      'B Borrador Tocan 500 palabras',
+    ]);
+    await pulsarDia(8, true);
+    expect(detalle().textContent).toContain('Del 8 al 10 de ');
+    expect(elemento().querySelectorAll('.dia[aria-pressed=true]')).toHaveLength(3);
+    expect(datos.marcarLibres).not.toHaveBeenCalled();
+    await pulsarDia(12);
+    expect(detalle().textContent).toContain('No hay nada hecho ni previsto.');
+  });
 
-    boton(10).click();
-    await esperar();
-    expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(10), en(10), true);
-    boton(14).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
-    await esperar();
+  it('marca los días elegidos como libres, para todos o para uno', async () => {
+    await pulsarDia(10);
+    await pulsarDia(14, true);
+    await pulsar('Marcar como días libres');
     expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(10), en(14), true);
+    await ver('2');
+    await pulsarDia(12);
+    await pulsar('Marcar como libre en este objetivo');
+    expect(datos.marcarLibres).toHaveBeenLastCalledWith(2, en(12), en(12), true);
+    // El que es libre para todos deja de serlo para todos, aunque se esté viendo uno.
+    await pulsarDia(5);
+    expect(detalle().textContent).toContain('Libre en todos los objetivos');
+    await pulsar('Quitar el día libre');
+    expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(5), en(5), false);
+    expect(datos.marcarLibres).toHaveBeenCalledTimes(3);
+  });
+
+  it('cada día lleva las letras de los objetivos que tienen algo ese día', async () => {
+    expect(dia(10).title).toContain('Un poco cada día: Tocan 500 palabras');
+    expect(dia(10).querySelectorAll('.letra')).toHaveLength(2);
+    expect(dia(11).querySelectorAll('.letra')).toHaveLength(0);
     const conFlecha = { key: 'ArrowRight', ctrlKey: true, bubbles: true };
-    boton(10).dispatchEvent(new KeyboardEvent('keydown', conFlecha));
+    dia(10).dispatchEvent(new KeyboardEvent('keydown', conFlecha));
     await esperar();
     expect(datos.moverDia).toHaveBeenLastCalledWith(null, en(10), en(11));
-
-    const alcance = elemento().querySelector<HTMLSelectElement>('app-calendario-objetivos select')!;
-    alcance.value = '2';
-    alcance.dispatchEvent(new Event('change'));
-    await esperar();
-    boton(12).click();
-    await esperar();
-    expect(datos.marcarLibres).toHaveBeenLastCalledWith(2, en(12), en(12), true);
   });
 
-  it('desde el calendario de uno se ven todos, y de cada uno se va a su tarjeta', async () => {
-    const bajar = vi.fn();
-    Element.prototype.scrollIntoView = bajar;
+  it('«Calendario» deja solo ese objetivo, y otra vez los pone todos', async () => {
     await pulsar('Calendario');
-    expect(elemento().querySelector('.letra')).toBeNull();
-    const alcance = elemento().querySelector<HTMLSelectElement>('app-calendario-objetivos select')!;
-    expect(alcance.value).toBe('1');
-    alcance.value = '';
-    alcance.dispatchEvent(new Event('change'));
-    await esperar();
-    const letra = elemento().querySelector<HTMLElement>('.dia [data-objetivo="2"] .letra')!;
+    expect(datos.calendarioObjetivo).toHaveBeenCalledWith(1, MES);
+    expect(alcance().value).toBe('1');
+    expect(dia(10).querySelector('.letra')).toBeNull();
+    expect(dia(10).querySelector('.previsto')!.textContent).toContain('500');
+    expect(elemento().querySelector('app-calendario-objetivos .aviso')).toBeNull();
+    // En el otro no hay nada repartido por días, y lo dice.
+    await pulsar('Calendario', 1);
+    expect(alcance().value).toBe('2');
+    expect(elemento().querySelector('app-calendario-objetivos .aviso')).not.toBeNull();
+    await pulsar('Calendario', 1);
+    expect(alcance().value).toBe('');
+    expect(dia(10).querySelectorAll('.letra')).toHaveLength(2);
+  });
+
+  it('recuerda si el calendario está oculto, y vuelve al pedir uno', async () => {
+    await pulsar('Ocultar calendario');
+    expect(elemento().querySelector('app-calendario-objetivos')).toBeNull();
+    expect(actuales().calendario_objetivos).toBe(false);
+    await pulsar('Calendario');
+    expect(actuales().calendario_objetivos).toBe(true);
+    expect(alcance().value).toBe('1');
+  });
+
+  it('una letra o su nombre en el detalle llevan a la tarjeta del objetivo', async () => {
+    const enfocada = () => (document.activeElement as HTMLElement).dataset['tarjeta'];
+    const letra = dia(10).querySelector<HTMLElement>('[data-objetivo="2"]')!;
     letra.click();
-    expect((document.activeElement as HTMLElement).dataset['tarjeta']).toBe('2');
+    expect(enfocada()).toBe('2');
     expect(bajar).toHaveBeenCalledTimes(1);
-    expect(datos.marcarLibres).not.toHaveBeenCalled();
+    await pulsarDia(10);
+    detalle().querySelector<HTMLElement>('.fila')!.click();
+    expect(enfocada()).toBe('1');
     // Con Mayús se están eligiendo días, se pulse donde se pulse.
+    await pulsarDia(8);
     letra.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
     await esperar();
-    expect(datos.marcarLibres).toHaveBeenCalledTimes(1);
+    expect(enfocada()).toBe('1');
+    expect(detalle().textContent).toContain('Del 8 al 10 de ');
   });
 
   it('mide las páginas de una etiqueta del proyecto, y se ve en su configuración', async () => {

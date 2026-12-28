@@ -11,6 +11,8 @@
 }
 
 main {
+  /* Lo que hay dentro se reparte según el sitio que tenga aquí, no según la ventana */
+  container: pagina / size;
   position: relative;
   flex: 1;
   overflow: hidden auto;
@@ -22,6 +24,11 @@ main {
 .apartado {
   display: block;
   max-width: 880px;
+}
+
+/* Este tiene dos columnas */
+app-objetivos.apartado {
+  max-width: 1200px;
 }
 
 /* El que se va ocupa el mismo sitio que tenía, con el margen de `main` */

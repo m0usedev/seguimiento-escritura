@@ -29,6 +29,10 @@ static ZOOM_DEL_MINIMO: AtomicI64 = AtomicI64::new(100);
 const ANCHO_MINIMO: f64 = 600.0;
 const ALTO_MINIMO: f64 = 440.0;
 
+/// Lo que mide al abrirse, si cabe: los objetivos y su calendario entran uno al lado del otro.
+const ANCHO: f64 = 1200.0;
+const ALTO: f64 = 840.0;
+
 /// Abre la ventana por su primer apartado, aunque estuviera abierta en otro.
 pub fn abrir_por_el_inicio(aplicacion: &AppHandle) {
     // Falla si está cerrada. Entonces no hace falta: siempre empieza por ahí.
@@ -63,9 +67,10 @@ pub fn abrir(aplicacion: &AppHandle) {
             "principal/index.html#principal"
         };
         let pagina = WebviewUrl::App(direccion.into());
+        let (ancho, alto) = tamano_inicial(&aplicacion);
         let resultado = WebviewWindowBuilder::new(&aplicacion, NOMBRE, pagina)
             .title(textos::APLICACION)
-            .inner_size(960.0, 680.0)
+            .inner_size(ancho, alto)
             .min_inner_size(ANCHO_MINIMO, ALTO_MINIMO)
             .center()
             .build();
@@ -89,6 +94,23 @@ pub fn abrir(aplicacion: &AppHandle) {
             Err(error) => eprintln!("no se pudo abrir la ventana principal: {error}"),
         }
     });
+}
+
+/// Lo que mide la ventana al abrirse. En una pantalla pequeña se queda dentro, sin contar la
+/// barra de tareas y dejando sitio para la barra de título.
+fn tamano_inicial(aplicacion: &AppHandle) -> (f64, f64) {
+    // Sin saber cómo es la pantalla, se usa la medida normal.
+    let Ok(Some(monitor)) = aplicacion.primary_monitor() else {
+        return (ANCHO, ALTO);
+    };
+    let libre = monitor
+        .work_area()
+        .size
+        .to_logical::<f64>(monitor.scale_factor());
+    (
+        ANCHO.min(libre.width * 0.95).max(ANCHO_MINIMO),
+        ALTO.min(libre.height * 0.9).max(ALTO_MINIMO),
+    )
 }
 
 /// Pone a la ventana el zoom elegido y el tema en su barra de título. El resto de los

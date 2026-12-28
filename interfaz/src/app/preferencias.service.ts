@@ -40,6 +40,8 @@ export interface Preferencias {
   opacidad_widget_encima: number;
   /** No se puede arrastrar. */
   bloquear_widget: boolean;
+  /** Si se ve el calendario en el apartado de los objetivos. */
+  calendario_objetivos: boolean;
   /** Los días que se puede recuperar lo borrado. */
   dias_papelera: number;
 }
@@ -68,6 +70,7 @@ export const EN_SILENCIO: Preferencias = {
   cambiar_opacidad_encima: false,
   opacidad_widget_encima: 100,
   bloquear_widget: false,
+  calendario_objetivos: true,
   dias_papelera: 5,
 };
 

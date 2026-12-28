@@ -1,5 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -8,6 +18,7 @@ import { animar, quieto } from '../../movimiento/animar';
 import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
+import { PreferenciasService } from '../../preferencias.service';
 import { TEXTOS } from '../../textos';
 import { BorradoService } from '../borrado.service';
 import { Cargando } from '../comun/cargando';
@@ -15,21 +26,21 @@ import { Fallo } from '../comun/fallo';
 import { Aplicacion, Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { BarraObjetivo } from './barra-objetivo';
-import { CalendarioObjetivos, EnCalendario } from './calendario-objetivos';
+import { CalendarioObjetivos } from './calendario-objetivos';
 import { ConfiguracionObjetivo, Nombres } from './configuracion-objetivo';
 import { EstadoObjetivo } from './estado-objetivo';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
 import { Unidad, cifraCorta, explicar, progreso } from './frases';
 import { fichaNueva } from './leer-objetivo';
+import { EnCalendario } from './lineas';
 import { PlanObjetivo } from './plan-objetivo';
 import { FichaObjetivo, Objetivo, Pasado } from './tipos';
 
 /** Lo que se abre en una tarjeta. */
-type Panel = 'plan' | 'calendario' | 'editar';
+type Panel = 'plan' | 'editar';
 
-/** Qué está abierto: el formulario de crear, el calendario de todos, o algo de un objetivo concreto. */
-type Abierto =
-  { tipo: 'nuevo' } | { tipo: 'todos' } | { tipo: Panel; id: number; enfocar?: Enfocado };
+/** Qué está abierto: el formulario de crear o algo de un objetivo concreto. */
+type Abierto = { tipo: 'nuevo' } | { tipo: Panel; id: number; enfocar?: Enfocado };
 
 /** Lo que hace falta para rellenar un objetivo. */
 interface Opciones {
@@ -39,7 +50,7 @@ interface Opciones {
   aplicaciones: Aplicacion[];
 }
 
-/** Los objetivos, con su barra, su plan y su calendario. */
+/** Los objetivos, con su barra y su plan, y al lado su calendario. */
 @Component({
   selector: 'app-objetivos',
   imports: [
@@ -70,6 +81,8 @@ export class Objetivos {
   private readonly borrado = inject(BorradoService);
   private readonly etiquetas = inject(EtiquetasService);
   private readonly sesion = inject(NucleoService).sesion;
+  private readonly preferencias = inject(PreferenciasService);
+  private readonly inyector = inject(Injector);
 
   protected readonly textos = TEXTOS.objetivos;
   protected readonly comun = TEXTOS.comun;
@@ -140,7 +153,7 @@ export class Objetivos {
     return partes.filter(Boolean).join(' · ');
   }
 
-  /** Lo que necesita el calendario de todos. */
+  /** Lo que necesita el calendario. */
   protected readonly enCalendario = computed<EnCalendario[]>(() =>
     this.activos().map((objetivo, orden) => ({
       objetivo,
@@ -190,19 +203,63 @@ export class Objetivos {
     this.abierto.set(this.esta(tipo, id) ? null : { tipo, id });
   }
 
-  /** Abre o cierra el calendario de todos. */
-  protected alternarTodos(): void {
-    this.abierto.update((abierto) => (abierto?.tipo === 'todos' ? null : { tipo: 'todos' }));
-  }
-
   /** Baja hasta la tarjeta de un objetivo y la señala un momento. */
   protected irA(id: number): void {
     const tarjeta = this.elemento.querySelector<HTMLElement>(`[data-tarjeta="${id}"]`);
     if (!tarjeta) return;
     tarjeta.focus({ preventScroll: true });
-    tarjeta.scrollIntoView({ block: 'start', behavior: quieto() ? 'auto' : 'smooth' });
+    this.bajarA(tarjeta);
+    this.senalar(tarjeta);
+  }
+
+  private bajarA(destino: HTMLElement): void {
+    destino.scrollIntoView({ block: 'start', behavior: quieto() ? 'auto' : 'smooth' });
+  }
+
+  private senalar(tarjeta: HTMLElement): void {
     const senal = '0 0 0 3px var(--primary)';
     void animar(tarjeta, [{}, { boxShadow: senal, offset: 0.3 }, {}], 1_400, 'ease-out');
+  }
+
+  // --- El calendario ---
+
+  /** El que se ha pedido ver solo. Puede haberse archivado o borrado después. */
+  protected readonly pedido = signal<number | null>(null);
+  protected readonly soloUno = computed(() => {
+    const pedido = this.pedido();
+    return this.activos().some(({ id }) => id === pedido) ? pedido : null;
+  });
+  protected readonly conCalendario = computed(
+    () => this.preferencias.actuales().calendario_objetivos && this.activos().length > 0,
+  );
+  /** Si se ha mostrado u ocultado: al entrar en el apartado, ya está en su sitio. */
+  protected readonly alternado = signal(false);
+
+  protected alternarCalendario(): void {
+    void this.mostrarCalendario(!this.conCalendario());
+  }
+
+  private mostrarCalendario(calendario_objetivos: boolean): Promise<boolean> {
+    this.alternado.set(true);
+    return this.peticion.ejecutar(() => this.preferencias.cambiar({ calendario_objetivos }));
+  }
+
+  /** Deja solo ese objetivo en el calendario o, si ya lo estaba, vuelve a ponerlos todos. */
+  protected async verEnCalendario(id: number): Promise<void> {
+    const quitar = this.conCalendario() && this.soloUno() === id;
+    this.pedido.set(quitar ? null : id);
+    if (quitar) return;
+    if (!this.conCalendario() && !(await this.mostrarCalendario(true))) return;
+    afterNextRender(() => this.ensenarCalendario(), { injector: this.inyector });
+  }
+
+  private ensenarCalendario(): void {
+    const lado = this.elemento.querySelector<HTMLElement>('.lado');
+    if (!lado) return;
+    // Al lado de la lista está siempre a la vista. Encima de ella, hay que subir.
+    if (getComputedStyle(lado).position !== 'sticky') this.bajarA(lado);
+    const tarjeta = lado.querySelector<HTMLElement>('.tarjeta');
+    if (tarjeta) this.senalar(tarjeta);
   }
 
   protected editar(id: number, enfocar?: Enfocado): void {

@@ -10,6 +10,29 @@ export function fechaCorta(dia: string): string {
   return dia.split('-').reverse().join('/');
 }
 
+const DIA_Y_MES = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+const CON_NOMBRE = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** Pasa «2026-12-24» a «24 de diciembre». */
+export function diaYMes(dia: string): string {
+  return DIA_Y_MES.format(Date.parse(dia));
+}
+
+/** Pasa «2026-12-24» a «Jueves, 24 de diciembre». */
+export function diaConNombre(dia: string): string {
+  const texto = CON_NOMBRE.format(Date.parse(dia));
+  return texto[0].toUpperCase() + texto.slice(1);
+}
+
 /** Cuántos días van de uno a otro, los dos como «2026-12-24». */
 export function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000);

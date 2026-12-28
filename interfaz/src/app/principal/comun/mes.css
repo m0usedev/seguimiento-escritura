@@ -1,6 +1,8 @@
 :host {
   display: grid;
   gap: 8px;
+  /* Los días se adaptan al ancho del mes, no al de la ventana */
+  container-type: inline-size;
 }
 
 .cabecera {
@@ -61,8 +63,18 @@
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 
-.dia[aria-current] {
+.dia[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+/* Hoy, con el número relleno: el borde es para lo elegido */
+:host(:not(.compacto)) .dia[aria-current] > span:first-child {
+  margin: 0 -4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
 }
 
 /* Los días en los que hay algo que hacer, para verlos de un vistazo */
@@ -91,8 +103,8 @@
   box-shadow: inset 0 0 0 2px var(--primary);
 }
 
-/* Con la ventana estrecha, todo el sitio para lo de dentro */
-@media (max-width: 760px) {
+/* Con poco sitio, todo para lo de dentro */
+@container (max-width: 600px) {
   .dia {
     padding: 4px;
   }

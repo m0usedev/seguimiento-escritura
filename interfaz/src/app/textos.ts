@@ -309,8 +309,8 @@ export const TEXTOS = {
     verPlan: 'Ver plan',
     ocultarPlan: 'Ocultar plan',
     calendario: 'Calendario',
-    calendarioDeTodos: 'Calendario de todos',
-    cerrarCalendario: 'Cerrar calendario',
+    mostrarCalendario: 'Mostrar calendario',
+    ocultarCalendario: 'Ocultar calendario',
     estados: {
       cumplido: 'Cumplido',
       por_delante: 'Por delante',
@@ -498,16 +498,28 @@ export const TEXTOS = {
       para: 'Ver y marcar',
       todos: 'Todos los objetivos',
       ayuda:
-        'Pulsa un día para hacerlo libre y otra vez para quitarlo; con Mayús, todos hasta ese día. Arrastra un día a otro para cambiarlos entre sí, o usa Ctrl y las flechas. En un día libre no te toca nada, pero lo que escribas cuenta.',
-      ayudaIr: 'Pulsa la letra de un objetivo para ir a él, y el número del día para marcarlo.',
-      toca: 'Lo que toca',
+        'Pulsa un día para ver qué has hecho y qué te toca. Con Mayús, eliges todos hasta ese día.\n\nPulsa la letra de un objetivo para ir a él.\n\nArrastra un día a otro para cambiarlos entre sí, o usa Ctrl y las flechas.\n\nEn un día libre no te toca nada, pero lo que escribas cuenta.',
+      hoy: 'Hoy, {dia}',
+      tramo: 'Del {desde} al {hasta}',
+      nada: 'No hay nada hecho ni previsto.',
+      otroMes: 'Pulsa un día de este mes para ver qué toca.',
+      irAl: 'Ir al objetivo',
+      unDia: {
+        marcar: 'Marcar como día libre',
+        marcarUno: 'Marcar como libre en este objetivo',
+        quitar: 'Quitar el día libre',
+      },
+      variosDias: {
+        marcar: 'Marcar como días libres',
+        marcarUno: 'Marcar como libres en este objetivo',
+        quitar: 'Quitar los días libres',
+      },
       tocan: 'Tocan {cuanto}',
       sinReparto:
         'Este objetivo no tiene nada asignado a cada día. Para verlo aquí, ponle una fecha límite, un máximo de días escritos o un ritmo fijo.',
       sinRepartoAlguno:
         'Estos no tienen nada asignado a cada día, porque no tienen fecha límite, máximo de días escritos ni ritmo fijo:',
       libreEste: 'Libre',
-      libreUno: 'Libre solo en ese objetivo',
       extra: 'Día de escritura añadido',
       libreTodos: 'Libre en todos los objetivos',
       noToca: 'No es día de escritura',

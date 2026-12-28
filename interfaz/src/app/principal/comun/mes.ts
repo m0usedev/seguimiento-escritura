@@ -29,11 +29,11 @@ export interface Casilla {
   dia: string;
   /** Todo lo que se sabe de él, para quien no ve la pantalla y al dejar el ratón encima. */
   nombre: string;
-  /** Las de `mes.css`: «toca», «libre», «no-toca» o «elegida». */
+  /** Las de `mes.css`: «toca», «libre», «no-toca» o, en un campo de fecha, «elegida». */
   clases?: string;
   /** El sonido al pulsarlo. */
   sonido?: string;
-  /** Si está marcado. Vacío si pulsarlo no marca nada. */
+  /** Si es uno de los elegidos. Vacío si no se pueden elegir. */
   pulsada?: boolean;
   desactivada?: boolean;
 }
