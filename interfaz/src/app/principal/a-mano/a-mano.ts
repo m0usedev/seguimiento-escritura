@@ -57,6 +57,7 @@ export class AMano {
         this.datos.proyectos(),
         this.datos.aplicaciones(),
         this.etiquetas.cargar(),
+        this.plantillas.cargar(),
       ]);
       const activos = proyectos.filter(({ archivado }) => !archivado);
       this.leidos.set({ proyectos: activos, aplicaciones });

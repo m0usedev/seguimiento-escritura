@@ -23,7 +23,6 @@ import { Aviso } from '../comun/aviso';
 import { Fallo } from '../comun/fallo';
 import { DatosService } from '../datos.service';
 import { leerFormulario } from '../formularios';
-import { PlantillasService } from '../plantillas.service';
 
 /** La sesión, siempre a la vista: cómo va y los botones para empezarla, pararla y acabarla. */
 @Component({
@@ -37,7 +36,6 @@ import { PlantillasService } from '../plantillas.service';
 export class BarraSesion {
   private readonly datos = inject(DatosService);
   private readonly nucleo = inject(NucleoService);
-  private readonly almacen = inject(PlantillasService);
   /** La cifra del avance, que es la que bota al cumplir la meta. */
   readonly avance = viewChild<ElementRef<HTMLElement>>('avance');
 
@@ -54,14 +52,12 @@ export class BarraSesion {
 
   protected readonly sesion = this.nucleo.sesion;
   protected readonly marcador = marcadorDe(this.sesion);
-  protected readonly plantillas = computed(() => this.almacen.todas() ?? []);
   protected readonly peticion = new Peticion();
   protected readonly motivoGuardado = signal(false);
 
   private readonly situacion = computed(() => this.sesion().situacion);
 
   constructor() {
-    void this.peticion.ejecutar(() => this.almacen.cargar());
     // El motivo es de una pausa concreta: en la siguiente se empieza de cero.
     effect(() => {
       this.situacion();

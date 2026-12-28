@@ -45,7 +45,7 @@
             {{ textos.elegirProyecto }}
           </button>
         } @else {
-          @if (plantillas().length) {
+          @if (sesion().plantillas.length) {
             <select
               hlmInput
               class="plantilla"
@@ -56,7 +56,7 @@
                 {{ sesion().plantilla?.nombre ?? deSesion.sinPlantilla }}
               </button>
               <option value="">{{ deSesion.sinPlantilla }}</option>
-              @for (plantilla of plantillas(); track plantilla.id) {
+              @for (plantilla of sesion().plantillas; track plantilla.id) {
                 <option [value]="plantilla.id" [selected]="plantilla.id === sesion().plantilla?.id">
                   {{ plantilla.nombre }}
                 </option>

@@ -95,6 +95,12 @@
             [releer]="cargar"
             (cerrar)="formulario.set(null)"
           />
+        } @else if (abierto('plantillas', proyecto.id)) {
+          <app-plantillas-proyecto
+            class="despliega mt-4 block"
+            [proyecto]="proyecto.id"
+            (cerrar)="formulario.set(null)"
+          />
         } @else {
           <div class="acciones">
             <button
@@ -126,6 +132,16 @@
               (click)="formulario.set({ tipo: 'campos', id: proyecto.id })"
             >
               {{ textos.campos }}
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="abrir"
+              (click)="formulario.set({ tipo: 'plantillas', id: proyecto.id })"
+            >
+              {{ textos.plantillas }}
             </button>
             <button
               type="button"
@@ -230,6 +246,14 @@
       [proyecto]="null"
       [marcadas]="proyecto?.etiquetas ?? []"
     />
+    @if (!proyecto) {
+      <app-casillas
+        campo="plantillas"
+        [titulo]="textos.plantillas"
+        [elementos]="generales()"
+        [marcados]="todasLasGenerales()"
+      />
+    }
     <ng-container
       [ngTemplateOutlet]="botones"
       [ngTemplateOutletContext]="{ $implicit: textos.guardar }"

@@ -57,11 +57,14 @@ export interface Opciones {
 /** Lo que se rellena al crear o editar una plantilla. */
 export interface FichaPlantilla extends Opciones {
   nombre: string;
+  /** Vacío si es general. */
   proyecto_id: number | null;
 }
 
 export interface Plantilla extends FichaPlantilla {
   id: number;
+  /** De qué general es copia, si lo es. */
+  origen_id: number | null;
 }
 
 /** Un sonido de Windows. */
@@ -204,8 +207,8 @@ export class DatosService {
     return invoke('listar_proyectos');
   }
 
-  crearProyecto(ficha: FichaProyecto): Promise<void> {
-    return invoke('crear_proyecto', { ficha });
+  crearProyecto(ficha: FichaProyecto, plantillas: number[]): Promise<void> {
+    return invoke('crear_proyecto', { ficha, plantillas });
   }
 
   editarProyecto(id: number, ficha: FichaProyecto): Promise<void> {
@@ -298,9 +301,22 @@ export class DatosService {
     return invoke('listar_plantillas');
   }
 
-  /** Crea una plantilla o, si se indica cuál, guarda sus cambios. */
+  /** Crea la plantilla de un proyecto o, si se indica cuál, guarda sus cambios. */
   guardarPlantilla(id: number | null, ficha: FichaPlantilla): Promise<void> {
     return invoke('guardar_plantilla', { id, ficha });
+  }
+
+  /**
+   * Crea una plantilla general o guarda sus cambios, y los lleva a esos proyectos. Lo que
+   * cada uno tenga a su manera se respeta.
+   */
+  guardarGeneral(id: number | null, ficha: FichaPlantilla, proyectos: number[]): Promise<void> {
+    return invoke('guardar_general', { id, ficha, proyectos });
+  }
+
+  /** Da a un proyecto su copia de una plantilla general. */
+  anadirPlantilla(proyecto: number, general: number): Promise<void> {
+    return invoke('anadir_plantilla', { proyecto, general });
   }
 
   /** Elige la plantilla de la próxima sesión, o ninguna. */

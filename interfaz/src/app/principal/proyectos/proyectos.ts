@@ -11,6 +11,7 @@ import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
+import { Casillas } from '../campos/casillas';
 import { CamposPropios } from '../campos-propios/campos-propios';
 import { BorradoService } from '../borrado.service';
 import { Aviso } from '../comun/aviso';
@@ -20,10 +21,15 @@ import { Campo, DatosService, FichaProyecto, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Etiquetas } from '../etiquetas/etiquetas';
 import { leerFormulario, marcadas } from '../formularios';
+import { PlantillasService } from '../plantillas.service';
+import { PlantillasProyecto } from '../plantillas-proyecto/plantillas-proyecto';
 import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 
+/** Los que se abren en la tarjeta de un proyecto. */
+type DeProyecto = 'editar' | 'a-mano' | 'campos' | 'plantillas';
+
 /** Qué formulario está abierto: el de crear, o uno de un proyecto concreto. */
-type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano' | 'campos'; id: number };
+type Formulario = { tipo: 'nuevo' } | { tipo: DeProyecto; id: number };
 
 /** El color que se propone a un proyecto nuevo. */
 const COLOR_INICIAL = '#0f766e';
@@ -35,6 +41,7 @@ const COLOR_INICIAL = '#0f766e';
     Aviso,
     CamposPropios,
     Cargando,
+    Casillas,
     Cifra,
     Etiquetas,
     Fallo,
@@ -43,6 +50,7 @@ const COLOR_INICIAL = '#0f766e';
     HlmInputImports,
     NgIcon,
     NgTemplateOutlet,
+    PlantillasProyecto,
     Recolocar,
     SelectorEtiquetas,
   ],
@@ -71,6 +79,10 @@ export class Proyectos {
   protected readonly enUso = computed(() => this.nucleo.sesion().proyecto?.id);
   private readonly almacen = inject(EtiquetasService);
   protected readonly etiquetas = this.almacen.todas;
+  private readonly plantillas = inject(PlantillasService);
+  protected readonly generales = computed(() => this.plantillas.generales() ?? []);
+  /** Un proyecto nuevo sale con todas las generales marcadas. */
+  protected readonly todasLasGenerales = computed(() => this.generales().map(({ id }) => id));
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {
@@ -81,10 +93,19 @@ export class Proyectos {
       this.almacen.cambios();
       void this.peticion.ejecutar(() => this.cargar());
     });
+    // Si en el widget se ha pedido editar una plantilla, abre las de su proyecto. La lista
+    // de plantillas se encarga del resto.
+    effect(() => {
+      const id = this.plantillas.porEditar();
+      const pedida = this.plantillas.todas()?.find((una) => una.id === id);
+      if (pedida?.proyecto_id) {
+        this.formulario.set({ tipo: 'plantillas', id: pedida.proyecto_id });
+      }
+    });
   }
 
   /** Si está abierto ese formulario en ese proyecto. */
-  protected abierto(tipo: 'editar' | 'a-mano' | 'campos', id: number): boolean {
+  protected abierto(tipo: DeProyecto, id: number): boolean {
     const formulario = this.formulario();
     return formulario?.tipo === tipo && formulario.id === id;
   }
@@ -137,7 +158,9 @@ export class Proyectos {
       etiquetas: marcadas(campos, 'etiquetas'),
     };
     void this.cambiar(() =>
-      id === undefined ? this.datos.crearProyecto(ficha) : this.datos.editarProyecto(id, ficha),
+      id === undefined
+        ? this.datos.crearProyecto(ficha, marcadas(campos, 'plantillas'))
+        : this.datos.editarProyecto(id, ficha),
     );
   }
 
@@ -163,6 +186,7 @@ export class Proyectos {
       this.datos.proyectos(),
       this.datos.campos(),
       this.almacen.cargar(),
+      this.plantillas.cargar(),
     ]);
     this.todos.set(proyectos);
     this.campos.set(campos);

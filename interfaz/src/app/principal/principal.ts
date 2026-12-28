@@ -110,7 +110,8 @@ export class Principal implements OnInit {
     const id = await this.nucleo.recogerEdicion();
     if (id === null) return;
     this.aMano.set(false);
-    this.ir('sesiones');
+    // Es la de un proyecto: se cambia en su ficha, y solo para él.
+    this.ir('proyectos');
     this.plantillas.porEditar.set(id);
   }
 

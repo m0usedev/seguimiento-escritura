@@ -1,42 +1,23 @@
 <app-fallo [texto]="peticion.fallo()" />
 
+<app-aplicar-cambios
+  [pregunta]="porAplicar()?.pregunta ?? null"
+  (responder)="responder($event)"
+  (cancelar)="porAplicar.set(null)"
+/>
+
 @if (formulario(); as abierto) {
-  <form class="tarjeta formulario despliega" (submit)="guardar($event, abierto.id)">
-    <label class="campo ancho">
-      {{ comun.nombre }}
-      <input hlmInput name="nombre" required maxlength="120" [value]="abierto.ficha.nombre" />
-    </label>
-    <label class="campo ancho">
-      {{ textos.proyecto }}
-      <select hlmInput name="proyecto" (change)="cambiarProyecto($event)">
-        <option value="">{{ textos.ultimoProyecto }}</option>
-        @for (proyecto of proyectos(); track proyecto.id) {
-          <option [value]="proyecto.id" [selected]="proyecto.id === abierto.ficha.proyecto_id">
-            {{ proyecto.nombre }}
-          </option>
-        }
-      </select>
-    </label>
-    <app-campos-opciones
-      [opciones]="abierto.ficha"
-      [aplicaciones]="aplicaciones()"
-      [proyecto]="proyecto()"
-    />
-    <div class="acciones">
-      <button type="submit" hlmBtn [disabled]="peticion.ocupado()">{{ textos.guardar }}</button>
-      <button
-        type="button"
-        hlmBtn
-        variant="ghost"
-        data-sonido="cerrar"
-        (click)="formulario.set(null)"
-      >
-        {{ comun.cancelar }}
-      </button>
-    </div>
-  </form>
-} @else if (todas(); as todas) {
-  @if (todas.length) {
+  <app-formulario-plantilla
+    class="tarjeta despliega block"
+    [ficha]="abierto.ficha"
+    [aplicaciones]="aplicaciones()"
+    [proyectos]="abierto.id === null ? activos() : []"
+    [ocupado]="peticion.ocupado()"
+    (guardar)="alEnviar($event)"
+    (cancelar)="formulario.set(null)"
+  />
+} @else if (generales(); as generales) {
+  @if (generales.length) {
     <div class="cabecera">
       <p class="ayuda">{{ textos.ayuda }}</p>
       <button type="button" hlmBtn data-sonido="abrir" (click)="nueva()">{{ textos.nueva }}</button>
@@ -48,7 +29,7 @@
     </div>
   }
   <ul class="pila" appRecolocar>
-    @for (plantilla of todas; track plantilla.id) {
+    @for (plantilla of generales; track plantilla.id) {
       <li class="tarjeta fila flex-wrap" animate.enter="entra" animate.leave="sale">
         <div class="min-w-0">
           <h2 class="subtitulo">{{ plantilla.nombre }}</h2>
