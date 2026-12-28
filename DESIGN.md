@@ -158,7 +158,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - La barra tiene el color del objetivo y pasa al de premio al cumplirse. Una raya marca dónde se debería ir hoy. Al pasar del 100 %, la barra entera es lo hecho y la raya señala dónde estaba la meta.
 - La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
 - En los calendarios de objetivos, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera. Lo que toca, una diana, y su día va teñido con `--primary`.
-- En el calendario de todos, cada objetivo lleva una letra además de su color, porque varios pueden compartirlo. Solo salen los que tienen algo que decir ese día.
+- En el calendario de todos, cada objetivo lleva una letra además de su color, porque varios pueden compartirlo. Solo salen los que tienen algo que decir ese día, y al pulsarlos se va a su tarjeta. Como un botón no puede llevar otro dentro, con el teclado se va desde los nombres de debajo.
 - Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows.
 - Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.
 
@@ -220,14 +220,14 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 | Mostrar el widget | Se monta: la placa se abre, cada pieza llega desde su lado y encaja con un rebote, y al final el conjunto da un golpe pequeño | 820 ms, con 45 ms entre piezas. Se puede usar desde el principio |
 | Quitar el widget | Las piezas se sueltan y la placa se pliega | 270 ms |
 | Abrir un desplegable | Las opciones bajan desde el campo y la flecha da la vuelta | 240 ms |
-| Desplegar un objetivo | Crece la tarjeta y su contenido entra en cascada | 500 ms |
+| Abrir o cerrar algo que empuja lo de debajo, como un calendario o el plan | Crece hasta lo que mide, con los datos ya leídos, y se recoge al cerrar. Un solo movimiento: lo de debajo no se recoloca por su cuenta | 680 ms y 480 ms |
 | Arrastrar un día | Una copia sigue al puntero, el hueco se señala y al soltarla cae en él. Sobre un botón de mes, se pasa de mes | 520 ms al caer |
 | Cambiar de mes | El calendario se desliza en el sentido del tiempo | 460 ms |
 | Cambiar datos de una gráfica | Las barras pasan de un valor a otro, sin volver a cero | 650 ms |
 | Cambiar una cifra | Rodillos: solo giran los dígitos que cambian | 600 ms |
 | Finalizar una sesión | La cifra vuela en arco hasta la pestaña «Sesiones» | 620 ms |
 
-- Dos muelles para todo, escritos con `linear()`: uno firme, sin rebote visible, para desplazar; otro con rebote, para botones, interruptores y premios.
+- Dos muelles para todo, escritos con `linear()`: uno firme, sin rebote visible, para desplazar; otro con rebote, para botones, interruptores y premios. Solo lo que se abre empujando lo de debajo usa otra curva, que arranca despacio: puede recorrer media pantalla.
 - **La interfaz nunca espera a una animación.** Se puede pulsar otra cosa a mitad, y el movimiento sigue desde donde estaba.
 - Al recolocar elementos se usa FLIP: medir, cambiar, volver a medir y animar la diferencia. En Angular, después de que se pinte el cambio (`afterNextRender`).
 - Se animan `transform`, `opacity` y `clip-path`. La única excepción es el alto de un desplegable, con `grid-template-rows`.
@@ -244,6 +244,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, casillas, desplegables, barras de nivel, arrastrar, seleccionar días y borrar.
 - Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Un desplegable suena al abrirlo, al pasar por cada opción y al elegir. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
 - Un número suena al cambiarlo con sus flechas o con la rueda: más agudo si sube. La rueda solo actúa en el campo en el que se está, para no cambiar nada sin querer al bajar por la página.
+- Al pasar el ratón por los días de un calendario suena una nota suave, más aguda cuanto más avanza la semana.
 - En un calendario suena marcar, desmarcar, pasar de mes y elegir. Al arrastrar un día suenan cogerlo, cada hueco por el que pasa y soltarlo.
 - **Nunca** suena cada palabra ni cada tecla.
 - Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.

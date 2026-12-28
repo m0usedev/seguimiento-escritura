@@ -89,8 +89,11 @@ rellenando.
 
 `app-mes` pinta un mes con CSS Grid y se ocupa de las flechas, de pasar de mes y de arrastrar.
 No sabe nada de objetivos: recibe una **casilla** por día, con su texto y su clase, y avisa de lo
-que se hace con `pulsar`, `mover` y `pasar`. Lo usan el calendario de un objetivo, el de todos y
-los campos de fecha.
+que se hace con `pulsar`, `mover` y `pasar`. Lo usan `calendario-objetivos` y los
+campos de fecha.
+
+Hay un solo calendario de objetivos. El desplegable elige qué se ve y en qué se marca: todos o uno.
+El de cada tarjeta es el mismo, abierto en el suyo.
 
 Al pulsar un día se guarda en `dia_libre`: con el número del objetivo o vacío, si es para todos.
 Mayús + clic repite lo último que hiciste con todos los días que haya hasta el que pulsas.

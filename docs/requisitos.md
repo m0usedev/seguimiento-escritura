@@ -351,7 +351,7 @@ Ejemplo a 24 de diciembre de 2026: faltan 57.700 palabras, se escribe de lunes a
 - **Cuota de hoy:** se calcula al empezar el día y no se mueve mientras se escribe. Lo que falte o sobre se reparte entre los días siguientes.
 - **Días libres:** se marcan pulsando en el calendario, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
 - **Calendario de cada objetivo:** enseña lo hecho y, de hoy en adelante, lo que toca cada día. Los objetivos de una sola vez sin fecha, días ni ritmo no tienen nada que repartir por días, y se avisa.
-- **Calendario de todos:** un mes con todos los objetivos a la vez, cada uno con su letra y su color. Se elige si lo que se marca o se mueve es para todos o para uno.
+- **Calendario de todos:** un mes con todos los objetivos a la vez, cada uno con su letra y su color. Un desplegable elige si se ven y se marcan todos o uno solo. El calendario de cada objetivo es el mismo, abierto en el suyo. Al pulsar un objetivo dentro de un día se va a su tarjeta.
 - **Mover un día a otro:** al arrastrarlo, o con Ctrl y las flechas, los dos días se intercambian: si se escribe, si son libres. Si se lleva a un día en el que no tocaba escribir, pasa a tocar. Lo ya escrito y la fecha límite no se mueven.
 - **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 2 sesiones se pide un ritmo a mano, y no hay previsión ni «En riesgo».
 - **Metas que no son palabras:** funciona igual. Para 50 horas antes de una fecha, el plan se da en minutos al día y en sesiones.
@@ -733,6 +733,17 @@ Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cump
 | 4. Panel | Varios calendarios configurables, selección de días, filtros y gráficas | Las gráficas cuadran con las sesiones para los mismos filtros, y un calendario de palabras y otro de tiempo conviven con los mismos datos |
 | 5. Excel | Datos completos e informes a medida | El archivo abre en Excel sin avisos y sus totales coinciden con el panel |
 | 6. Remates | Ideas recomendadas, widget de calendario e instalador | Se instala y actualiza en un Windows limpio conservando los datos |
+| 7. Muestrario | Con la aplicación acabada, una página con sus paletas de colores, todos sus elementos y todos sus sonidos, para revisarlos y cambiarlos | Cada color y cada sonido se ha revisado, y lo elegido está en la aplicación y en `DESIGN.md` |
+
+### El muestrario (fase 7)
+
+Una página HTML aparte, que no va dentro de la aplicación y sale de su mismo código:
+
+- **Colores:** las paletas clara y oscura, con el nombre de cada color y dónde se usa. Se proponen variantes y se elige.
+- **Elementos:** uno de cada: botones, campos, casillas, desplegables, calendarios, avisos, tarjetas y barras, en todos sus estados.
+- **Sonidos:** una fila por sonido. En la primera columna, el actual; en las demás, alternativas. Se oyen al pulsarlas y también sobre un elemento de verdad, como un calendario por el que pasar el ratón. De cada fila se elige una.
+
+Con lo elegido se hace una versión nueva.
 
 La fase 3 se hace en tres entregas. Cada una tiene su rama, su instalador y su visto bueno:
 

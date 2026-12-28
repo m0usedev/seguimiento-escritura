@@ -13,7 +13,7 @@ Objetivos.
 - Puede ser para una parte de un proyecto, como las páginas de «borrador-1».
 - En su calendario ves qué te toca cada día y marcas días libres, para él o para todos.
 - «Calendario de todos» enseña todos los objetivos juntos. Ahí marcas días libres de una vez, y
-  cambias un día por otro arrastrándolo.
+  cambias un día por otro arrastrándolo. Al pulsar un objetivo vas a él.
 - «Ver plan» enseña también cómo está configurado, y cada opción se explica con un ejemplo al
   poner el ratón en su «i».
 - El ritmo y las medias se calculan desde la segunda sesión.
