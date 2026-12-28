@@ -49,6 +49,7 @@ Reglas:
 - El generador `@spartan-ng/cli` se instala para generar y se desinstala después. Arrastra más de 100 MB de herramientas que no hacen falta en el repositorio.
 - No uses el componente de gráficas de spartan/ui. Se apoya en una versión de TanStack Charts anterior a la 1.0, y los requisitos ya fijan ECharts.
 - Los desplegables son el `<select>` del navegador con `appearance: base-select`, en `interfaz/src/desplegable.css`. Con un WebView2 que no lo admita se ven las opciones de Windows.
+- Para elegir entre muchas cosas, `app-selector-etiquetas`: buscador, fichas con ✕ y crear al vuelo. Es propio porque el de spartan/ui trae capas flotantes y formularios que no usamos. Baja y suena como los desplegables.
 - **Nada empieza transparente del todo al abrirse una ventana.** Si no ve contenido, el navegador retiene medio segundo el primer dibujo. Se empieza con opacidad 0,01.
 - **El widget no puede engordar.** La hoja de Tailwind solo la carga la ventana principal. Compara «Initial total» de `npm run build` antes y después: no debe crecer por culpa de los componentes.
 - Colores, tamaños y radios salen de las variables de la sección 4, nunca escritos a mano.
@@ -264,6 +265,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 
 - Se entienden en un segundo. Una cifra principal, su progreso y el estado.
 - No toman el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlos sí lo reciben.
+- Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
 - Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
 
 ## 9. Textos y accesibilidad

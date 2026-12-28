@@ -22,7 +22,7 @@ Estas decisiones marcan el resto del documento.
 Estos nombres se usan igual en la interfaz, en el código y en la base de datos.
 
 - **Proyecto:** aquello que se escribe, por ejemplo la novela «Pepe Molina». Tiene nombre, color y las palabras que ya llevaba al crearlo.
-- **Etiqueta:** clasificación libre para filtrar, por ejemplo «borrador», «revisión» o «personajes». Se puede poner a proyectos, plantillas y sesiones.
+- **Etiqueta:** clasificación libre para filtrar, por ejemplo «borrador», «revisión» o «personajes». Puede ser **general**, y salir en todas partes, o **de un proyecto**, y salir solo en él.
 - **Sesión:** un rato de trabajo con principio y fin, asociado a un proyecto. Es lo único que genera datos.
 - **Aplicación:** un programa en el que se escribe, como Obsidian o Word.
 - **Salida:** cada vez que, durante una sesión, se pasa a un programa que no forma parte de ella.
@@ -169,6 +169,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Durante la sesión
 
+- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y los hitos y el premio se celebran igual. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
 - Se ven el tiempo trabajado, el avance de palabras y lo que falta para cada meta.
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
@@ -178,7 +179,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Al finalizar
 
-«Finalizar» para el tiempo, **guarda la sesión en ese momento** y muestra un resumen en la ventana principal, con sitio para una nota, etiquetas y, si se quiere, el total de palabras del proyecto que marca el editor. Desde ahí se añaden esos datos o se sigue escribiendo: «Seguir escribiendo» reabre la misma sesión y el rato en el resumen queda como una pausa a mano. Si se cierra la ventana, solo se pierde lo rellenado sin guardar.
+«Finalizar» para el tiempo, **guarda la sesión en ese momento** y muestra un resumen en la ventana principal, con sitio para una nota, etiquetas, los campos propios y, si se quiere, el total de palabras del proyecto que marca el editor. Desde ahí se añaden esos datos o se sigue escribiendo: «Seguir escribiendo» reabre la misma sesión y el rato en el resumen queda como una pausa a mano. Si se cierra la ventana, solo se pierde lo rellenado sin guardar.
 
 En una sesión interrumpida se confirma antes la hora de final, y al hacerlo se guarda.
 
@@ -186,21 +187,40 @@ La diferencia con el total del editor es un ajuste: cambia el avance, no las pal
 
 El resumen enseña también cuánto tiempo se ha llevado cada programa, trabajando y en pausa.
 
+### Etiquetas
+
+Las generales se pueden poner a proyectos, plantillas, sesiones y campos propios. Las de un proyecto, solo a sus sesiones, a sus campos y a las plantillas que lo tengan fijado. Así, cien etiquetas de un libro no estorban en los demás.
+
+- Dos proyectos pueden tener cada uno su `borrador-1`, y se cuentan por separado. En un mismo sitio no hay dos con el mismo nombre: una general no puede llamarse como una de un proyecto, ni al revés.
+- Se eligen con un buscador al que no le importan las tildes ni las mayúsculas. Salen primero las del proyecto.
+- Si no existe la que se escribe, se crea ahí mismo, para ese proyecto o para todos.
+- En la lista de Proyectos se renombran, se borran y se cambian de sitio. Una que se usa fuera de un proyecto no puede pasar a ser solo de él: se avisa de dónde está.
+
+### Campos propios
+
+Datos que se apuntan a mano al acabar cada sesión, como las páginas o los capítulos. Se crean en cada proyecto, con las etiquetas con las que salen: «Páginas» puede salir con `borrador-1` y no con `esquema`. Sin etiquetas, salen siempre.
+
+- Se apunta **lo hecho en esa sesión**, no por qué página se va. Son números enteros, de 0 en adelante, y se pueden dejar vacíos.
+- Salen en el resumen al marcar una de sus etiquetas, y en el historial, donde se corrigen o se rellenan en sesiones antiguas. Uno ya apuntado sale siempre, aunque se quite la etiqueta.
+- El proyecto enseña el total de cada campo, separado por etiqueta. Una sesión con dos etiquetas cuenta en las dos, pero una sola vez en el total. Si el campo no tiene etiquetas, se separa por las que lleven las sesiones.
+- Un campo borrado va a la papelera con lo apuntado.
+- Los objetivos, las gráficas y el Excel los podrán usar cuando lleguen, en las fases 3, 4 y 5.
+
 ### Corregir una sesión finalizada
 
-Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas y el total del editor, o borrar la sesión con sus palabras, que va a la papelera.
+Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas, los campos propios y el total del editor, o borrar la sesión con sus palabras, que va a la papelera.
 
 - El total es el que marcaba el editor **al acabar esa sesión**.
 - Si después hay otra sesión con su propio total, ese sigue valiendo: el cambio se descuenta en ella.
-- Cambiar de proyecto se lleva las palabras de la sesión.
+- Cambiar de proyecto se lleva las palabras de la sesión. Las etiquetas y los campos propios que son solo del otro proyecto se quitan, y se avisa antes.
 
 ### Papelera
 
-Las sesiones, los proyectos, las plantillas y las etiquetas no se borran al momento: van a la papelera, con un aviso para deshacerlo. Tiene su apartado en la barra lateral, donde se recuperan o se eliminan para siempre.
+Las sesiones, los proyectos, las plantillas, las etiquetas y los campos propios no se borran al momento: van a la papelera, con un aviso para deshacerlo. Tiene su apartado en la barra lateral, donde se recuperan o se eliminan para siempre.
 
 - Lo que está en la papelera no sale en ninguna lista ni suma en ningún total.
 - Se elimina solo a los **5 días**, que se pueden cambiar en los ajustes, de 1 a 365. Se comprueba al abrir la aplicación y al empezar o acabar una sesión.
-- Un proyecto se lleva sus sesiones y sus palabras, y al recuperarlo vuelven con él. No se puede borrar con una sesión abierta.
+- Un proyecto se lleva sus sesiones, sus palabras y sus etiquetas, y al recuperarlo vuelven con él. No se puede borrar con una sesión abierta.
 - Una etiqueta desaparece de todo lo que la lleva y, al recuperarla, vuelve a su sitio. Al borrar una plantilla, sus sesiones se conservan.
 - Eliminar para siempre y vaciar la papelera piden confirmación. Lo eliminado sigue en las copias de seguridad hasta que caduquen.
 - Quitar una aplicación no pasa por la papelera: pide confirmación.
@@ -219,7 +239,7 @@ Las sesiones, los proyectos, las plantillas y las etiquetas no se borran al mome
 | Palabras | Escritas, borradas, modificadas, pegadas y avance, por aplicación |
 | Antes y después de la meta | Palabras hasta cumplirse el tiempo, y palabras y minutos de más |
 | Ritmo | Palabras por hora de tiempo trabajado, también minuto a minuto |
-| Contexto | Proyecto, etiquetas, plantilla, aplicaciones y nota |
+| Contexto | Proyecto, etiquetas, plantilla, aplicaciones, nota y campos propios |
 
 ### Recuperación tras un cierre inesperado
 
@@ -411,6 +431,7 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | --- | --- |
 | `proyecto`, `etiqueta` | Proyectos y etiquetas |
 | `aplicacion` | Programas configurados y su papel: escritura o apoyo |
+| `campo`, `sesion_campo` | Campos propios de cada proyecto y lo apuntado en cada sesión |
 | `plantilla` | Configuraciones para empezar sesiones |
 | `sesion` | Inicio, fin, días que toca, estado, metas, momento en que se alcanzó cada una y qué hacer al salir |
 | `pausa` | Inicio, fin, origen y motivo de cada pausa |
@@ -641,12 +662,15 @@ Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al
 - **Racha con descansos:** días seguidos escribiendo; los días libres no la rompen.
 - **Atajo de teclado global:** iniciar, pausar y finalizar sin salir de Obsidian.
 
-### Para la próxima versión (v0.3.3)
+### Para la v0.3.4: plantillas por proyecto
 
-Pendientes de su plan.
+Aprobado y sin construir.
 
-- **Ofuscar los datos de la sesión:** un botón del widget desenfoca lo que enseña de la sesión, como el tiempo, las palabras y lo que falta para las metas, para que no distraiga al escribir. Otro toque lo vuelve a enseñar. Al finalizar la sesión se quita solo. En cada plantilla y al empezar a mano se elige si la sesión arranca ya ofuscada.
-- **Campos propios:** datos que se apuntan a mano en cada sesión, como las páginas, y que se crean en el proyecto.
+- Las plantillas generales siguen donde están y sirven de modelo. Cada proyecto tiene las suyas: se le añaden generales, se quitan o se crean solo para él.
+- Lo que se cambia desde un proyecto vale solo para ese proyecto.
+- Al guardar una general que ya usan otros proyectos, se pregunta si se les aplican los cambios y se dice cuáles son. Si se acepta, se lleva solo lo que se acaba de cambiar.
+- Al empezar, el desplegable de las dos ventanas enseña solo las del proyecto elegido. Al cambiar de proyecto se mantiene la misma plantilla si también la tiene.
+- Al actualizar, cada proyecto recibe todas las generales, y las que tenían un proyecto fijo pasan a ser solo de él. En un proyecto nuevo se eligen, con todas marcadas de entrada.
 
 ### Para más adelante
 
@@ -735,10 +759,17 @@ CREATE TABLE aplicacion (
 
 CREATE TABLE etiqueta (
   id INTEGER PRIMARY KEY,
-  nombre TEXT NOT NULL UNIQUE,
+  nombre TEXT NOT NULL,
   color TEXT,
-  borrado_en TEXT
+  borrado_en TEXT,
+  proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE -- vacío: es general
 );
+
+-- El mismo nombre puede estar en dos proyectos. Que una general no se llame como la de un
+-- proyecto lo comprueba el programa
+CREATE UNIQUE INDEX etiqueta_general ON etiqueta (nombre) WHERE proyecto_id IS NULL;
+CREATE UNIQUE INDEX etiqueta_de_proyecto ON etiqueta (proyecto_id, nombre)
+  WHERE proyecto_id IS NOT NULL;
 
 CREATE TABLE plantilla (
   id INTEGER PRIMARY KEY,
@@ -761,7 +792,8 @@ CREATE TABLE plantilla (
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
     CHECK (meta_principal IN ('palabras', 'tiempo')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
-  palabras_por_hito INTEGER      -- vacío: el de los ajustes
+  palabras_por_hito INTEGER,     -- vacío: el de los ajustes
+  ofuscar INTEGER NOT NULL DEFAULT 0 -- empezar con los datos desenfocados
 );
 
 CREATE TABLE sesion (
@@ -795,7 +827,8 @@ CREATE TABLE sesion (
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
     CHECK (meta_principal IN ('palabras', 'tiempo')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
-  palabras_por_hito INTEGER      -- vacío: el de los ajustes
+  palabras_por_hito INTEGER,     -- vacío: el de los ajustes
+  ofuscar INTEGER NOT NULL DEFAULT 0 -- empezar con los datos desenfocados
 );
 
 -- Solo puede haber una sesión sin finalizar
@@ -917,6 +950,30 @@ CREATE TABLE plantilla_etiqueta (
   PRIMARY KEY (plantilla_id, etiqueta_id)
 );
 
+-- Campos propios: datos que se apuntan a mano en cada sesión, como las páginas
+CREATE TABLE campo (
+  id INTEGER PRIMARY KEY,
+  proyecto_id INTEGER NOT NULL REFERENCES proyecto(id) ON DELETE CASCADE,
+  nombre TEXT NOT NULL,
+  borrado_en TEXT,               -- en la papelera desde entonces, en UTC
+  UNIQUE (proyecto_id, nombre)
+);
+
+-- Las etiquetas con las que sale. Sin ninguna, sale siempre
+CREATE TABLE campo_etiqueta (
+  campo_id INTEGER NOT NULL REFERENCES campo(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (campo_id, etiqueta_id)
+);
+
+-- Lo apuntado en cada sesión. Si se dejó vacío, no hay fila
+CREATE TABLE sesion_campo (
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  campo_id INTEGER NOT NULL REFERENCES campo(id) ON DELETE CASCADE,
+  valor INTEGER NOT NULL CHECK (valor >= 0),
+  PRIMARY KEY (sesion_id, campo_id)
+);
+
 -- Configuración de la interfaz, guardada como JSON
 CREATE TABLE calendario (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
@@ -934,6 +991,11 @@ SELECT r.* FROM registro_palabras r
 JOIN proyecto p ON p.id = r.proyecto_id AND p.borrado_en IS NULL
 LEFT JOIN sesion s ON s.id = r.sesion_id
 WHERE s.borrado_en IS NULL;
+
+-- Lo apuntado que cuenta: su sesión no está en la papelera
+CREATE VIEW v_valor AS
+SELECT sc.* FROM sesion_campo sc
+JOIN sesion s ON s.id = sc.sesion_id AND s.borrado_en IS NULL;
 
 CREATE VIEW v_sesion AS
 SELECT s.id, s.proyecto_id, s.modo, s.estado, s.inicio, s.fin,

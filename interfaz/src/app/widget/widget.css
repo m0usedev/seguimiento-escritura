@@ -404,13 +404,17 @@ footer button {
     box-shadow 180ms var(--muelle);
 }
 
-/* El silencio, a la izquierda y sin canto: no es de la sesión */
-footer .silencio {
-  margin: 0 auto 0 -8px;
+/* El silencio y el ojo, a la izquierda y sin canto: no cambian la sesión */
+footer .icono {
+  margin: 0 0 0 -8px;
   padding: 7px;
   background: none;
   box-shadow: none;
   color: var(--muted-foreground);
+}
+
+footer .icono + :not(.icono) {
+  margin-left: auto;
 }
 
 footer button.destacado {

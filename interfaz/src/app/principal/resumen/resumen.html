@@ -33,7 +33,8 @@
       <form class="tarjeta formulario" #formulario (submit)="guardar($event, leidos.ficha)">
         <app-campos-cierre
           [ficha]="leidos.ficha"
-          [etiquetas]="leidos.etiquetas"
+          [proyecto]="leidos.ficha.proyecto_id"
+          [campos]="leidos.campos"
           [total]="leidos.detalle.total"
           [ayuda]="ayudaTotal()"
         />

@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideSettings2 } from '@ng-icons/lucide';
+import { lucideEye, lucideEyeOff, lucideSettings2 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, fechaYHora } from '../../formato';
@@ -29,7 +29,7 @@ import { PlantillasService } from '../plantillas.service';
 @Component({
   selector: 'app-barra-sesion',
   imports: [Aviso, Cifra, Fallo, HlmButtonImports, HlmInputImports, NgIcon],
-  viewProviders: [provideIcons({ lucideSettings2 })],
+  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucideSettings2 })],
   templateUrl: './barra-sesion.html',
   styleUrl: './barra-sesion.css',
   host: { '[class.cumplida]': 'sesion().cumplida' },
@@ -84,6 +84,10 @@ export class BarraSesion {
 
   protected seguir(): void {
     void this.peticion.ejecutar(() => this.nucleo.seguir());
+  }
+
+  protected ofuscar(): void {
+    void this.peticion.ejecutar(() => this.nucleo.ofuscar(!this.sesion().ofuscada));
   }
 
   protected finalizar(): void {

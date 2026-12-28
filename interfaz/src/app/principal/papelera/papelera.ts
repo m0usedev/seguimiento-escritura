@@ -36,8 +36,9 @@ export class Papelera {
   }
 
   /** Qué es y qué vuelve con ello: «Proyecto · 12 sesiones · 1.100 palabras». */
-  protected descripcion({ tipo, inicio, sesiones, palabras }: Borrado): string {
+  protected descripcion({ tipo, proyecto, inicio, sesiones, palabras }: Borrado): string {
     const partes: string[] = [textos.tipos[tipo]];
+    if (proyecto !== null) partes.push(proyecto);
     if (inicio !== null) partes.push(fechaYHora(inicio));
     if (sesiones !== null) {
       partes.push(`${conMillares(sesiones)} ${sesiones === 1 ? textos.sesion : textos.sesiones}`);

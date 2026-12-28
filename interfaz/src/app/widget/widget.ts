@@ -151,6 +151,10 @@ export class Widget implements OnInit {
     void this.peticion.ejecutar(() => this.preferencias.cambiar({ silencio: !this.silencio() }));
   }
 
+  protected ofuscar(): void {
+    void this.peticion.ejecutar(() => this.nucleo.ofuscar(!this.sesion().ofuscada));
+  }
+
   protected cambiarFijado(): void {
     const fijado = !this.fijado();
     void this.peticion.ejecutar(async () => {

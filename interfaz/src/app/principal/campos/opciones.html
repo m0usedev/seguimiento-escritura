@@ -57,6 +57,14 @@
   </span>
 </label>
 
+<label class="casilla interrumpir">
+  <input name="ofuscar" type="checkbox" [checked]="opciones().ofuscar" />
+  <span>
+    {{ textos.ofuscar }}
+    <span class="ayuda block">{{ textos.ayudaOfuscar }}</span>
+  </span>
+</label>
+
 <app-casillas
   campo="aplicaciones"
   [titulo]="textos.aplicaciones"
@@ -130,9 +138,8 @@
   <input name="volumen" type="range" min="0" max="100" [value]="opciones().volumen" #volumen />
 </label>
 
-<app-casillas
-  campo="etiquetas"
+<app-selector-etiquetas
   [titulo]="comun.etiquetas"
-  [elementos]="etiquetas()"
-  [marcados]="opciones().etiquetas"
+  [proyecto]="proyecto()"
+  [marcadas]="opciones().etiquetas"
 />

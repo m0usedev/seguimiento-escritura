@@ -8,7 +8,7 @@
     </label>
     <label class="campo ancho">
       {{ textos.proyecto }}
-      <select hlmInput name="proyecto">
+      <select hlmInput name="proyecto" (change)="cambiarProyecto($event)">
         <option value="">{{ textos.ultimoProyecto }}</option>
         @for (proyecto of proyectos(); track proyecto.id) {
           <option [value]="proyecto.id" [selected]="proyecto.id === abierto.ficha.proyecto_id">
@@ -20,7 +20,7 @@
     <app-campos-opciones
       [opciones]="abierto.ficha"
       [aplicaciones]="aplicaciones()"
-      [etiquetas]="etiquetas()"
+      [proyecto]="proyecto()"
     />
     <div class="acciones">
       <button type="submit" hlmBtn [disabled]="peticion.ocupado()">{{ textos.guardar }}</button>

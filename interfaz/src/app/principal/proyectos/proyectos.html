@@ -51,6 +51,11 @@
             @if (nombres(proyecto); as nombres) {
               <p class="ayuda">{{ comun.etiquetas }}: {{ nombres }}</p>
             }
+            @for (campo of camposDe(proyecto.id); track campo.id) {
+              <p>
+                {{ campo.nombre }} <span class="ayuda">{{ totales(campo) }}</span>
+              </p>
+            }
           </div>
           @if (proyecto.id === enUso()) {
             <span hlmBadge><ng-icon name="lucideCheck" />{{ textos.enUso }}</span>
@@ -82,6 +87,14 @@
               [ngTemplateOutletContext]="{ $implicit: textos.guardarPalabras }"
             />
           </form>
+        } @else if (abierto('campos', proyecto.id)) {
+          <app-campos-propios
+            class="despliega mt-4 block"
+            [proyecto]="proyecto.id"
+            [campos]="camposDe(proyecto.id)"
+            [releer]="cargar"
+            (cerrar)="formulario.set(null)"
+          />
         } @else {
           <div class="acciones">
             <button
@@ -103,6 +116,16 @@
               (click)="formulario.set({ tipo: 'editar', id: proyecto.id })"
             >
               {{ comun.editar }}
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="abrir"
+              (click)="formulario.set({ tipo: 'campos', id: proyecto.id })"
+            >
+              {{ textos.campos }}
             </button>
             <button
               type="button"
@@ -176,7 +199,7 @@
 
 <details class="tarjeta">
   <summary class="subtitulo" data-sonido="abrir">{{ comun.etiquetas }}</summary>
-  <app-etiquetas class="despliega block" />
+  <app-etiquetas class="despliega block" [proyectos]="todos() ?? []" />
 </details>
 
 <ng-template #ficha let-proyecto>
@@ -201,11 +224,11 @@
       {{ textos.color }}
       <input hlmInput name="color" type="color" [value]="proyecto?.color ?? COLOR_INICIAL" />
     </label>
-    <app-casillas
-      campo="etiquetas"
+    <!-- Clasifican unos proyectos frente a otros: solo tienen sentido las generales -->
+    <app-selector-etiquetas
       [titulo]="comun.etiquetas"
-      [elementos]="etiquetas()"
-      [marcados]="proyecto?.etiquetas ?? []"
+      [proyecto]="null"
+      [marcadas]="proyecto?.etiquetas ?? []"
     />
     <ng-container
       [ngTemplateOutlet]="botones"

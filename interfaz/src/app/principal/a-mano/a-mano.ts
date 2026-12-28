@@ -1,4 +1,4 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { NucleoService } from '../../nucleo.service';
@@ -7,7 +7,8 @@ import { TEXTOS } from '../../textos';
 import { CamposOpciones } from '../campos/opciones';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import { Aplicacion, DatosService, Etiqueta, Opciones, Proyecto } from '../datos.service';
+import { Aplicacion, DatosService, Opciones, Proyecto } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
 import { leerFormulario, leerOpciones, opcionesNormales } from '../formularios';
 import { PlantillasService } from '../plantillas.service';
 
@@ -15,7 +16,6 @@ import { PlantillasService } from '../plantillas.service';
 interface Datos {
   proyectos: Proyecto[];
   aplicaciones: Aplicacion[];
-  etiquetas: Etiqueta[];
 }
 
 /** Empieza una sesión eligiendo cada opción, a partir de la plantilla elegida si la hay. */
@@ -27,6 +27,7 @@ interface Datos {
 export class AMano {
   private readonly datos = inject(DatosService);
   private readonly plantillas = inject(PlantillasService);
+  private readonly etiquetas = inject(EtiquetasService);
   protected readonly sesion = inject(NucleoService).sesion;
 
   readonly cerrar = output();
@@ -43,16 +44,27 @@ export class AMano {
     return elegida ?? opcionesNormales(todas);
   });
 
+  /** El que sale puesto al abrirlo: el que está en uso o, si no hay, el primero. */
+  private readonly inicial = computed(
+    () => this.sesion().proyecto?.id ?? this.leidos()?.proyectos[0]?.id ?? null,
+  );
+  /** El elegido en el formulario, que decide qué etiquetas se ofrecen. */
+  protected readonly proyecto = linkedSignal(() => this.inicial());
+
   constructor() {
     void this.peticion.ejecutar(async () => {
-      const [proyectos, aplicaciones, etiquetas] = await Promise.all([
+      const [proyectos, aplicaciones] = await Promise.all([
         this.datos.proyectos(),
         this.datos.aplicaciones(),
-        this.datos.etiquetas(),
+        this.etiquetas.cargar(),
       ]);
       const activos = proyectos.filter(({ archivado }) => !archivado);
-      this.leidos.set({ proyectos: activos, aplicaciones, etiquetas });
+      this.leidos.set({ proyectos: activos, aplicaciones });
     });
+  }
+
+  protected cambiarProyecto(suceso: Event): void {
+    this.proyecto.set(Number((suceso.target as HTMLSelectElement).value));
   }
 
   /** Inicia la sesión. Al empezar, la ventana principal cierra este formulario. */

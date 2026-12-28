@@ -14,6 +14,8 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/003_sonido_por_meta.sql"),
     include_str!("../migraciones/004_papelera_y_meta_principal.sql"),
     include_str!("../migraciones/005_efectos_por_ventana.sql"),
+    include_str!("../migraciones/006_campos_y_ofuscacion.sql"),
+    include_str!("../migraciones/007_etiquetas_por_proyecto.sql"),
 ];
 
 /// La base de datos abierta.
@@ -42,7 +44,7 @@ impl Base {
         conexion.execute_batch(
             "PRAGMA journal_mode = WAL;
              PRAGMA synchronous = FULL;
-             PRAGMA foreign_keys = ON;",
+             PRAGMA foreign_keys = OFF;",
         )?;
 
         let aplicadas: u32 = conexion.query_row("PRAGMA user_version", [], |fila| fila.get(0))?;
@@ -61,17 +63,34 @@ impl Base {
             // Una transacción se aplica entera o nada: nunca queda una a medias.
             let transaccion = conexion.transaction()?;
             transaccion.execute_batch(migracion)?;
+            comprobar_relaciones(&transaccion)?;
             transaccion.pragma_update(None, "user_version", posicion as u32 + 1)?;
             transaccion.commit()?;
         }
+        conexion.pragma_update(None, "foreign_keys", true)?;
         Ok(Self { conexion })
     }
+}
+
+/// Comprueba que una migración no ha dejado nada apuntando a algo que ya no existe.
+///
+/// Mientras se migra, SQLite no vigila esas relaciones: si lo hiciera, rehacer una tabla
+/// borraría en cadena todo lo que depende de ella.
+fn comprobar_relaciones(conexion: &Connection) -> Resultado<()> {
+    let rotas = conexion.prepare("PRAGMA foreign_key_check")?.exists(())?;
+    if rotas {
+        return Err(ErrorDatos::NoValido(
+            "No se han podido actualizar los datos: hay relaciones rotas.",
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 pub(crate) mod pruebas {
     use super::*;
     use crate::ajustes::Preferencias;
+    use crate::papelera::Tipo;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -184,6 +203,60 @@ pub(crate) mod pruebas {
             .query_row("PRAGMA user_version", [], |fila| fila.get(0))
             .unwrap();
         assert_eq!(esquema, 1);
+    }
+
+    /// La 007 rehace la tabla de etiquetas: las que ya estaban puestas tienen que seguir.
+    #[test]
+    fn las_etiquetas_siguen_puestas_al_hacerlas_por_proyecto() {
+        let conexion = Connection::open_in_memory().unwrap();
+        // En memoria no hay de qué hacer copia: se migra a mano hasta la 006.
+        for migracion in &MIGRACIONES[..6] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO proyecto (id, nombre, color, creado_en)
+                   VALUES (1, 'Novela', '#1f6f5c', '2026-12-20T10:00:00Z');
+                 INSERT INTO sesion (id, proyecto_id, estado, inicio, fin, dia_inicio, dia_fin,
+                   ultima_senal) VALUES (1, 1, 'finalizada', '2026-12-20T10:00:00Z',
+                   '2026-12-20T10:30:00Z', '2026-12-20', '2026-12-20', '2026-12-20T10:30:00Z');
+                 INSERT INTO plantilla (id, nombre) VALUES (1, 'Mañanas');
+                 INSERT INTO campo (id, proyecto_id, nombre) VALUES (1, 1, 'Páginas');
+                 INSERT INTO etiqueta (id, nombre, borrado_en) VALUES (4, 'borrador', NULL),
+                   (9, 'esquema', '2026-12-20T10:00:00Z');
+                 INSERT INTO proyecto_etiqueta VALUES (1, 4), (1, 9);
+                 INSERT INTO sesion_etiqueta VALUES (1, 4), (1, 9);
+                 INSERT INTO plantilla_etiqueta VALUES (1, 4);
+                 INSERT INTO campo_etiqueta VALUES (1, 4);",
+            )
+            .unwrap();
+        let puestas = |conexion: &Connection| -> i64 {
+            conexion
+                .query_row(
+                    "SELECT (SELECT count(*) FROM proyecto_etiqueta)
+                       + (SELECT count(*) FROM sesion_etiqueta)
+                       + (SELECT count(*) FROM plantilla_etiqueta)
+                       + (SELECT count(*) FROM campo_etiqueta)",
+                    [],
+                    |fila| fila.get(0),
+                )
+                .unwrap()
+        };
+        conexion.pragma_update(None, "foreign_keys", false).unwrap();
+        conexion.execute_batch(MIGRACIONES[6]).unwrap();
+        comprobar_relaciones(&conexion).unwrap();
+        conexion.pragma_update(None, "foreign_keys", true).unwrap();
+        assert_eq!(puestas(&conexion), 6);
+
+        let mut base = Base { conexion };
+        let etiquetas = base.etiquetas().unwrap();
+        assert_eq!((etiquetas[0].id, etiquetas[0].proyecto_id), (4, None));
+        base.recuperar(Tipo::Etiqueta, 9).unwrap();
+        assert_eq!(base.proyectos().unwrap()[0].etiquetas, [4, 9]);
+        // Y la tabla nueva vuelve a estar vigilada: eliminar una quita también dónde estaba.
+        base.borrar(Tipo::Etiqueta, 4, 0).unwrap();
+        base.eliminar(Tipo::Etiqueta, 4).unwrap();
+        assert_eq!(puestas(&base.conexion), 2);
     }
 
     /// La plantilla de una 0.3.0 de prueba suena igual en las dos metas al actualizar.

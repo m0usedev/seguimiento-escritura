@@ -1,0 +1,70 @@
+<label class="titulo-campo" [for]="id">{{ titulo() }}</label>
+<div class="caja">
+  @for (etiqueta of elegidas(); track etiqueta.id) {
+    <span class="ficha">
+      {{ etiqueta.nombre }}
+      <input type="hidden" name="etiquetas" [value]="etiqueta.id" />
+      <button
+        type="button"
+        data-sonido="desmarcar"
+        [attr.aria-label]="textos.quitar + ' ' + etiqueta.nombre"
+        (click)="quitar(etiqueta.id)"
+      >
+        <ng-icon name="lucideX" />
+      </button>
+    </span>
+  }
+  <input
+    #campo
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    maxlength="60"
+    aria-autocomplete="list"
+    [id]="id"
+    [placeholder]="textos.buscar"
+    [attr.aria-expanded]="abierta()"
+    [attr.aria-controls]="abierta() ? id + '-lista' : null"
+    [attr.aria-activedescendant]="abierta() && opciones().length ? id + '-' + senalada() : null"
+    [value]="texto()"
+    (input)="escribir(campo.value)"
+    (focus)="abrir()"
+    (click)="abrir()"
+    (blur)="abierta.set(false)"
+    (keydown)="teclear($event)"
+  />
+</div>
+
+@if (abierta()) {
+  <!-- Al pulsar en la lista, el campo no pierde el foco: así no se cierra -->
+  <ul
+    class="lista"
+    role="listbox"
+    aria-multiselectable="true"
+    [id]="id + '-lista'"
+    [attr.aria-label]="titulo()"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (opcion of opciones(); track opcion.clave; let i = $index) {
+      @if (opcion.grupo !== opciones()[i - 1]?.grupo) {
+        <li class="rotulo" role="presentation">{{ opcion.grupo }}</li>
+      }
+      <!-- Con el teclado se elige desde el campo, que es quien tiene siempre el foco -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+      <li
+        class="opcion"
+        role="option"
+        [id]="id + '-' + i"
+        [class.senalada]="i === senalada()"
+        [attr.aria-selected]="false"
+        (mousemove)="senalar(i)"
+        (click)="elegir(opcion)"
+      >
+        {{ opcion.texto }}
+      </li>
+    } @empty {
+      <li class="rotulo" role="presentation">{{ textos.sinOpciones }}</li>
+    }
+  </ul>
+}
+<app-fallo [texto]="peticion.fallo()" />

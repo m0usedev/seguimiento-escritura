@@ -15,6 +15,7 @@ describe('Widget', () => {
     pausar: vi.fn(),
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
+    ofuscar: vi.fn(),
     elegirProyecto: vi.fn(),
     elegirPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
@@ -102,6 +103,29 @@ describe('Widget', () => {
     await new Promise((seguir) => setTimeout(seguir));
     await pantalla.whenStable();
     expect(montando()).toBe(false);
+  });
+
+  it('el ojo esconde las cifras, pero no si se está contando', async () => {
+    const ojo = () => elemento().querySelector<HTMLButtonElement>('.ojo');
+    expect(ojo()).toBeNull();
+    sesion.set({
+      ...SIN_SESION,
+      situacion: 'activa',
+      contando: true,
+      ofuscada: true,
+      avance: 250,
+      meta_palabras: 500,
+    });
+    await pantalla.whenStable();
+    expect(elemento().querySelector('.cifras')!.classList.contains('ofuscado')).toBe(true);
+    expect(elemento().querySelector<HTMLElement>('.barra')!.style.getPropertyValue('--p')).toBe(
+      '0',
+    );
+    expect(texto('.estado')).toBe('Contando');
+    expect(elemento().querySelector('.estado')!.closest('.ofuscado')).toBeNull();
+    ojo()!.click();
+    await pantalla.whenStable();
+    expect(nucleo.ofuscar).toHaveBeenCalledWith(false);
   });
 
   it('deja elegir la plantilla y editarla', async () => {

@@ -1,0 +1,95 @@
+<app-fallo [texto]="peticion.fallo()" />
+<p class="ayuda">{{ textos.ayuda }}</p>
+
+<ul class="pila filas" appRecolocar>
+  @for (campo of campos(); track campo.id) {
+    <li animate.enter="entra" animate.leave="sale">
+      @if (editando() === campo.id) {
+        <form class="formulario" (submit)="editar($event, campo.id)">
+          <ng-container
+            [ngTemplateOutlet]="ficha"
+            [ngTemplateOutletContext]="{ $implicit: campo }"
+          />
+          <div class="acciones">
+            <button type="submit" hlmBtn [disabled]="peticion.ocupado()">
+              {{ comun.guardar }}
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              data-sonido="cerrar"
+              (click)="editando.set(null)"
+            >
+              {{ comun.cancelar }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="fila">
+          <div class="min-w-0">
+            <p>{{ campo.nombre }}</p>
+            <p class="ayuda">{{ cuandoSale(campo) }}</p>
+          </div>
+          <div class="acciones">
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="abrir"
+              (click)="editando.set(campo.id)"
+            >
+              {{ comun.editar }}
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              data-sonido="quitar"
+              [disabled]="peticion.ocupado()"
+              (click)="borrar(campo.id)"
+            >
+              {{ comun.borrar }}
+            </button>
+          </div>
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+@if (editando() === null) {
+  <form class="formulario" (submit)="crear($event)">
+    <ng-container [ngTemplateOutlet]="ficha" [ngTemplateOutletContext]="{ $implicit: null }" />
+    <div class="acciones">
+      <button type="submit" hlmBtn variant="outline" [disabled]="peticion.ocupado()">
+        {{ textos.anadir }}
+      </button>
+      <button type="button" hlmBtn variant="ghost" data-sonido="cerrar" (click)="cerrar.emit()">
+        {{ textos.cerrar }}
+      </button>
+    </div>
+  </form>
+}
+
+<ng-template #ficha let-campo>
+  <label class="campo ancho">
+    {{ campo ? comun.nombre : textos.nuevo }}
+    <input
+      hlmInput
+      name="nombre"
+      required
+      maxlength="60"
+      [placeholder]="textos.ejemplo"
+      [value]="campo?.nombre ?? ''"
+    />
+  </label>
+  <app-selector-etiquetas
+    [titulo]="textos.etiquetas"
+    [proyecto]="proyecto()"
+    [marcadas]="campo ? campo.etiquetas : deNuevo()"
+  />
+  <p class="ayuda">{{ textos.ayudaEtiquetas }}</p>
+</ng-template>

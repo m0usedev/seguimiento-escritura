@@ -55,3 +55,11 @@ export function paraCampo(momento: number): string {
 export function desdeCampo(valor: string): number {
   return Math.floor(new Date(valor).getTime() / 1000);
 }
+
+/** Un texto para buscar en él sin que importen las tildes ni las mayúsculas. */
+export function sinTildes(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}

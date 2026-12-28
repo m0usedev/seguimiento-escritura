@@ -4,6 +4,7 @@ use nucleo::{bloques, partes, OrigenPausa, PausaPasada, Tramo};
 use rusqlite::{Connection, Row};
 use serde::Serialize;
 
+use crate::campos::{leer_valores, Valor};
 use crate::etiquetas::ETIQUETAS_DE_SESION;
 use crate::plantillas::MetaPrincipal;
 use crate::sesiones::total_al_acabar;
@@ -37,6 +38,8 @@ pub struct FichaSesion {
     pub meta_palabras_en: Option<i64>,
     pub nota: Option<String>,
     pub etiquetas: Vec<i64>,
+    /// Los campos propios que se rellenaron.
+    pub campos: Vec<Valor>,
 }
 
 /// Una pausa.
@@ -107,6 +110,7 @@ impl Base {
         let mut fichas: Vec<FichaSesion> = filas.collect::<Result<_, _>>()?;
         for ficha in &mut fichas {
             ficha.etiquetas = ETIQUETAS_DE_SESION.leer(&self.conexion, ficha.id)?;
+            ficha.campos = leer_valores(&self.conexion, ficha.id)?;
         }
         Ok(fichas)
     }
@@ -117,6 +121,7 @@ impl Base {
             self.conexion
                 .query_row(&format!("{FICHA} WHERE v.id = ?1"), [sesion], leer_ficha)?;
         ficha.etiquetas = ETIQUETAS_DE_SESION.leer(&self.conexion, sesion)?;
+        ficha.campos = leer_valores(&self.conexion, sesion)?;
         Ok(ficha)
     }
 
@@ -258,6 +263,7 @@ fn leer_ficha(fila: &Row) -> rusqlite::Result<FichaSesion> {
         meta_palabras_en: fila.get("palabras_en_s")?,
         nota: fila.get("nota")?,
         etiquetas: Vec::new(),
+        campos: Vec::new(),
     })
 }
 
@@ -272,7 +278,7 @@ mod pruebas {
     fn las_ultimas_primero_y_solo_las_finalizadas() {
         let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
-        let etiqueta = base.crear_etiqueta("borrador").unwrap();
+        let etiqueta = base.crear_etiqueta("borrador", None).unwrap();
         let opciones = Opciones::por_defecto(vec![]);
         for inicio in [1_000, 2_000, 3_000] {
             let sesion = base

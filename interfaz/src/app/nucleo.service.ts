@@ -32,6 +32,8 @@ export interface VistaSesion {
   meta_principal: MetaPrincipal;
   /** Se ha parado sola al cumplir la meta y espera a que se decida si seguir. */
   cumplida: boolean;
+  /** El tiempo y las palabras se enseñan desenfocados, para que no distraigan. */
+  ofuscada: boolean;
   pausa: 'manual' | 'salida' | 'suspension' | null;
   salido_a: string | null;
   fin: number | null;
@@ -69,6 +71,7 @@ export const SIN_SESION: VistaSesion = {
   meta_palabras: null,
   meta_principal: 'palabras',
   cumplida: false,
+  ofuscada: false,
   pausa: null,
   salido_a: null,
   fin: null,
@@ -123,6 +126,11 @@ export class NucleoService {
   /** Reanuda, continúa una sesión interrumpida o reabre la recién finalizada. */
   seguir(): Promise<void> {
     return invoke('seguir_sesion');
+  }
+
+  /** Desenfoca los datos de la sesión en las dos ventanas, o los vuelve a enseñar. */
+  ofuscar(ofuscar: boolean): Promise<void> {
+    return invoke('ofuscar_sesion', { ofuscar });
   }
 
   /** Finaliza la sesión, que queda guardada, y abre su resumen en la ventana principal. */

@@ -99,7 +99,12 @@
       </select>
     }
   } @else {
-    <div class="cifras" data-tauri-drag-region>
+    <div
+      class="cifras"
+      [class.ofuscado]="sesion().ofuscada"
+      [attr.aria-hidden]="sesion().ofuscada"
+      data-tauri-drag-region
+    >
       <p class="tiempo" data-tauri-drag-region>
         <strong data-tauri-drag-region>{{ marcador().tiempo }}</strong>
         @if (!marcador().tiempo.includes('+')) {
@@ -116,7 +121,12 @@
         {{ conMillares(sesion().borradas) }} {{ deSesion.borradas }}
       </p>
       @if (marcador().progreso; as progreso) {
-        <div class="barra" [class.llena]="progreso === 1" [style.--p]="progreso"></div>
+        <!-- Desenfocada se seguiría viendo cuánto falta: se deja vacía -->
+        <div
+          class="barra"
+          [class.llena]="progreso === 1"
+          [style.--p]="sesion().ofuscada ? 0 : progreso"
+        ></div>
       }
     </div>
   }
@@ -154,6 +164,24 @@
           }
         </svg>
       </button>
+      @if (sesion().situacion === 'activa' || sesion().situacion === 'en_pausa') {
+        <button
+          type="button"
+          class="icono ojo"
+          [attr.aria-label]="sesion().ofuscada ? deSesion.ensenar : deSesion.ofuscar"
+          [title]="sesion().ofuscada ? deSesion.ensenar : deSesion.ofuscar"
+          (click)="ofuscar()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+            @if (sesion().ofuscada) {
+              <path d="M4 4l16 16" />
+            } @else {
+              <circle cx="12" cy="12" r="3" />
+            }
+          </svg>
+        </button>
+      }
       @switch (sesion().situacion) {
         @case ('ninguna') {
           @if (sesion().plantilla; as plantilla) {

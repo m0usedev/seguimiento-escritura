@@ -4,6 +4,7 @@
 //! Solo traducen: las reglas están en `nucleo` y `datos`.
 
 pub mod aplicaciones;
+pub mod campos;
 pub mod copias;
 pub mod etiquetas;
 pub mod papelera;

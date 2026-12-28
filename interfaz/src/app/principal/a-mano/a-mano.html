@@ -7,7 +7,7 @@
   <form class="tarjeta formulario" (submit)="iniciar($event)">
     <label class="campo ancho">
       {{ textos.proyecto }}
-      <select hlmInput name="proyecto">
+      <select hlmInput name="proyecto" (change)="cambiarProyecto($event)">
         @for (proyecto of leidos.proyectos; track proyecto.id) {
           <option [value]="proyecto.id" [selected]="proyecto.id === sesion().proyecto?.id">
             {{ proyecto.nombre }}
@@ -18,7 +18,7 @@
     <app-campos-opciones
       [opciones]="opciones()"
       [aplicaciones]="leidos.aplicaciones"
-      [etiquetas]="leidos.etiquetas"
+      [proyecto]="proyecto()"
     />
     <div class="acciones">
       <button type="submit" hlmBtn data-sonido="empezar" [disabled]="peticion.ocupado()">

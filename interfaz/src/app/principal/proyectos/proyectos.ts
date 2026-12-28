@@ -11,18 +11,19 @@ import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
-import { Casillas } from '../campos/casillas';
+import { CamposPropios } from '../campos-propios/campos-propios';
 import { BorradoService } from '../borrado.service';
 import { Aviso } from '../comun/aviso';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import { DatosService, FichaProyecto, Proyecto } from '../datos.service';
+import { Campo, DatosService, FichaProyecto, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Etiquetas } from '../etiquetas/etiquetas';
 import { leerFormulario, marcadas } from '../formularios';
+import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 
 /** Qué formulario está abierto: el de crear, o uno de un proyecto concreto. */
-type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano'; id: number };
+type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano' | 'campos'; id: number };
 
 /** El color que se propone a un proyecto nuevo. */
 const COLOR_INICIAL = '#0f766e';
@@ -32,8 +33,8 @@ const COLOR_INICIAL = '#0f766e';
   selector: 'app-proyectos',
   imports: [
     Aviso,
+    CamposPropios,
     Cargando,
-    Casillas,
     Cifra,
     Etiquetas,
     Fallo,
@@ -43,6 +44,7 @@ const COLOR_INICIAL = '#0f766e';
     NgIcon,
     NgTemplateOutlet,
     Recolocar,
+    SelectorEtiquetas,
   ],
   viewProviders: [provideIcons({ lucideCheck })],
   templateUrl: './proyectos.html',
@@ -60,29 +62,29 @@ export class Proyectos {
   protected readonly hoy = hoy;
   protected readonly peticion = new Peticion();
 
-  private readonly todos = signal<Proyecto[] | null>(null);
+  protected readonly todos = signal<Proyecto[] | null>(null);
+  private readonly campos = signal<Campo[]>([]);
   protected readonly cargados = computed(() => this.todos() !== null);
   protected readonly activos = computed(() => (this.todos() ?? []).filter((p) => !p.archivado));
   protected readonly archivados = computed(() => (this.todos() ?? []).filter((p) => p.archivado));
   protected readonly haySesion = computed(() => this.nucleo.sesion().situacion !== 'ninguna');
   protected readonly enUso = computed(() => this.nucleo.sesion().proyecto?.id);
   private readonly almacen = inject(EtiquetasService);
-  /** Las carga la lista de etiquetas, que está en este mismo apartado. */
   protected readonly etiquetas = this.almacen.todas;
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {
     // Se carga al abrir y otra vez al empezar o terminar una sesión, que cambia los totales,
-    // y al borrar o recuperar una etiqueta, que cambia quién la lleva.
+    // y al cambiar o borrar una etiqueta, que cambia quién la lleva.
     effect(() => {
       this.haySesion();
-      this.almacen.borradas();
+      this.almacen.cambios();
       void this.peticion.ejecutar(() => this.cargar());
     });
   }
 
   /** Si está abierto ese formulario en ese proyecto. */
-  protected abierto(tipo: 'editar' | 'a-mano', id: number): boolean {
+  protected abierto(tipo: 'editar' | 'a-mano' | 'campos', id: number): boolean {
     const formulario = this.formulario();
     return formulario?.tipo === tipo && formulario.id === id;
   }
@@ -93,6 +95,24 @@ export class Proyectos {
       .filter(({ id }) => proyecto.etiquetas.includes(id))
       .map(({ nombre }) => nombre)
       .join(', ');
+  }
+
+  /** Los campos propios de un proyecto. */
+  protected camposDe(proyecto: number): Campo[] {
+    return this.campos().filter(({ proyecto_id }) => proyecto_id === proyecto);
+  }
+
+  /**
+   * Lo que suma un campo: «borrador-1: 200 · borrador-2: 210 · total: 410». Con una sola
+   * parte, el total sobra.
+   */
+  protected totales({ total, por_etiqueta, resto }: Campo): string {
+    const { total: enTotal, resto: otras } = TEXTOS.camposPropios;
+    const partes = por_etiqueta.map(({ nombre, total }) => `${nombre}: ${conMillares(total)}`);
+    if (!partes.length) return conMillares(total);
+    if (resto) partes.push(`${otras}: ${conMillares(resto)}`);
+    if (partes.length > 1) partes.push(`${enTotal}: ${conMillares(total)}`);
+    return partes.join(' · ');
   }
 
   protected elegir(id: number): void {
@@ -137,7 +157,14 @@ export class Proyectos {
     if (correcto) this.formulario.set(null);
   }
 
-  private async cargar(): Promise<void> {
-    this.todos.set(await this.datos.proyectos());
-  }
+  /** Con flecha, porque también se le pasa a la lista de campos para que lo use ella. */
+  protected readonly cargar = async (): Promise<void> => {
+    const [proyectos, campos] = await Promise.all([
+      this.datos.proyectos(),
+      this.datos.campos(),
+      this.almacen.cargar(),
+    ]);
+    this.todos.set(proyectos);
+    this.campos.set(campos);
+  };
 }

@@ -38,6 +38,11 @@ body {
   white-space: nowrap;
 }
 
+/* Datos que se han pedido no ver, para que no distraigan */
+.ofuscado {
+  filter: blur(8px);
+}
+
 /* Un papelito de un premio. Lo crea y lo quita `movimiento/animar.ts`. */
 .papelito {
   position: fixed;
