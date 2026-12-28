@@ -110,7 +110,11 @@ export class MesEnCuadricula {
 
   protected readonly contenido = contentChild<TemplateRef<unknown>>('casilla');
   protected readonly textos = TEXTOS.mes;
-  protected readonly hoy = hoy();
+  /** Se vuelve a mirar con cada mes que llega: la ventana puede seguir abierta mañana. */
+  protected readonly hoy = computed(() => {
+    this.mes();
+    return hoy();
+  });
 
   /** El mes con el lado por el que llega: 1 por la derecha y -1 por la izquierda. */
   protected readonly visible = linkedSignal<Mes, Mes & { sentido: number }>({
@@ -129,7 +133,7 @@ export class MesEnCuadricula {
     const { casillas } = this.mes();
     const esta = (dia: string | null | undefined) => casillas.find((una) => una.dia === dia)?.dia;
     const elegida = casillas.find(({ clases }) => clases === 'elegida')?.dia;
-    return esta(this.visitado()) ?? elegida ?? esta(this.hoy) ?? casillas[0]?.dia;
+    return esta(this.visitado()) ?? elegida ?? esta(this.hoy()) ?? casillas[0]?.dia;
   });
   /** El día que tiene que recibir el foco cuando llegue su mes. */
   private pendiente: string | null = null;

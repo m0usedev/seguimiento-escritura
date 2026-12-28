@@ -50,7 +50,7 @@
           [attr.data-sonido]="casilla.sonido"
           [attr.aria-pressed]="casilla.pulsada"
           [attr.aria-label]="casilla.nombre"
-          [attr.aria-current]="casilla.dia === hoy ? 'date' : null"
+          [attr.aria-current]="casilla.dia === hoy() ? 'date' : null"
           [title]="casilla.nombre"
           [disabled]="casilla.desactivada"
           [tabindex]="casilla.dia === entrada() ? 0 : -1"

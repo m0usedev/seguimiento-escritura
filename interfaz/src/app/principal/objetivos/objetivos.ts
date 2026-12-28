@@ -42,6 +42,9 @@ type Panel = 'plan' | 'editar';
 /** Qué está abierto: el formulario de crear o algo de un objetivo concreto. */
 type Abierto = { tipo: 'nuevo' } | { tipo: Panel; id: number; enfocar?: Enfocado };
 
+/** Cada cuánto se pone al día el calendario mientras se escribe. Leerlo es lo que más cuesta. */
+const ESPERA_DEL_CALENDARIO = 15_000;
+
 /** Lo que hace falta para rellenar un objetivo. */
 interface Opciones {
   proyectos: Proyecto[];
@@ -100,6 +103,9 @@ export class Objetivos {
   protected readonly activos = computed(() => (this.todos() ?? []).filter((o) => !o.archivado));
   protected readonly archivados = computed(() => (this.todos() ?? []).filter((o) => o.archivado));
   protected readonly abierto = signal<Abierto | null>(null);
+  /** Sube cada vez que el calendario tiene que volver a leerse. */
+  protected readonly version = signal(0);
+  private espera?: ReturnType<typeof setTimeout>;
   private readonly situacion = computed(() => this.sesion().situacion);
 
   constructor() {
@@ -108,11 +114,26 @@ export class Objetivos {
       this.situacion();
       void this.peticion.ejecutar(() => this.cargar());
     });
-    const escucha = this.datos.alGuardar(() => this.refrescar());
-    inject(DestroyRef).onDestroy(() => void escucha.then((dejar) => dejar()));
+    const escucha = this.datos.alGuardar(() => this.avanzar());
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.espera);
+      void escucha.then((dejar) => dejar());
+    });
   }
 
-  /** Vuelve a leer cómo van, porque se ha escrito algo más o puede ser otro día. */
+  /** Se ha guardado lo que se está escribiendo: la lista avanza ya, y el calendario espera. */
+  private avanzar(): void {
+    void this.refresco.ejecutar(() => this.leerLista());
+    this.espera ??= setTimeout(() => this.releerCalendario(), ESPERA_DEL_CALENDARIO);
+  }
+
+  private releerCalendario(): void {
+    clearTimeout(this.espera);
+    this.espera = undefined;
+    this.version.update((version) => version + 1);
+  }
+
+  /** Vuelve a leer cómo van, porque ha cambiado algún día o puede ser otro. */
   protected readonly refrescar = (): void => {
     void this.refresco.ejecutar(() => this.leer());
   };
@@ -301,6 +322,11 @@ export class Objetivos {
   }
 
   private async leer(): Promise<void> {
+    await this.leerLista();
+    this.releerCalendario();
+  }
+
+  private async leerLista(): Promise<void> {
     this.todos.set(await this.datos.objetivos());
   }
 

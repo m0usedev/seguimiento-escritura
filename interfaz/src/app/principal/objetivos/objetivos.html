@@ -47,6 +47,7 @@
       <div class="columna">
         <app-calendario-objetivos
           [objetivos]="enCalendario()"
+          [version]="version()"
           [campos]="opciones().campos"
           [elegido]="soloUno()"
           (elegidoChange)="pedido.set($event)"

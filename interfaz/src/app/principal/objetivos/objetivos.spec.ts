@@ -217,6 +217,22 @@ describe('Objetivos', () => {
     expect(texto()).toContain('Hoy te quedan 300 palabras.');
   });
 
+  it('al escribir, el calendario se lee como mucho cada 15 segundos', async () => {
+    const leidos = () => datos.calendarioDeTodos.mock.calls.length;
+    const antes = leidos();
+    vi.useFakeTimers();
+    for (let i = 0; i < 5; i++) guardado();
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(leidos()).toBe(antes);
+    await vi.advanceTimersByTimeAsync(2_000);
+    vi.useRealTimers();
+    await esperar();
+    expect(leidos()).toBe(antes + 1);
+    // Lo que se cambia a mano se ve al momento.
+    await pulsar('Archivar');
+    expect(leidos()).toBe(antes + 2);
+  });
+
   it('con los datos ofuscados, tapa solo los de la sesión abierta', async () => {
     sesion.set({ ...sesion(), ofuscada: true });
     await esperar();

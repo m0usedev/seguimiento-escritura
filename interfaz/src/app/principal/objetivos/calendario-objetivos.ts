@@ -84,6 +84,8 @@ export class CalendarioObjetivos {
   readonly campos = input.required<readonly Campo[]>();
   /** El que se ve, y en el que se marca y se mueve. Vacío: todos. */
   readonly elegido = model<number | null>(null);
+  /** Cambia cuando hay que volver a leer el mes. */
+  readonly version = input(0);
   /** Ha cambiado algún día: los planes son otros. */
   readonly cambio = output();
   /** Se ha pulsado un objetivo: hay que ir a él. */
@@ -93,9 +95,13 @@ export class CalendarioObjetivos {
   protected readonly peticion = new Peticion();
   private readonly leido = signal<Leido | null>(null);
   private pedido = primeroDe(hoy());
-  protected readonly hoy = hoy();
+  /** Se vuelve a mirar cada vez que se lee: la ventana puede seguir abierta mañana. */
+  protected readonly hoy = computed(() => {
+    this.leido();
+    return hoy();
+  });
   /** Los días elegidos: el que se pulsó y hasta cuál se siguió con Mayús. */
-  private readonly eleccion = signal({ uno: this.hoy, otro: this.hoy });
+  private readonly eleccion = signal({ uno: hoy(), otro: hoy() });
   protected readonly tramo = computed(() => {
     const { uno, otro } = this.eleccion();
     const [desde, hasta] = [uno, otro].sort();
@@ -113,7 +119,7 @@ export class CalendarioObjetivos {
     if (!leido) return null;
     const lineas = this.vistos().flatMap((uno) => {
       const suyo = leido.meses.find(({ objetivo }) => objetivo === uno.objetivo.id);
-      return suyo ? suyo.dias.map((dato) => linea(uno, dato, this.hoy)) : [];
+      return suyo ? suyo.dias.map((dato) => linea(uno, dato, this.hoy())) : [];
     });
     const casillas = diasDelMes(leido.primero).map((dia) => {
       const suyas = lineas.filter(({ dato }) => dato.dia === dia);
@@ -136,9 +142,8 @@ export class CalendarioObjetivos {
   );
 
   constructor() {
-    // Al abrirse, al elegir otro y cuando los objetivos cambian porque se está escribiendo.
     effect(() => {
-      this.objetivos();
+      this.version();
       this.elegido();
       void this.peticion.ejecutar(() => this.cargar());
     });

@@ -103,6 +103,10 @@ Hay un solo calendario de objetivos. El desplegable elige qué se ve y en qué s
 - `lineas.ts` tiene los cálculos de los dos: qué se dice de un objetivo en un día y cuánto suma en
   varios.
 
+Leer un mes obliga a recorrer todo el historial. Por eso, mientras escribes, el calendario se pone al
+día como mucho cada 15 segundos, y la lista cada vez que se guarda. Lo que cambias tú se ve al
+momento.
+
 Las dos columnas dependen del sitio que hay para el contenido, no del tamaño de la ventana. Por eso
 usan `@container pagina`, que es el `main` de la ventana principal.
 
