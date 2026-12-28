@@ -21,6 +21,9 @@ en el mismo cambio.
 - Al cerrar cada fase, escribe `docs/fase-N.md`: qué hace cada archivo nuevo, por qué,
   qué conceptos de Rust aparecen y cómo se sigue un dato de la tecla a la pantalla.
 - Pide permiso antes de añadir una dependencia que no esté en el documento.
+- Las pruebas en la aplicación real me quitan el teclado y el ratón. Con cada cambio lanza solo
+  las de lo que has tocado, y avísame antes. Todas juntas, solo al terminar una fase completa.
+  Las que no abren ventanas (Rust, Angular y estilo) se pasan siempre.
 
 ## Git, GitHub y versiones: los gestionas tú
 
