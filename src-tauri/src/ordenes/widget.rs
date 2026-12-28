@@ -1,5 +1,8 @@
-//! Órdenes de la ventana del widget: la chincheta, mostrarlo, quitarlo y avisar de que se usa.
+//! Órdenes de la ventana del widget: la chincheta, mostrarlo, quitarlo, dónde aparece y avisar
+//! de que se usa.
 
+use datos::widgets::Cuadro;
+use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::estado::Estado;
@@ -39,4 +42,55 @@ pub fn quitar_widget(aplicacion: AppHandle) {
 #[tauri::command]
 pub fn usar_widget(estado: State<'_, Estado>) {
     estado.widget_delante();
+}
+
+/// Un monitor, para dibujarlo. Va en píxeles, como lo coloca Windows.
+#[derive(Debug, Serialize)]
+pub struct VistaMonitor {
+    id: String,
+    principal: bool,
+    x: i32,
+    y: i32,
+    ancho: i32,
+    alto: i32,
+}
+
+/// Dónde aparece el widget y entre qué monitores se puede elegir.
+#[derive(Debug, Serialize)]
+pub struct VistaLugar {
+    cuadro: Cuadro,
+    /// El elegido, aunque no esté conectado. Vacío: el principal.
+    monitor: Option<String>,
+    monitores: Vec<VistaMonitor>,
+}
+
+#[tauri::command(async)]
+pub fn consultar_lugar_widget(estado: State<'_, Estado>) -> Result<VistaLugar, String> {
+    let lugar = estado.con_base(|base| base.lugar_widget())?;
+    let monitores = sistema::monitores()
+        .into_iter()
+        .map(|monitor| VistaMonitor {
+            id: monitor.id,
+            principal: monitor.principal,
+            x: monitor.area.x,
+            y: monitor.area.y,
+            ancho: monitor.area.ancho,
+            alto: monitor.area.alto,
+        })
+        .collect();
+    Ok(VistaLugar {
+        cuadro: lugar.cuadro,
+        monitor: lugar.monitor,
+        monitores,
+    })
+}
+
+/// Elige dónde aparece y lo lleva allí.
+#[tauri::command(async)]
+pub fn elegir_lugar_widget(
+    aplicacion: AppHandle,
+    cuadro: Cuadro,
+    monitor: Option<String>,
+) -> Result<(), String> {
+    widget::elegir_lugar(&aplicacion, cuadro, monitor.as_deref())
 }

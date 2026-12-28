@@ -2,12 +2,13 @@
 
 pub mod arranque;
 pub mod barra_de_titulo;
+pub mod cambios;
 mod equipo;
 pub mod escritorio;
 pub mod escucha;
-pub mod explorador;
 mod foco;
 pub mod mensaje;
+pub mod monitores;
 mod navegadores;
 mod portapapeles;
 pub mod programas;

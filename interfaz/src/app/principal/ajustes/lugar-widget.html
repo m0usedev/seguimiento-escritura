@@ -1,0 +1,92 @@
+<h2 class="subtitulo mb-2">{{ textos.titulo }}</h2>
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (lugar(); as lugar) {
+  <fieldset class="tarjeta">
+    <legend class="lector">{{ textos.donde }}</legend>
+    <p class="mb-3">
+      {{ textos.donde }}
+      <span class="ayuda block">{{ textos.ayudaDonde }}</span>
+    </p>
+    @if (falta()) {
+      <app-aviso>{{ textos.falta }}</app-aviso>
+    }
+
+    <!-- Los monitores, colocados como están en Windows -->
+    <div class="marco">
+      <div
+        class="dibujo"
+        [style.min-width.px]="caja().minimo"
+        [style.aspect-ratio]="caja().ancho + ' / ' + caja().alto"
+      >
+        @for (monitor of lugar.monitores; track monitor.id; let indice = $index) {
+          <div
+            class="monitor"
+            [style.left.%]="((monitor.x - caja().x) / caja().ancho) * 100"
+            [style.top.%]="((monitor.y - caja().y) / caja().alto) * 100"
+            [style.width.%]="(monitor.ancho / caja().ancho) * 100"
+            [style.height.%]="(monitor.alto / caja().alto) * 100"
+          >
+            @for (cuadro of cuadros; track cuadro) {
+              <input
+                type="radio"
+                name="lugar_widget"
+                [attr.aria-label]="nombre(indice + 1, cuadro)"
+                [title]="nombre(indice + 1, cuadro)"
+                [checked]="elegido(monitor, cuadro)"
+                (change)="elegir(cuadro, monitor.id)"
+              />
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <label class="casilla mt-3">
+      <input
+        type="radio"
+        name="lugar_widget"
+        [checked]="lugar.cuadro === 'donde_lo_deje'"
+        (change)="elegir('donde_lo_deje', lugar.monitor)"
+      />
+      <span>
+        {{ textos.dondeLoDeje }}
+        <span class="ayuda block">{{ textos.ayudaDondeLoDeje }}</span>
+      </span>
+    </label>
+  </fieldset>
+
+  <div class="tarjeta filas">
+    <label class="ajuste">
+      <span>
+        {{ textos.bloquear }}
+        <span class="ayuda block">{{ textos.ayudaBloquear }}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        class="interruptor"
+        name="bloquear_widget"
+        [checked]="preferencias().bloquear_widget"
+        (change)="bloquear($event)"
+      />
+    </label>
+    <label class="ajuste">
+      <span>
+        {{ textos.opacidad }}
+        <span class="ayuda block">{{ preferencias().opacidad_widget }} %</span>
+      </span>
+      <input
+        type="range"
+        name="opacidad_widget"
+        min="40"
+        max="100"
+        step="5"
+        [value]="preferencias().opacidad_widget"
+        (change)="cambiarOpacidad($event)"
+      />
+    </label>
+  </div>
+} @else {
+  <app-cargando [peticion]="peticion" />
+}

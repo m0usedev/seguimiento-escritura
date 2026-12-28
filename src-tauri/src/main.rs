@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod bandeja;
+mod colocacion;
 mod estado;
 mod noticia;
 mod ordenes;
@@ -60,6 +61,10 @@ fn main() {
             ordenes::widget::mostrar_widget,
             ordenes::widget::quitar_widget,
             ordenes::widget::usar_widget,
+            ordenes::widget::consultar_lugar_widget,
+            ordenes::widget::elegir_lugar_widget,
+            ordenes::arranque::consultar_arranque,
+            ordenes::arranque::cambiar_arranque,
             plantillas::listar_plantillas,
             plantillas::guardar_plantilla,
             plantillas::elegir_plantilla,
@@ -105,7 +110,7 @@ fn main() {
             mostrar_widget(aplicacion.handle());
 
             let copia = aplicacion.handle().clone();
-            sistema::al_reiniciarse_el_explorador(move || widget::recuperar(&copia));
+            sistema::al_cambiar_el_escritorio(move |cambio| widget::atender_cambio(&copia, cambio));
 
             // En otro hilo, para no retrasar la apertura.
             let copia = aplicacion.handle().clone();

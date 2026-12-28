@@ -390,6 +390,36 @@ export const TEXTOS = {
       zoom_widget: 'También con Ctrl y las teclas +, − y 0, después de pulsar en él.',
     },
   },
+  lugarWidget: {
+    titulo: 'Widget',
+    donde: 'Dónde aparece',
+    ayudaDonde:
+      'Pulsa un cuadro del dibujo. Puedes arrastrar el widget a otro sitio, pero al volver a abrir la aplicación aparece en el cuadro elegido.',
+    falta:
+      'El monitor elegido no está conectado. Mientras tanto, el widget aparece en el principal.',
+    monitor: 'Monitor',
+    cuadros: {
+      arriba_izquierda: 'arriba a la izquierda',
+      arriba: 'arriba en el centro',
+      arriba_derecha: 'arriba a la derecha',
+      izquierda: 'a la izquierda',
+      centro: 'en el centro',
+      derecha: 'a la derecha',
+      abajo_izquierda: 'abajo a la izquierda',
+      abajo: 'abajo en el centro',
+      abajo_derecha: 'abajo a la derecha',
+    },
+    dondeLoDeje: 'Donde lo dejé',
+    ayudaDondeLoDeje: 'Aparece en el último sitio en el que lo soltaste.',
+    bloquear: 'Bloquear el widget',
+    ayudaBloquear: 'No se puede arrastrar. Sus botones funcionan igual.',
+    opacidad: 'Opacidad del widget',
+  },
+  arranque: {
+    titulo: 'Al encender el equipo',
+    conWindows: 'Abrir con Windows',
+    ayuda: 'Al iniciar sesión aparecen el widget y el icono junto al reloj, sin abrir la ventana.',
+  },
   hitosYMetas: {
     titulo: 'Hitos y metas',
     palabrasPorHito: 'Palabras por hito',

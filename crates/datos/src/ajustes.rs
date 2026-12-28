@@ -76,6 +76,10 @@ pub struct Preferencias {
     /// En tanto por ciento, como en un navegador.
     pub zoom_principal: i64,
     pub zoom_widget: i64,
+    /// En tanto por ciento, del 40 al 100.
+    pub opacidad_widget: i64,
+    /// No se puede arrastrar, para no moverlo sin querer.
+    pub bloquear_widget: bool,
     /// Los días que lo borrado aguanta en la papelera.
     pub dias_papelera: i64,
 }
@@ -101,6 +105,8 @@ impl Default for Preferencias {
             tema_widget: Tema::Oscuro,
             zoom_principal: 100,
             zoom_widget: 100,
+            opacidad_widget: 100,
+            bloquear_widget: false,
             dias_papelera: 5,
         }
     }
@@ -162,6 +168,8 @@ impl Base {
             tema_widget: self.tema("tema_widget", fabrica.tema_widget)?,
             zoom_principal: self.numero("zoom_principal", fabrica.zoom_principal)?,
             zoom_widget: self.numero("zoom_widget", fabrica.zoom_widget)?,
+            opacidad_widget: self.numero("opacidad_widget", fabrica.opacidad_widget)?,
+            bloquear_widget: self.si_o_no("bloquear_widget", fabrica.bloquear_widget)?,
             dias_papelera: self.numero("dias_papelera", fabrica.dias_papelera)?,
         })
     }
@@ -180,6 +188,9 @@ impl Base {
         let zooms = [nuevas.zoom_principal, nuevas.zoom_widget];
         if !zooms.iter().all(|zoom| (80..=150).contains(zoom)) {
             return Err(ErrorDatos::NoValido("El zoom va del 80 al 150 %."));
+        }
+        if !(40..=100).contains(&nuevas.opacidad_widget) {
+            return Err(ErrorDatos::NoValido("La opacidad va del 40 al 100 %."));
         }
         if !(1..=365).contains(&nuevas.dias_papelera) {
             return Err(ErrorDatos::NoValido(
@@ -208,6 +219,8 @@ impl Base {
             ("palabras_por_hito", nuevas.palabras_por_hito),
             ("zoom_principal", nuevas.zoom_principal),
             ("zoom_widget", nuevas.zoom_widget),
+            ("opacidad_widget", nuevas.opacidad_widget),
+            ("bloquear_widget", i64::from(nuevas.bloquear_widget)),
             ("dias_papelera", nuevas.dias_papelera),
         ] {
             self.guardar_ajuste(clave, &valor.to_string())?;
@@ -283,6 +296,8 @@ mod pruebas {
             tema_principal: Tema::Oscuro,
             tema_widget: Tema::Sistema,
             zoom_principal: 120,
+            opacidad_widget: 60,
+            bloquear_widget: true,
             dias_papelera: 30,
             ..Preferencias::default()
         };
@@ -304,6 +319,10 @@ mod pruebas {
             },
             Preferencias {
                 zoom_widget: 200,
+                ..Preferencias::default()
+            },
+            Preferencias {
+                opacidad_widget: 0,
                 ..Preferencias::default()
             },
             Preferencias {

@@ -328,4 +328,24 @@ describe('Widget', () => {
       ['premio', 0],
     ]);
   });
+
+  it('bloqueado no se puede arrastrar, y con opacidad deja ver lo de detrás', async () => {
+    const arrastre = vi.fn();
+    document.addEventListener('mousedown', arrastre);
+    const placa = elemento().querySelector('main')!;
+    const empezar = () => placa.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+
+    empezar();
+    expect(arrastre).toHaveBeenCalledOnce();
+    expect(placa.style.opacity).toBe('');
+
+    preferencias.actuales.set({ ...EN_SILENCIO, bloquear_widget: true, opacidad_widget: 60 });
+    await pantalla.whenStable();
+    empezar();
+    expect(arrastre).toHaveBeenCalledOnce();
+    expect(placa.style.opacity).toBe('0.6');
+
+    document.removeEventListener('mousedown', arrastre);
+    preferencias.actuales.set(EN_SILENCIO);
+  });
 });

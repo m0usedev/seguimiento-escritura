@@ -42,6 +42,7 @@ type Orden =
   styleUrl: './widget.css',
   host: {
     '(pointerdown)': 'usar()',
+    '(mousedown)': 'sujetar($event)',
     '(click)': 'sonar($event)',
     '(change)': 'sonarCampo($event)',
     '(focusin)': 'sonarOpcion($event)',
@@ -73,6 +74,11 @@ export class Widget implements OnInit {
   protected readonly montando = signal(true);
   /** Si están callados todos los sonidos, también los de la aplicación. */
   protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
+  /** Lo que deja ver de detrás. Vacío si nada, para no gastar memoria en mezclarlo. */
+  protected readonly opacidad = computed(() => {
+    const opacidad = this.preferencias.actuales().opacidad_widget;
+    return opacidad < 100 ? opacidad / 100 : null;
+  });
   /** Si la chincheta está puesta. */
   protected readonly fijado = signal(false);
 
@@ -120,6 +126,11 @@ export class Widget implements OnInit {
   /** Al pulsar en cualquier parte. Si falla, quizá la sesión no se pause: no molesta. */
   protected usar(): void {
     this.nucleo.usarWidget().catch((error: unknown) => console.error(error));
+  }
+
+  /** Bloqueado no se arrastra: quien lo mueve es Tauri, que escucha este aviso más arriba. */
+  protected sujetar(suceso: Event): void {
+    if (this.preferencias.actuales().bloquear_widget) suceso.stopPropagation();
   }
 
   protected sonar(suceso: Event): void {
