@@ -846,6 +846,23 @@ describe('Principal', () => {
     expect(elemento().textContent).toContain('El monitor elegido no está conectado');
   });
 
+  it('elige otra opacidad del widget para cuando se pasa el ratón', async () => {
+    await irA('ajustes');
+    const campo = (nombre: string) =>
+      elemento().querySelector<HTMLInputElement>(`input[name="${nombre}"]`);
+    expect(campo('opacidad_widget_encima')).toBeNull();
+    campo('cambiar_opacidad_encima')!.click();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ cambiar_opacidad_encima: true });
+    preferencias.actuales.set({ ...EN_SILENCIO, cambiar_opacidad_encima: true });
+    await esperar();
+    const nivel = campo('opacidad_widget_encima')!;
+    expect(nivel.value).toBe('100');
+    nivel.value = '80';
+    nivel.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ opacidad_widget_encima: 80 });
+    preferencias.actuales.set(EN_SILENCIO);
+  });
+
   it('activa las webs y el arranque con Windows, que vienen apagados', async () => {
     await irA('ajustes');
     const interruptor = (nombre: string) =>

@@ -90,14 +90,17 @@ export class LugarWidget implements OnInit {
     });
   }
 
-  protected bloquear(suceso: Event): void {
-    const bloquear_widget = (suceso.target as HTMLInputElement).checked;
-    void this.peticion.ejecutar(() => this.servicio.cambiar({ bloquear_widget }));
+  protected marcar(cual: 'bloquear_widget' | 'cambiar_opacidad_encima', suceso: Event): void {
+    const { checked } = suceso.target as HTMLInputElement;
+    void this.peticion.ejecutar(() => this.servicio.cambiar({ [cual]: checked }));
   }
 
-  protected cambiarOpacidad(suceso: Event): void {
-    const opacidad_widget = Number((suceso.target as HTMLInputElement).value);
-    void this.peticion.ejecutar(() => this.servicio.cambiar({ opacidad_widget }));
+  protected cambiarOpacidad(
+    cual: 'opacidad_widget' | 'opacidad_widget_encima',
+    suceso: Event,
+  ): void {
+    const { value } = suceso.target as HTMLInputElement;
+    void this.peticion.ejecutar(() => this.servicio.cambiar({ [cual]: Number(value) }));
   }
 
   private leer(): Promise<boolean> {

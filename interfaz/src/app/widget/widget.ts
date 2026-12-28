@@ -74,10 +74,12 @@ export class Widget implements OnInit {
   protected readonly montando = signal(true);
   /** Si están callados todos los sonidos, también los de la aplicación. */
   protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
-  /** Lo que deja ver de detrás. Vacío si nada, para no gastar memoria en mezclarlo. */
-  protected readonly opacidad = computed(() => {
-    const opacidad = this.preferencias.actuales().opacidad_widget;
-    return opacidad < 100 ? opacidad / 100 : null;
+  /** Lo que deja ver de detrás. */
+  protected readonly opacidad = computed(() => this.preferencias.actuales().opacidad_widget / 100);
+  /** Lo mismo, con el ratón encima. Es igual si no se ha pedido otra cosa. */
+  protected readonly opacidadEncima = computed(() => {
+    const { cambiar_opacidad_encima, opacidad_widget_encima } = this.preferencias.actuales();
+    return cambiar_opacidad_encima ? opacidad_widget_encima / 100 : this.opacidad();
   });
   /** Si la chincheta está puesta. */
   protected readonly fijado = signal(false);

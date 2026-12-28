@@ -414,6 +414,9 @@ export const TEXTOS = {
     bloquear: 'Bloquear el widget',
     ayudaBloquear: 'No se puede arrastrar. Sus botones funcionan igual.',
     opacidad: 'Opacidad del widget',
+    cambiarEncima: 'Cambiar la opacidad al pasar el ratón',
+    ayudaCambiarEncima: 'Mientras el ratón esté encima del widget, tiene la opacidad que elijas.',
+    opacidadEncima: 'Opacidad con el ratón encima',
   },
   arranque: {
     titulo: 'Al encender el equipo',

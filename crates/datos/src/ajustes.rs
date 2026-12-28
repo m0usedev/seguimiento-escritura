@@ -78,6 +78,9 @@ pub struct Preferencias {
     pub zoom_widget: i64,
     /// En tanto por ciento, del 40 al 100.
     pub opacidad_widget: i64,
+    /// Si con el ratón encima tiene otra opacidad, y cuál.
+    pub cambiar_opacidad_encima: bool,
+    pub opacidad_widget_encima: i64,
     /// No se puede arrastrar, para no moverlo sin querer.
     pub bloquear_widget: bool,
     /// Los días que lo borrado aguanta en la papelera.
@@ -106,6 +109,8 @@ impl Default for Preferencias {
             zoom_principal: 100,
             zoom_widget: 100,
             opacidad_widget: 100,
+            cambiar_opacidad_encima: false,
+            opacidad_widget_encima: 100,
             bloquear_widget: false,
             dias_papelera: 5,
         }
@@ -169,6 +174,10 @@ impl Base {
             zoom_principal: self.numero("zoom_principal", fabrica.zoom_principal)?,
             zoom_widget: self.numero("zoom_widget", fabrica.zoom_widget)?,
             opacidad_widget: self.numero("opacidad_widget", fabrica.opacidad_widget)?,
+            cambiar_opacidad_encima: self
+                .si_o_no("cambiar_opacidad_encima", fabrica.cambiar_opacidad_encima)?,
+            opacidad_widget_encima: self
+                .numero("opacidad_widget_encima", fabrica.opacidad_widget_encima)?,
             bloquear_widget: self.si_o_no("bloquear_widget", fabrica.bloquear_widget)?,
             dias_papelera: self.numero("dias_papelera", fabrica.dias_papelera)?,
         })
@@ -189,7 +198,8 @@ impl Base {
         if !zooms.iter().all(|zoom| (80..=150).contains(zoom)) {
             return Err(ErrorDatos::NoValido("El zoom va del 80 al 150 %."));
         }
-        if !(40..=100).contains(&nuevas.opacidad_widget) {
+        let opacidades = [nuevas.opacidad_widget, nuevas.opacidad_widget_encima];
+        if !opacidades.iter().all(|una| (40..=100).contains(una)) {
             return Err(ErrorDatos::NoValido("La opacidad va del 40 al 100 %."));
         }
         if !(1..=365).contains(&nuevas.dias_papelera) {
@@ -220,6 +230,11 @@ impl Base {
             ("zoom_principal", nuevas.zoom_principal),
             ("zoom_widget", nuevas.zoom_widget),
             ("opacidad_widget", nuevas.opacidad_widget),
+            (
+                "cambiar_opacidad_encima",
+                i64::from(nuevas.cambiar_opacidad_encima),
+            ),
+            ("opacidad_widget_encima", nuevas.opacidad_widget_encima),
             ("bloquear_widget", i64::from(nuevas.bloquear_widget)),
             ("dias_papelera", nuevas.dias_papelera),
         ] {
@@ -297,6 +312,8 @@ mod pruebas {
             tema_widget: Tema::Sistema,
             zoom_principal: 120,
             opacidad_widget: 60,
+            cambiar_opacidad_encima: true,
+            opacidad_widget_encima: 90,
             bloquear_widget: true,
             dias_papelera: 30,
             ..Preferencias::default()
@@ -323,6 +340,10 @@ mod pruebas {
             },
             Preferencias {
                 opacidad_widget: 0,
+                ..Preferencias::default()
+            },
+            Preferencias {
+                opacidad_widget_encima: 101,
                 ..Preferencias::default()
             },
             Preferencias {

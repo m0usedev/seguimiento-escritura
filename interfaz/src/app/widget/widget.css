@@ -13,6 +13,12 @@ main {
   padding: 12px 16px;
   color: var(--foreground);
   isolation: isolate;
+  opacity: var(--opacidad);
+  transition: opacity 200ms;
+}
+
+main:hover {
+  opacity: var(--opacidad-encima);
 }
 
 /* La placa sobre la que se monta todo lo demás */

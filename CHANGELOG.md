@@ -8,7 +8,8 @@ Posición del widget, webs del navegador y arranque con Windows.
   arrastras, se queda ahí hasta que vuelvas a abrir la aplicación. Con «Donde lo dejé»
   aparece siempre en el último sitio.
 - Si el monitor elegido no está conectado, el widget pasa al principal y vuelve al conectarlo.
-- El widget se puede bloquear para no moverlo sin querer, y su opacidad se cambia.
+- El widget se puede bloquear para no moverlo sin querer.
+- La opacidad del widget se cambia, y puede ser otra mientras el ratón está encima.
 - Opción para guardar en qué web estás cuando usas el navegador, apagada de fábrica. Guarda
   solo el dominio, como «youtube.com», y nada de las ventanas privadas. Está comprobada en
   Chrome y en Edge.

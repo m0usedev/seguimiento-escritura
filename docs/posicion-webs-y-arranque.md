@@ -47,6 +47,11 @@ monitores espera medio segundo, porque al conectar uno llegan varios avisos segu
 A quien arrastra la ventana es a Tauri, que escucha el ratón en todo el documento. Con el
 widget bloqueado, `sujetar`, en `widget.ts`, para el aviso antes de que le llegue.
 
+### Opacidad
+
+`widget.ts` pone dos variables en la placa, `--opacidad` y `--opacidad-encima`, y `widget.css` usa la
+segunda con `main:hover`. Del ratón se encarga el navegador: no hay código que lo siga.
+
 ## La web del navegador
 
 `web.rs` usa **UI Automation**, lo mismo con lo que un lector de pantalla sabe qué hay en una

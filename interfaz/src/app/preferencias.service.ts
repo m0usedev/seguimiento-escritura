@@ -35,6 +35,9 @@ export interface Preferencias {
   zoom_widget: number;
   /** En tanto por ciento, del 40 al 100. */
   opacidad_widget: number;
+  /** Si con el ratón encima tiene otra opacidad, y cuál. */
+  cambiar_opacidad_encima: boolean;
+  opacidad_widget_encima: number;
   /** No se puede arrastrar. */
   bloquear_widget: boolean;
   /** Los días que se puede recuperar lo borrado. */
@@ -62,6 +65,8 @@ export const EN_SILENCIO: Preferencias = {
   zoom_principal: 100,
   zoom_widget: 100,
   opacidad_widget: 100,
+  cambiar_opacidad_encima: false,
+  opacidad_widget_encima: 100,
   bloquear_widget: false,
   dias_papelera: 5,
 };

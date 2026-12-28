@@ -337,13 +337,24 @@ describe('Widget', () => {
 
     empezar();
     expect(arrastre).toHaveBeenCalledOnce();
-    expect(placa.style.opacity).toBe('');
+    const opacidades = () =>
+      ['--opacidad', '--opacidad-encima'].map((cual) => placa.style.getPropertyValue(cual));
+    expect(opacidades()).toEqual(['1', '1']);
 
     preferencias.actuales.set({ ...EN_SILENCIO, bloquear_widget: true, opacidad_widget: 60 });
     await pantalla.whenStable();
     empezar();
     expect(arrastre).toHaveBeenCalledOnce();
-    expect(placa.style.opacity).toBe('0.6');
+    // Con el ratón encima no cambia hasta que se pide.
+    expect(opacidades()).toEqual(['0.6', '0.6']);
+    preferencias.actuales.set({
+      ...EN_SILENCIO,
+      opacidad_widget: 60,
+      cambiar_opacidad_encima: true,
+      opacidad_widget_encima: 95,
+    });
+    await pantalla.whenStable();
+    expect(opacidades()).toEqual(['0.6', '0.95']);
 
     document.removeEventListener('mousedown', arrastre);
     preferencias.actuales.set(EN_SILENCIO);
