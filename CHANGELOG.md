@@ -1,5 +1,19 @@
 # Cambios
 
+## v0.3.5 (28 de diciembre de 2026)
+
+Posición del widget, webs del navegador y arranque con Windows.
+
+- En los ajustes eliges dónde aparece el widget, sobre un dibujo de tus monitores. Si lo
+  arrastras, se queda ahí hasta que vuelvas a abrir la aplicación. Con «Donde lo dejé»
+  aparece siempre en el último sitio.
+- Si el monitor elegido no está conectado, el widget pasa al principal y vuelve al conectarlo.
+- El widget se puede bloquear para no moverlo sin querer, y su opacidad se cambia.
+- Opción para guardar en qué web estás cuando usas el navegador, apagada de fábrica. Guarda
+  solo el dominio, como «youtube.com», y nada de las ventanas privadas. Está comprobada en
+  Chrome y en Edge.
+- Opción para abrir la aplicación con Windows, apagada de fábrica.
+
 ## v0.3.4 (28 de diciembre de 2026)
 
 Plantillas por proyecto.

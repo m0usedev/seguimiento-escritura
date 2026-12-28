@@ -39,4 +39,7 @@ instalada.
 - [Fase 2: sesiones](docs/fase-2.md)
 - [Diseño, recompensas y sonido](docs/diseno.md)
 - [Papelera, metas y aspecto](docs/papelera-metas-y-aspecto.md)
+- [Campos propios y ofuscación](docs/campos-y-ofuscacion.md)
+- [Plantillas por proyecto](docs/plantillas-por-proyecto.md)
+- [Posición del widget, webs y arranque](docs/posicion-webs-y-arranque.md)
 - [Cambios de cada versión](CHANGELOG.md)
