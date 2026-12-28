@@ -6,6 +6,7 @@ import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Fallo } from '../comun/fallo';
 import { Aplicacion, DatosService, FichaPlantilla, Plantilla } from '../datos.service';
+import { EdicionService } from '../edicion.service';
 import { leerFormulario, opcionesNormales } from '../formularios';
 import { FormularioPlantilla } from '../plantillas/formulario-plantilla';
 import { metasDe, PlantillasService } from '../plantillas.service';
@@ -31,6 +32,7 @@ import { metasDe, PlantillasService } from '../plantillas.service';
 })
 export class PlantillasProyecto {
   private readonly almacen = inject(PlantillasService);
+  private readonly edicion = inject(EdicionService);
 
   readonly proyecto = input.required<number>();
   readonly cerrar = output();
@@ -54,12 +56,14 @@ export class PlantillasProyecto {
   constructor() {
     const datos = inject(DatosService);
     void this.peticion.ejecutar(async () => this.aplicaciones.set(await datos.aplicaciones()));
-    // Abre la que se ha pedido desde el widget, en cuanto se han leído los datos.
+    // Abre la que se ha pedido editar, en cuanto se han leído los datos.
     effect(() => {
-      const pedida = this.suyas().find(({ id }) => id === this.almacen.porEditar());
-      if (!pedida || !this.aplicaciones()) return;
-      this.almacen.porEditar.set(null);
-      this.editar(pedida);
+      const pedida = this.edicion.pedida();
+      if (pedida?.tipo !== 'plantilla' || !this.aplicaciones()) return;
+      const plantilla = this.suyas().find(({ id }) => id === pedida.id);
+      if (!plantilla) return;
+      this.edicion.pedida.set(null);
+      this.editar(plantilla);
     });
   }
 

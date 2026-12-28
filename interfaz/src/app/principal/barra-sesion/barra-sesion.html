@@ -1,28 +1,44 @@
 <div class="barra">
   <div class="quien">
     @if (sesion().situacion === 'ninguna' && sesion().proyectos.length) {
-      <select
-        class="subtitulo proyecto"
-        [attr.aria-label]="textos.proyecto"
-        [title]="textos.proyecto"
-        (change)="elegirProyecto($event)"
-      >
-        <button type="button">
-          @if (sesion().proyecto; as proyecto) {
-            <span class="muestra" [style.--color]="proyecto.color"></span>
+      <div class="eleccion">
+        <select
+          class="subtitulo proyecto"
+          [attr.aria-label]="textos.proyecto"
+          [title]="textos.proyecto"
+          (change)="elegirProyecto($event)"
+        >
+          <button type="button">
+            @if (sesion().proyecto; as proyecto) {
+              <span class="muestra" [style.--color]="proyecto.color"></span>
+            }
+            <span class="nombre">{{ sesion().proyecto?.nombre ?? textos.sinProyecto }}</span>
+          </button>
+          @if (!sesion().proyecto) {
+            <option value="" disabled selected>{{ textos.sinProyecto }}</option>
           }
-          <span class="nombre">{{ sesion().proyecto?.nombre ?? textos.sinProyecto }}</span>
-        </button>
-        @if (!sesion().proyecto) {
-          <option value="" disabled selected>{{ textos.sinProyecto }}</option>
+          @for (proyecto of sesion().proyectos; track proyecto.id) {
+            <option [value]="proyecto.id" [selected]="proyecto.id === sesion().proyecto?.id">
+              <span class="muestra" [style.--color]="proyecto.color"></span>
+              {{ proyecto.nombre }}
+            </option>
+          }
+        </select>
+        @if (sesion().proyecto; as proyecto) {
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            data-sonido="abrir"
+            [attr.aria-label]="deSesion.editarProyecto"
+            [title]="deSesion.editarProyecto"
+            (click)="editar.emit({ tipo: 'proyecto', id: proyecto.id })"
+          >
+            <ng-icon name="lucidePencil" />
+          </button>
         }
-        @for (proyecto of sesion().proyectos; track proyecto.id) {
-          <option [value]="proyecto.id" [selected]="proyecto.id === sesion().proyecto?.id">
-            <span class="muestra" [style.--color]="proyecto.color"></span>
-            {{ proyecto.nombre }}
-          </option>
-        }
-      </select>
+      </div>
     } @else {
       <p class="subtitulo">
         @if (sesion().proyecto; as proyecto) {
@@ -87,6 +103,20 @@
                 </option>
               }
             </select>
+            @if (sesion().plantilla; as plantilla) {
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                data-sonido="abrir"
+                [attr.aria-label]="deSesion.editarPlantilla"
+                [title]="deSesion.editarPlantilla"
+                (click)="editar.emit({ tipo: 'plantilla', id: plantilla.id })"
+              >
+                <ng-icon name="lucidePencil" />
+              </button>
+            }
           }
           <button
             type="button"

@@ -3,10 +3,9 @@
 use datos::plantillas::{FichaPlantilla, Plantilla};
 use datos::Base;
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::State;
 
 use crate::estado::Estado;
-use crate::principal;
 use crate::sesion_en_marcha::Encargo;
 
 /// Un sonido de Windows que se puede elegir.
@@ -88,19 +87,6 @@ fn del_elegido(base: &Base) -> datos::Resultado<Vec<i64>> {
         .filter(|plantilla| plantilla.ficha.proyecto_id == Some(proyecto))
         .map(|plantilla| plantilla.id)
         .collect())
-}
-
-/// Abre la ventana principal con el formulario de una plantilla. Lo pide el widget.
-#[tauri::command(async)]
-pub fn editar_plantilla(aplicacion: AppHandle, estado: State<'_, Estado>, id: i64) {
-    estado.pedir_edicion(id);
-    principal::abrir_para_editar(&aplicacion);
-}
-
-/// La plantilla que se ha pedido editar, si la ventana principal aún no la ha recogido.
-#[tauri::command(async)]
-pub fn recoger_edicion(estado: State<'_, Estado>) -> Option<i64> {
-    estado.recoger_edicion()
 }
 
 /// Elige la plantilla de la próxima sesión, o ninguna.

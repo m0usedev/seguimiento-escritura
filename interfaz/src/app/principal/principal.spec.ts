@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { Edicion, NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
 import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
 import { SonidoService } from '../sonido.service';
 import type { Mocked } from 'vitest';
@@ -112,7 +112,7 @@ describe('Principal', () => {
     mostrarWidget: vi.fn(),
     quitarWidget: vi.fn(),
     elegirProyecto: vi.fn(),
-    recogerEdicion: vi.fn<() => Promise<number | null>>(),
+    recogerEdicion: vi.fn<() => Promise<Edicion | null>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
     seguir: vi.fn(),
@@ -869,7 +869,7 @@ describe('Principal', () => {
   it('abre la plantilla que se ha pedido editar en el widget', async () => {
     datos.plantillas.mockResolvedValue([mananas, suya]);
     await irA('ajustes');
-    nucleo.recogerEdicion.mockResolvedValueOnce(8);
+    nucleo.recogerEdicion.mockResolvedValueOnce({ tipo: 'plantilla', id: 8 });
     const [recoger] = nucleo.alPedirEdicion.mock.calls[0];
     recoger();
     await esperar();
@@ -879,6 +879,35 @@ describe('Principal', () => {
       'app-plantillas-proyecto input[name=nombre]',
     );
     expect(nombre?.value).toBe('Mañanas');
+  });
+
+  it('desde la barra se va a editar el proyecto y la plantilla elegidos', async () => {
+    datos.plantillas.mockResolvedValue([mananas, suya]);
+    const proyecto = { id: 1, nombre: 'Novela', color: '#1f6f5c' };
+    const plantilla = { id: 8, nombre: 'Mañanas' };
+    sesion.set({
+      ...SIN_SESION,
+      proyecto,
+      proyectos: [proyecto],
+      plantillas: [plantilla],
+      plantilla,
+    });
+    await esperar();
+    const editar = async (que: string) => {
+      const lapiz = `app-barra-sesion [aria-label="Editar ${que}"]`;
+      elemento().querySelector<HTMLElement>(lapiz)!.click();
+      await esperar();
+      await esperar();
+    };
+    await editar('proyecto');
+    expect(elemento().querySelector('app-proyectos input[name=iniciales]')).not.toBeNull();
+    // Con otro formulario ya abierto, también cambia.
+    await editar('plantilla');
+    expect(elemento().querySelector('input[name=iniciales]')).toBeNull();
+    const meta = 'app-plantillas-proyecto input[name=meta_palabras]';
+    expect(elemento().querySelector<HTMLInputElement>(meta)!.value).toBe('500');
+    await editar('proyecto');
+    expect(elemento().querySelector('app-proyectos input[name=iniciales]')).not.toBeNull();
   });
 
   it('cambia el tema y el zoom, también con el teclado', async () => {

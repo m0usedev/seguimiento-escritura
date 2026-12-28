@@ -9,13 +9,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff, lucideSettings2 } from '@ng-icons/lucide';
+import { lucideEye, lucideEyeOff, lucidePencil, lucideSettings2 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, fechaYHora } from '../../formato';
 import { marcadorDe } from '../../marcador';
 import { Cifra } from '../../movimiento/cifra';
-import { NucleoService } from '../../nucleo.service';
+import { Edicion, NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Apartado } from '../barra-lateral/barra-lateral';
@@ -28,7 +28,7 @@ import { leerFormulario } from '../formularios';
 @Component({
   selector: 'app-barra-sesion',
   imports: [Aviso, Cifra, Fallo, HlmButtonImports, HlmInputImports, NgIcon],
-  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucideSettings2 })],
+  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucidePencil, lucideSettings2 })],
   templateUrl: './barra-sesion.html',
   styleUrl: './barra-sesion.css',
   host: { '[class.cumplida]': 'sesion().cumplida' },
@@ -41,6 +41,8 @@ export class BarraSesion {
 
   /** Se ha pedido ir a un apartado. */
   readonly ir = output<Apartado>();
+  /** Se ha pedido editar el proyecto o la plantilla que están elegidos. */
+  readonly editar = output<Edicion>();
   /** Se ha pedido empezar eligiendo cada opción. */
   readonly configurar = output();
 

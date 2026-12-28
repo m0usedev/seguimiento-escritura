@@ -8,7 +8,7 @@
 />
 
 <div class="derecha">
-  <app-barra-sesion (ir)="ir($event)" (configurar)="configurarAMano()" />
+  <app-barra-sesion (ir)="ir($event)" (editar)="editar($event)" (configurar)="configurarAMano()" />
 
   <main #contenido [style.--sentido]="sentido()">
     <app-fallo [texto]="peticion.fallo()" />

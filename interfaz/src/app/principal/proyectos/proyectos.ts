@@ -1,5 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -17,6 +26,7 @@ import { Aviso } from '../comun/aviso';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
 import { Campo, DatosService, FichaProyecto, Proyecto } from '../datos.service';
+import { EdicionService } from '../edicion.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Etiquetas } from '../etiquetas/etiquetas';
 import { leerFormulario, marcadas } from '../formularios';
@@ -62,6 +72,9 @@ export class Proyectos {
   private readonly datos = inject(DatosService);
   private readonly borrado = inject(BorradoService);
   private readonly nucleo = inject(NucleoService);
+  private readonly edicion = inject(EdicionService);
+  private readonly inyector = inject(Injector);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly textos = TEXTOS.proyectos;
   protected readonly comun = TEXTOS.comun;
@@ -91,15 +104,29 @@ export class Proyectos {
       this.almacen.cambios();
       void this.peticion.ejecutar(() => this.cargar());
     });
-    // Si en el widget se ha pedido editar una plantilla, abre las de su proyecto. La lista
-    // de plantillas se encarga del resto.
-    effect(() => {
-      const id = this.plantillas.porEditar();
-      const pedida = this.plantillas.todas()?.find((una) => una.id === id);
-      if (pedida?.proyecto_id) {
-        this.formulario.set({ tipo: 'plantillas', id: pedida.proyecto_id });
-      }
-    });
+    effect(() => this.atenderEdicion());
+  }
+
+  /** Abre lo que se ha pedido editar en el widget o en la barra, cuando están los datos. */
+  private atenderEdicion(): void {
+    const pedida = this.edicion.pedida();
+    if (!pedida || !this.cargados()) return;
+    if (pedida.tipo === 'proyecto') {
+      this.edicion.pedida.set(null);
+      this.abrirEn(pedida.id, 'editar');
+      return;
+    }
+    // La lista de plantillas del proyecto abre después el formulario.
+    const plantilla = this.plantillas.todas()?.find(({ id }) => id === pedida.id);
+    if (plantilla?.proyecto_id) this.abrirEn(plantilla.proyecto_id, 'plantillas');
+  }
+
+  /** Abre un formulario en la tarjeta de un proyecto y la deja a la vista. */
+  private abrirEn(id: number, tipo: DeProyecto): void {
+    this.formulario.set({ tipo, id });
+    const ensenar = () =>
+      this.elemento.querySelector(`[data-proyecto="${id}"]`)?.scrollIntoView({ block: 'start' });
+    afterNextRender(ensenar, { injector: this.inyector });
   }
 
   /** Si está abierto ese formulario en ese proyecto. */

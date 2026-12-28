@@ -39,14 +39,15 @@ main.montando::before {
   animation: placa 240ms backwards;
 }
 
-main:is(.montando, .fuera) :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+main:is(.montando, .fuera)
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *) {
   --x: 0;
   --y: 0;
   --giro-pieza: 0deg;
   --orden: 0;
 }
 
-main.montando :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+main.montando :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *) {
   animation: encaja 420ms calc(130ms + var(--orden) * 45ms) var(--muelle) backwards;
 }
 
@@ -69,7 +70,7 @@ main:is(.montando, .fuera) header .icono:last-child {
   --orden: 3;
 }
 
-main:is(.montando, .fuera) :is(.plantilla, .cifras > *) {
+main:is(.montando, .fuera) :is(.plantilla, .editar > *, .cifras > *) {
   --x: 72px;
   --orden: 3;
 }
@@ -99,7 +100,7 @@ main.fuera {
   pointer-events: none;
 }
 
-main.fuera :is(header > *, .plantilla, .cifras > *, .estado, footer > *) {
+main.fuera :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *) {
   animation: suelta 130ms calc(var(--orden) * 10ms) ease-in forwards;
 }
 
@@ -331,6 +332,13 @@ p {
   background: var(--prize);
 }
 
+/* Ir a editar lo elegido, con los dos botones iguales */
+.editar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 footer {
   display: flex;
   justify-content: flex-end;
@@ -391,7 +399,8 @@ footer {
 }
 
 /* Botones con canto: al pulsar bajan sus 4 px y vuelven con rebote */
-footer button {
+footer button,
+.editar button {
   min-height: 32px;
   padding: 0 14px;
   border-radius: var(--radius);
@@ -402,6 +411,11 @@ footer button {
   transition:
     transform 180ms var(--muelle),
     box-shadow 180ms var(--muelle);
+}
+
+.editar button {
+  padding: 0;
+  font-size: 12px;
 }
 
 /* El silencio y el ojo, a la izquierda y sin canto: no cambian la sesión */
@@ -423,7 +437,8 @@ footer button.destacado {
   color: var(--primary-foreground);
 }
 
-footer button:active:enabled {
+footer button:active:enabled,
+.editar button:active {
   box-shadow: 0 0 0 transparent;
   transform: translateY(4px);
   transition-duration: 30ms;

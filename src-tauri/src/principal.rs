@@ -20,7 +20,7 @@ const NOMBRE: &str = "principal";
 const AVISO_INICIO: &str = "ir_al_inicio";
 
 /// Nombre del aviso que le pide que recoja la plantilla que hay que editar.
-const AVISO_EDITAR: &str = "editar_plantilla";
+const AVISO_EDITAR: &str = "editar";
 
 /// El zoom con el que se calculó el tamaño mínimo que tiene puesto la ventana.
 static ZOOM_DEL_MINIMO: AtomicI64 = AtomicI64::new(100);
@@ -36,7 +36,7 @@ pub fn abrir_por_el_inicio(aplicacion: &AppHandle) {
     abrir(aplicacion);
 }
 
-/// Abre la ventana para editar la plantilla que se ha dejado apuntada en `Estado`.
+/// Abre la ventana para editar lo que se ha dejado apuntado en `Estado`.
 pub fn abrir_para_editar(aplicacion: &AppHandle) {
     // Falla si está cerrada. Entonces no hace falta: la recoge al abrirse.
     let _ = aplicacion.emit(AVISO_EDITAR, ());

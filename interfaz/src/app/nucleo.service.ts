@@ -83,6 +83,12 @@ export const SIN_SESION: VistaSesion = {
   fallo_al_guardar: false,
 };
 
+/** Algo que se quiere editar. Coincide con `Edicion` en `src-tauri/src/estado.rs`. */
+export interface Edicion {
+  tipo: 'plantilla' | 'proyecto';
+  id: number;
+}
+
 /** La sesión: la sigue en directo y permite manejarla. Los cambios llegan como avisos. */
 @Injectable({ providedIn: 'root' })
 export class NucleoService {
@@ -191,19 +197,19 @@ export class NucleoService {
     return invoke('abrir_inicio');
   }
 
-  /** Abre la ventana principal con el formulario de una plantilla. */
-  editarPlantilla(id: number): Promise<void> {
-    return invoke('editar_plantilla', { id });
+  /** Abre la ventana principal con el formulario de un proyecto o de una plantilla. */
+  editar(edicion: Edicion): Promise<void> {
+    return invoke('editar', { edicion });
   }
 
-  /** La plantilla que se ha pedido editar desde el widget. Solo se puede recoger una vez. */
-  recogerEdicion(): Promise<number | null> {
+  /** Lo que se ha pedido editar desde el widget. Solo se puede recoger una vez. */
+  recogerEdicion(): Promise<Edicion | null> {
     return invoke('recoger_edicion');
   }
 
-  /** Avisa cuando hay una plantilla que recoger. */
+  /** Avisa cuando se ha pedido editar algo. */
   async alPedirEdicion(recoger: () => void): Promise<void> {
-    await listen('editar_plantilla', recoger);
+    await listen('editar', recoger);
   }
 
   /** Avisa cuando se pide desde fuera que la ventana principal vuelva al inicio. */

@@ -16,7 +16,7 @@ import { marcadorDe } from '../marcador';
 import { esperarAnimaciones } from '../movimiento/animar';
 import { celebrar } from '../movimiento/celebrar';
 import { Cifra } from '../movimiento/cifra';
-import { NucleoService } from '../nucleo.service';
+import { Edicion, NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
 import { PreferenciasService } from '../preferencias.service';
 import { sonarBoton, sonarCampo, sonarOpcion } from '../sonido-controles';
@@ -168,8 +168,8 @@ export class Widget implements OnInit {
     void this.peticion.ejecutar(() => this.nucleo.elegirProyecto(id));
   }
 
-  protected editarPlantilla(id: number): void {
-    void this.peticion.ejecutar(() => this.nucleo.editarPlantilla(id));
+  protected editar(tipo: Edicion['tipo'], id: number): void {
+    void this.peticion.ejecutar(() => this.nucleo.editar({ tipo, id }));
   }
 
   protected elegirPlantilla(suceso: Event): void {

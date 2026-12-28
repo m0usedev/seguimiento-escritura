@@ -26,7 +26,7 @@ describe('Widget', () => {
     fijar: vi.fn(),
     conWidget: signal<boolean | null>(null),
     seguirWidget: vi.fn(),
-    editarPlantilla: vi.fn(),
+    editar: vi.fn(),
   };
   const sonido = { tocar: vi.fn() };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
@@ -128,13 +128,14 @@ describe('Widget', () => {
     expect(nucleo.ofuscar).toHaveBeenCalledWith(false);
   });
 
-  it('deja elegir la plantilla y editarla', async () => {
+  it('deja elegir la plantilla, y editar el proyecto y la plantilla elegidos', async () => {
     expect(elemento().querySelector('.plantilla')).toBeNull();
     const plantillas = [
       { id: 7, nombre: 'Mañanas' },
       { id: 8, nombre: 'Tardes' },
     ];
-    sesion.set({ ...SIN_SESION, plantillas, plantilla: plantillas[0] });
+    const proyecto = { id: 1, nombre: 'Novela', color: '#1f6f5c' };
+    sesion.set({ ...SIN_SESION, proyecto, plantillas, plantilla: plantillas[0] });
     await pantalla.whenStable();
     const campo = elemento().querySelector<HTMLSelectElement>('select.plantilla')!;
     expect(campo.value).toBe('7');
@@ -145,8 +146,20 @@ describe('Widget', () => {
     await pantalla.whenStable();
     expect(nucleo.elegirPlantilla.mock.calls).toEqual([[8], [null]]);
     expect(sonido.tocar).toHaveBeenLastCalledWith('elegir');
-    elemento().querySelector<HTMLElement>('[aria-label="Editar esta plantilla"]')!.click();
-    expect(nucleo.editarPlantilla).toHaveBeenCalledWith(7);
+    await pulsar('Editar plantilla');
+    await pulsar('Editar proyecto');
+    expect(nucleo.editar.mock.calls).toEqual([
+      [{ tipo: 'plantilla', id: 7 }],
+      [{ tipo: 'proyecto', id: 1 }],
+    ]);
+    // Sin plantilla solo queda el proyecto, y durante una sesión, ninguno.
+    sesion.set({ ...SIN_SESION, proyecto, plantillas });
+    await pantalla.whenStable();
+    expect(boton('Editar plantilla')).toBeUndefined();
+    expect(boton('Editar proyecto')).toBeDefined();
+    sesion.set({ ...SIN_SESION, situacion: 'activa', proyecto });
+    await pantalla.whenStable();
+    expect(boton('Editar proyecto')).toBeUndefined();
   });
 
   it('en sesión enseña el tiempo, el avance y lo que falta', async () => {
