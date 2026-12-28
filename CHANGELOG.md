@@ -10,10 +10,18 @@ Objetivos.
   escritura o un ritmo fijo. Mientras lo rellenas ves cómo queda el plan.
 - Una raya en la barra marca dónde deberías ir hoy, y el objetivo dice si vas por delante, al
   día, con retraso o en riesgo, cuánto te queda hoy y cuándo acabarías a tu ritmo.
-- En su calendario marcas días libres, para él o para todos los objetivos.
+- Puede ser para una parte de un proyecto, como las páginas de «borrador-1».
+- En su calendario ves qué te toca cada día y marcas días libres, para él o para todos.
+- «Calendario de todos» enseña todos los objetivos juntos. Ahí marcas días libres de una vez, y
+  cambias un día por otro arrastrándolo.
+- «Ver plan» enseña también cómo está configurado, y cada opción se explica con un ejemplo al
+  poner el ratón en su «i».
+- El ritmo y las medias se calculan desde la segunda sesión.
 - Una sesión que pasa de medianoche cuenta para el día en que empezó. En el resumen y en el
   calendario puedes hacer que su segunda parte cuente también en el siguiente.
 - Al cambiar la meta de un objetivo que se repite, los días ya cumplidos no cambian.
+- Los números se cambian también con la rueda del ratón, con sonido. Las fechas se eligen en un
+  calendario como los demás de la aplicación.
 - Los objetivos se archivan o van a la papelera, como lo demás.
 - Lo que use un objetivo (una etiqueta, una plantilla, una aplicación o un campo) no se puede
   borrar hasta que lo cambies.

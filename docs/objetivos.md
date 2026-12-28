@@ -10,10 +10,14 @@ Segunda entrega de la fase 3. Aquí se explica cómo están hechos; las reglas e
 | `crates/nucleo/src/fecha.rs` | `Dia`: un día sin hora, con sus semanas y sus meses |
 | `crates/nucleo/src/objetivo.rs` | Qué es un objetivo y qué cuenta en cada periodo |
 | `crates/nucleo/src/plan.rs` | El plan, el estado y la previsión |
+| `crates/nucleo/src/marca.rs` | Qué pasa al cambiar un día por otro |
 | `crates/datos/migraciones/010_objetivos.sql` | Las tablas y la vista `v_sesion_dia` |
+| `crates/datos/migraciones/011_dias_de_escritura.sql` | Los días sueltos en los que sí se escribe |
 | `crates/datos/src/objetivos.rs` | Lee y guarda. No hace cuentas |
 | `src-tauri/src/ordenes/objetivos.rs` | Lo que puede pedir la interfaz |
-| `interfaz/src/app/principal/objetivos/` | El apartado: tarjetas, formulario, plan y calendario |
+| `interfaz/src/app/principal/objetivos/` | El apartado: tarjetas, formulario, plan y calendarios |
+| `interfaz/src/app/principal/comun/` | El mes (`mes`), arrastrar un día (`arrastre`), el campo de fecha (`campo-fecha`) y la «i» (`info`) |
+| `interfaz/src/app/numeros.ts` | La rueda y el sonido de los campos de número |
 
 Las cuentas están en `nucleo`, que no sabe nada de la base de datos. Por eso los ejemplos de los
 requisitos son pruebas que se leen seguidas, en `plan.rs`: 428 palabras al día, 193 sesiones,
@@ -81,11 +85,25 @@ Mientras tanto puede haber una sesión en marcha, y la lista se relee cada 10 se
 formulario se queda con la ficha con la que se abrió, y lo que llega después no pisa lo que estás
 rellenando.
 
-## El calendario
+## Los calendarios
 
-Es una cuadrícula de botones con CSS Grid. Al pulsar un día se guarda en `dia_libre`: con el
-número del objetivo o vacío, si es para todos. Mayús + clic repite lo último que hiciste con
-todos los días que haya hasta el que pulsas.
+`app-mes` pinta un mes con CSS Grid y se ocupa de las flechas, de pasar de mes y de arrastrar.
+No sabe nada de objetivos: recibe una **casilla** por día, con su texto y su clase, y avisa de lo
+que se hace con `pulsar`, `mover` y `pasar`. Lo usan el calendario de un objetivo, el de todos y
+los campos de fecha.
+
+Al pulsar un día se guarda en `dia_libre`: con el número del objetivo o vacío, si es para todos.
+Mayús + clic repite lo último que hiciste con todos los días que haya hasta el que pulsas.
+
+**Lo que toca cada día** lo calcula `agenda`, en `plan.rs`. En los objetivos que se repiten,
+reparte lo que falta entre los días de escritura del periodo. En los de una vez usa el plazo que
+más aprieta de los que van por días. Unas horas o unas sesiones no dicen en qué días se gastan:
+si no hay otro plazo, el calendario avisa de que no hay nada repartido.
+
+**Mover un día a otro** intercambia sus marcas. Cada día se escribe o es libre; `intercambiar`
+dice qué marca hay que poner en cada uno para que hagan lo que hacía el otro. Si un martes pasa a
+un sábado en el que no se escribía, el martes queda en `dia_libre` y el sábado en
+`dia_escritura`. Los libres de todos los objetivos solo se mueven desde el calendario de todos.
 
 ## Conceptos de Rust que aparecen
 
@@ -95,7 +113,10 @@ todos los días que haya hasta el que pulsas.
   atenderlos todos: si se añade uno, el programa no compila hasta decidir qué pasa con él.
 - **Referencias con vida** (`Cuentas<'a>`): las cuentas miran el objetivo y la historia sin
   copiarlos. `'a` promete que no durarán más que ellos.
-- **`BTreeSet`**: un conjunto ordenado. Dice deprisa si un día es libre.
+- **`BTreeSet`** y **`BTreeMap`**: un conjunto y un diccionario ordenados. El primero dice deprisa
+  si un día es libre; el segundo, qué toca cada día.
+- **Cadenas de iteradores** (`filter`, `map`, `max_by`): se leen de arriba abajo, como en Python
+  `(f(x) for x in lista if ...)`. No calculan nada hasta que alguien pide el resultado.
 - **`#[serde(tag, content)]`**: escribe un plazo como `{ "tipo": "horas", "valor": 100 }`, que en
   TypeScript es una unión.
 - **`#[serde(flatten)]`**: pone los campos de la ficha junto a los del objetivo, sin anidarlos.
@@ -103,4 +124,5 @@ todos los días que haya hasta el que pulsas.
 ## Cómo se ha comprobado
 
 `crates/datos/src/objetivos.rs` prueba cada filtro, la medianoche, los días libres y la papelera
-con una base en memoria. `objetivos.spec.ts` prueba el apartado, y `frases.spec.ts`, los textos.
+con una base en memoria. `objetivos.spec.ts` prueba el apartado; `frases.spec.ts`, los textos;
+`calendario.spec.ts`, el mes, el campo de fecha y arrastrar; `numeros.spec.ts`, la rueda.

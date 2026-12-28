@@ -157,7 +157,10 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 
 - La barra tiene el color del objetivo y pasa al de premio al cumplirse. Una raya marca dónde se debería ir hoy. Al pasar del 100 %, la barra entera es lo hecho y la raya señala dónde estaba la meta.
 - La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
-- En el calendario de un objetivo, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera.
+- En los calendarios de objetivos, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera. Lo que toca, una diana, y su día va teñido con `--primary`.
+- En el calendario de todos, cada objetivo lleva una letra además de su color, porque varios pueden compartirlo. Solo salen los que tienen algo que decir ese día.
+- Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows.
+- Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.
 
 ### Tipografía y forma
 
@@ -218,6 +221,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 | Quitar el widget | Las piezas se sueltan y la placa se pliega | 270 ms |
 | Abrir un desplegable | Las opciones bajan desde el campo y la flecha da la vuelta | 240 ms |
 | Desplegar un objetivo | Crece la tarjeta y su contenido entra en cascada | 500 ms |
+| Arrastrar un día | Una copia sigue al puntero, el hueco se señala y al soltarla cae en él. Sobre un botón de mes, se pasa de mes | 520 ms al caer |
 | Cambiar de mes | El calendario se desliza en el sentido del tiempo | 460 ms |
 | Cambiar datos de una gráfica | Las barras pasan de un valor a otro, sin volver a cero | 650 ms |
 | Cambiar una cifra | Rodillos: solo giran los dígitos que cambian | 600 ms |
@@ -239,6 +243,8 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Ajustes, por separado para la ventana principal y para el widget: sonido activado o no, volumen y los grupos de cada una. El widget tiene hitos, premios y botones; la ventana, premios y botones.
 - De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, casillas, desplegables, barras de nivel, arrastrar, seleccionar días y borrar.
 - Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Un desplegable suena al abrirlo, al pasar por cada opción y al elegir. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
+- Un número suena al cambiarlo con sus flechas o con la rueda: más agudo si sube. La rueda solo actúa en el campo en el que se está, para no cambiar nada sin querer al bajar por la página.
+- En un calendario suena marcar, desmarcar, pasar de mes y elegir. Al arrastrar un día suenan cogerlo, cada hueco por el que pasa y soltarlo.
 - **Nunca** suena cada palabra ni cada tecla.
 - Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.
 - Ningún sonido informa por sí solo: siempre hay algo en pantalla que dice lo mismo.

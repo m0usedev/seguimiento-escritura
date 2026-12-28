@@ -312,6 +312,8 @@ Un objetivo es una medida, unos filtros y una meta. La barra se rellena de izqui
 - Con el filtro de aplicación cuentan solo las palabras escritas en ella. Si se mide tiempo, sesiones o días, cuentan enteras las sesiones en las que se usó.
 - «Total de palabras del proyecto» no admite más filtros ni periodo: lo cuenta todo y no vuelve a cero.
 - Las palabras añadidas a mano no tienen sesión: cuentan si el objetivo solo filtra por proyecto.
+- Un objetivo puede ser para una parte de un proyecto: por ejemplo, 100 páginas con la etiqueta «borrador-1» de «Pepe Molina». El proyecto, las etiquetas y los campos propios se eligen a la vista, y la tarjeta los enseña.
+- «Ver plan» enseña también cómo está configurado el objetivo.
 - Mientras un objetivo use una etiqueta, una plantilla, una aplicación o un campo, no se puede borrar: el objetivo pasaría a contarlo todo sin avisar.
 
 ### Plazos
@@ -329,6 +331,7 @@ El plazo es el límite para llegar a la meta. No tiene por qué ser una fecha:
 - El tiempo, las sesiones y los días se cuentan desde el inicio del objetivo y con sus mismos filtros.
 - Se pueden combinar varios, como «antes del 30 de junio y en menos de 100 horas». El ritmo fijo va solo. La barra muestra el más exigente y el detalle los muestra todos.
 - Un plazo no puede medir lo mismo que la meta. Si la meta son 50 horas, el plazo puede ser una fecha, pero no otras horas.
+- Cada opción del formulario tiene un icono de información que la explica con un ejemplo.
 - La fecha límite aparece marcada en los calendarios del panel.
 
 ### El plan: cuánto hay que hacer
@@ -347,7 +350,10 @@ Ejemplo a 24 de diciembre de 2026: faltan 57.700 palabras, se escribe de lunes a
 
 - **Cuota de hoy:** se calcula al empezar el día y no se mueve mientras se escribe. Lo que falte o sobre se reparte entre los días siguientes.
 - **Días libres:** se marcan pulsando en el calendario, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
-- **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 5 sesiones se pide un ritmo a mano, y no hay previsión ni «En riesgo».
+- **Calendario de cada objetivo:** enseña lo hecho y, de hoy en adelante, lo que toca cada día. Los objetivos de una sola vez sin fecha, días ni ritmo no tienen nada que repartir por días, y se avisa.
+- **Calendario de todos:** un mes con todos los objetivos a la vez, cada uno con su letra y su color. Se elige si lo que se marca o se mueve es para todos o para uno.
+- **Mover un día a otro:** al arrastrarlo, o con Ctrl y las flechas, los dos días se intercambian: si se escribe, si son libres. Si se lleva a un día en el que no tocaba escribir, pasa a tocar. Lo ya escrito y la fecha límite no se mueven.
+- **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 2 sesiones se pide un ritmo a mano, y no hay previsión ni «En riesgo».
 - **Metas que no son palabras:** funciona igual. Para 50 horas antes de una fecha, el plan se da en minutos al día y en sesiones.
 - **Empezar con la cuota:** un botón abre una sesión con la meta de palabras o de tiempo ya puesta.
 - **Probar antes de guardar:** al mover la fecha, las horas o los días de escritura, el plan cambia al momento.
@@ -478,6 +484,7 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `objetivo_meta` | La meta de cada objetivo desde cada día |
 | `objetivo_plazo` | Los plazos de cada objetivo: fecha, horas, sesiones, días o ritmo |
 | `dia_libre` | Días sin trabajo asignado, para un objetivo o para todos |
+| `dia_escritura` | Días sueltos en los que sí se escribe en un objetivo, aunque no toque por su día de la semana |
 | `objetivo_sesion` | Sesiones de dos días marcadas para contar también en el segundo |
 | `calendario`, `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
 | `ajuste` | Preferencias generales |
@@ -732,8 +739,8 @@ La fase 3 se hace en tres entregas. Cada una tiene su rama, su instalador y su v
 | Entrega | Qué trae |
 | --- | --- |
 | `v0.3.5` | Posición del widget, arranque con Windows y webs del navegador |
-| `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres y sesiones que cruzan la medianoche |
-| `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo |
+| `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
+| `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo. Cada objetivo puede llevar un logro, que salta al cumplirse para que se sepa que se ha alcanzado |
 
 ### Cómo empezar
 
@@ -973,6 +980,13 @@ CREATE TABLE dia_libre (
 CREATE UNIQUE INDEX dia_libre_de_todos ON dia_libre (dia) WHERE objetivo_id IS NULL;
 CREATE UNIQUE INDEX dia_libre_de_uno ON dia_libre (objetivo_id, dia)
   WHERE objetivo_id IS NOT NULL;
+
+-- Días sueltos en los que sí se escribe, aunque no toque por su día de la semana
+CREATE TABLE dia_escritura (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  dia TEXT NOT NULL,
+  PRIMARY KEY (objetivo_id, dia)
+);
 
 -- Sesiones de dos días que también cuentan para el segundo
 CREATE TABLE objetivo_sesion (
