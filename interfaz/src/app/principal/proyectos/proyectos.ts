@@ -1,5 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -17,13 +26,20 @@ import { Aviso } from '../comun/aviso';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
 import { Campo, DatosService, FichaProyecto, Proyecto } from '../datos.service';
+import { EdicionService } from '../edicion.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Etiquetas } from '../etiquetas/etiquetas';
 import { leerFormulario, marcadas } from '../formularios';
+import { PlantillasService } from '../plantillas.service';
+import { PlantillasProyecto } from '../plantillas-proyecto/plantillas-proyecto';
 import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
+import { SelectorFichas } from '../selector-fichas/selector-fichas';
+
+/** Los que se abren en la tarjeta de un proyecto. */
+type DeProyecto = 'editar' | 'a-mano' | 'campos' | 'plantillas';
 
 /** Qué formulario está abierto: el de crear, o uno de un proyecto concreto. */
-type Formulario = { tipo: 'nuevo' } | { tipo: 'editar' | 'a-mano' | 'campos'; id: number };
+type Formulario = { tipo: 'nuevo' } | { tipo: DeProyecto; id: number };
 
 /** El color que se propone a un proyecto nuevo. */
 const COLOR_INICIAL = '#0f766e';
@@ -43,8 +59,10 @@ const COLOR_INICIAL = '#0f766e';
     HlmInputImports,
     NgIcon,
     NgTemplateOutlet,
+    PlantillasProyecto,
     Recolocar,
     SelectorEtiquetas,
+    SelectorFichas,
   ],
   viewProviders: [provideIcons({ lucideCheck })],
   templateUrl: './proyectos.html',
@@ -54,6 +72,9 @@ export class Proyectos {
   private readonly datos = inject(DatosService);
   private readonly borrado = inject(BorradoService);
   private readonly nucleo = inject(NucleoService);
+  private readonly edicion = inject(EdicionService);
+  private readonly inyector = inject(Injector);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly textos = TEXTOS.proyectos;
   protected readonly comun = TEXTOS.comun;
@@ -71,6 +92,8 @@ export class Proyectos {
   protected readonly enUso = computed(() => this.nucleo.sesion().proyecto?.id);
   private readonly almacen = inject(EtiquetasService);
   protected readonly etiquetas = this.almacen.todas;
+  private readonly plantillas = inject(PlantillasService);
+  protected readonly generales = computed(() => this.plantillas.generales() ?? []);
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {
@@ -81,10 +104,33 @@ export class Proyectos {
       this.almacen.cambios();
       void this.peticion.ejecutar(() => this.cargar());
     });
+    effect(() => this.atenderEdicion());
+  }
+
+  /** Abre lo que se ha pedido editar en el widget o en la barra, cuando están los datos. */
+  private atenderEdicion(): void {
+    const pedida = this.edicion.pedida();
+    if (!pedida || !this.cargados()) return;
+    if (pedida.tipo === 'proyecto') {
+      this.edicion.pedida.set(null);
+      this.abrirEn(pedida.id, 'editar');
+      return;
+    }
+    // La lista de plantillas del proyecto abre después el formulario.
+    const plantilla = this.plantillas.todas()?.find(({ id }) => id === pedida.id);
+    if (plantilla?.proyecto_id) this.abrirEn(plantilla.proyecto_id, 'plantillas');
+  }
+
+  /** Abre un formulario en la tarjeta de un proyecto y la deja a la vista. */
+  private abrirEn(id: number, tipo: DeProyecto): void {
+    this.formulario.set({ tipo, id });
+    const ensenar = () =>
+      this.elemento.querySelector(`[data-proyecto="${id}"]`)?.scrollIntoView({ block: 'start' });
+    afterNextRender(ensenar, { injector: this.inyector });
   }
 
   /** Si está abierto ese formulario en ese proyecto. */
-  protected abierto(tipo: 'editar' | 'a-mano' | 'campos', id: number): boolean {
+  protected abierto(tipo: DeProyecto, id: number): boolean {
     const formulario = this.formulario();
     return formulario?.tipo === tipo && formulario.id === id;
   }
@@ -137,7 +183,9 @@ export class Proyectos {
       etiquetas: marcadas(campos, 'etiquetas'),
     };
     void this.cambiar(() =>
-      id === undefined ? this.datos.crearProyecto(ficha) : this.datos.editarProyecto(id, ficha),
+      id === undefined
+        ? this.datos.crearProyecto(ficha, marcadas(campos, 'plantillas'))
+        : this.datos.editarProyecto(id, ficha),
     );
   }
 
@@ -163,6 +211,7 @@ export class Proyectos {
       this.datos.proyectos(),
       this.datos.campos(),
       this.almacen.cargar(),
+      this.plantillas.cargar(),
     ]);
     this.todos.set(proyectos);
     this.campos.set(campos);

@@ -17,6 +17,10 @@ import { TEXTOS } from '../../textos';
     }
   `,
   styles: `
+    /* Sin texto no ocupa sitio: en un formulario dejaría un hueco */
+    :host:empty {
+      display: none;
+    }
     p {
       margin-bottom: 16px;
       user-select: text;

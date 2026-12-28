@@ -13,7 +13,7 @@ import {
 import { HlmToasterImports } from '@spartan-ng/helm/sonner';
 import { FrenoTeclado } from '../freno-teclado.service';
 import { celebrar } from '../movimiento/celebrar';
-import { NucleoService } from '../nucleo.service';
+import { Edicion, NucleoService } from '../nucleo.service';
 import { Peticion } from '../peticion';
 import { PreferenciasService } from '../preferencias.service';
 import { sonarBoton, sonarCampo, sonarOpcion } from '../sonido-controles';
@@ -24,7 +24,7 @@ import { APARTADOS, Apartado, BarraLateral } from './barra-lateral/barra-lateral
 import { BarraSesion } from './barra-sesion/barra-sesion';
 import { Fallo } from './comun/fallo';
 import { Papelera } from './papelera/papelera';
-import { PlantillasService } from './plantillas.service';
+import { EdicionService } from './edicion.service';
 import { Proyectos } from './proyectos/proyectos';
 import { Sesiones } from './sesiones/sesiones';
 
@@ -57,7 +57,7 @@ export class Principal implements OnInit {
   private readonly nucleo = inject(NucleoService);
   private readonly sonido = inject(SonidoService);
   private readonly preferencias = inject(PreferenciasService);
-  private readonly plantillas = inject(PlantillasService);
+  private readonly edicion = inject(EdicionService);
   private readonly inyector = inject(Injector);
   protected readonly freno = inject(FrenoTeclado);
   private readonly barra = viewChild.required(BarraSesion);
@@ -98,20 +98,24 @@ export class Principal implements OnInit {
       await this.nucleo.seguirWidget();
       await this.nucleo.alPedirInicio(() => this.ir('sesiones'));
       await this.nucleo.alPedirEdicion(() => {
-        void this.peticion.ejecutar(() => this.editarPlantilla());
+        void this.peticion.ejecutar(() => this.recogerEdicion());
       });
       // Si se ha pedido con esta ventana cerrada, el aviso ya ha pasado.
-      await this.editarPlantilla();
+      await this.recogerEdicion();
     });
   }
 
-  /** Abre el formulario de la plantilla que se ha pedido editar en el widget, si hay una. */
-  private async editarPlantilla(): Promise<void> {
-    const id = await this.nucleo.recogerEdicion();
-    if (id === null) return;
+  /** Abre lo que se ha pedido editar en el widget, si hay algo. */
+  private async recogerEdicion(): Promise<void> {
+    const edicion = await this.nucleo.recogerEdicion();
+    if (edicion) this.editar(edicion);
+  }
+
+  /** Va a la tarjeta del proyecto, que abre el formulario. Su plantilla también está ahí. */
+  protected editar(edicion: Edicion): void {
     this.aMano.set(false);
-    this.ir('sesiones');
-    this.plantillas.porEditar.set(id);
+    this.ir('proyectos');
+    this.edicion.pedida.set(edicion);
   }
 
   protected ir(apartado: Apartado): void {

@@ -16,6 +16,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/005_efectos_por_ventana.sql"),
     include_str!("../migraciones/006_campos_y_ofuscacion.sql"),
     include_str!("../migraciones/007_etiquetas_por_proyecto.sql"),
+    include_str!("../migraciones/008_plantillas_por_proyecto.sql"),
 ];
 
 /// La base de datos abierta.
@@ -203,6 +204,54 @@ pub(crate) mod pruebas {
             .query_row("PRAGMA user_version", [], |fila| fila.get(0))
             .unwrap();
         assert_eq!(esquema, 1);
+    }
+
+    /// La 008 da a cada proyecto su copia de las plantillas generales.
+    #[test]
+    fn cada_proyecto_recibe_las_plantillas_que_habia() {
+        let conexion = Connection::open_in_memory().unwrap();
+        for migracion in &MIGRACIONES[..7] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO proyecto (id, nombre, color, creado_en) VALUES
+                   (1, 'Novela', '#1f6f5c', '2026-12-20T10:00:00Z'),
+                   (2, 'Relatos', '#1f6f5c', '2026-12-20T10:00:00Z');
+                 INSERT INTO aplicacion VALUES (1, 'Obsidian', 'Obsidian.exe', 'escritura');
+                 INSERT INTO etiqueta (id, nombre) VALUES (1, 'borrador');
+                 INSERT INTO plantilla (id, nombre, proyecto_id, meta_palabras, borrado_en) VALUES
+                   (1, 'Mañanas', NULL, 500, NULL),
+                   (2, 'Solo novela', 1, 200, NULL),
+                   (3, 'Vieja', NULL, 100, '2026-12-20T10:00:00Z');
+                 INSERT INTO plantilla_aplicacion VALUES (1, 1);
+                 INSERT INTO plantilla_etiqueta VALUES (1, 1);
+                 INSERT INTO ajuste VALUES ('proyecto_actual', '2'), ('plantilla_actual', '1');",
+            )
+            .unwrap();
+        conexion.execute_batch(MIGRACIONES[7]).unwrap();
+
+        let base = Base { conexion };
+        let plantillas = base.plantillas().unwrap();
+        let de = |proyecto: Option<i64>| -> Vec<&str> {
+            plantillas
+                .iter()
+                .filter(|una| una.ficha.proyecto_id == proyecto)
+                .map(|una| una.ficha.nombre.as_str())
+                .collect()
+        };
+        assert_eq!(de(None), ["Mañanas"]);
+        assert_eq!(de(Some(1)), ["Mañanas", "Solo novela"]);
+        assert_eq!(de(Some(2)), ["Mañanas"]);
+        // La copia es igual, y la que estaba elegida lo sigue estando en su proyecto.
+        let elegida = base.plantilla_actual().unwrap();
+        let copia = plantillas.iter().find(|una| Some(una.id) == elegida);
+        let copia = copia.unwrap();
+        assert_eq!(copia.origen_id, Some(1));
+        assert_eq!(copia.ficha.proyecto_id, Some(2));
+        assert_eq!(copia.ficha.opciones.meta_palabras, Some(500));
+        assert_eq!(copia.ficha.opciones.aplicaciones, [1]);
+        assert_eq!(copia.ficha.opciones.etiquetas, [1]);
     }
 
     /// La 007 rehace la tabla de etiquetas: las que ya estaban puestas tienen que seguir.

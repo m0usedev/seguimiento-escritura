@@ -49,7 +49,7 @@ Reglas:
 - El generador `@spartan-ng/cli` se instala para generar y se desinstala después. Arrastra más de 100 MB de herramientas que no hacen falta en el repositorio.
 - No uses el componente de gráficas de spartan/ui. Se apoya en una versión de TanStack Charts anterior a la 1.0, y los requisitos ya fijan ECharts.
 - Los desplegables son el `<select>` del navegador con `appearance: base-select`, en `interfaz/src/desplegable.css`. Con un WebView2 que no lo admita se ven las opciones de Windows.
-- Para elegir entre muchas cosas, `app-selector-etiquetas`: buscador, fichas con ✕ y crear al vuelo. Es propio porque el de spartan/ui trae capas flotantes y formularios que no usamos. Baja y suena como los desplegables.
+- Para elegir entre muchas cosas, `app-selector-fichas`: buscador, fichas con ✕ y, si hace falta, crear al vuelo. Lo usan las etiquetas y las plantillas de un proyecto nuevo. Es propio porque el de spartan/ui trae capas flotantes y formularios que no usamos. Baja y suena como los desplegables.
 - **Nada empieza transparente del todo al abrirse una ventana.** Si no ve contenido, el navegador retiene medio segundo el primer dibujo. Se empieza con opacidad 0,01.
 - **El widget no puede engordar.** La hoja de Tailwind solo la carga la ventana principal. Compara «Initial total» de `npm run build` antes y después: no debe crecer por culpa de los componentes.
 - Colores, tamaños y radios salen de las variables de la sección 4, nunca escritos a mano.

@@ -5,7 +5,7 @@ use datos::plantillas::Opciones;
 use datos::sesiones::Cierre;
 use tauri::{AppHandle, State, WebviewWindow};
 
-use crate::estado::Estado;
+use crate::estado::{Edicion, Estado};
 use crate::principal;
 use crate::sesion_en_marcha::{Encargo, Respuesta};
 use crate::vista::{Vista, VistaRecompensa};
@@ -138,4 +138,17 @@ pub fn abrir_principal(aplicacion: AppHandle) {
 #[tauri::command(async)]
 pub fn abrir_inicio(aplicacion: AppHandle) {
     principal::abrir_por_el_inicio(&aplicacion);
+}
+
+/// Abre la ventana principal para editar un proyecto o una plantilla. Lo pide el widget.
+#[tauri::command(async)]
+pub fn editar(aplicacion: AppHandle, estado: State<'_, Estado>, edicion: Edicion) {
+    estado.pedir_edicion(edicion);
+    principal::abrir_para_editar(&aplicacion);
+}
+
+/// Lo que se ha pedido editar, si la ventana principal aún no lo ha recogido.
+#[tauri::command(async)]
+pub fn recoger_edicion(estado: State<'_, Estado>) -> Option<Edicion> {
+    estado.recoger_edicion()
 }

@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { Edicion, NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
 import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
 import { SonidoService } from '../sonido.service';
 import type { Mocked } from 'vitest';
@@ -38,10 +38,14 @@ describe('Principal', () => {
     id: 7,
     nombre: 'Mañanas',
     proyecto_id: null,
+    origen_id: null,
     ...opcionesNormales([5]),
+    sonido: 'Alarm01',
     meta_minutos: 30,
     meta_palabras: 500,
   };
+  /** La copia que tiene la novela. */
+  const suya: Plantilla = { ...mananas, id: 8, proyecto_id: 1, origen_id: 7 };
   const ficha: FichaSesion = {
     id: 9,
     proyecto_id: 1,
@@ -108,7 +112,7 @@ describe('Principal', () => {
     mostrarWidget: vi.fn(),
     quitarWidget: vi.fn(),
     elegirProyecto: vi.fn(),
-    recogerEdicion: vi.fn<() => Promise<number | null>>(),
+    recogerEdicion: vi.fn<() => Promise<Edicion | null>>(),
     iniciar: vi.fn(),
     pausar: vi.fn(),
     seguir: vi.fn(),
@@ -239,13 +243,50 @@ describe('Principal', () => {
     rellenar('nombre', 'Cuentos');
     rellenar('iniciales', '250');
     await pulsar('Guardar proyecto');
-    expect(datos.crearProyecto).toHaveBeenCalledWith({
-      nombre: 'Cuentos',
-      color: '#0f766e',
-      palabras_iniciales: 250,
-      etiquetas: [],
-    });
+    // Las plantillas se eligen: ninguna sale puesta.
+    expect(datos.crearProyecto).toHaveBeenCalledWith(
+      { nombre: 'Cuentos', color: '#0f766e', palabras_iniciales: 250, etiquetas: [] },
+      [],
+    );
     expect(elemento().querySelector('input[name=iniciales]')).toBeNull();
+  });
+
+  it('elige las plantillas de un proyecto nuevo con el buscador', async () => {
+    datos.plantillas.mockResolvedValue([mananas, { ...mananas, id: 9, nombre: 'Tardes' }, suya]);
+    await irA('proyectos');
+    await pulsar('Nuevo proyecto');
+    rellenar('nombre', 'Cuentos');
+    const buscador = [...elemento().querySelectorAll<HTMLInputElement>('[role=combobox]')].at(-1)!;
+    buscador.value = 'tard';
+    buscador.dispatchEvent(new Event('input'));
+    await esperar();
+    // Solo las generales, y sin ofrecer crear una.
+    const opciones = [...elemento().querySelectorAll('[role=option]')];
+    expect(opciones.map((o) => o.textContent!.trim())).toEqual(['Tardes']);
+    buscador.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await esperar();
+    await pulsar('Guardar proyecto');
+    expect(datos.crearProyecto.mock.calls[0][1]).toEqual([9]);
+  });
+
+  it('cambia de proyecto en la barra, pero no con una sesión abierta', async () => {
+    const proyectos = [
+      { id: 1, nombre: 'Novela', color: '#1f6f5c' },
+      { id: 2, nombre: 'Relatos', color: '#ea580c' },
+    ];
+    sesion.set({ ...SIN_SESION, proyecto: proyectos[0], proyectos });
+    await esperar();
+    const campo = () =>
+      elemento().querySelector<HTMLSelectElement>('app-barra-sesion select.proyecto');
+    expect(campo()!.value).toBe('1');
+    campo()!.value = '2';
+    campo()!.dispatchEvent(new Event('change'));
+    await esperar();
+    expect(nucleo.elegirProyecto).toHaveBeenCalledWith(2);
+    sesion.set({ ...SIN_SESION, situacion: 'activa', proyecto: proyectos[1], proyectos });
+    await esperar();
+    expect(campo()).toBeNull();
+    expect(elemento().querySelector('app-barra-sesion')!.textContent).toContain('Relatos');
   });
 
   it('conserva el formulario y explica el fallo si no se puede guardar', async () => {
@@ -316,14 +357,14 @@ describe('Principal', () => {
 
   it('crea una plantilla con todo lo que se ha rellenado', async () => {
     await pulsar('Plantillas');
-    expect(elemento().textContent).toContain('30 min · 500 palabras');
+    expect(elemento().textContent).toContain('30 min · 500 palabras · En ningún proyecto');
     await pulsar('Nueva plantilla');
     rellenar('nombre', 'Tardes');
     rellenar('meta_palabras', '200');
     elemento().querySelector<HTMLInputElement>('[name=alarma_tiempo]')!.checked = false;
     await elegirEtiqueta('borrador');
     await pulsar('Guardar plantilla');
-    expect(datos.guardarPlantilla).toHaveBeenCalledWith(null, {
+    const tardes = {
       nombre: 'Tardes',
       proyecto_id: null,
       ...opcionesNormales([5]),
@@ -332,7 +373,9 @@ describe('Principal', () => {
       alarma_tiempo: false,
       sonido: 'Alarm01',
       sonido_palabras: 'tada',
-    });
+    };
+    // No llega a ningún proyecto: se asigna en cada uno.
+    expect(datos.guardarGeneral).toHaveBeenCalledWith(null, tardes, []);
   });
 
   it('deja oír por separado el sonido de cada meta', async () => {
@@ -352,10 +395,91 @@ describe('Principal', () => {
     await pulsar('Plantillas');
     await pulsar('Duplicar');
     await pulsar('Guardar plantilla');
-    const [numero, copia] = datos.guardarPlantilla.mock.calls[0];
+    const [numero, copia] = datos.guardarGeneral.mock.calls[0];
     expect(numero).toBeNull();
     expect(copia.nombre).toBe('Copia de Mañanas');
     expect(copia.meta_minutos).toBe(30);
+  });
+
+  it('al guardar una general pregunta si llega a los proyectos que la tienen', async () => {
+    datos.plantillas.mockResolvedValue([mananas, suya]);
+    await pulsar('Plantillas');
+    await pulsar('Editar');
+    rellenar('meta_palabras', '600');
+    await pulsar('Guardar plantilla');
+    expect(datos.guardarGeneral).not.toHaveBeenCalled();
+    const dialogo = () => document.querySelector('[role=alertdialog]');
+    expect(dialogo()!.textContent).toContain(
+      '«Mañanas» también está en Novela. Has cambiado: meta de palabras.',
+    );
+    // Al cancelar en el diálogo, lo rellenado sigue ahí.
+    const cancelar = [...dialogo()!.querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Cancelar'),
+    )!;
+    cancelar.click();
+    await esperar();
+    expect(dialogo()).toBeNull();
+    expect(elemento().querySelector<HTMLInputElement>('[name=meta_palabras]')!.value).toBe('600');
+    await pulsar('Guardar plantilla');
+    await pulsar('Aplicar a los proyectos');
+    const [id, ficha, proyectos] = datos.guardarGeneral.mock.calls[0];
+    expect([id, ficha.meta_palabras, proyectos]).toEqual([7, 600, [1]]);
+
+    await pulsar('Editar');
+    rellenar('nombre', 'Tardes');
+    await pulsar('Guardar plantilla');
+    await pulsar('Solo en la general');
+    expect(datos.guardarGeneral.mock.calls[1][2]).toEqual([]);
+    // Sin cambios no hay nada que preguntar.
+    await pulsar('Editar');
+    await pulsar('Guardar plantilla');
+    expect(datos.guardarGeneral).toHaveBeenCalledTimes(3);
+  });
+
+  it('un proyecto ajusta su plantilla, la quita y añade otra', async () => {
+    const tardes = { ...mananas, id: 9, nombre: 'Tardes' };
+    datos.plantillas.mockResolvedValue([mananas, suya, tardes]);
+    await irA('proyectos');
+    await pulsar('Plantillas');
+    const lista = () => elemento().querySelector('app-plantillas-proyecto')!;
+    expect(lista().textContent).toContain('30 min · 500 palabras · De una general');
+    // Solo ofrece las que no tiene.
+    expect([...lista().querySelectorAll('option')].map((o) => o.textContent!.trim())).toEqual([
+      'Tardes',
+    ]);
+    await pulsar('Añadir plantilla');
+    expect(datos.anadirPlantilla).toHaveBeenCalledWith(1, 9);
+
+    lista().querySelector<HTMLButtonElement>('li [data-sonido=abrir]')!.click();
+    await esperar();
+    rellenar('meta_palabras', '800');
+    await pulsar('Guardar plantilla');
+    // Va directa a la suya, sin preguntar ni tocar la general.
+    const [id, ficha] = datos.guardarPlantilla.mock.calls[0];
+    expect([id, ficha.proyecto_id, ficha.meta_palabras]).toEqual([8, 1, 800]);
+    expect(datos.guardarGeneral).not.toHaveBeenCalled();
+
+    await pulsar('Quitar');
+    expect(datos.borrar).toHaveBeenCalledWith('plantilla', 8);
+  });
+
+  it('crea una plantilla solo para un proyecto', async () => {
+    await irA('proyectos');
+    await pulsar('Plantillas');
+    await pulsar('Crear solo para este proyecto');
+    rellenar('nombre', 'Diálogos');
+    await pulsar('Guardar plantilla');
+    const [id, ficha] = datos.guardarPlantilla.mock.calls[0];
+    expect([id, ficha.nombre, ficha.proyecto_id]).toEqual([null, 'Diálogos', 1]);
+  });
+
+  it('para empezar solo ofrece las plantillas del proyecto elegido', async () => {
+    const plantillas = [{ id: 8, nombre: 'Mañanas' }];
+    const proyecto = { id: 1, nombre: 'Novela', color: '#1f6f5c' };
+    sesion.set({ ...SIN_SESION, proyecto, plantillas, plantilla: plantillas[0] });
+    await esperar();
+    const opciones = elemento().querySelectorAll('app-barra-sesion option');
+    expect([...opciones].map((o) => o.textContent!.trim())).toEqual(['Sin plantilla', 'Mañanas']);
   });
 
   it('inicia a mano con el proyecto y las opciones elegidas', async () => {
@@ -516,7 +640,8 @@ describe('Principal', () => {
     await pulsar('Guardar y cerrar');
     const [cierre] = datos.cerrarResumen.mock.calls[0];
     expect(cierre.campos).toEqual([{ campo: 12, valor: 6 }]);
-    expect(cierre.etiquetas).toEqual([3, 4]);
+    // El orden de las etiquetas no importa.
+    expect(new Set(cierre.etiquetas)).toEqual(new Set([3, 4]));
   });
 
   it('en el historial se ve lo apuntado y se avisa si va a perderse', async () => {
@@ -742,14 +867,47 @@ describe('Principal', () => {
   });
 
   it('abre la plantilla que se ha pedido editar en el widget', async () => {
+    datos.plantillas.mockResolvedValue([mananas, suya]);
     await irA('ajustes');
-    nucleo.recogerEdicion.mockResolvedValueOnce(7);
+    nucleo.recogerEdicion.mockResolvedValueOnce({ tipo: 'plantilla', id: 8 });
     const [recoger] = nucleo.alPedirEdicion.mock.calls[0];
     recoger();
     await esperar();
     await esperar();
-    const nombre = elemento().querySelector<HTMLInputElement>('input[name=nombre]');
+    // Se cambia en la ficha de su proyecto.
+    const nombre = elemento().querySelector<HTMLInputElement>(
+      'app-plantillas-proyecto input[name=nombre]',
+    );
     expect(nombre?.value).toBe('Mañanas');
+  });
+
+  it('desde la barra se va a editar el proyecto y la plantilla elegidos', async () => {
+    datos.plantillas.mockResolvedValue([mananas, suya]);
+    const proyecto = { id: 1, nombre: 'Novela', color: '#1f6f5c' };
+    const plantilla = { id: 8, nombre: 'Mañanas' };
+    sesion.set({
+      ...SIN_SESION,
+      proyecto,
+      proyectos: [proyecto],
+      plantillas: [plantilla],
+      plantilla,
+    });
+    await esperar();
+    const editar = async (que: string) => {
+      const lapiz = `app-barra-sesion [aria-label="Editar ${que}"]`;
+      elemento().querySelector<HTMLElement>(lapiz)!.click();
+      await esperar();
+      await esperar();
+    };
+    await editar('proyecto');
+    expect(elemento().querySelector('app-proyectos input[name=iniciales]')).not.toBeNull();
+    // Con otro formulario ya abierto, también cambia.
+    await editar('plantilla');
+    expect(elemento().querySelector('input[name=iniciales]')).toBeNull();
+    const meta = 'app-plantillas-proyecto input[name=meta_palabras]';
+    expect(elemento().querySelector<HTMLInputElement>(meta)!.value).toBe('500');
+    await editar('proyecto');
+    expect(elemento().querySelector('app-proyectos input[name=iniciales]')).not.toBeNull();
   });
 
   it('cambia el tema y el zoom, también con el teclado', async () => {

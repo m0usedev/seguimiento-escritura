@@ -1,0 +1,71 @@
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (formulario(); as abierto) {
+  <app-formulario-plantilla
+    class="despliega block"
+    [ficha]="abierto.ficha"
+    [aplicaciones]="aplicaciones() ?? []"
+    [ocupado]="peticion.ocupado()"
+    (guardar)="guardar(abierto.id, $event)"
+    (cancelar)="formulario.set(null)"
+  />
+} @else {
+  <p class="ayuda">{{ suyas().length ? textos.ayuda : textos.vacio }}</p>
+  <ul class="pila filas" appRecolocar>
+    @for (plantilla of suyas(); track plantilla.id) {
+      <li class="fila" animate.enter="entra" animate.leave="sale">
+        <div class="min-w-0">
+          <p class="wrap-anywhere">{{ plantilla.nombre }}</p>
+          <p class="ayuda">{{ resumen(plantilla) }}</p>
+        </div>
+        <div class="acciones flex-none">
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            data-sonido="abrir"
+            (click)="editar(plantilla)"
+          >
+            {{ comun.editar }}
+          </button>
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            data-sonido="quitar"
+            [disabled]="peticion.ocupado()"
+            (click)="quitar(plantilla.id)"
+          >
+            {{ textos.quitar }}
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (porAnadir().length) {
+    <form class="formulario" (submit)="anadir($event)">
+      <label class="campo ancho">
+        {{ textos.general }}
+        <select hlmInput name="general">
+          @for (general of porAnadir(); track general.id) {
+            <option [value]="general.id">{{ general.nombre }}</option>
+          }
+        </select>
+      </label>
+      <button type="submit" hlmBtn variant="outline" [disabled]="peticion.ocupado()">
+        {{ textos.anadir }}
+      </button>
+    </form>
+  }
+  <div class="acciones mt-4">
+    <button type="button" hlmBtn variant="outline" data-sonido="abrir" (click)="nueva()">
+      {{ textos.nueva }}
+    </button>
+    <button type="button" hlmBtn variant="ghost" data-sonido="cerrar" (click)="cerrar.emit()">
+      {{ textos.cerrar }}
+    </button>
+  </div>
+}

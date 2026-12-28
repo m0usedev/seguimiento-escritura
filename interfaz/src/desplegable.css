@@ -26,6 +26,8 @@
   }
 
   select > button {
+    /* De fábrica no tiene caja propia, y sin ella no se puede recortar */
+    display: block;
     flex: 1;
     overflow: hidden;
     min-width: 0;

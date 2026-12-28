@@ -9,13 +9,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff, lucideSettings2 } from '@ng-icons/lucide';
+import { lucideEye, lucideEyeOff, lucidePencil, lucideSettings2 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, fechaYHora } from '../../formato';
 import { marcadorDe } from '../../marcador';
 import { Cifra } from '../../movimiento/cifra';
-import { NucleoService } from '../../nucleo.service';
+import { Edicion, NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Apartado } from '../barra-lateral/barra-lateral';
@@ -23,13 +23,12 @@ import { Aviso } from '../comun/aviso';
 import { Fallo } from '../comun/fallo';
 import { DatosService } from '../datos.service';
 import { leerFormulario } from '../formularios';
-import { PlantillasService } from '../plantillas.service';
 
 /** La sesión, siempre a la vista: cómo va y los botones para empezarla, pararla y acabarla. */
 @Component({
   selector: 'app-barra-sesion',
   imports: [Aviso, Cifra, Fallo, HlmButtonImports, HlmInputImports, NgIcon],
-  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucideSettings2 })],
+  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucidePencil, lucideSettings2 })],
   templateUrl: './barra-sesion.html',
   styleUrl: './barra-sesion.css',
   host: { '[class.cumplida]': 'sesion().cumplida' },
@@ -37,12 +36,13 @@ import { PlantillasService } from '../plantillas.service';
 export class BarraSesion {
   private readonly datos = inject(DatosService);
   private readonly nucleo = inject(NucleoService);
-  private readonly almacen = inject(PlantillasService);
   /** La cifra del avance, que es la que bota al cumplir la meta. */
   readonly avance = viewChild<ElementRef<HTMLElement>>('avance');
 
   /** Se ha pedido ir a un apartado. */
   readonly ir = output<Apartado>();
+  /** Se ha pedido editar el proyecto o la plantilla que están elegidos. */
+  readonly editar = output<Edicion>();
   /** Se ha pedido empezar eligiendo cada opción. */
   readonly configurar = output();
 
@@ -54,19 +54,22 @@ export class BarraSesion {
 
   protected readonly sesion = this.nucleo.sesion;
   protected readonly marcador = marcadorDe(this.sesion);
-  protected readonly plantillas = computed(() => this.almacen.todas() ?? []);
   protected readonly peticion = new Peticion();
   protected readonly motivoGuardado = signal(false);
 
   private readonly situacion = computed(() => this.sesion().situacion);
 
   constructor() {
-    void this.peticion.ejecutar(() => this.almacen.cargar());
     // El motivo es de una pausa concreta: en la siguiente se empieza de cero.
     effect(() => {
       this.situacion();
       this.motivoGuardado.set(false);
     });
+  }
+
+  protected elegirProyecto(suceso: Event): void {
+    const id = Number((suceso.target as HTMLSelectElement).value);
+    void this.peticion.ejecutar(() => this.nucleo.elegirProyecto(id));
   }
 
   protected elegirPlantilla(suceso: Event): void {

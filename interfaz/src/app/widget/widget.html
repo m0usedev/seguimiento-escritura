@@ -98,6 +98,18 @@
         }
       </select>
     }
+    @if (sesion().proyecto; as proyecto) {
+      <div class="editar" data-tauri-drag-region>
+        <button type="button" data-sonido="abrir" (click)="editar('proyecto', proyecto.id)">
+          {{ deSesion.editarProyecto }}
+        </button>
+        @if (sesion().plantilla; as plantilla) {
+          <button type="button" data-sonido="abrir" (click)="editar('plantilla', plantilla.id)">
+            {{ deSesion.editarPlantilla }}
+          </button>
+        }
+      </div>
+    }
   } @else {
     <div
       class="cifras"
@@ -184,17 +196,6 @@
       }
       @switch (sesion().situacion) {
         @case ('ninguna') {
-          @if (sesion().plantilla; as plantilla) {
-            <button
-              type="button"
-              data-sonido="abrir"
-              [attr.aria-label]="textos.editarPlantilla"
-              [title]="textos.editarPlantilla"
-              (click)="editarPlantilla(plantilla.id)"
-            >
-              {{ comun.editar }}
-            </button>
-          }
           <button
             type="button"
             class="destacado"

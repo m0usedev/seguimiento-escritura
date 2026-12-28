@@ -13,7 +13,6 @@ use datos::aplicaciones::Papel;
 use datos::plantillas::Opciones;
 use datos::proyectos::Proyecto;
 use datos::sesiones::Cierre;
-use datos::Base;
 use nucleo::{Foco, Lugar, Meta, OrigenPausa, Recompensas, Reglas, Sesion};
 use sistema::{Aviso, Escucha};
 use tauri::{AppHandle, Emitter, Manager};
@@ -361,7 +360,7 @@ impl Hilo {
                 .plantillas()?
                 .into_iter()
                 .find(|plantilla| Some(plantilla.id) == actual);
-            let proyecto = proyecto_elegido(base, actual)?;
+            let proyecto = base.proyecto_actual()?;
             let opciones = match plantilla {
                 Some(plantilla) => plantilla.ficha.opciones,
                 None => {
@@ -398,11 +397,8 @@ impl Hilo {
         let momento = ahora();
         let guardada = self.estado().con_base(|base| {
             let numero = base.iniciar_sesion(proyecto, plantilla, &opciones, momento)?;
-            // Si la plantilla elegida tiene proyecto propio, una sesión a mano con otro no
-            // lo cambia: la siguiente vuelve a ser la de siempre.
-            if proyecto_propio(base, base.plantilla_actual()?)?.is_none() {
-                base.elegir_proyecto(proyecto)?;
-            }
+            // Si se ha empezado a mano con otro proyecto, vale ese también para la siguiente.
+            base.elegir_proyecto(proyecto)?;
             Ok(numero)
         });
         let numero = match guardada {
@@ -620,7 +616,7 @@ impl Hilo {
             };
             let proyecto = match de_sesion {
                 Some(proyecto) => Some(proyecto),
-                None => proyecto_elegido(base, actual)?,
+                None => base.proyecto_actual()?,
             };
             Ok((proyecto, base.proyectos()?, actual, plantillas))
         })?;
@@ -636,6 +632,8 @@ impl Hilo {
             .collect();
         self.plantillas = plantillas
             .into_iter()
+            // Las que se pueden usar ahora: ni las generales ni las de otros proyectos.
+            .filter(|una| una.ficha.proyecto_id.is_some() && una.ficha.proyecto_id == proyecto)
             .map(|plantilla| VistaPlantilla {
                 id: plantilla.id,
                 nombre: plantilla.ficha.nombre,
@@ -835,22 +833,6 @@ fn dejar_de_escuchar(abierta: &mut Abierta) {
         if let Err(error) = escucha.detener() {
             eprintln!("{error}");
         }
-    }
-}
-
-/// El proyecto de la próxima sesión: el último elegido o, si ya no está, el de la plantilla.
-fn proyecto_elegido(base: &Base, plantilla: Option<i64>) -> datos::Resultado<Option<i64>> {
-    match base.proyecto_actual()? {
-        Some(proyecto) => Ok(Some(proyecto)),
-        None => proyecto_propio(base, plantilla),
-    }
-}
-
-/// El proyecto que trae consigo la plantilla, si hay plantilla y lo tiene.
-fn proyecto_propio(base: &Base, plantilla: Option<i64>) -> datos::Resultado<Option<i64>> {
-    match plantilla {
-        Some(plantilla) => base.proyecto_de_plantilla(plantilla),
-        None => Ok(None),
     }
 }
 

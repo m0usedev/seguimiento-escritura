@@ -12,6 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use datos::ajustes::Preferencias;
 use datos::Base;
+use serde::{Deserialize, Serialize};
 
 use crate::sesion_en_marcha::{Encargo, Mensaje, Respuesta};
 use crate::textos;
@@ -22,6 +23,15 @@ const CARPETA_COPIAS: &str = "carpeta_copias";
 
 /// Ajuste que dice si se guarda a qué programa se sale. Vale «0» si se ha desactivado.
 const GUARDAR_PROGRAMAS: &str = "guardar_programas";
+
+/// Algo que se ha pedido editar, con su número. A la interfaz le llega como
+/// `{ tipo: 'proyecto', id: 3 }`.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(tag = "tipo", content = "id", rename_all = "snake_case")]
+pub enum Edicion {
+    Plantilla(i64),
+    Proyecto(i64),
+}
 
 /// Estado común de la aplicación. Tauri guarda uno solo y lo presta a quien lo pide.
 ///
@@ -39,7 +49,7 @@ pub struct Estado {
     preferencias: Mutex<Preferencias>,
     fallo_de_copia: Mutex<Option<String>>,
     /// La plantilla que se ha pedido editar desde el widget, hasta que la ventana la recoge.
-    por_editar: Mutex<Option<i64>>,
+    por_editar: Mutex<Option<Edicion>>,
     /// La recompensa de una ventana que aún se está abriendo, hasta que la recoge.
     por_celebrar: Mutex<Option<VistaRecompensa>>,
     copias_por_defecto: PathBuf,
@@ -83,15 +93,15 @@ impl Estado {
         accion(&mut turno(&self.base)).map_err(|error| error.to_string())
     }
 
-    // --- Plantilla que se quiere editar ---
+    // --- Lo que se quiere editar ---
 
     /// La deja apuntada: la ventana principal puede tardar en abrirse.
-    pub fn pedir_edicion(&self, plantilla: i64) {
-        *turno(&self.por_editar) = Some(plantilla);
+    pub fn pedir_edicion(&self, edicion: Edicion) {
+        *turno(&self.por_editar) = Some(edicion);
     }
 
     /// La recoge, si hay alguna. Solo se puede recoger una vez.
-    pub fn recoger_edicion(&self) -> Option<i64> {
+    pub fn recoger_edicion(&self) -> Option<Edicion> {
         turno(&self.por_editar).take()
     }
 

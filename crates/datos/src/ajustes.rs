@@ -254,9 +254,12 @@ impl Base {
         Ok(proyecto)
     }
 
-    /// Elige el proyecto de las próximas sesiones.
+    /// Elige el proyecto de las próximas sesiones. Si también tiene la plantilla que estaba
+    /// elegida, sigue elegida ahí; si no, se queda sin plantilla.
     pub fn elegir_proyecto(&self, proyecto: i64) -> Resultado<()> {
-        self.guardar_ajuste(PROYECTO_ACTUAL, &proyecto.to_string())
+        let plantilla = self.misma_plantilla_en(proyecto)?;
+        self.guardar_ajuste(PROYECTO_ACTUAL, &proyecto.to_string())?;
+        self.recordar_plantilla(plantilla)
     }
 }
 
