@@ -37,10 +37,29 @@ impl DiaMarcado {
 /// - Entre dos días iguales no hay nada que mover.
 pub fn intercambiar(uno: DiaMarcado, otro: DiaMarcado) -> (Option<Marca>, Option<Marca>) {
     match (uno.es_libre(), otro.es_libre()) {
-        (true, false) => (None, Some(Marca::Libre)),
-        (false, true) => (Some(Marca::Libre), None),
+        (true, false) => (relevar(uno, otro), liberar(otro)),
+        (false, true) => (liberar(uno), relevar(otro, uno)),
         (false, false) if uno.toca() != otro.toca() => (al_reves(uno), al_reves(otro)),
         _ => (uno.marca, otro.marca),
+    }
+}
+
+/// La marca de un día que pasa a ser libre. Si solo se escribía en él por haberlo puesto a mano,
+/// basta con quitárselo.
+fn liberar(dia: DiaMarcado) -> Option<Marca> {
+    if dia.marca == Some(Marca::Escritura) && !dia.de_la_semana {
+        None
+    } else {
+        Some(Marca::Libre)
+    }
+}
+
+/// La marca de un día que era libre y recibe lo que había en `otro`.
+fn relevar(dia: DiaMarcado, otro: DiaMarcado) -> Option<Marca> {
+    if otro.toca() && !dia.de_la_semana {
+        Some(Marca::Escritura)
+    } else {
+        None
     }
 }
 
@@ -94,10 +113,18 @@ mod pruebas {
             (martes, sabado),
             (Some(Marca::Libre), Some(Marca::Escritura))
         );
-        // El martes ya es libre: devolvérselo lo deja como estaba.
+        // Al devolverlo, los dos quedan como estaban, se arrastre el que se arrastre.
         let martes = con(ENTRE_SEMANA, Marca::Libre);
         let sabado = con(SABADO, Marca::Escritura);
-        assert_eq!(intercambiar(martes, sabado).0, None);
+        assert_eq!(intercambiar(martes, sabado), (None, None));
+        assert_eq!(intercambiar(sabado, martes), (None, None));
+    }
+
+    #[test]
+    fn un_sabado_libre_recibe_el_trabajo_de_un_domingo() {
+        let libre = con(SABADO, Marca::Libre);
+        let extra = con(SABADO, Marca::Escritura);
+        assert_eq!(intercambiar(libre, extra), (Some(Marca::Escritura), None));
     }
 
     #[test]
