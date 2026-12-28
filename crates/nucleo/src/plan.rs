@@ -16,7 +16,7 @@ const RIESGO: f64 = 1.5;
 
 /// Los días que se miran para saber el ritmo habitual, y las sesiones que hacen falta.
 const DIAS_DEL_RITMO: i64 = 30;
-const SESIONES_DEL_RITMO: usize = 5;
+const SESIONES_DEL_RITMO: usize = 2;
 
 /// Las semanas que tiene un mes de media.
 const SEMANAS_DEL_MES: f64 = 365.25 / 12.0 / 7.0;
@@ -447,14 +447,15 @@ fn ritmo_habitual(objetivo: &Objetivo, historia: &Historia, hoy: Dia) -> Habitua
     // Lo escrito sin sesión no tiene tiempo, así que no sirve para el ritmo por hora.
     let con_sesion = || recientes().filter(|(_, aporte)| aporte.sesion.is_some());
     let horas = segundos(con_sesion()) as f64 / 3_600.0;
-    // Hoy no ha acabado: bajaría la media de los días.
-    let antes = || recientes().filter(|(dia, _)| *dia < hoy);
-    let hecho = objetivo.sumar(antes());
-    let dias = objetivo.dias_de_escritura(desde, hoy.mas(-1), historia) as f64;
+    // Hoy no ha acabado y bajaría la media de los días. Solo cuenta si no hay ninguno antes.
+    let ultimo = if desde == hoy { hoy } else { hoy.mas(-1) };
+    let hasta_el_ultimo = || recientes().filter(|(dia, _)| *dia <= ultimo);
+    let hecho = objetivo.sumar(hasta_el_ultimo());
+    let dias = objetivo.dias_de_escritura(desde, ultimo, historia) as f64;
     Habitual {
         por_hora: media(objetivo.sumar(con_sesion()), horas).filter(|_| tiene_ritmo),
         por_dia: media(hecho, dias),
-        por_dia_escrito: media(hecho, dias_escritos(antes()) as f64),
+        por_dia_escrito: media(hecho, dias_escritos(hasta_el_ultimo()) as f64),
         a_mano: false,
     }
 }
@@ -616,7 +617,8 @@ mod pruebas {
     fn la_cuota_no_se_mueve_mientras_se_escribe() {
         let antes = a_mitad(4_000.0, 0.0);
         let despues = a_mitad(4_000.0, 450.0);
-        assert_eq!(antes.plazos[0].reparto, despues.plazos[0].reparto);
+        let al_dia = |hoy: &Situacion| hoy.plazos[0].reparto.por_dia;
+        assert_eq!(al_dia(&antes), al_dia(&despues));
         let cuota = despues.cuota.unwrap();
         assert_eq!((cuota.cantidad, cuota.hecho), (600.0, 450.0));
     }
@@ -726,10 +728,10 @@ mod pruebas {
     }
 
     #[test]
-    fn el_ritmo_necesita_cinco_sesiones() {
+    fn el_ritmo_sale_con_dos_sesiones() {
         let objetivo = objetivo(Periodo::Unico, vec![]);
         let mut aportes = al_ritmo_de(350.0);
-        aportes.truncate(4);
+        aportes.truncate(1);
         let pocas = historia(1_000.0, aportes);
         let hoy = situacion(&objetivo, &pocas, dia(HOY));
         assert_eq!(
@@ -739,6 +741,35 @@ mod pruebas {
                 ..Habitual::default()
             }
         );
+
+        // La media sale de los días que han pasado desde la primera, no de 30.
+        let dos = vec![
+            aporte(1, dia("2026-12-21"), 200.0),
+            aporte(2, dia("2026-12-23"), 400.0),
+        ];
+        let hoy = situacion(&objetivo, &historia(2_600.0, dos), dia(HOY));
+        assert_eq!(hoy.habitual.por_hora, Some(600.0));
+        assert_eq!(hoy.habitual.por_dia, Some(200.0));
+        assert_eq!(hoy.habitual.por_dia_escrito, Some(300.0));
+        assert!(hoy.prevision.is_some());
+
+        // Si las dos son de hoy, hoy es lo único que hay para saberlo.
+        let hoy_mismo = vec![aporte(1, dia(HOY), 200.0), aporte(2, dia(HOY), 100.0)];
+        let hoy = situacion(&objetivo, &historia(1_000.0, hoy_mismo), dia(HOY));
+        assert_eq!(hoy.habitual.por_dia, Some(300.0));
+    }
+
+    #[test]
+    fn un_dia_suelto_de_escritura_tambien_reparte() {
+        let (objetivo, mut historia) = pepe(vec![Plazo::Fecha(dia("2027-06-30"))]);
+        // Un sábado.
+        historia.extra.insert(dia("2026-12-26"));
+        let hoy = situacion(&objetivo, &historia, dia(HOY));
+        assert_eq!(hoy.plazos[0].queda, 136.0);
+        // Si además se marca libre, manda lo último.
+        historia.libres.insert(dia("2026-12-26"));
+        let hoy = situacion(&objetivo, &historia, dia(HOY));
+        assert_eq!(hoy.plazos[0].queda, 135.0);
     }
 
     #[test]

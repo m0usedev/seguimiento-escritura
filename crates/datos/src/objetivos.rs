@@ -5,7 +5,10 @@
 
 use std::collections::BTreeSet;
 
-use nucleo::{Aporte, Dia, Historia, Medida, Objetivo, Pasado, Periodo, Plazo, Situacion};
+use nucleo::{
+    intercambiar, Aporte, Dia, DiaMarcado, Historia, Marca, Medida, Objetivo, Pasado, Periodo,
+    Plazo, Situacion,
+};
 use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
@@ -74,12 +77,21 @@ pub enum Libre {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DiaDeObjetivo {
     pub dia: Dia,
-    /// Si es de los días de la semana en los que se escribe.
+    /// Si se escribe, por su día de la semana o porque se ha puesto a mano.
     pub de_escritura: bool,
+    /// Si se ha puesto a mano: por la semana no tocaría.
+    pub extra: bool,
     pub libre: Option<Libre>,
     pub hecho: f64,
     /// Si se llegó a la meta. Solo en los diarios.
     pub cumplido: Option<bool>,
+}
+
+/// Un mes de un objetivo, para verlos todos juntos.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MesDeObjetivo {
+    pub objetivo: i64,
+    pub dias: Vec<DiaDeObjetivo>,
 }
 
 /// Una sesión que empezó en un periodo de un objetivo y acabó en el siguiente.
@@ -216,9 +228,28 @@ impl Base {
 
     /// Los días del mes de una fecha, con lo hecho en cada uno.
     pub fn calendario_de_objetivo(&self, id: i64, mes: Dia) -> Resultado<Vec<DiaDeObjetivo>> {
-        let ficha = leer_uno(&self.conexion, id)?;
-        let historia = leer_historia(&self.conexion, &ficha, Some(id))?;
-        let objetivo = objetivo_de(&ficha);
+        self.mes_de_objetivo(id, &leer_uno(&self.conexion, id)?, mes)
+    }
+
+    /// El mismo mes en todos los objetivos en marcha.
+    pub fn calendario_de_todos(&self, mes: Dia) -> Resultado<Vec<MesDeObjetivo>> {
+        self.en_marcha()?
+            .into_iter()
+            .map(|(objetivo, ficha)| {
+                let dias = self.mes_de_objetivo(objetivo, &ficha, mes)?;
+                Ok(MesDeObjetivo { objetivo, dias })
+            })
+            .collect()
+    }
+
+    fn mes_de_objetivo(
+        &self,
+        id: i64,
+        ficha: &FichaObjetivo,
+        mes: Dia,
+    ) -> Resultado<Vec<DiaDeObjetivo>> {
+        let historia = leer_historia(&self.conexion, ficha, Some(id))?;
+        let objetivo = objetivo_de(ficha);
         let de_todos = leer_libres(&self.conexion, None)?;
         let dias = mes.primero_de_mes().hasta(mes.ultimo_de_mes());
         Ok(dias
@@ -229,9 +260,12 @@ impl Base {
                     .aportes
                     .iter()
                     .filter(|aporte| aporte.dia == dia && dia >= ficha.desde);
+                let de_la_semana = objetivo.semana[dia.de_la_semana()];
+                let extra = !de_la_semana && historia.extra.contains(&dia);
                 DiaDeObjetivo {
                     dia,
-                    de_escritura: objetivo.semana[dia.de_la_semana()],
+                    de_escritura: de_la_semana || extra,
+                    extra,
                     libre: if de_todos.contains(&dia) {
                         Some(Libre::Todos)
                     } else {
@@ -273,6 +307,59 @@ impl Base {
         }
         transaccion.commit()?;
         Ok(())
+    }
+
+    /// Lleva a un día lo que hay en otro, y al revés: el día libre o el de escritura.
+    ///
+    /// `objetivo` es en cuál; vacío, en todos los que están en marcha.
+    pub fn mover_dia(&mut self, objetivo: Option<i64>, uno: Dia, otro: Dia) -> Resultado<()> {
+        let de_todos = leer_libres(&self.conexion, None)?;
+        let cambia_de_todos = de_todos.contains(&uno) != de_todos.contains(&otro);
+        let cuales = match objetivo {
+            Some(_) if de_todos.contains(&uno) || de_todos.contains(&otro) => {
+                return Err(ErrorDatos::NoValido(
+                    "Ese día es libre en todos los objetivos. Elige «Todos los objetivos» para moverlo.",
+                ))
+            }
+            Some(id) => vec![(id, leer_uno(&self.conexion, id)?)],
+            // Lo que se mueve es el día libre de todos, que es una sola marca.
+            None if cambia_de_todos => vec![],
+            None => self.en_marcha()?,
+        };
+        let transaccion = self.conexion.transaction()?;
+        if objetivo.is_none() && cambia_de_todos {
+            let (antes, ahora) = if de_todos.contains(&uno) {
+                (uno, otro)
+            } else {
+                (otro, uno)
+            };
+            transaccion.execute(
+                "UPDATE dia_libre SET dia = ?2 WHERE objetivo_id IS NULL AND dia = ?1",
+                params![antes.to_string(), ahora.to_string()],
+            )?;
+        }
+        for (id, ficha) in cuales {
+            let marca = |dia: Dia| -> Resultado<DiaMarcado> {
+                Ok(DiaMarcado {
+                    de_la_semana: ficha.semana[dia.de_la_semana()],
+                    marca: leer_marca(&transaccion, id, dia)?,
+                })
+            };
+            let (de_uno, de_otro) = intercambiar(marca(uno)?, marca(otro)?);
+            poner_marca(&transaccion, id, uno, de_uno)?;
+            poner_marca(&transaccion, id, otro, de_otro)?;
+        }
+        transaccion.commit()?;
+        Ok(())
+    }
+
+    /// Los objetivos que no están archivados.
+    fn en_marcha(&self) -> Resultado<Vec<(i64, FichaObjetivo)>> {
+        let todos = leer_todos(&self.conexion)?.into_iter();
+        Ok(todos
+            .filter(|guardado| !guardado.archivado)
+            .map(|guardado| (guardado.id, guardado.ficha))
+            .collect())
     }
 
     /// Las sesiones que pasan de un periodo a otro, las últimas primero.
@@ -457,6 +544,7 @@ fn leer_historia(
         marcadas: leer_marcadas(conexion, id)?,
         aportes,
         libres,
+        extra: leer_dias_de_escritura(conexion, id)?,
     })
 }
 
@@ -551,6 +639,54 @@ fn leer_libres(conexion: &Connection, objetivo: Option<i64>) -> Resultado<BTreeS
     let mut consulta = conexion.prepare("SELECT dia FROM dia_libre WHERE objetivo_id IS ?1")?;
     let filas = consulta.query_map([objetivo], |fila| fila.get::<_, String>(0))?;
     filas.map(|dia| leer_dia(&dia?)).collect()
+}
+
+/// Los días sueltos en los que se escribe aunque no toque.
+fn leer_dias_de_escritura(
+    conexion: &Connection,
+    objetivo: Option<i64>,
+) -> Resultado<BTreeSet<Dia>> {
+    let mut consulta = conexion.prepare("SELECT dia FROM dia_escritura WHERE objetivo_id = ?1")?;
+    let filas = consulta.query_map([objetivo], |fila| fila.get::<_, String>(0))?;
+    filas.map(|dia| leer_dia(&dia?)).collect()
+}
+
+/// Lo que se ha cambiado a mano en un día de un objetivo. Si es libre, eso es lo que manda.
+fn leer_marca(conexion: &Connection, objetivo: i64, dia: Dia) -> Resultado<Option<Marca>> {
+    let (libre, escritura): (bool, bool) = conexion.query_row(
+        "SELECT EXISTS (SELECT 1 FROM dia_libre WHERE objetivo_id = ?1 AND dia = ?2),
+                EXISTS (SELECT 1 FROM dia_escritura WHERE objetivo_id = ?1 AND dia = ?2)",
+        params![objetivo, dia.to_string()],
+        |fila| Ok((fila.get(0)?, fila.get(1)?)),
+    )?;
+    Ok(if libre {
+        Some(Marca::Libre)
+    } else {
+        escritura.then_some(Marca::Escritura)
+    })
+}
+
+/// Deja un día de un objetivo solo con esa marca, o sin ninguna.
+fn poner_marca(
+    conexion: &Connection,
+    objetivo: i64,
+    dia: Dia,
+    marca: Option<Marca>,
+) -> Resultado<()> {
+    let datos = params![objetivo, dia.to_string()];
+    for tabla in ["dia_libre", "dia_escritura"] {
+        let borrar = format!("DELETE FROM {tabla} WHERE objetivo_id = ?1 AND dia = ?2");
+        conexion.execute(&borrar, datos)?;
+    }
+    if let Some(marca) = marca {
+        let tabla = match marca {
+            Marca::Libre => "dia_libre",
+            Marca::Escritura => "dia_escritura",
+        };
+        let poner = format!("INSERT INTO {tabla} (objetivo_id, dia) VALUES (?1, ?2)");
+        conexion.execute(&poner, datos)?;
+    }
+    Ok(())
 }
 
 fn leer_metas(conexion: &Connection, objetivo: Option<i64>) -> Resultado<Vec<(Dia, f64)>> {
@@ -1235,6 +1371,52 @@ mod pruebas {
         assert!(base
             .marcar_libres(None, dia("2026-12-26"), dia("2026-12-24"), true)
             .is_err());
+    }
+
+    #[test]
+    fn un_dia_se_mueve_en_un_objetivo_o_en_todos() {
+        let mut base = en_memoria();
+        let ahora = momento(&base, "2026-12-14 09:00:00");
+        let todos_los_dias = ficha(Periodo::Unico, 1_000.0);
+        let entre_semana = FichaObjetivo {
+            semana: [true, true, true, true, true, false, false],
+            ..todos_los_dias.clone()
+        };
+        let uno = base.guardar_objetivo(None, &entre_semana, ahora).unwrap();
+        let otro = base.guardar_objetivo(None, &todos_los_dias, ahora).unwrap();
+        // Del lunes 14 al domingo 20: libre (l o L, si es de todos), extra (e) o nada.
+        let semana = |base: &Base, id: i64| -> String {
+            let meses = base.calendario_de_todos(dia("2026-12-01")).unwrap();
+            let suyo = meses.into_iter().find(|mes| mes.objetivo == id).unwrap();
+            suyo.dias[13..20]
+                .iter()
+                .map(|dia| match (dia.libre, dia.extra) {
+                    (Some(Libre::Todos), _) => 'L',
+                    (Some(Libre::Este), _) => 'l',
+                    (None, true) => 'e',
+                    (None, false) => '.',
+                })
+                .collect()
+        };
+        let (martes, jueves, sabado) = (dia("2026-12-15"), dia("2026-12-17"), dia("2026-12-19"));
+
+        // Lo del martes, al sábado: en el que ya escribe los sábados no hay nada que mover.
+        base.mover_dia(None, martes, sabado).unwrap();
+        assert_eq!(semana(&base, uno), ".l...e.");
+        assert_eq!(semana(&base, otro), ".......");
+        base.mover_dia(Some(uno), martes, jueves).unwrap();
+        assert_eq!(semana(&base, uno), "...l.e.");
+
+        // El libre de todos se mueve entero, y no se puede mover en uno solo.
+        base.marcar_libres(None, martes, martes, true).unwrap();
+        assert!(base.mover_dia(Some(otro), martes, jueves).is_err());
+        base.mover_dia(None, sabado, martes).unwrap();
+        assert_eq!(semana(&base, uno), "...l.L.");
+        assert_eq!(semana(&base, otro), ".....L.");
+
+        base.archivar_objetivo(otro, true).unwrap();
+        let meses = base.calendario_de_todos(dia("2026-12-01")).unwrap();
+        assert_eq!(meses.len(), 1);
     }
 
     #[test]

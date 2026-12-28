@@ -103,6 +103,8 @@ pub struct Historia {
     pub metas: Vec<(Dia, f64)>,
     /// Los días sin trabajo asignado, los suyos y los de todos.
     pub libres: BTreeSet<Dia>,
+    /// Los días sueltos en los que sí se escribe, aunque no toque por la semana.
+    pub extra: BTreeSet<Dia>,
     /// Sesiones de dos días que cuentan también en el segundo, y cuál es.
     pub marcadas: Vec<(i64, Dia)>,
 }
@@ -120,7 +122,8 @@ impl Historia {
 impl Objetivo {
     /// Si ese día se escribe.
     pub fn toca(&self, dia: Dia, historia: &Historia) -> bool {
-        self.semana[dia.de_la_semana()] && !historia.libres.contains(&dia)
+        let de_escritura = self.semana[dia.de_la_semana()] || historia.extra.contains(&dia);
+        de_escritura && !historia.libres.contains(&dia)
     }
 
     /// Cuántos días de escritura hay entre dos, ambos incluidos.

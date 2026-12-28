@@ -1,6 +1,6 @@
 //! Órdenes de los objetivos, sus días libres y sus sesiones de dos días.
 
-use datos::objetivos::{Compartida, DiaDeObjetivo, FichaObjetivo, VistaObjetivo};
+use datos::objetivos::{Compartida, DiaDeObjetivo, FichaObjetivo, MesDeObjetivo, VistaObjetivo};
 use nucleo::{Dia, Situacion};
 use tauri::State;
 
@@ -56,6 +56,26 @@ pub fn calendario_objetivo(
     mes: Dia,
 ) -> Result<Vec<DiaDeObjetivo>, String> {
     estado.con_base(|base| base.calendario_de_objetivo(id, mes))
+}
+
+/// Los días de ese mes en todos los objetivos en marcha.
+#[tauri::command(async)]
+pub fn calendario_de_todos(
+    estado: State<'_, Estado>,
+    mes: Dia,
+) -> Result<Vec<MesDeObjetivo>, String> {
+    estado.con_base(|base| base.calendario_de_todos(mes))
+}
+
+/// Cambia un día por otro en un objetivo o, sin indicar cuál, en todos.
+#[tauri::command(async)]
+pub fn mover_dia(
+    estado: State<'_, Estado>,
+    objetivo: Option<i64>,
+    uno: Dia,
+    otro: Dia,
+) -> Result<(), String> {
+    estado.con_base(|base| base.mover_dia(objetivo, uno, otro))
 }
 
 /// Marca unos días como libres, o deja de marcarlos. Sin objetivo, para todos.

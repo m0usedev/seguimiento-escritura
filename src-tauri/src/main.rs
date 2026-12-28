@@ -84,6 +84,8 @@ fn main() {
             ordenes::objetivos::archivar_objetivo,
             ordenes::objetivos::quitar_plazos,
             ordenes::objetivos::calendario_objetivo,
+            ordenes::objetivos::calendario_de_todos,
+            ordenes::objetivos::mover_dia,
             ordenes::objetivos::marcar_libres,
             ordenes::objetivos::listar_compartidas,
             ordenes::objetivos::marcar_compartida,
