@@ -158,9 +158,13 @@ pub fn situacion(objetivo: &Objetivo, historia: &Historia, hoy: Dia) -> Situacio
     };
     let cuota = manda
         .filter(|plazo| plazo.estado != EstadoObjetivo::Agotado)
-        .and_then(|plazo| plazo.reparto.por_dia)
-        .map(|por_dia| Cuota {
-            cantidad: if cuentas.hoy_toca { por_dia } else { 0.0 },
+        .and_then(|plazo| match plazo.plazo {
+            Plazo::Horas(_) | Plazo::Sesiones(_) => None,
+            _ if !cuentas.hoy_toca => Some(0.0),
+            _ => plazo.reparto.por_dia,
+        })
+        .map(|cantidad| Cuota {
+            cantidad,
             hecho: cuentas.hecho - cuentas.hecho_antes,
         });
     Situacion {
@@ -260,12 +264,21 @@ impl<'a> Cuentas<'a> {
             }
         };
         let queda = (total - gastado).max(0.0);
+        // Un día, una semana o un mes enteros libres no piden nada, así que no hay retraso.
+        let todo_libre = total == 0.0 && self.objetivo.periodo != Periodo::Unico;
         let necesario = match plazo {
+            _ if todo_libre => 0.0,
             Plazo::RitmoDiario(_) | Plazo::RitmoSemanal(_) => self.ritmo_fijo(plazo),
             _ => self.falta() / queda,
         };
         let marca_en = |gastado: f64| {
-            let parte = if total > 0.0 { gastado / total } else { 1.0 };
+            let parte = if total > 0.0 {
+                gastado / total
+            } else if todo_libre {
+                0.0
+            } else {
+                1.0
+            };
             self.historia.inicial + (self.meta - self.historia.inicial) * parte.min(1.0)
         };
         let (marca_antes, marca) = (marca_en(gastado), marca_en(gastado + de_hoy));
@@ -367,7 +380,7 @@ impl<'a> Cuentas<'a> {
     /// Reparte el trabajo. `necesario` es lo que hay que hacer en cada unidad del plazo.
     fn reparto(&self, plazo: Plazo, necesario: f64, queda: f64) -> Reparto {
         // Sin días por delante no hay entre qué repartir.
-        if !necesario.is_finite() || self.falta() == 0.0 {
+        if !necesario.is_finite() || necesario == 0.0 {
             return Reparto::default();
         }
         let falta = self.falta();
@@ -726,5 +739,22 @@ mod pruebas {
                 ..Habitual::default()
             }
         );
+    }
+
+    #[test]
+    fn un_dia_libre_no_pide_nada_ni_cuenta_como_retraso() {
+        let objetivo = objetivo(Periodo::Diario, vec![]);
+        let mut historia = historia(500.0, vec![]);
+        historia.libres.insert(dia(HOY));
+        let hoy = situacion(&objetivo, &historia, dia(HOY));
+        assert_eq!(hoy.estado, EstadoObjetivo::AlDia);
+        assert_eq!(hoy.cuota.unwrap().cantidad, 0.0);
+        assert_eq!(hoy.plazos[0].reparto, Reparto::default());
+
+        // Lo que se escriba en él es ventaja.
+        historia.aportes = vec![aporte(1, dia(HOY), 200.0)];
+        let hoy = situacion(&objetivo, &historia, dia(HOY));
+        assert_eq!(hoy.estado, EstadoObjetivo::PorDelante);
+        assert_eq!(hoy.plazos[0].diferencia, 200.0);
     }
 }
