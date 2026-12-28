@@ -24,6 +24,29 @@
   gap: 8px;
 }
 
+/* Sin sesión, el nombre es un desplegable para elegir otro proyecto */
+.proyecto {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 32px;
+  margin: -4px 0 -4px -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+}
+
+.proyecto:hover {
+  background: var(--heat-0);
+}
+
+.proyecto > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .nombre {
   overflow: hidden;
   text-overflow: ellipsis;

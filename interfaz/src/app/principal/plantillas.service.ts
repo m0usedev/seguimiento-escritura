@@ -41,7 +41,7 @@ export class PlantillasService {
     await this.cargar();
   }
 
-  /** Crea o cambia una general y la lleva a esos proyectos. */
+  /** Crea o cambia una general y lleva los cambios a esos proyectos, que ya la tienen. */
   async guardarGeneral(
     id: number | null,
     ficha: FichaPlantilla,

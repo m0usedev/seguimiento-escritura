@@ -34,7 +34,7 @@ pub fn guardar_plantilla(
     })
 }
 
-/// Crea o cambia una plantilla general y la lleva a unos proyectos.
+/// Crea o cambia una plantilla general y lleva los cambios a unos proyectos que ya la tienen.
 #[tauri::command(async)]
 pub fn guardar_general(
     estado: State<'_, Estado>,

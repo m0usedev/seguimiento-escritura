@@ -11,7 +11,6 @@
     class="tarjeta despliega block"
     [ficha]="abierto.ficha"
     [aplicaciones]="aplicaciones()"
-    [proyectos]="abierto.id === null ? activos() : []"
     [ocupado]="peticion.ocupado()"
     (guardar)="alEnviar($event)"
     (cancelar)="formulario.set(null)"

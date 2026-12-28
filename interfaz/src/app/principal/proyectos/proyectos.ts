@@ -11,7 +11,6 @@ import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
-import { Casillas } from '../campos/casillas';
 import { CamposPropios } from '../campos-propios/campos-propios';
 import { BorradoService } from '../borrado.service';
 import { Aviso } from '../comun/aviso';
@@ -24,6 +23,7 @@ import { leerFormulario, marcadas } from '../formularios';
 import { PlantillasService } from '../plantillas.service';
 import { PlantillasProyecto } from '../plantillas-proyecto/plantillas-proyecto';
 import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
+import { SelectorFichas } from '../selector-fichas/selector-fichas';
 
 /** Los que se abren en la tarjeta de un proyecto. */
 type DeProyecto = 'editar' | 'a-mano' | 'campos' | 'plantillas';
@@ -41,7 +41,6 @@ const COLOR_INICIAL = '#0f766e';
     Aviso,
     CamposPropios,
     Cargando,
-    Casillas,
     Cifra,
     Etiquetas,
     Fallo,
@@ -53,6 +52,7 @@ const COLOR_INICIAL = '#0f766e';
     PlantillasProyecto,
     Recolocar,
     SelectorEtiquetas,
+    SelectorFichas,
   ],
   viewProviders: [provideIcons({ lucideCheck })],
   templateUrl: './proyectos.html',
@@ -81,8 +81,6 @@ export class Proyectos {
   protected readonly etiquetas = this.almacen.todas;
   private readonly plantillas = inject(PlantillasService);
   protected readonly generales = computed(() => this.plantillas.generales() ?? []);
-  /** Un proyecto nuevo sale con todas las generales marcadas. */
-  protected readonly todasLasGenerales = computed(() => this.generales().map(({ id }) => id));
   protected readonly formulario = signal<Formulario | null>(null);
 
   constructor() {

@@ -1,33 +1,33 @@
 <label class="titulo-campo" [for]="id">{{ titulo() }}</label>
 <div class="caja">
-  @for (etiqueta of elegidas(); track etiqueta.id) {
+  @for (elegido of elegidos(); track elegido.id) {
     <span class="ficha">
-      {{ etiqueta.nombre }}
-      <input type="hidden" name="etiquetas" [value]="etiqueta.id" />
+      {{ elegido.nombre }}
+      <input type="hidden" [name]="campo()" [value]="elegido.id" />
       <button
         type="button"
         data-sonido="desmarcar"
-        [attr.aria-label]="textos.quitar + ' ' + etiqueta.nombre"
-        (click)="quitar(etiqueta.id)"
+        [attr.aria-label]="textos.quitar + ' ' + elegido.nombre"
+        (click)="quitar(elegido.id)"
       >
         <ng-icon name="lucideX" />
       </button>
     </span>
   }
   <input
-    #campo
+    #buscador
     type="text"
     role="combobox"
     autocomplete="off"
     maxlength="60"
     aria-autocomplete="list"
     [id]="id"
-    [placeholder]="textos.buscar"
+    [placeholder]="buscar()"
     [attr.aria-expanded]="abierta()"
     [attr.aria-controls]="abierta() ? id + '-lista' : null"
     [attr.aria-activedescendant]="abierta() && opciones().length ? id + '-' + senalada() : null"
     [value]="texto()"
-    (input)="escribir(campo.value)"
+    (input)="escribir(buscador.value)"
     (focus)="abrir()"
     (click)="abrir()"
     (blur)="abierta.set(false)"
@@ -63,7 +63,7 @@
         {{ opcion.texto }}
       </li>
     } @empty {
-      <li class="rotulo" role="presentation">{{ textos.sinOpciones }}</li>
+      <li class="rotulo" role="presentation">{{ sinOpciones() }}</li>
     }
   </ul>
 }

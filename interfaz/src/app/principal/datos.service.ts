@@ -307,8 +307,8 @@ export class DatosService {
   }
 
   /**
-   * Crea una plantilla general o guarda sus cambios, y los lleva a esos proyectos. Lo que
-   * cada uno tenga a su manera se respeta.
+   * Crea una plantilla general o guarda sus cambios, y los lleva a esos proyectos si ya la
+   * tenían. Lo que cada uno tenga a su manera se respeta.
    */
   guardarGeneral(id: number | null, ficha: FichaPlantilla, proyectos: number[]): Promise<void> {
     return invoke('guardar_general', { id, ficha, proyectos });

@@ -246,12 +246,14 @@
       [proyecto]="null"
       [marcadas]="proyecto?.etiquetas ?? []"
     />
-    @if (!proyecto) {
-      <app-casillas
+    @if (!proyecto && generales().length) {
+      <app-selector-fichas
         campo="plantillas"
         [titulo]="textos.plantillas"
+        [buscar]="textos.buscarPlantilla"
+        [sinOpciones]="textos.sinPlantillas"
         [elementos]="generales()"
-        [marcados]="todasLasGenerales()"
+        [marcados]="[]"
       />
     }
     <ng-container

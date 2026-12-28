@@ -65,6 +65,11 @@ export class BarraSesion {
     });
   }
 
+  protected elegirProyecto(suceso: Event): void {
+    const id = Number((suceso.target as HTMLSelectElement).value);
+    void this.peticion.ejecutar(() => this.nucleo.elegirProyecto(id));
+  }
+
   protected elegirPlantilla(suceso: Event): void {
     const valor = (suceso.target as HTMLSelectElement).value;
     void this.peticion.ejecutar(() => this.datos.elegirPlantilla(valor ? Number(valor) : null));

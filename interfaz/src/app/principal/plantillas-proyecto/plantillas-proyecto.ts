@@ -7,7 +7,7 @@ import { TEXTOS } from '../../textos';
 import { Fallo } from '../comun/fallo';
 import { Aplicacion, DatosService, FichaPlantilla, Plantilla } from '../datos.service';
 import { leerFormulario, opcionesNormales } from '../formularios';
-import { FormularioPlantilla, Rellenada } from '../plantillas/formulario-plantilla';
+import { FormularioPlantilla } from '../plantillas/formulario-plantilla';
 import { metasDe, PlantillasService } from '../plantillas.service';
 
 /**
@@ -88,7 +88,7 @@ export class PlantillasProyecto {
     void this.peticion.ejecutar(() => this.almacen.borrar(id));
   }
 
-  protected async guardar(id: number | null, { ficha }: Rellenada): Promise<void> {
+  protected async guardar(id: number | null, ficha: FichaPlantilla): Promise<void> {
     if (await this.peticion.ejecutar(() => this.almacen.guardar(id, ficha))) {
       this.formulario.set(null);
     }

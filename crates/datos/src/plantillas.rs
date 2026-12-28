@@ -247,8 +247,8 @@ impl Base {
         Ok(numero)
     }
 
-    /// Guarda una general y la lleva a unos proyectos. Al que no la tenía le da una copia; al
-    /// que sí, solo los cambios que se acaban de hacer.
+    /// Guarda una general y lleva a unos proyectos los cambios que se acaban de hacer. Al que
+    /// no la tenga no se la da: eso solo se hace al asignársela, con `anadir_plantilla`.
     pub fn guardar_general(
         &mut self,
         id: Option<i64>,
@@ -266,16 +266,11 @@ impl Base {
         let general = escribir(&transaccion, id, ficha)?;
         let despues = leer_una(&transaccion, general)?.ficha;
         for proyecto in proyectos {
-            match (copia_en(&transaccion, general, *proyecto)?, &antes) {
-                (Some(copia), Some(antes)) => {
-                    let mut suya = leer_una(&transaccion, copia)?.ficha;
-                    llevar_cambios(&mut suya, antes, &despues);
-                    escribir(&transaccion, Some(copia), &suya)?;
-                }
-                (Some(_), None) => {}
-                (None, _) => {
-                    copiar(&transaccion, general, *proyecto)?;
-                }
+            let copia = copia_en(&transaccion, general, *proyecto)?;
+            if let (Some(copia), Some(antes)) = (copia, &antes) {
+                let mut suya = leer_una(&transaccion, copia)?.ficha;
+                llevar_cambios(&mut suya, antes, &despues);
+                escribir(&transaccion, Some(copia), &suya)?;
             }
         }
         transaccion.commit()?;
@@ -611,14 +606,10 @@ pub(crate) mod pruebas {
         let novela = proyecto(&mut base, "Novela");
         let relatos = proyecto(&mut base, "Relatos");
         let general = base
-            .guardar_general(None, &con_palabras("Mañanas", 500), &[novela, relatos])
+            .guardar_general(None, &con_palabras("Mañanas", 500), &[])
             .unwrap();
-        let copia = |base: &Base, proyecto| {
-            copia_en(&base.conexion, general, proyecto)
-                .unwrap()
-                .unwrap()
-        };
-        let (en_novela, en_relatos) = (copia(&base, novela), copia(&base, relatos));
+        let en_novela = base.anadir_plantilla(novela, general).unwrap();
+        let en_relatos = base.anadir_plantilla(relatos, general).unwrap();
         let mut ficha = guardada(&base, en_novela);
         ficha.opciones.meta_palabras = Some(800);
         base.guardar_plantilla(Some(en_novela), &ficha).unwrap();
@@ -629,7 +620,8 @@ pub(crate) mod pruebas {
         );
         assert_eq!(guardada(&base, general).opciones.meta_palabras, Some(500));
         // Sigue sabiendo de cuál salió.
-        assert_eq!(copia(&base, novela), en_novela);
+        let suya = copia_en(&base.conexion, general, novela).unwrap();
+        assert_eq!(suya, Some(en_novela));
     }
 
     #[test]
@@ -643,8 +635,10 @@ pub(crate) mod pruebas {
         let general = base
             .guardar_general(None, &ficha, &[novela, relatos])
             .unwrap();
-        let en_novela = copia_en(&base.conexion, general, novela).unwrap().unwrap();
-        let en_relatos = copia_en(&base.conexion, general, relatos).unwrap().unwrap();
+        // Una general no llega a ningún proyecto hasta que se le asigna.
+        assert_eq!(base.plantillas().unwrap().len(), 1);
+        let en_novela = base.anadir_plantilla(novela, general).unwrap();
+        let en_relatos = base.anadir_plantilla(relatos, general).unwrap();
         let mut de_novela = guardada(&base, en_novela);
         de_novela.opciones.meta_palabras = Some(800);
         de_novela.opciones.etiquetas = vec![suya];
@@ -686,9 +680,9 @@ pub(crate) mod pruebas {
         let mut base = en_memoria();
         let novela = proyecto(&mut base, "Novela");
         let general = base
-            .guardar_general(None, &con_palabras("Mañanas", 500), &[novela])
+            .guardar_general(None, &con_palabras("Mañanas", 500), &[])
             .unwrap();
-        let copia = copia_en(&base.conexion, general, novela).unwrap().unwrap();
+        let copia = base.anadir_plantilla(novela, general).unwrap();
         base.borrar(Tipo::Proyecto, novela, 0).unwrap();
         assert_eq!(base.plantillas().unwrap().len(), 1);
         base.recuperar(Tipo::Proyecto, novela).unwrap();

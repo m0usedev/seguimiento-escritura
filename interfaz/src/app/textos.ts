@@ -70,6 +70,7 @@ export const TEXTOS = {
   barraSesion: {
     sinProyecto: 'Sin proyecto',
     elegirProyecto: 'Elegir proyecto',
+    proyecto: 'Proyecto de la próxima sesión',
     tiempo: 'trabajado',
     plantilla: 'Plantilla',
     aMano: 'Configurar a mano',
@@ -181,12 +182,11 @@ export const TEXTOS = {
   },
   plantillas: {
     ayuda:
-      'Son el modelo para todos los proyectos. En «Plantillas», dentro de cada proyecto, eliges cuáles tiene y las ajustas solo para él.',
+      'Son el modelo para todos los proyectos. Para usar una, asígnasela a un proyecto en su botón «Plantillas»: ahí la ajustas solo para él.',
     vacio:
       'Aquí aparecerán tus plantillas generales. Cada una guarda las metas, las aplicaciones y las alarmas con las que empezar una sesión con un clic.',
     nueva: 'Nueva plantilla',
     guardar: 'Guardar plantilla',
-    anadirA: 'Añadirla a estos proyectos',
     enNinguno: 'En ningún proyecto',
     enUno: 'En 1 proyecto',
     enVarios: 'En {cuantos} proyectos',
@@ -277,12 +277,14 @@ export const TEXTOS = {
     enTodos: 'En todos los proyectos',
     anadir: 'Añadir',
   },
+  selectorFichas: {
+    quitar: 'Quitar',
+    crear: 'Crear «{nombre}»',
+  },
   selectorEtiquetas: {
     buscar: 'Buscar o crear',
-    quitar: 'Quitar',
     deProyecto: 'De este proyecto',
     generales: 'Generales',
-    crear: 'Crear «{nombre}»',
     paraEste: 'Solo para este proyecto',
     paraTodos: 'Para todos los proyectos',
     sinOpciones: 'No hay más etiquetas. Escribe para crear una.',
@@ -303,6 +305,8 @@ export const TEXTOS = {
     aMano: 'Añadir a mano',
     campos: 'Campos',
     plantillas: 'Plantillas',
+    buscarPlantilla: 'Buscar',
+    sinPlantillas: 'No hay más plantillas generales.',
     archivar: 'Archivar',
     desarchivar: 'Desarchivar',
     archivados: 'Archivados',

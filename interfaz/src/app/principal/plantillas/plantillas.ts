@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Recolocar } from '../../movimiento/recolocar';
 import { Peticion } from '../../peticion';
@@ -10,7 +10,7 @@ import { EtiquetasService } from '../etiquetas.service';
 import { opcionesNormales } from '../formularios';
 import { cambiosEntre, metasDe, PlantillasService } from '../plantillas.service';
 import { AplicarCambios, Pregunta } from './aplicar-cambios';
-import { FormularioPlantilla, Rellenada } from './formulario-plantilla';
+import { FormularioPlantilla } from './formulario-plantilla';
 
 /** Lo que está abierto en el formulario. Sin número es una plantilla nueva. */
 interface Abierta {
@@ -46,7 +46,6 @@ export class Plantillas {
 
   protected readonly generales = this.almacen.generales;
   private readonly proyectos = signal<Proyecto[]>([]);
-  protected readonly activos = computed(() => this.proyectos().filter((p) => !p.archivado));
   protected readonly aplicaciones = signal<Aplicacion[]>([]);
   protected readonly formulario = signal<Abierta | null>(null);
   protected readonly porAplicar = signal<PorAplicar | null>(null);
@@ -99,11 +98,12 @@ export class Plantillas {
   }
 
   /** Guarda lo rellenado. Si algún proyecto ya tiene la plantilla, antes pregunta. */
-  protected alEnviar({ ficha, proyectos }: Rellenada): void {
+  protected alEnviar(ficha: FichaPlantilla): void {
     const abierta = this.formulario();
     if (!abierta) return;
     if (abierta.id === null) {
-      void this.guardar(null, ficha, proyectos);
+      // Nueva: no llega a ningún proyecto hasta que se le asigna.
+      void this.guardar(null, ficha, []);
       return;
     }
     const cambios = cambiosEntre(abierta.ficha, ficha);

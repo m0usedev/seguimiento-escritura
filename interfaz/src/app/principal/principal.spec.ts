@@ -243,12 +243,50 @@ describe('Principal', () => {
     rellenar('nombre', 'Cuentos');
     rellenar('iniciales', '250');
     await pulsar('Guardar proyecto');
-    // Sale con todas las plantillas generales marcadas.
+    // Las plantillas se eligen: ninguna sale puesta.
     expect(datos.crearProyecto).toHaveBeenCalledWith(
       { nombre: 'Cuentos', color: '#0f766e', palabras_iniciales: 250, etiquetas: [] },
-      [7],
+      [],
     );
     expect(elemento().querySelector('input[name=iniciales]')).toBeNull();
+  });
+
+  it('elige las plantillas de un proyecto nuevo con el buscador', async () => {
+    datos.plantillas.mockResolvedValue([mananas, { ...mananas, id: 9, nombre: 'Tardes' }, suya]);
+    await irA('proyectos');
+    await pulsar('Nuevo proyecto');
+    rellenar('nombre', 'Cuentos');
+    const buscador = [...elemento().querySelectorAll<HTMLInputElement>('[role=combobox]')].at(-1)!;
+    buscador.value = 'tard';
+    buscador.dispatchEvent(new Event('input'));
+    await esperar();
+    // Solo las generales, y sin ofrecer crear una.
+    const opciones = [...elemento().querySelectorAll('[role=option]')];
+    expect(opciones.map((o) => o.textContent!.trim())).toEqual(['Tardes']);
+    buscador.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await esperar();
+    await pulsar('Guardar proyecto');
+    expect(datos.crearProyecto.mock.calls[0][1]).toEqual([9]);
+  });
+
+  it('cambia de proyecto en la barra, pero no con una sesión abierta', async () => {
+    const proyectos = [
+      { id: 1, nombre: 'Novela', color: '#1f6f5c' },
+      { id: 2, nombre: 'Relatos', color: '#ea580c' },
+    ];
+    sesion.set({ ...SIN_SESION, proyecto: proyectos[0], proyectos });
+    await esperar();
+    const campo = () =>
+      elemento().querySelector<HTMLSelectElement>('app-barra-sesion select.proyecto');
+    expect(campo()!.value).toBe('1');
+    campo()!.value = '2';
+    campo()!.dispatchEvent(new Event('change'));
+    await esperar();
+    expect(nucleo.elegirProyecto).toHaveBeenCalledWith(2);
+    sesion.set({ ...SIN_SESION, situacion: 'activa', proyecto: proyectos[1], proyectos });
+    await esperar();
+    expect(campo()).toBeNull();
+    expect(elemento().querySelector('app-barra-sesion')!.textContent).toContain('Relatos');
   });
 
   it('conserva el formulario y explica el fallo si no se puede guardar', async () => {
@@ -336,8 +374,8 @@ describe('Principal', () => {
       sonido: 'Alarm01',
       sonido_palabras: 'tada',
     };
-    // Va a todos los proyectos, que salen marcados.
-    expect(datos.guardarGeneral).toHaveBeenCalledWith(null, tardes, [1]);
+    // No llega a ningún proyecto: se asigna en cada uno.
+    expect(datos.guardarGeneral).toHaveBeenCalledWith(null, tardes, []);
   });
 
   it('deja oír por separado el sonido de cada meta', async () => {
@@ -602,7 +640,8 @@ describe('Principal', () => {
     await pulsar('Guardar y cerrar');
     const [cierre] = datos.cerrarResumen.mock.calls[0];
     expect(cierre.campos).toEqual([{ campo: 12, valor: 6 }]);
-    expect(cierre.etiquetas).toEqual([3, 4]);
+    // El orden de las etiquetas no importa.
+    expect(new Set(cierre.etiquetas)).toEqual(new Set([3, 4]));
   });
 
   it('en el historial se ve lo apuntado y se avisa si va a perderse', async () => {

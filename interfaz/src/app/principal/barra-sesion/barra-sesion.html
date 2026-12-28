@@ -1,13 +1,38 @@
 <div class="barra">
   <div class="quien">
-    <p class="subtitulo">
-      @if (sesion().proyecto; as proyecto) {
-        <span class="muestra" [style.--color]="proyecto.color"></span>
-        <span class="nombre">{{ proyecto.nombre }}</span>
-      } @else {
-        {{ textos.sinProyecto }}
-      }
-    </p>
+    @if (sesion().situacion === 'ninguna' && sesion().proyectos.length) {
+      <select
+        class="subtitulo proyecto"
+        [attr.aria-label]="textos.proyecto"
+        [title]="textos.proyecto"
+        (change)="elegirProyecto($event)"
+      >
+        <button type="button">
+          @if (sesion().proyecto; as proyecto) {
+            <span class="muestra" [style.--color]="proyecto.color"></span>
+          }
+          <span class="nombre">{{ sesion().proyecto?.nombre ?? textos.sinProyecto }}</span>
+        </button>
+        @if (!sesion().proyecto) {
+          <option value="" disabled selected>{{ textos.sinProyecto }}</option>
+        }
+        @for (proyecto of sesion().proyectos; track proyecto.id) {
+          <option [value]="proyecto.id" [selected]="proyecto.id === sesion().proyecto?.id">
+            <span class="muestra" [style.--color]="proyecto.color"></span>
+            {{ proyecto.nombre }}
+          </option>
+        }
+      </select>
+    } @else {
+      <p class="subtitulo">
+        @if (sesion().proyecto; as proyecto) {
+          <span class="muestra" [style.--color]="proyecto.color"></span>
+          <span class="nombre">{{ proyecto.nombre }}</span>
+        } @else {
+          {{ textos.sinProyecto }}
+        }
+      </p>
+    }
     <p
       class="estado"
       [class.contando]="sesion().contando"
