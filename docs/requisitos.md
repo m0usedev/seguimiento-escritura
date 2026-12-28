@@ -127,14 +127,23 @@ Se conoce el programa, no su contenido: si se abre YouTube, consta como «Chrome
 
 Es la única excepción a esa regla, es opcional y viene **desactivada**. Al activarla en los ajustes, los navegadores constan con la web que tienen delante: «Chrome · youtube.com».
 
-- **Qué se guarda:** solo el dominio. Nunca la dirección completa, el título de la pestaña ni lo que se escribe en la barra de direcciones.
+- **Qué se guarda:** solo el dominio, sin «www». Nunca la dirección completa, el título de la pestaña ni lo que se escribe en la barra de direcciones.
 - **Cuándo se mira:** con una sesión abierta y un navegador delante, al pasar a él o al cambiar de pestaña. Nunca en bucle.
 - **Ventanas privadas:** no se registran. Consta solo el navegador.
 - **En qué navegadores:** en todos los que se pueda, no en una lista cerrada. Se parte de los que hay instalados según Windows y se busca su barra de direcciones por lo que es, no por su nombre, que cambia con el idioma y el navegador.
 - **Si no se puede leer:** consta solo el navegador, como con la opción apagada. Nunca se muestra un error ni se para la sesión.
 - **Aviso al pie de la opción, siempre visible:** «Puede fallar: no funciona en todos los navegadores ni reconoce siempre la pestaña. Cuando no se pueda saber la web, solo se guardará el navegador».
 
-Depende de cómo esté hecho cada navegador, así que la fase 3 empieza con una prueba técnica: en cuáles funciona, si las ventanas privadas se distinguen y cuánta memoria añade, también al navegador. Si no se distinguen, se decide con el usuario antes de seguir.
+Si no se guarda el nombre de los programas, tampoco se guardan las webs. Con la opción apagada no se mira ningún navegador.
+
+La web se lee con lo mismo que usa un lector de pantalla. Resultado de la prueba técnica de la fase 3, con ventanas reales:
+
+| Pregunta | Resultado |
+| --- | --- |
+| ¿En cuáles funciona? | Comprobado en Chrome y Edge. Los que usan su mismo motor, como Brave, Opera o Vivaldi, y Firefox están previstos, sin comprobar |
+| ¿Se distinguen las ventanas privadas? | Sí, probado en seis idiomas. Se mira al revés: si no consta que la ventana es normal, no se guarda la web |
+| ¿Y lo que se escribe en la barra? | Se puede leer, así que no se mira mientras el cursor esté en ella ni si queda algo sin abrir. Lo que no parece un dominio se descarta |
+| ¿Cuánta memoria añade? | Menos de 2 MB a la aplicación. En el navegador no se nota: con y sin lectura da las mismas cifras |
 
 ## Sesiones de trabajo
 
@@ -853,6 +862,7 @@ CREATE TABLE tramo_foco (
   sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
   aplicacion_id INTEGER REFERENCES aplicacion(id) ON DELETE SET NULL,
   programa TEXT,                 -- vacío si se desactiva en ajustes
+  web TEXT,                      -- solo el dominio, si se activa en ajustes
   papel TEXT NOT NULL CHECK (papel IN ('escritura', 'apoyo', 'fuera')),
   inicio TEXT NOT NULL,
   fin TEXT
@@ -980,11 +990,23 @@ CREATE TABLE calendario (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE grafica (
   id INTEGER PRIMARY KEY, orden INTEGER NOT NULL, config TEXT NOT NULL);
-CREATE TABLE widget (
-  id INTEGER PRIMARY KEY, tipo TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE exportacion (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE ajuste (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+
+-- Dónde aparece cada widget
+CREATE TABLE widget (
+  id INTEGER PRIMARY KEY,
+  tipo TEXT NOT NULL CHECK (tipo IN ('sesion', 'objetivos', 'calendario')),
+  cuadro TEXT NOT NULL DEFAULT 'arriba_izquierda' CHECK (cuadro IN (
+    'arriba_izquierda', 'arriba', 'arriba_derecha',
+    'izquierda', 'centro', 'derecha',
+    'abajo_izquierda', 'abajo', 'abajo_derecha', 'donde_lo_deje')),
+  monitor TEXT,                  -- el elegido. Vacío: el principal
+  ultimo_monitor TEXT,           -- dónde se dejó, en píxeles desde su esquina
+  ultimo_x INTEGER,
+  ultimo_y INTEGER
+);
 
 -- Las palabras que cuentan. Los totales se suman con esta vista, nunca con la tabla
 CREATE VIEW v_registro AS

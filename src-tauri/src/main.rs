@@ -91,6 +91,8 @@ fn main() {
             aplicaciones::quitar_aplicacion,
             aplicaciones::consultar_guardar_programas,
             aplicaciones::cambiar_guardar_programas,
+            aplicaciones::consultar_guardar_webs,
+            aplicaciones::cambiar_guardar_webs,
             copias::consultar_copias,
             copias::copiar_ahora,
             copias::cambiar_carpeta_copias,

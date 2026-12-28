@@ -143,6 +143,7 @@ impl Sesion {
             lugar: Lugar {
                 foco: Foco::Desconocido,
                 programa: None,
+                web: None,
             },
             salida: None,
             por_entrar: true,
@@ -231,6 +232,7 @@ impl Sesion {
             let dormido = Lugar {
                 foco: Foco::Bloqueo,
                 programa: Some(SUSPENSION.into()),
+                web: None,
             };
             self.poner_tramo(Some(dormido), self.visto);
         }
@@ -561,6 +563,7 @@ mod pruebas {
         Lugar {
             foco,
             programa: None,
+            web: None,
         }
     }
 
@@ -568,6 +571,7 @@ mod pruebas {
         Lugar {
             foco: Foco::Fuera,
             programa: Some(programa.into()),
+            web: None,
         }
     }
 

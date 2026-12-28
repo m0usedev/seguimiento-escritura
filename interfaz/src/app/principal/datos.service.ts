@@ -354,6 +354,15 @@ export class DatosService {
     return invoke('cambiar_guardar_programas', { guardar });
   }
 
+  /** Si de los navegadores se guarda en qué web se está. */
+  guardaWebs(): Promise<boolean> {
+    return invoke('consultar_guardar_webs');
+  }
+
+  cambiarGuardarWebs(guardar: boolean): Promise<void> {
+    return invoke('cambiar_guardar_webs', { guardar });
+  }
+
   aplicaciones(): Promise<Aplicacion[]> {
     return invoke('listar_aplicaciones');
   }

@@ -36,6 +36,8 @@ export class Aplicaciones implements OnInit {
   });
 
   protected readonly guardaProgramas = signal(true);
+  /** Sin el nombre de los programas, tampoco se guardan las webs. */
+  protected readonly guardaWebs = signal(false);
 
   ngOnInit(): void {
     this.actualizar();
@@ -60,6 +62,11 @@ export class Aplicaciones implements OnInit {
     this.cambiar(() => this.datos.cambiarGuardarProgramas(guardar));
   }
 
+  protected cambiarGuardarWebs(suceso: Event): void {
+    const guardar = (suceso.target as HTMLInputElement).checked;
+    this.cambiar(() => this.datos.cambiarGuardarWebs(guardar));
+  }
+
   protected quitar(id: number): void {
     this.cambiar(() => this.datos.quitarAplicacion(id));
   }
@@ -68,14 +75,16 @@ export class Aplicaciones implements OnInit {
   private cambiar(accion: () => Promise<void>): void {
     void this.peticion.ejecutar(async () => {
       await accion();
-      const [elegidas, abiertos, guardaProgramas] = await Promise.all([
+      const [elegidas, abiertos, guardaProgramas, guardaWebs] = await Promise.all([
         this.datos.aplicaciones(),
         this.datos.programasAbiertos(),
         this.datos.guardaProgramas(),
+        this.datos.guardaWebs(),
       ]);
       this.elegidas.set(elegidas);
       this.abiertos.set(abiertos);
       this.guardaProgramas.set(guardaProgramas);
+      this.guardaWebs.set(guardaWebs);
     });
   }
 }

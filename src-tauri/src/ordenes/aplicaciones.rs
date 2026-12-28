@@ -71,3 +71,15 @@ pub fn consultar_guardar_programas(estado: State<'_, Estado>) -> bool {
 pub fn cambiar_guardar_programas(estado: State<'_, Estado>, guardar: bool) -> Result<(), String> {
     estado.cambiar_guardar_programas(guardar)
 }
+
+/// Si de los navegadores se guarda en qué web se está. Vale «no» si no se guardan programas.
+#[tauri::command(async)]
+pub fn consultar_guardar_webs(estado: State<'_, Estado>) -> bool {
+    estado.guarda_webs()
+}
+
+/// Activa o desactiva guardar en qué web se está.
+#[tauri::command(async)]
+pub fn cambiar_guardar_webs(estado: State<'_, Estado>, guardar: bool) -> Result<(), String> {
+    estado.cambiar_guardar_webs(guardar)
+}

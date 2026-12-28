@@ -329,12 +329,13 @@ fn apuntar(conexion: &Connection, sesion: i64, hecho: &Hecho) -> Resultado<()> {
                 return Ok(());
             };
             conexion.execute(
-                "INSERT INTO tramo_foco (sesion_id, aplicacion_id, programa, papel, inicio)
-                 VALUES (?1, ?2, ?3, ?4, strftime('%Y-%m-%dT%H:%M:%SZ', ?5, 'unixepoch'))",
+                "INSERT INTO tramo_foco (sesion_id, aplicacion_id, programa, web, papel, inicio)
+                 VALUES (?1, ?2, ?3, ?4, ?5, strftime('%Y-%m-%dT%H:%M:%SZ', ?6, 'unixepoch'))",
                 params![
                     sesion,
                     lugar.foco.aplicacion(),
                     lugar.programa,
+                    lugar.web,
                     texto_papel(papel),
                     momento
                 ],
@@ -566,6 +567,7 @@ mod pruebas {
         Lugar {
             foco,
             programa: Some(programa.into()),
+            web: None,
         }
     }
 
@@ -942,6 +944,43 @@ mod pruebas {
     }
 
     #[test]
+    fn las_webs_se_guardan_con_su_navegador_y_son_una_sola_salida() {
+        let mut base = en_memoria();
+        let proyecto = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
+        let numero = base.iniciar_sesion(proyecto, None, &normales(), 0).unwrap();
+        let chrome = |web: Option<&str>| Lugar {
+            web: web.map(str::to_string),
+            ..lugar(Foco::Fuera, "Chrome")
+        };
+        let mut sesion = Sesion::iniciar(normales().condiciones(), Metas::default(), 0);
+        sesion.cambiar_lugar(lugar(Foco::Escritura(None), "Obsidian"), 0);
+        for (momento, web) in [(20, Some("a.com")), (50, None), (60, Some("a.com"))] {
+            sesion.cambiar_lugar(chrome(web), momento);
+        }
+        sesion.cambiar_lugar(lugar(Foco::Escritura(None), "Obsidian"), 70);
+        base.guardar_avance(numero, &[], sesion.hechos_pendientes(), 80)
+            .unwrap();
+        base.finalizar_sesion(numero, 80, &Cierre::default(), 80)
+            .unwrap();
+
+        assert_eq!(base.ficha_sesion(numero).unwrap().salidas, 1);
+        let detalle = base.detalle_sesion(numero).unwrap();
+        let salidas: Vec<_> = detalle
+            .salidas
+            .iter()
+            .map(|salida| salida.programa.as_deref().unwrap())
+            .collect();
+        assert_eq!(salidas, ["Chrome · a.com", "Chrome", "Chrome · a.com"]);
+        let en_a: i64 = detalle
+            .reparto
+            .iter()
+            .filter(|parte| parte.nombre == "Chrome · a.com")
+            .map(|parte| parte.segundos)
+            .sum();
+        assert_eq!(en_a, 40);
+    }
+
+    #[test]
     fn el_reparto_suma_la_sesion_y_cada_ida_cuenta_como_una_salida() {
         let mut base = en_memoria();
         let proyecto = base.crear_proyecto(&ficha("Novela", 0), 0).unwrap();
@@ -949,6 +988,7 @@ mod pruebas {
         let lugar = |foco, programa: &str| Lugar {
             foco,
             programa: Some(programa.into()),
+            web: None,
         };
         let obsidian = || lugar(Foco::Escritura(None), "Obsidian");
         let mut sesion = Sesion::iniciar(normales().condiciones(), Metas::default(), 0);

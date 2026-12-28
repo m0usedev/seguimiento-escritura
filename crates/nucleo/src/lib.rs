@@ -15,6 +15,7 @@ mod reparto;
 mod sesion;
 mod tecla;
 mod texto;
+mod web;
 
 pub use cifras::Cifras;
 pub use conteo::Contador;
@@ -28,3 +29,4 @@ pub use reparto::{
 pub use sesion::{AlSalir, Anterior, Condiciones, Hecho, Lote, Sesion};
 pub use tecla::ClaseTecla;
 pub use texto::TextoPegado;
+pub use web::{dominio, es_ventana_normal};

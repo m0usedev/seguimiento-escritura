@@ -322,6 +322,11 @@ export const TEXTOS = {
       'Las palabras se cuentan en las aplicaciones de escritura. Las de apoyo no cuentan, pero tampoco pausan la sesión.',
     guardarProgramas: 'Guardar qué programas se usan fuera de la escritura durante una sesión',
     ayudaProgramas: 'Solo se guarda su nombre, nunca el título de la ventana.',
+    guardarWebs: 'Guardar también en qué web estás cuando usas el navegador',
+    ayudaWebs:
+      'Solo el dominio, como «youtube.com». Nunca la dirección completa, lo que escribes en la barra ni las ventanas privadas.',
+    avisoWebs:
+      'Puede fallar: no funciona en todos los navegadores ni reconoce siempre la pestaña. Cuando no se pueda saber la web, solo se guardará el navegador.',
     vacio: 'No has elegido ninguna: ahora mismo cuenta lo que escribas en cualquier programa.',
     papel: 'Papel de',
     escritura: 'Escritura',

@@ -212,6 +212,7 @@ describe('Principal', () => {
       { archivo: 'tada', nombre: 'Fanfarria' },
     ]);
     datos.guardaProgramas.mockResolvedValue(true);
+    datos.guardaWebs.mockResolvedValue(false);
     datos.historial.mockResolvedValue([ficha]);
     datos.ficha.mockResolvedValue(ficha);
     datos.detalle.mockResolvedValue(detalle);
