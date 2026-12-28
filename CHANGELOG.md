@@ -1,5 +1,23 @@
 # Cambios
 
+## v0.3.6 (28 de diciembre de 2026)
+
+Objetivos.
+
+- Apartado nuevo, «Objetivos». Cada uno mide palabras, tiempo, sesiones, días escritos o un
+  campo tuyo, una sola vez o cada día, semana o mes, y avanza solo mientras escribes.
+- Puede tener varios plazos a la vez: una fecha, unas horas, unas sesiones, unos días de
+  escritura o un ritmo fijo. Mientras lo rellenas ves cómo queda el plan.
+- Una raya en la barra marca dónde deberías ir hoy, y el objetivo dice si vas por delante, al
+  día, con retraso o en riesgo, cuánto te queda hoy y cuándo acabarías a tu ritmo.
+- En su calendario marcas días libres, para él o para todos los objetivos.
+- Una sesión que pasa de medianoche cuenta para el día en que empezó. En el resumen y en el
+  calendario puedes hacer que su segunda parte cuente también en el siguiente.
+- Al cambiar la meta de un objetivo que se repite, los días ya cumplidos no cambian.
+- Los objetivos se archivan o van a la papelera, como lo demás.
+- Lo que use un objetivo (una etiqueta, una plantilla, una aplicación o un campo) no se puede
+  borrar hasta que lo cambies.
+
 ## v0.3.5 (28 de diciembre de 2026)
 
 Posición del widget, webs del navegador y arranque con Windows.

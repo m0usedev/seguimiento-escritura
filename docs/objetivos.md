@@ -1,0 +1,106 @@
+# Objetivos (v0.3.6)
+
+Segunda entrega de la fase 3. Aquí se explica cómo están hechos; las reglas están en
+[`requisitos.md`](requisitos.md).
+
+## Quién hace qué
+
+| Dónde | Qué hace |
+| --- | --- |
+| `crates/nucleo/src/fecha.rs` | `Dia`: un día sin hora, con sus semanas y sus meses |
+| `crates/nucleo/src/objetivo.rs` | Qué es un objetivo y qué cuenta en cada periodo |
+| `crates/nucleo/src/plan.rs` | El plan, el estado y la previsión |
+| `crates/datos/migraciones/010_objetivos.sql` | Las tablas y la vista `v_sesion_dia` |
+| `crates/datos/src/objetivos.rs` | Lee y guarda. No hace cuentas |
+| `src-tauri/src/ordenes/objetivos.rs` | Lo que puede pedir la interfaz |
+| `interfaz/src/app/principal/objetivos/` | El apartado: tarjetas, formulario, plan y calendario |
+
+Las cuentas están en `nucleo`, que no sabe nada de la base de datos. Por eso los ejemplos de los
+requisitos son pruebas que se leen seguidas, en `plan.rs`: 428 palabras al día, 193 sesiones,
+11 de agosto de 2027.
+
+## De la tecla a la barra
+
+1. La sesión cuenta las palabras en memoria y cada 10 segundos las guarda en
+   `registro_palabras`, como hasta ahora.
+2. Después de guardar, `sesion_en_marcha.rs` envía el aviso `guardado`. No lleva ningún dato.
+3. `objetivos.ts` lo oye, solo si el apartado está abierto, y pide `listar_objetivos`.
+4. `leer_aportes`, en `datos`, busca lo que pasa los filtros de cada objetivo. Cada fila es un
+   **aporte**: lo que hizo una sesión en un día.
+5. `situacion`, en `nucleo`, convierte los aportes en lo que se ve: lo hecho, la marca, la cuota
+   de hoy, el estado y el plan de cada plazo.
+6. `frases.ts` lo escribe: «Hoy te quedan 308 de 428 palabras».
+
+No se guarda ningún total. Si corriges una sesión antigua o borras otra, los objetivos cambian
+solos, porque se calculan cada vez.
+
+## Los aportes
+
+Un aporte dice de qué sesión es, qué día **empezó** la sesión y qué día se hizo esa parte. Con
+los dos días se resuelve la medianoche. La sesión de 23:30 a 00:30 da dos:
+
+| Empezó | Se hizo | Palabras |
+| --- | --- | --- |
+| 24 | 24 | 600 |
+| 24 | 25 | 200 |
+
+En un objetivo diario, `lo_que_cuenta` mira cuándo empezó: 800 el 24 y 0 el 25. Si la marcas, hay
+una fila en `objetivo_sesion`, y el 25 suma además lo que se hizo ese día: 200.
+
+El tiempo sale de `v_sesion_dia`, una vista que parte cada sesión por las medianoches y quita de
+cada trozo la parte de las pausas que cae en él. Es una consulta **recursiva**: el primer trozo
+va del inicio a la medianoche, y cada uno crea el siguiente mientras quede sesión.
+
+## El plan
+
+Todo parte de lo que faltaba **al empezar el día**. Así la cuota de hoy no se mueve mientras
+escribes, y hoy no cuenta como retraso hasta que acaba.
+
+Cada plazo se gasta en su unidad (días de escritura, horas o sesiones), pero la cuenta es la
+misma:
+
+- **Necesario:** lo que falta entre lo que queda del plazo. 57.700 palabras entre 135 días son 427,4.
+- **Marca:** la parte de la meta que corresponde a la parte del plazo ya gastada.
+- **Exigencia:** lo necesario entre lo que sueles hacer. Con varios plazos, manda el que tenga más.
+
+El núcleo devuelve los decimales y la interfaz redondea hacia arriba lo que hay que hacer: con
+427 al día no se llegaría.
+
+## La meta tiene fecha
+
+`objetivo_meta` guarda la meta desde cada día. En uno diario, pasar de 500 a 700 añade una fila
+que empieza hoy: ayer se sigue comparando con 500. En uno que no se repite solo hay una.
+
+## El formulario
+
+Con cada cambio se vuelve a leer entero, con `leerObjetivo`. De ahí salen qué campos se ven y la
+ficha que se envía a `probar_objetivo`, que hace lo mismo que al guardar pero sin escribir nada.
+Se espera 150 ms sin cambios para no pedir un plan por cada tecla.
+
+Mientras tanto puede haber una sesión en marcha, y la lista se relee cada 10 segundos. Por eso el
+formulario se queda con la ficha con la que se abrió, y lo que llega después no pisa lo que estás
+rellenando.
+
+## El calendario
+
+Es una cuadrícula de botones con CSS Grid. Al pulsar un día se guarda en `dia_libre`: con el
+número del objetivo o vacío, si es para todos. Mayús + clic repite lo último que hiciste con
+todos los días que haya hasta el que pulsas.
+
+## Conceptos de Rust que aparecen
+
+- **Tipo con un solo dato** (`struct Dia(i64)`): por dentro es un número de días, pero el
+  compilador no deja mezclarlo con otro número, como el de una sesión.
+- **Enumeración con datos** (`Plazo::Horas(100.0)`): cada plazo lleva lo suyo. El `match` obliga a
+  atenderlos todos: si se añade uno, el programa no compila hasta decidir qué pasa con él.
+- **Referencias con vida** (`Cuentas<'a>`): las cuentas miran el objetivo y la historia sin
+  copiarlos. `'a` promete que no durarán más que ellos.
+- **`BTreeSet`**: un conjunto ordenado. Dice deprisa si un día es libre.
+- **`#[serde(tag, content)]`**: escribe un plazo como `{ "tipo": "horas", "valor": 100 }`, que en
+  TypeScript es una unión.
+- **`#[serde(flatten)]`**: pone los campos de la ficha junto a los del objetivo, sin anidarlos.
+
+## Cómo se ha comprobado
+
+`crates/datos/src/objetivos.rs` prueba cada filtro, la medianoche, los días libres y la papelera
+con una base en memoria. `objetivos.spec.ts` prueba el apartado, y `frases.spec.ts`, los textos.

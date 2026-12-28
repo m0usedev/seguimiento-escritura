@@ -152,6 +152,12 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Con retraso | `--warning` | `clock` |
 | En riesgo | `--destructive` | `triangle-alert` |
 | Plazo agotado | `--muted-foreground` | `calendar-x` |
+| Cumplido | `--prize` | `trophy` |
+| Por empezar | `--muted-foreground` | `calendar-clock` |
+
+- La barra tiene el color del objetivo y pasa al de premio al cumplirse. Una raya marca dónde se debería ir hoy. Al pasar del 100 %, la barra entera es lo hecho y la raya señala dónde estaba la meta.
+- La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
+- En el calendario de un objetivo, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera.
 
 ### Tipografía y forma
 
@@ -221,6 +227,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - **La interfaz nunca espera a una animación.** Se puede pulsar otra cosa a mitad, y el movimiento sigue desde donde estaba.
 - Al recolocar elementos se usa FLIP: medir, cambiar, volver a medir y animar la diferencia. En Angular, después de que se pinte el cambio (`afterNextRender`).
 - Se animan `transform`, `opacity` y `clip-path`. La única excepción es el alto de un desplegable, con `grid-template-rows`.
+- En un calendario, las flechas del teclado pasan de un día a otro.
 - Todo lo que se arrastra se puede mover también con las flechas del teclado.
 - Nada se anima en bucle. Al terminar un efecto, sus elementos se eliminan.
 - ECharts anima sus propias gráficas: usa `animationDurationUpdate: 650` y una curva sin rebote para que vaya acorde.
