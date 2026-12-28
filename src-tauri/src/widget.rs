@@ -7,19 +7,23 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
+use datos::widgets::Cuadro;
+use sistema::Cambio;
 use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
-    WindowEvent,
+    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 use crate::estado::Estado;
-use crate::textos;
+use crate::{colocacion, textos};
 
 /// Nombre interno de la ventana. Los permisos de `capabilities/widget.json` lo usan.
 const NOMBRE: &str = "widget";
 
 /// Nombre del aviso de que el widget se ha abierto o se ha quitado.
 const AVISO_WIDGET: &str = "widget";
+
+/// Nombre del aviso de que hay otros monitores, para el dibujo de los ajustes.
+const AVISO_MONITORES: &str = "monitores";
 
 /// Si el usuario quiere ver el widget. Hace falta para saber si hay que recuperarlo
 /// cuando Windows lo destruye al reiniciarse el Explorador.
@@ -62,7 +66,6 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
     let ventana = WebviewWindowBuilder::new(aplicacion, NOMBRE, WebviewUrl::default())
         .title(textos::APLICACION)
         .inner_size(ANCHO * zoom, ALTO * zoom)
-        .position(40.0, 40.0)
         .decorations(false)
         .resizable(false)
         .shadow(false)
@@ -75,7 +78,7 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
         .build()
         .map_err(|error| error.to_string())?;
     aplicar_zoom(aplicacion)?;
-    colocar(&ventana)?;
+    anclar(&ventana)?;
     // Falla si no hay ninguna ventana que lo oiga, que no es un problema.
     let _ = aplicacion.emit(AVISO_WIDGET, true);
 
@@ -98,7 +101,7 @@ pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
 }
 
 /// Ancla la ventana al escritorio, la muestra y la deja a la altura que le toca.
-fn colocar(ventana: &WebviewWindow) -> Result<(), String> {
+fn anclar(ventana: &WebviewWindow) -> Result<(), String> {
     sistema::anclar_al_escritorio(identificador(ventana)?)?;
     ventana.show().map_err(|error| error.to_string())?;
     ordenar(ventana)?;
@@ -120,16 +123,48 @@ fn ordenar(ventana: &WebviewWindow) -> Result<(), String> {
     }
 }
 
-/// Agranda o encoge el widget según el zoom elegido: la ventana y lo que hay dentro.
+/// Agranda o encoge el widget según el zoom elegido: la ventana y lo que hay dentro. Después
+/// lo coloca, porque al crecer puede salirse de la pantalla o separarse de su esquina.
 pub fn aplicar_zoom(aplicacion: &AppHandle) -> Result<(), String> {
     let Some(ventana) = aplicacion.get_webview_window(NOMBRE) else {
         return Ok(());
     };
     let zoom = zoom(aplicacion);
-    ventana
-        .set_zoom(zoom)
-        .and_then(|()| ventana.set_size(LogicalSize::new(ANCHO * zoom, ALTO * zoom)))
-        .map_err(|error| error.to_string())
+    ventana.set_zoom(zoom).map_err(|error| error.to_string())?;
+    colocacion::colocar(aplicacion, &ventana, (ANCHO * zoom, ALTO * zoom))
+}
+
+/// Elige en qué parte de qué monitor aparece, y lo lleva allí si está abierto.
+pub fn elegir_lugar(
+    aplicacion: &AppHandle,
+    cuadro: Cuadro,
+    monitor: Option<&str>,
+) -> Result<(), String> {
+    let ventana = aplicacion.get_webview_window(NOMBRE);
+    colocacion::elegir(aplicacion, ventana.as_ref(), cuadro, monitor)?;
+    aplicar_zoom(aplicacion)
+}
+
+/// Atiende lo que cambia en el escritorio.
+pub fn atender_cambio(aplicacion: &AppHandle, cambio: Cambio) {
+    let resultado = match cambio {
+        Cambio::Explorador => recuperar(aplicacion),
+        Cambio::Monitores => {
+            // Falla si no hay ninguna ventana que lo oiga, que no es un problema.
+            let _ = aplicacion.emit(AVISO_MONITORES, ());
+            aplicar_zoom(aplicacion)
+        }
+        Cambio::VentanaMovida(movida) => match aplicacion.get_webview_window(NOMBRE) {
+            Some(ventana) if identificador(&ventana) == Ok(movida) => {
+                colocacion::recordar(aplicacion, &ventana)
+            }
+            // Se ha movido la ventana principal.
+            _ => Ok(()),
+        },
+    };
+    if let Err(error) = resultado {
+        eprintln!("no se pudo colocar el widget: {error}");
+    }
 }
 
 /// El zoom elegido para el widget, donde 1 es el tamaño normal.
@@ -293,15 +328,12 @@ pub fn mostrar_u_ocultar(aplicacion: &AppHandle) {
 }
 
 /// Devuelve el widget a su sitio cuando el Explorador se ha reiniciado.
-pub fn recuperar(aplicacion: &AppHandle) {
+fn recuperar(aplicacion: &AppHandle) -> Result<(), String> {
     if !SE_QUIERE_VER.load(Ordering::Relaxed) {
-        return;
+        return Ok(());
     }
-    let resultado = match aplicacion.get_webview_window(NOMBRE) {
-        Some(ventana) => colocar(&ventana),
+    match aplicacion.get_webview_window(NOMBRE) {
+        Some(ventana) => anclar(&ventana),
         None => crear(aplicacion),
-    };
-    if let Err(error) = resultado {
-        eprintln!("no se pudo recuperar el widget: {error}");
     }
 }

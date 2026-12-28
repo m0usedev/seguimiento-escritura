@@ -18,7 +18,7 @@
   min-height: 48px;
 }
 
-/* La fila del interruptor es la única de su tarjeta */
+/* La primera y la última fila se arriman al borde de la tarjeta */
 .guardar {
   margin-top: 16px;
   padding-block: 8px;

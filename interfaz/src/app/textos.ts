@@ -322,6 +322,11 @@ export const TEXTOS = {
       'Las palabras se cuentan en las aplicaciones de escritura. Las de apoyo no cuentan, pero tampoco pausan la sesión.',
     guardarProgramas: 'Guardar qué programas se usan fuera de la escritura durante una sesión',
     ayudaProgramas: 'Solo se guarda su nombre, nunca el título de la ventana.',
+    guardarWebs: 'Guardar también en qué web estás cuando usas el navegador',
+    ayudaWebs:
+      'Solo el dominio, como «youtube.com». Nunca la dirección completa, lo que escribes en la barra ni las ventanas privadas.',
+    avisoWebs:
+      'Puede fallar: no funciona en todos los navegadores ni reconoce siempre la pestaña. Cuando no se pueda saber la web, solo se guardará el navegador.',
     vacio: 'No has elegido ninguna: ahora mismo cuenta lo que escribas en cualquier programa.',
     papel: 'Papel de',
     escritura: 'Escritura',
@@ -384,6 +389,39 @@ export const TEXTOS = {
       zoom_principal: 'También con Ctrl y las teclas +, − y 0.',
       zoom_widget: 'También con Ctrl y las teclas +, − y 0, después de pulsar en él.',
     },
+  },
+  lugarWidget: {
+    titulo: 'Widget',
+    donde: 'Dónde aparece',
+    ayudaDonde:
+      'Pulsa un cuadro del dibujo. Puedes arrastrar el widget a otro sitio, pero al volver a abrir la aplicación aparece en el cuadro elegido.',
+    falta:
+      'El monitor elegido no está conectado. Mientras tanto, el widget aparece en el principal.',
+    monitor: 'Monitor',
+    cuadros: {
+      arriba_izquierda: 'arriba a la izquierda',
+      arriba: 'arriba en el centro',
+      arriba_derecha: 'arriba a la derecha',
+      izquierda: 'a la izquierda',
+      centro: 'en el centro',
+      derecha: 'a la derecha',
+      abajo_izquierda: 'abajo a la izquierda',
+      abajo: 'abajo en el centro',
+      abajo_derecha: 'abajo a la derecha',
+    },
+    dondeLoDeje: 'Donde lo dejé',
+    ayudaDondeLoDeje: 'Aparece en el último sitio en el que lo soltaste.',
+    bloquear: 'Bloquear el widget',
+    ayudaBloquear: 'No se puede arrastrar. Sus botones funcionan igual.',
+    opacidad: 'Opacidad del widget',
+    cambiarEncima: 'Cambiar la opacidad al pasar el ratón',
+    ayudaCambiarEncima: 'Mientras el ratón esté encima del widget, tiene la opacidad que elijas.',
+    opacidadEncima: 'Opacidad con el ratón encima',
+  },
+  arranque: {
+    titulo: 'Al encender el equipo',
+    conWindows: 'Abrir con Windows',
+    ayuda: 'Al iniciar sesión aparecen el widget y el icono junto al reloj, sin abrir la ventana.',
   },
   hitosYMetas: {
     titulo: 'Hitos y metas',

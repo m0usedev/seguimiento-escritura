@@ -96,6 +96,22 @@
         (change)="cambiarGuardarProgramas($event)"
       />
     </label>
+    <label class="ajuste py-2">
+      <span>
+        {{ textos.guardarWebs }}
+        <span class="ayuda block">{{ textos.ayudaWebs }}</span>
+        <span class="ayuda block">{{ textos.avisoWebs }}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        class="interruptor"
+        name="guardar_webs"
+        [disabled]="!guardaProgramas()"
+        [checked]="guardaWebs()"
+        (change)="cambiarGuardarWebs($event)"
+      />
+    </label>
   </div>
 } @else {
   <app-cargando [peticion]="peticion" />

@@ -6,6 +6,7 @@
 //! pruebas pueden simular una sesión de una hora en un instante.
 
 mod cifras;
+mod colocar;
 mod conteo;
 mod cronometro;
 mod lugar;
@@ -15,8 +16,10 @@ mod reparto;
 mod sesion;
 mod tecla;
 mod texto;
+mod web;
 
 pub use cifras::Cifras;
+pub use colocar::{Lado, Rectangulo};
 pub use conteo::Contador;
 pub use cronometro::{Cronometro, OrigenPausa, Pausa};
 pub use lugar::{Foco, Lugar, Papel, Reglas};
@@ -28,3 +31,4 @@ pub use reparto::{
 pub use sesion::{AlSalir, Anterior, Condiciones, Hecho, Lote, Sesion};
 pub use tecla::ClaseTecla;
 pub use texto::TextoPegado;
+pub use web::{dominio, es_ventana_normal};

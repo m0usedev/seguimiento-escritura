@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { MetaPrincipal } from '../nucleo.service';
 
@@ -200,6 +201,36 @@ export interface VistaCopias {
   fallo: string | null;
 }
 
+/** En qué parte del monitor aparece el widget. Coincide con `Cuadro` en Rust. */
+export type Cuadro =
+  | 'arriba_izquierda'
+  | 'arriba'
+  | 'arriba_derecha'
+  | 'izquierda'
+  | 'centro'
+  | 'derecha'
+  | 'abajo_izquierda'
+  | 'abajo'
+  | 'abajo_derecha'
+  | 'donde_lo_deje';
+
+/** Un monitor conectado, en píxeles y colocado como en Windows. */
+export interface Monitor {
+  id: string;
+  principal: boolean;
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+export interface LugarWidget {
+  cuadro: Cuadro;
+  /** El elegido, aunque no esté conectado. Vacío: el principal. */
+  monitor: string | null;
+  monitores: Monitor[];
+}
+
 /** Peticiones de la ventana principal. Cada una es una orden de `src-tauri/src/ordenes`. */
 @Injectable({ providedIn: 'root' })
 export class DatosService {
@@ -352,6 +383,39 @@ export class DatosService {
 
   cambiarGuardarProgramas(guardar: boolean): Promise<void> {
     return invoke('cambiar_guardar_programas', { guardar });
+  }
+
+  /** Si de los navegadores se guarda en qué web se está. */
+  guardaWebs(): Promise<boolean> {
+    return invoke('consultar_guardar_webs');
+  }
+
+  cambiarGuardarWebs(guardar: boolean): Promise<void> {
+    return invoke('cambiar_guardar_webs', { guardar });
+  }
+
+  // --- Widget y arranque ---
+
+  lugarWidget(): Promise<LugarWidget> {
+    return invoke('consultar_lugar_widget');
+  }
+
+  /** Elige dónde aparece el widget y lo lleva allí. */
+  elegirLugarWidget(cuadro: Cuadro, monitor: string | null): Promise<void> {
+    return invoke('elegir_lugar_widget', { cuadro, monitor });
+  }
+
+  /** Avisa cuando hay otros monitores. Devuelve cómo dejar de escuchar. */
+  alCambiarMonitores(accion: () => void): Promise<() => void> {
+    return listen('monitores', accion);
+  }
+
+  arrancaConWindows(): Promise<boolean> {
+    return invoke('consultar_arranque');
+  }
+
+  cambiarArranque(arrancar: boolean): Promise<void> {
+    return invoke('cambiar_arranque', { arrancar });
   }
 
   aplicaciones(): Promise<Aplicacion[]> {

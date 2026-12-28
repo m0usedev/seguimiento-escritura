@@ -27,6 +27,7 @@ export function sonarCampo(sonido: SonidoService, suceso: Event): void {
   if (campo.type === 'checkbox' && suceso.type === 'change') {
     sonido.tocar(campo.checked ? 'marcar' : 'desmarcar');
   }
+  if (campo.type === 'radio' && suceso.type === 'change') sonido.tocar('elegir');
   if (campo.type === 'range' && suceso.type === 'input') {
     const [minimo, maximo] = [Number(campo.min || 0), Number(campo.max || 100)];
     const escalon = Math.round(((campo.valueAsNumber - minimo) / (maximo - minimo)) * 10);

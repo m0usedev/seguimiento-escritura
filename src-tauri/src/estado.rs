@@ -24,6 +24,9 @@ const CARPETA_COPIAS: &str = "carpeta_copias";
 /// Ajuste que dice si se guarda a qué programa se sale. Vale «0» si se ha desactivado.
 const GUARDAR_PROGRAMAS: &str = "guardar_programas";
 
+/// Ajuste que dice si de los navegadores se guarda en qué web se está. Solo si vale «1».
+const GUARDAR_WEBS: &str = "guardar_webs";
+
 /// Algo que se ha pedido editar, con su número. A la interfaz le llega como
 /// `{ tipo: 'proyecto', id: 3 }`.
 #[derive(Clone, Copy, Serialize, Deserialize)]
@@ -45,6 +48,7 @@ pub struct Estado {
     /// Por aquí se habla con el hilo de la sesión.
     mensajes: Sender<Mensaje>,
     guardar_programas: AtomicBool,
+    guardar_webs: AtomicBool,
     /// En memoria, porque el hilo de la sesión las mira con cada tecla.
     preferencias: Mutex<Preferencias>,
     fallo_de_copia: Mutex<Option<String>>,
@@ -68,6 +72,9 @@ impl Estado {
         let guardar_programas = base
             .ajuste(GUARDAR_PROGRAMAS)
             .map_err(|error| error.to_string())?;
+        let guardar_webs = base
+            .ajuste(GUARDAR_WEBS)
+            .map_err(|error| error.to_string())?;
         let preferencias = base.preferencias().map_err(|error| error.to_string())?;
 
         let (mensajes, recibidos) = channel();
@@ -76,6 +83,7 @@ impl Estado {
             vista: Mutex::new(Vista::default()),
             mensajes,
             guardar_programas: AtomicBool::new(guardar_programas.as_deref() != Some("0")),
+            guardar_webs: AtomicBool::new(guardar_webs.as_deref() == Some("1")),
             preferencias: Mutex::new(preferencias),
             fallo_de_copia: Mutex::new(None),
             por_editar: Mutex::new(None),
@@ -164,7 +172,7 @@ impl Estado {
         Ok(())
     }
 
-    // --- Nombres de los programas ---
+    // --- Nombres de los programas y webs ---
 
     /// Si se guarda a qué programa se sale.
     pub fn guarda_programas(&self) -> bool {
@@ -175,7 +183,27 @@ impl Estado {
         let valor = if guardar { "1" } else { "0" };
         self.con_base(|base| base.guardar_ajuste(GUARDAR_PROGRAMAS, valor))?;
         self.guardar_programas.store(guardar, Ordering::Relaxed);
+        self.avisar_de_las_webs();
         Ok(())
+    }
+
+    /// Si de los navegadores se guarda la web. Sin el nombre del programa, tampoco.
+    pub fn guarda_webs(&self) -> bool {
+        self.guarda_programas() && self.guardar_webs.load(Ordering::Relaxed)
+    }
+
+    pub fn cambiar_guardar_webs(&self, guardar: bool) -> Result<(), String> {
+        let valor = if guardar { "1" } else { "0" };
+        self.con_base(|base| base.guardar_ajuste(GUARDAR_WEBS, valor))?;
+        self.guardar_webs.store(guardar, Ordering::Relaxed);
+        self.avisar_de_las_webs();
+        Ok(())
+    }
+
+    /// Si hay una sesión abierta, que empiece o deje de mirarlas en este momento.
+    fn avisar_de_las_webs(&self) {
+        // Falla solo si la sesión ya se ha cerrado, y entonces no hay nada que mirar.
+        let _ = self.mensajes.send(Mensaje::WebsCambiadas);
     }
 
     // --- Preferencias ---

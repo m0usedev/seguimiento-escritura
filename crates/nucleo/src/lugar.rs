@@ -56,6 +56,8 @@ pub struct Lugar {
     pub foco: Foco,
     /// Nombre del programa, como «Google Chrome». Vacío si no se conoce o no se guarda.
     pub programa: Option<String>,
+    /// Dominio de la web, como «youtube.com», si es un navegador y se ha pedido saberlo.
+    pub web: Option<String>,
 }
 
 /// Las aplicaciones de una sesión.

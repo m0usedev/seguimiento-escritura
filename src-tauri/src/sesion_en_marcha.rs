@@ -42,6 +42,8 @@ pub enum Mensaje {
     Encargo(Box<Encargo>, Sender<Result<Respuesta, String>>),
     /// El widget puede haber pasado delante sin que Windows haya avisado.
     WidgetDelante,
+    /// Se ha activado o desactivado guardar las webs del navegador.
+    WebsCambiadas,
 }
 
 /// Lo que se le puede pedir a la sesión.
@@ -173,6 +175,7 @@ impl Hilo {
                     continue;
                 }
                 Ok(Mensaje::WidgetDelante) => self.revisar_foco(),
+                Ok(Mensaje::WebsCambiadas) => self.cambiar_webs(),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
             }
@@ -205,6 +208,7 @@ impl Hilo {
 
     fn aplicar(&mut self, aviso: Aviso) {
         let guarda_programas = self.estado().guarda_programas();
+        let guarda_webs = self.estado().guarda_webs();
         let Fase::Abierta(abierta) = &mut self.fase else {
             return;
         };
@@ -216,7 +220,10 @@ impl Hilo {
         let sesion = &mut abierta.sesion;
         match aviso {
             Aviso::Lugar(lugar) => {
-                sesion.cambiar_lugar(sin_nombre_si_toca(lugar, guarda_programas), ahora());
+                let mut lugar = sin_nombre_si_toca(lugar, guarda_programas);
+                // Puede llegar un aviso de justo antes de desactivarlo.
+                lugar.web = lugar.web.filter(|_| guarda_webs);
+                sesion.cambiar_lugar(lugar, ahora());
             }
             Aviso::Suspension => sesion.suspender(ahora()),
             Aviso::Tecla(clase) => sesion.pulsar(clase, ahora()),
@@ -230,6 +237,21 @@ impl Hilo {
             return;
         };
         if let Some(Err(error)) = abierta.escucha.as_ref().map(Escucha::revisar_foco) {
+            eprintln!("{error}");
+        }
+    }
+
+    /// Dice a la escucha, si la hay, que empiece o deje de mirar las webs.
+    fn cambiar_webs(&self) {
+        let Fase::Abierta(abierta) = &self.fase else {
+            return;
+        };
+        let mirar = self.estado().guarda_webs();
+        if let Some(Err(error)) = abierta
+            .escucha
+            .as_ref()
+            .map(|escucha| escucha.mirar_webs(mirar))
+        {
             eprintln!("{error}");
         }
     }
@@ -578,7 +600,8 @@ impl Hilo {
     /// Empieza a escuchar y manda los avisos a este mismo hilo.
     fn escuchar(&self, reglas: &Reglas) -> Result<Escucha, String> {
         let canal = self.estado().canal();
-        Escucha::iniciar(reglas.clone(), move |aviso| {
+        let con_webs = self.estado().guarda_webs();
+        Escucha::iniciar(reglas.clone(), con_webs, move |aviso| {
             let _ = canal.send(Mensaje::Aviso(aviso));
         })
     }

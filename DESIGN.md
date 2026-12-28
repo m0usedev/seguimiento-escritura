@@ -65,7 +65,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Sesiones | ¿Qué he hecho? Historial y plantillas |
 | Proyectos | ¿Qué estoy escribiendo? |
 | Papelera | ¿Puedo recuperar lo que he borrado? |
-| Ajustes | Aplicaciones, aspecto, copias, papelera, widgets, sonido y movimiento |
+| Ajustes | Aplicaciones, aspecto, widget, hitos y metas, sonido y movimiento, arranque, papelera y copias |
 
 - Al pie de la barra lateral, separados de los apartados, un botón silencia todo y otro muestra u oculta el widget.
 - Tamaño mínimo de la ventana: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
@@ -265,6 +265,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 
 - Se entienden en un segundo. Una cifra principal, su progreso y el estado.
 - No toman el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlos sí lo reciben.
+- El sitio en el que aparecen se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px.
 - Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
 - Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
 

@@ -51,6 +51,9 @@ pub struct PausaHecha {
     pub motivo: Option<String>,
 }
 
+/// Cómo se enseña un programa: «Google Chrome · youtube.com» si consta la web.
+const PROGRAMA_Y_WEB: &str = "programa || coalesce(' · ' || web, '')";
+
 /// Una salida a otro programa.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Salida {
@@ -144,8 +147,10 @@ impl Base {
             )?,
             salidas: leer_lista(
                 &self.conexion,
-                "SELECT unixepoch(inicio), unixepoch(fin), programa FROM tramo_foco
-                 WHERE sesion_id = ?1 AND papel = 'fuera' ORDER BY inicio, id",
+                &format!(
+                    "SELECT unixepoch(inicio), unixepoch(fin), {PROGRAMA_Y_WEB} FROM tramo_foco
+                 WHERE sesion_id = ?1 AND papel = 'fuera' ORDER BY inicio, id"
+                ),
                 sesion,
                 |fila| {
                     Ok(Salida {
@@ -204,8 +209,10 @@ impl Base {
         )?;
         let tramos = leer_lista(
             &self.conexion,
-            "SELECT unixepoch(inicio), unixepoch(fin), programa FROM tramo_foco
-             WHERE sesion_id = ?1 ORDER BY inicio, id",
+            &format!(
+                "SELECT unixepoch(inicio), unixepoch(fin), {PROGRAMA_Y_WEB} FROM tramo_foco
+             WHERE sesion_id = ?1 ORDER BY inicio, id"
+            ),
             sesion,
             |fila| {
                 Ok(Tramo {

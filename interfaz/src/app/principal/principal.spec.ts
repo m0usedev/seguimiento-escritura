@@ -212,6 +212,17 @@ describe('Principal', () => {
       { archivo: 'tada', nombre: 'Fanfarria' },
     ]);
     datos.guardaProgramas.mockResolvedValue(true);
+    datos.guardaWebs.mockResolvedValue(false);
+    datos.lugarWidget.mockResolvedValue({
+      cuadro: 'arriba_izquierda',
+      monitor: null,
+      monitores: [
+        { id: 'A', principal: true, x: 0, y: 0, ancho: 2560, alto: 1440 },
+        { id: 'B', principal: false, x: 2560, y: 300, ancho: 1920, alto: 1080 },
+      ],
+    });
+    datos.alCambiarMonitores.mockResolvedValue(vi.fn());
+    datos.arrancaConWindows.mockResolvedValue(false);
     datos.historial.mockResolvedValue([ficha]);
     datos.ficha.mockResolvedValue(ficha);
     datos.detalle.mockResolvedValue(detalle);
@@ -806,6 +817,66 @@ describe('Principal', () => {
     const tecla = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
     document.dispatchEvent(tecla);
     expect(tecla.defaultPrevented).toBe(true);
+  });
+
+  it('elige en qué cuadro de qué monitor aparece el widget', async () => {
+    await irA('ajustes');
+    const cuadro = (nombre: string) =>
+      elemento().querySelector<HTMLInputElement>(`[aria-label="${nombre}"]`)!;
+    // Sin elegir monitor, vale el principal.
+    expect(cuadro('Monitor 1, arriba a la izquierda').checked).toBe(true);
+    expect(cuadro('Monitor 2, arriba a la izquierda').checked).toBe(false);
+
+    const antes = await datos.lugarWidget();
+    datos.lugarWidget.mockResolvedValue({ ...antes, cuadro: 'abajo_derecha', monitor: 'B' });
+    cuadro('Monitor 2, abajo a la derecha').click();
+    await esperar();
+    expect(datos.elegirLugarWidget).toHaveBeenLastCalledWith('abajo_derecha', 'B');
+    expect(cuadro('Monitor 2, abajo a la derecha').checked).toBe(true);
+
+    // Se desconecta ese monitor: el widget pasa al principal y se avisa.
+    datos.lugarWidget.mockResolvedValue({
+      cuadro: 'abajo_derecha',
+      monitor: 'B',
+      monitores: antes.monitores.slice(0, 1),
+    });
+    datos.alCambiarMonitores.mock.calls.at(-1)![0]();
+    await esperar();
+    expect(cuadro('Monitor 1, abajo a la derecha').checked).toBe(true);
+    expect(elemento().textContent).toContain('El monitor elegido no está conectado');
+  });
+
+  it('elige otra opacidad del widget para cuando se pasa el ratón', async () => {
+    await irA('ajustes');
+    const campo = (nombre: string) =>
+      elemento().querySelector<HTMLInputElement>(`input[name="${nombre}"]`);
+    expect(campo('opacidad_widget_encima')).toBeNull();
+    campo('cambiar_opacidad_encima')!.click();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ cambiar_opacidad_encima: true });
+    preferencias.actuales.set({ ...EN_SILENCIO, cambiar_opacidad_encima: true });
+    await esperar();
+    const nivel = campo('opacidad_widget_encima')!;
+    expect(nivel.value).toBe('100');
+    nivel.value = '80';
+    nivel.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ opacidad_widget_encima: 80 });
+    preferencias.actuales.set(EN_SILENCIO);
+  });
+
+  it('activa las webs y el arranque con Windows, que vienen apagados', async () => {
+    await irA('ajustes');
+    const interruptor = (nombre: string) =>
+      elemento().querySelector<HTMLInputElement>(`input[name="${nombre}"]`)!;
+    expect(interruptor('guardar_webs').checked).toBe(false);
+    expect(elemento().textContent).toContain('Puede fallar: no funciona en todos los navegadores');
+    interruptor('guardar_webs').click();
+    await esperar();
+    expect(datos.cambiarGuardarWebs).toHaveBeenLastCalledWith(true);
+
+    expect(interruptor('arranque').checked).toBe(false);
+    interruptor('arranque').click();
+    await esperar();
+    expect(datos.cambiarArranque).toHaveBeenLastCalledWith(true);
   });
 
   it('silencia todo de una vez', async () => {

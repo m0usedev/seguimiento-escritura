@@ -127,14 +127,23 @@ Se conoce el programa, no su contenido: si se abre YouTube, consta como «Chrome
 
 Es la única excepción a esa regla, es opcional y viene **desactivada**. Al activarla en los ajustes, los navegadores constan con la web que tienen delante: «Chrome · youtube.com».
 
-- **Qué se guarda:** solo el dominio. Nunca la dirección completa, el título de la pestaña ni lo que se escribe en la barra de direcciones.
+- **Qué se guarda:** solo el dominio, sin «www». Nunca la dirección completa, el título de la pestaña ni lo que se escribe en la barra de direcciones.
 - **Cuándo se mira:** con una sesión abierta y un navegador delante, al pasar a él o al cambiar de pestaña. Nunca en bucle.
 - **Ventanas privadas:** no se registran. Consta solo el navegador.
 - **En qué navegadores:** en todos los que se pueda, no en una lista cerrada. Se parte de los que hay instalados según Windows y se busca su barra de direcciones por lo que es, no por su nombre, que cambia con el idioma y el navegador.
 - **Si no se puede leer:** consta solo el navegador, como con la opción apagada. Nunca se muestra un error ni se para la sesión.
 - **Aviso al pie de la opción, siempre visible:** «Puede fallar: no funciona en todos los navegadores ni reconoce siempre la pestaña. Cuando no se pueda saber la web, solo se guardará el navegador».
 
-Depende de cómo esté hecho cada navegador, así que la fase 3 empieza con una prueba técnica: en cuáles funciona, si las ventanas privadas se distinguen y cuánta memoria añade, también al navegador. Si no se distinguen, se decide con el usuario antes de seguir.
+Si no se guarda el nombre de los programas, tampoco se guardan las webs. Con la opción apagada no se mira ningún navegador.
+
+La web se lee con lo mismo que usa un lector de pantalla. Resultado de la prueba técnica de la fase 3, con ventanas reales:
+
+| Pregunta | Resultado |
+| --- | --- |
+| ¿En cuáles funciona? | Comprobado en Chrome y Edge. Los que usan su mismo motor, como Brave, Opera o Vivaldi, y Firefox están previstos, sin comprobar |
+| ¿Se distinguen las ventanas privadas? | Sí, probado en seis idiomas. Se mira al revés: si no consta que la ventana es normal, no se guarda la web |
+| ¿Y lo que se escribe en la barra? | Se puede leer, así que no se mira mientras el cursor esté en ella ni si queda algo sin abrir. Lo que no parece un dominio se descarta |
+| ¿Cuánta memoria añade? | Menos de 2 MB a la aplicación. En el navegador no se nota: con y sin lectura da las mismas cifras |
 
 ## Sesiones de trabajo
 
@@ -422,13 +431,16 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
 - Un botón ✕ lo quita sin cerrar la aplicación ni parar la sesión. Vuelve desde el menú del icono junto al reloj o al abrir de nuevo la aplicación. La ventana principal también tiene un botón para mostrarlo, que lo pone delante, y para ocultarlo.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
-- Se arrastran y se redimensionan. Después se bloquean para no moverlos sin querer.
-- **Dónde aparecen:** se elige en los ajustes sobre un dibujo del monitor dividido en cuadros: esquinas, bordes y centro. Con varios monitores, también en cuál. Se pueden arrastrar a otro sitio, pero al volver a abrir la aplicación o reiniciar el equipo aparecen en el cuadro elegido. La opción «Donde lo dejé» recuerda en su lugar la última posición.
-- Recuerdan su tamaño. Si el monitor elegido no está conectado, pasan al principal.
-- La opacidad y el tema son configurables. El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal. El zoom de la que tenga el foco cambia también con Ctrl y +, − o 0.
+- Se arrastran con el ratón. En los ajustes se pueden bloquear para no moverlos sin querer; los botones siguen funcionando.
+- Su tamaño se cambia solo con el zoom, no estirando los bordes. El de objetivos crece además con las barras que tenga.
+- **Dónde aparecen:** se elige en los ajustes sobre un dibujo de los monitores, colocados como en Windows, con nueve cuadros en cada uno: esquinas, bordes y centro. Al elegir uno, el widget va allí en el momento.
+- **Al arrastrarlos,** se quedan donde se sueltan hasta que se vuelve a abrir la aplicación o se elige un cuadro. Entonces aparecen en el cuadro. Con «Donde lo dejé» vuelven siempre al último sitio.
+- Si el monitor elegido no está conectado, pasan al principal, y vuelven al conectarlo.
+- La opacidad va del 40 al 100 %. Se puede elegir otra distinta para cuando el ratón está encima, por ejemplo 50 % normalmente y 100 % al pasarlo. De fábrica no cambia.
+- El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal. El zoom de la que tenga el foco cambia también con Ctrl y +, − o 0.
 - Un botón abre la ventana principal por su primer apartado. Sin una sesión abierta, otros dos van a editar el proyecto y la plantilla elegidos, en la tarjeta del proyecto. La barra de la aplicación tiene los mismos, con un lápiz junto a cada desplegable. La plantilla y el proyecto de la próxima sesión se eligen en desplegables. Durante una sesión el proyecto no se cambia; se puede corregir después, desde el historial.
 - Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema.
-- **Arranque con Windows:** una opción en los ajustes, apagada de fábrica, inicia la aplicación al encender el equipo. Llega en la fase 3.
+- **Arranque con Windows:** una opción en los ajustes, apagada de fábrica, abre la aplicación al iniciar sesión en Windows. Aparecen el widget y el icono junto al reloj, sin la ventana principal. Lo guarda Windows en el registro del usuario, y al desinstalar se quita. Si se desactiva desde el Administrador de tareas, los ajustes lo enseñan apagado.
 - Todo lo que hace un widget se puede hacer también desde la aplicación.
 
 Tener la aplicación en segundo plano o un widget visible no registra nada. Solo se cuenta desde que se inicia una sesión hasta que se pausa o finaliza.
@@ -647,6 +659,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
+| Entregas de la fase 3 | `v0.3.5`, `v0.3.6` y `v0.4.0` |
 
 ### Cómo se publica una versión
 
@@ -697,6 +710,14 @@ Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cump
 | 4. Panel | Varios calendarios configurables, selección de días, filtros y gráficas | Las gráficas cuadran con las sesiones para los mismos filtros, y un calendario de palabras y otro de tiempo conviven con los mismos datos |
 | 5. Excel | Datos completos e informes a medida | El archivo abre en Excel sin avisos y sus totales coinciden con el panel |
 | 6. Remates | Ideas recomendadas, widget de calendario e instalador | Se instala y actualiza en un Windows limpio conservando los datos |
+
+La fase 3 se hace en tres entregas. Cada una tiene su rama, su instalador y su visto bueno:
+
+| Entrega | Qué trae |
+| --- | --- |
+| `v0.3.5` | Posición del widget, arranque con Windows y webs del navegador |
+| `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres y sesiones que cruzan la medianoche |
+| `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo |
 
 ### Cómo empezar
 
@@ -853,6 +874,7 @@ CREATE TABLE tramo_foco (
   sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
   aplicacion_id INTEGER REFERENCES aplicacion(id) ON DELETE SET NULL,
   programa TEXT,                 -- vacío si se desactiva en ajustes
+  web TEXT,                      -- solo el dominio, si se activa en ajustes
   papel TEXT NOT NULL CHECK (papel IN ('escritura', 'apoyo', 'fuera')),
   inicio TEXT NOT NULL,
   fin TEXT
@@ -980,11 +1002,23 @@ CREATE TABLE calendario (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE grafica (
   id INTEGER PRIMARY KEY, orden INTEGER NOT NULL, config TEXT NOT NULL);
-CREATE TABLE widget (
-  id INTEGER PRIMARY KEY, tipo TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE exportacion (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE ajuste (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+
+-- Dónde aparece cada widget
+CREATE TABLE widget (
+  id INTEGER PRIMARY KEY,
+  tipo TEXT NOT NULL CHECK (tipo IN ('sesion', 'objetivos', 'calendario')),
+  cuadro TEXT NOT NULL DEFAULT 'arriba_izquierda' CHECK (cuadro IN (
+    'arriba_izquierda', 'arriba', 'arriba_derecha',
+    'izquierda', 'centro', 'derecha',
+    'abajo_izquierda', 'abajo', 'abajo_derecha', 'donde_lo_deje')),
+  monitor TEXT,                  -- el elegido. Vacío: el principal
+  ultimo_monitor TEXT,           -- dónde se dejó, en píxeles desde su esquina
+  ultimo_x INTEGER,
+  ultimo_y INTEGER
+);
 
 -- Las palabras que cuentan. Los totales se suman con esta vista, nunca con la tabla
 CREATE VIEW v_registro AS

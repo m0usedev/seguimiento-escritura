@@ -18,6 +18,7 @@ pub mod plantillas;
 pub mod proyectos;
 pub mod registros;
 pub mod sesiones;
+pub mod widgets;
 
 pub use base::Base;
 pub use error::{ErrorDatos, Resultado};

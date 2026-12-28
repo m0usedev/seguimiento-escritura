@@ -14,7 +14,7 @@ use sistema::{teclado_conectado, Aviso, Escucha};
 /// Arranca una escucha y devuelve lo primero que ve delante.
 fn escuchar(reglas: Reglas) -> (Escucha, Lugar) {
     let (envio, avisos) = channel();
-    let escucha = Escucha::iniciar(reglas, move |aviso| {
+    let escucha = Escucha::iniciar(reglas, false, move |aviso| {
         let _ = envio.send(aviso);
     })
     .unwrap();

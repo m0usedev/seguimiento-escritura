@@ -16,17 +16,21 @@ use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::HWINEVENTHOOK;
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, PostThreadMessageW, MSG, WM_APP, WM_INPUT, WM_QUIT,
+    DispatchMessageW, GetMessageW, PostThreadMessageW, MSG, WM_APP, WM_INPUT, WM_QUIT, WM_TIMER,
 };
 
 use super::equipo::{self, Equipo};
 use super::foco::Delante;
 use super::teclado::Pulsacion;
+use super::web::{self, Webs};
 use super::{foco, portapapeles, programas, teclado};
 use crate::Aviso;
 
 /// Mensaje propio: «suelta el teclado y no lo vuelvas a conectar».
 const MENSAJE_SIN_TECLADO: u32 = WM_APP + 20;
+
+/// Mensaje propio: «empieza a mirar las webs del navegador», o deja de hacerlo si lleva un 0.
+const MENSAJE_WEBS: u32 = WM_APP + 22;
 
 /// Una escucha en marcha. Para terminarla hay que llamar a `detener`.
 #[derive(Debug)]
@@ -39,10 +43,12 @@ pub struct Escucha {
 impl Escucha {
     /// Arranca el hilo y espera a que esté escuchando.
     ///
-    /// `reglas` dice qué es cada programa. `avisar` recibe lo que ocurre; se ejecuta en
-    /// este hilo, así que no debe entretenerse.
+    /// `reglas` dice qué es cada programa. Con `con_webs`, de los navegadores se avisa también
+    /// en qué web están. `avisar` recibe lo que ocurre; se ejecuta en este hilo, así que no
+    /// debe entretenerse.
     pub fn iniciar(
         reglas: Reglas,
+        con_webs: bool,
         avisar: impl Fn(Aviso) + Send + 'static,
     ) -> Result<Self, String> {
         // Por este segundo canal el hilo dice si ha podido arrancar.
@@ -66,6 +72,7 @@ impl Escucha {
                 con_teclado: true,
                 ventana: 0,
                 lugar: None,
+                webs: con_webs.then(Webs::conectar),
             });
         });
 
@@ -94,6 +101,14 @@ impl Escucha {
             .map_err(|error| format!("no se pudo mirar qué hay delante: {error}"))
     }
 
+    /// Empieza o deja de mirar en qué web están los navegadores.
+    pub fn mirar_webs(&self, mirar: bool) -> Result<(), String> {
+        let mirar = WPARAM(usize::from(mirar));
+        // SAFETY: solo se envía un mensaje con un número.
+        unsafe { PostThreadMessageW(self.numero_hilo, MENSAJE_WEBS, mirar, LPARAM(0)) }
+            .map_err(|error| format!("no se pudo cambiar si se miran las webs: {error}"))
+    }
+
     /// Desconecta el foco y el teclado, y espera a que el hilo termine.
     pub fn detener(self) -> Result<(), String> {
         // SAFETY: solo se envía un mensaje sin datos. WM_QUIT acaba el bucle del hilo.
@@ -120,6 +135,8 @@ struct Vigilancia {
     ventana: isize,
     /// Lo último que se ha avisado.
     lugar: Option<Lugar>,
+    /// Vacío si no se ha activado en los ajustes: entonces no se mira ningún navegador.
+    webs: Option<Webs>,
 }
 
 impl Vigilancia {
@@ -129,6 +146,7 @@ impl Vigilancia {
             return Lugar {
                 foco: Foco::Propio,
                 programa: Some(ESTA_APLICACION.into()),
+                web: None,
             };
         }
         let ejecutable = ruta
@@ -138,6 +156,7 @@ impl Vigilancia {
             // De un programa desconocido solo se sabe que no está en la lista.
             foco: self.reglas.foco(ejecutable.as_deref().unwrap_or_default()),
             programa: ruta.and_then(programas::nombre_legible),
+            web: None,
         }
     }
 
@@ -191,17 +210,33 @@ impl Conexion {
                         Lugar {
                             foco: Foco::Bloqueo,
                             programa: Some(BLOQUEO.into()),
+                            web: None,
                         },
                     );
                 }
                 equipo::MENSAJE_DESBLOQUEO => {
                     vigilancia.bloqueado = false;
+                    // Que se mire todo de nuevo, también la web.
+                    vigilancia.ventana = 0;
                     self.revisar_foco(&mut vigilancia);
                 }
                 equipo::MENSAJE_SUSPENSION => (vigilancia.avisar)(Aviso::Suspension),
                 equipo::MENSAJE_DESPERTAR => {
                     // Se avisa otra vez aunque no haya cambiado, para que se reanude.
                     vigilancia.lugar = None;
+                    vigilancia.ventana = 0;
+                    self.revisar_foco(&mut vigilancia);
+                }
+                web::MENSAJE_TITULO => {
+                    if let Some(webs) = &mut vigilancia.webs {
+                        webs.titulo_cambiado(mensaje.wParam.0);
+                    }
+                }
+                WM_TIMER => self.revisar_web(&mut vigilancia, mensaje.wParam.0),
+                MENSAJE_WEBS => {
+                    cambiar_webs(&mut vigilancia, mensaje.wParam.0 != 0);
+                    // Que se vuelva a mirar aunque siga delante la misma ventana.
+                    vigilancia.ventana = 0;
                     self.revisar_foco(&mut vigilancia);
                 }
                 MENSAJE_SIN_TECLADO => {
@@ -222,6 +257,7 @@ impl Conexion {
             }
         }
 
+        cambiar_webs(&mut vigilancia, false);
         self.cerrar();
     }
 
@@ -245,9 +281,40 @@ impl Conexion {
         }
         let ventana = foco::ventana_delante();
         if let Delante::Programa(ruta) = foco::mirar(ventana) {
+            let mut lugar = vigilancia.lugar_de(ruta.as_deref());
+            let anterior = vigilancia.ventana;
             vigilancia.ventana = ventana.0 as isize;
-            let lugar = vigilancia.lugar_de(ruta.as_deref());
+            lugar.web = if anterior == vigilancia.ventana {
+                // Sigue delante la misma: si cambia de web, avisará su título.
+                vigilancia
+                    .lugar
+                    .as_ref()
+                    .and_then(|lugar| lugar.web.clone())
+            } else {
+                vigilancia
+                    .webs
+                    .as_mut()
+                    .and_then(|webs| webs.entrar(ventana, ruta.as_deref()))
+            };
             self.pasar_a(vigilancia, lugar);
+        }
+    }
+
+    /// Vuelve a leer la web cuando el título del navegador lleva un momento sin cambiar.
+    fn revisar_web(&self, vigilancia: &mut Vigilancia, temporizador: usize) {
+        let Some(webs) = &mut vigilancia.webs else {
+            return;
+        };
+        if !webs.es_mi_espera(temporizador) || vigilancia.bloqueado {
+            return;
+        }
+        let web = webs.leer();
+        // Mientras se esperaba se ha podido ir a otra ventana, y ya se avisará de ella.
+        if foco::ventana_delante().0 as isize != vigilancia.ventana {
+            return;
+        }
+        if let Some(lugar) = vigilancia.lugar.clone() {
+            self.pasar_a(vigilancia, Lugar { web, ..lugar });
         }
     }
 
@@ -272,6 +339,16 @@ impl Conexion {
         let _ = teclado::desconectar();
         foco::desconectar(self.aviso_foco);
         self.equipo.desconectar();
+    }
+}
+
+/// Prepara lo necesario para mirar las webs, o lo suelta.
+fn cambiar_webs(vigilancia: &mut Vigilancia, mirar: bool) {
+    match (vigilancia.webs.take(), mirar) {
+        (None, true) => vigilancia.webs = Some(Webs::conectar()),
+        (Some(webs), true) => vigilancia.webs = Some(webs),
+        (Some(webs), false) => webs.desconectar(),
+        (None, false) => {}
     }
 }
 

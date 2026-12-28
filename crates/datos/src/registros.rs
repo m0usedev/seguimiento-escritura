@@ -150,6 +150,7 @@ mod pruebas {
         let en_obsidian = Lugar {
             foco: Foco::Escritura(Some(obsidian)),
             programa: None,
+            web: None,
         };
         sesion.cambiar_lugar(en_obsidian, MEDIODIA);
         // Diez palabras cada seis segundos y un guardado tras cada tanda
