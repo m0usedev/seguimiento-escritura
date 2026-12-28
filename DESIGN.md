@@ -160,6 +160,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
 - En los calendarios de objetivos, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera. Lo que toca, una diana, y su día va teñido con `--primary`.
 - Cada objetivo lleva una letra además de su color, porque varios pueden compartirlo: la misma en su tarjeta, en los días y en el detalle. En un día solo salen los que tienen algo que decir, y al pulsar la letra se va a su tarjeta. Como un botón no puede llevar otro dentro, con el teclado se va desde el detalle.
+- Debajo del calendario, una leyenda dice qué es cada icono. Tras el detalle del día van los nombres de los objetivos y cómo se usa.
 - En los calendarios de objetivos, hoy lleva el número relleno y los días elegidos, el borde.
 - Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows.
 - Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.

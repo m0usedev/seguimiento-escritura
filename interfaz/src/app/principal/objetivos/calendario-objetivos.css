@@ -1,10 +1,12 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
 section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -57,6 +59,43 @@ section {
 
 .cumplido {
   color: var(--prize);
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.leyenda > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Como se ven los días en los que toca escribir */
+.tenido {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+/* Los nombres llevan a su objetivo */
+.nombres {
+  gap: 0 4px;
+  margin: 0 -8px 8px;
+}
+
+/* Un nombre que no cabe se corta: entero está en su tarjeta */
+.nombres button {
+  max-width: 100%;
+}
+
+.nombres button > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* --- Con todos --- */

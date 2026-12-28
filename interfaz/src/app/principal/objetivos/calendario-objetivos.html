@@ -10,10 +10,7 @@
       (mover)="mover($event.uno, $event.otro)"
     >
       <div class="campo">
-        <span class="con-info">
-          <label for="alcance">{{ textos.para }}</label>
-          <app-info [texto]="textos.ayuda" />
-        </span>
+        <label for="alcance">{{ textos.para }}</label>
         <select id="alcance" hlmInput (change)="elegir(alcance.value)" #alcance>
           <option value="" [selected]="elegido() === null">{{ textos.todos }}</option>
           @for (uno of objetivos(); track uno.objetivo.id) {
@@ -66,6 +63,17 @@
         {{ unoSolo() ? textos.sinReparto : textos.sinRepartoAlguno + ' ' + nombres + '.' }}
       </p>
     }
+    <!-- Lo que significa cada cosa que sale en un día -->
+    <p class="leyenda ayuda">
+      <span><i class="tenido"></i>{{ textos.toca }}</span>
+      <span><ng-icon class="cumplido" name="lucideCheck" />{{ textos.cumplido }}</span>
+      <span><ng-icon class="limite" name="lucideFlag" />{{ textos.limite }}</span>
+      <span>
+        <ng-icon name="lucideCoffee" />{{ unoSolo() ? textos.libreEste : textos.libreUno }}
+      </span>
+      <span><ng-icon name="lucideUmbrella" />{{ textos.libreTodos }}</span>
+      <span><ng-icon name="lucidePenLine" />{{ textos.extra }}</span>
+    </p>
     <app-compartidas
       [objetivo]="elegido()"
       [mes]="mes.primero"
@@ -86,6 +94,30 @@
     (libres)="marcar($event)"
     (ir)="ir.emit($event)"
   />
+
+  <section class="tarjeta">
+    @if (!unoSolo()) {
+      <div class="leyenda nombres">
+        @for (uno of objetivos(); track uno.objetivo.id) {
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            data-sonido="volver"
+            [title]="textos.irAl"
+            (click)="ir.emit(uno.objetivo.id)"
+          >
+            <span class="letra" [style.--color]="uno.color">{{ uno.letra }}</span>
+            <span>{{ uno.objetivo.nombre }}</span>
+          </button>
+        }
+      </div>
+    }
+    @for (parrafo of textos.ayuda; track $index) {
+      <p class="ayuda">{{ parrafo }}</p>
+    }
+  </section>
 } @else {
   <app-cargando [peticion]="peticion" />
 }

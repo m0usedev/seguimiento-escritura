@@ -22,6 +22,7 @@ import {
   lucideTarget,
   lucideUmbrella,
 } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { diasEntre, fechaCorta, hoy } from '../../formato';
 import { quieto } from '../../movimiento/animar';
@@ -29,7 +30,6 @@ import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import { Info } from '../comun/info';
 import { Mes, MesEnCuadricula, Pulsacion, diasDelMes, primeroDe } from '../comun/mes';
 import { Campo, DatosService } from '../datos.service';
 import { Compartidas } from './compartidas';
@@ -56,8 +56,8 @@ interface Leido {
     Compartidas,
     DetalleDias,
     Fallo,
+    HlmButtonImports,
     HlmInputImports,
-    Info,
     MesEnCuadricula,
     NgIcon,
     NgTemplateOutlet,

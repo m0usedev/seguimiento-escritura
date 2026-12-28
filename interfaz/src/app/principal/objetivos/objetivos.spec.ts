@@ -366,6 +366,11 @@ describe('Objetivos', () => {
     expect(dia(10).title).toContain('Un poco cada día: Tocan 500 palabras');
     expect(dia(10).querySelectorAll('.letra')).toHaveLength(2);
     expect(dia(11).querySelectorAll('.letra')).toHaveLength(0);
+    // Debajo se explica qué es cada cosa.
+    const leyendas = elemento().querySelector('app-calendario-objetivos')!.textContent!;
+    for (const una of ['Lo que toca', 'Fecha límite', 'Borrador', 'Arrastra un día a otro']) {
+      expect(leyendas).toContain(una);
+    }
     const conFlecha = { key: 'ArrowRight', ctrlKey: true, bubbles: true };
     dia(10).dispatchEvent(new KeyboardEvent('keydown', conFlecha));
     await esperar();

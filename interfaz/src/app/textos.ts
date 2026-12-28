@@ -497,8 +497,14 @@ export const TEXTOS = {
     libres: {
       para: 'Ver y marcar',
       todos: 'Todos los objetivos',
-      ayuda:
-        'Pulsa un día para ver qué has hecho y qué te toca. Con Mayús, eliges todos hasta ese día.\n\nPulsa la letra de un objetivo para ir a él.\n\nArrastra un día a otro para cambiarlos entre sí, o usa Ctrl y las flechas.\n\nEn un día libre no te toca nada, pero lo que escribas cuenta.',
+      ayuda: [
+        'Pulsa un día para ver qué has hecho y qué te toca. Con Mayús, eliges todos hasta ese día.',
+        'Pulsa la letra de un objetivo para ir a él.',
+        'Arrastra un día a otro para cambiarlos entre sí, o usa Ctrl y las flechas.',
+        'En un día libre no te toca nada, pero lo que escribas cuenta.',
+      ],
+      toca: 'Lo que toca',
+      libreUno: 'Libre solo en ese objetivo',
       hoy: 'Hoy, {dia}',
       tramo: 'Del {desde} al {hasta}',
       nada: 'No hay nada hecho ni previsto.',
