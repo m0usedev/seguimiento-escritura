@@ -12,11 +12,19 @@ pub fn listar_proyectos(estado: State<'_, Estado>) -> Result<Vec<Proyecto>, Stri
     estado.con_base(|base| base.proyectos())
 }
 
-/// Crea un proyecto. Si no había ninguno elegido, elige este.
+/// Crea un proyecto con sus copias de unas plantillas generales. Si no había ninguno
+/// elegido, elige este.
 #[tauri::command(async)]
-pub fn crear_proyecto(estado: State<'_, Estado>, ficha: FichaProyecto) -> Result<(), String> {
+pub fn crear_proyecto(
+    estado: State<'_, Estado>,
+    ficha: FichaProyecto,
+    plantillas: Vec<i64>,
+) -> Result<(), String> {
     estado.con_base(|base| {
         let nuevo = base.crear_proyecto(&ficha, ahora())?;
+        for general in plantillas {
+            base.anadir_plantilla(nuevo, general)?;
+        }
         if base.proyecto_actual()?.is_none() {
             base.elegir_proyecto(nuevo)?;
         }

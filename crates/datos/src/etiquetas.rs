@@ -121,8 +121,9 @@ fn comprobar_sin_usar_fuera(conexion: &Connection, id: i64, proyecto: i64) -> Re
          SELECT 'la ficha de «' || p.nombre || '»' FROM proyecto_etiqueta u
            JOIN proyecto p ON p.id = u.proyecto_id WHERE u.etiqueta_id = ?1
          UNION
-         SELECT 'la plantilla «' || t.nombre || '»' FROM plantilla_etiqueta u
-           JOIN plantilla t ON t.id = u.plantilla_id
+         SELECT 'la plantilla «' || t.nombre || '»' || coalesce(' de «' || p.nombre || '»', '')
+           FROM plantilla_etiqueta u JOIN plantilla t ON t.id = u.plantilla_id
+           LEFT JOIN proyecto p ON p.id = t.proyecto_id
            WHERE u.etiqueta_id = ?1 AND t.proyecto_id IS NOT ?2",
     )?;
     let sitios: Vec<String> = consulta

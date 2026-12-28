@@ -1,7 +1,10 @@
 //! Las plantillas: configuraciones guardadas para empezar una sesión con un clic.
+//!
+//! Las que no son de ningún proyecto son **generales** y sirven de modelo. Un proyecto usa
+//! sus propias copias, que se cambian sin tocar la general, o plantillas creadas solo para él.
 
 use nucleo::{AlSalir, Condiciones, Meta, Metas};
-use rusqlite::{params, OptionalExtension, Row};
+use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
 use crate::etiquetas::{APLICACIONES_DE_PLANTILLA, ETIQUETAS_DE_PLANTILLA};
@@ -177,7 +180,7 @@ impl Opciones {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FichaPlantilla {
     pub nombre: String,
-    /// Vacío: usa el último proyecto.
+    /// Vacío: es general.
     pub proyecto_id: Option<i64>,
     // `flatten` pone estos campos al mismo nivel que los de arriba en el JSON.
     #[serde(flatten)]
@@ -188,31 +191,48 @@ pub struct FichaPlantilla {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Plantilla {
     pub id: i64,
+    /// De qué general es copia, si lo es.
+    pub origen_id: Option<i64>,
     #[serde(flatten)]
     pub ficha: FichaPlantilla,
 }
 
+impl Plantilla {
+    /// Lee una fila de `plantilla`. Las listas van aparte.
+    fn de_fila(fila: &Row) -> rusqlite::Result<Self> {
+        Ok(Self {
+            id: fila.get("id")?,
+            origen_id: fila.get("origen_id")?,
+            ficha: FichaPlantilla {
+                nombre: fila.get("nombre")?,
+                proyecto_id: fila.get("proyecto_id")?,
+                opciones: Opciones::de_fila(fila)?,
+            },
+        })
+    }
+
+    /// Lee sus aplicaciones y sus etiquetas, que están en otras tablas.
+    fn completar(&mut self, conexion: &Connection) -> Resultado<()> {
+        let opciones = &mut self.ficha.opciones;
+        opciones.aplicaciones = APLICACIONES_DE_PLANTILLA.leer(conexion, self.id)?;
+        opciones.etiquetas = ETIQUETAS_DE_PLANTILLA.leer(conexion, self.id)?;
+        Ok(())
+    }
+}
+
 impl Base {
-    /// Todas las plantillas, por orden alfabético.
+    /// Todas las plantillas, generales y de proyectos, por orden alfabético. Las de un
+    /// proyecto que está en la papelera no salen.
     pub fn plantillas(&self) -> Resultado<Vec<Plantilla>> {
         let mut consulta = self.conexion.prepare(
-            "SELECT * FROM plantilla WHERE borrado_en IS NULL ORDER BY nombre COLLATE NOCASE, id",
+            "SELECT t.* FROM plantilla t LEFT JOIN proyecto p ON p.id = t.proyecto_id
+             WHERE t.borrado_en IS NULL AND p.borrado_en IS NULL
+             ORDER BY t.nombre COLLATE NOCASE, t.id",
         )?;
-        let filas = consulta.query_map([], |fila| {
-            Ok(Plantilla {
-                id: fila.get("id")?,
-                ficha: FichaPlantilla {
-                    nombre: fila.get("nombre")?,
-                    proyecto_id: fila.get("proyecto_id")?,
-                    opciones: Opciones::de_fila(fila)?,
-                },
-            })
-        })?;
+        let filas = consulta.query_map([], Plantilla::de_fila)?;
         let mut plantillas: Vec<Plantilla> = filas.collect::<Result<_, _>>()?;
         for plantilla in &mut plantillas {
-            let opciones = &mut plantilla.ficha.opciones;
-            opciones.aplicaciones = APLICACIONES_DE_PLANTILLA.leer(&self.conexion, plantilla.id)?;
-            opciones.etiquetas = ETIQUETAS_DE_PLANTILLA.leer(&self.conexion, plantilla.id)?;
+            plantilla.completar(&self.conexion)?;
         }
         Ok(plantillas)
     }
@@ -221,17 +241,138 @@ impl Base {
     ///
     /// Las sesiones ya hechas no cambian: cada una guardó su propia copia.
     pub fn guardar_plantilla(&mut self, id: Option<i64>, ficha: &FichaPlantilla) -> Resultado<i64> {
-        let nombre = ficha.nombre.trim();
-        if nombre.is_empty() {
-            return Err(ErrorDatos::NoValido("La plantilla necesita un nombre."));
-        }
-        let opciones = &ficha.opciones;
-        opciones.validar()?;
-
         let transaccion = self.conexion.transaction()?;
-        // Con «?1» vacío, SQLite pone el siguiente número libre.
-        let numero = transaccion.query_row(
-            "INSERT INTO plantilla (id, nombre, proyecto_id, al_salir, margen_salida_s,
+        let numero = escribir(&transaccion, id, ficha)?;
+        transaccion.commit()?;
+        Ok(numero)
+    }
+
+    /// Guarda una general y la lleva a unos proyectos. Al que no la tenía le da una copia; al
+    /// que sí, solo los cambios que se acaban de hacer.
+    pub fn guardar_general(
+        &mut self,
+        id: Option<i64>,
+        ficha: &FichaPlantilla,
+        proyectos: &[i64],
+    ) -> Resultado<i64> {
+        if ficha.proyecto_id.is_some() {
+            return Err(ErrorDatos::NoValido("Esa plantilla no es general."));
+        }
+        let transaccion = self.conexion.transaction()?;
+        let antes = match id {
+            Some(id) => Some(leer_una(&transaccion, id)?.ficha),
+            None => None,
+        };
+        let general = escribir(&transaccion, id, ficha)?;
+        let despues = leer_una(&transaccion, general)?.ficha;
+        for proyecto in proyectos {
+            match (copia_en(&transaccion, general, *proyecto)?, &antes) {
+                (Some(copia), Some(antes)) => {
+                    let mut suya = leer_una(&transaccion, copia)?.ficha;
+                    llevar_cambios(&mut suya, antes, &despues);
+                    escribir(&transaccion, Some(copia), &suya)?;
+                }
+                (Some(_), None) => {}
+                (None, _) => {
+                    copiar(&transaccion, general, *proyecto)?;
+                }
+            }
+        }
+        transaccion.commit()?;
+        Ok(general)
+    }
+
+    /// Da a un proyecto su copia de una general. Devuelve el número de la copia.
+    pub fn anadir_plantilla(&mut self, proyecto: i64, general: i64) -> Resultado<i64> {
+        let transaccion = self.conexion.transaction()?;
+        if copia_en(&transaccion, general, proyecto)?.is_some() {
+            return Err(ErrorDatos::NoValido("Ese proyecto ya tiene esa plantilla."));
+        }
+        let copia = copiar(&transaccion, general, proyecto)?;
+        transaccion.commit()?;
+        Ok(copia)
+    }
+
+    /// La plantilla de la próxima sesión. Solo vale si es del proyecto elegido y no se ha
+    /// borrado.
+    pub fn plantilla_actual(&self) -> Resultado<Option<i64>> {
+        let plantilla = self
+            .conexion
+            .query_row(
+                "SELECT t.id FROM ajuste a JOIN plantilla t ON t.id = a.valor
+                 WHERE a.clave = ?1 AND t.borrado_en IS NULL AND t.proyecto_id = ?2",
+                params![PLANTILLA_ACTUAL, self.proyecto_actual()?],
+                |fila| fila.get(0),
+            )
+            .optional()?;
+        Ok(plantilla)
+    }
+
+    /// Elige la plantilla de la próxima sesión, y con ella su proyecto, o ninguna.
+    pub fn elegir_plantilla(&self, plantilla: Option<i64>) -> Resultado<()> {
+        if let Some(numero) = plantilla {
+            let proyecto: Option<i64> = self.conexion.query_row(
+                "SELECT proyecto_id FROM plantilla WHERE id = ?1",
+                [numero],
+                |fila| fila.get(0),
+            )?;
+            let proyecto = proyecto.ok_or(ErrorDatos::NoValido(
+                "Una plantilla general se usa desde un proyecto. Añádela antes a uno.",
+            ))?;
+            self.elegir_proyecto(proyecto)?;
+        }
+        self.recordar_plantilla(plantilla)
+    }
+
+    /// Apunta cuál está elegida, sin mirar de qué proyecto es.
+    pub(crate) fn recordar_plantilla(&self, plantilla: Option<i64>) -> Resultado<()> {
+        let valor = plantilla.map_or_else(String::new, |numero| numero.to_string());
+        self.guardar_ajuste(PLANTILLA_ACTUAL, &valor)
+    }
+
+    /// La plantilla de un proyecto que corresponde a la elegida: ella misma, si es suya, o la
+    /// copia de la misma general.
+    pub(crate) fn misma_plantilla_en(&self, proyecto: i64) -> Resultado<Option<i64>> {
+        let plantilla = self
+            .conexion
+            .query_row(
+                "SELECT t.id FROM ajuste a
+                 JOIN plantilla elegida ON elegida.id = a.valor
+                 JOIN plantilla t ON t.id = elegida.id OR t.origen_id = elegida.origen_id
+                 WHERE a.clave = ?1 AND t.proyecto_id = ?2 AND t.borrado_en IS NULL
+                 ORDER BY t.id <> elegida.id LIMIT 1",
+                params![PLANTILLA_ACTUAL, proyecto],
+                |fila| fila.get(0),
+            )
+            .optional()?;
+        Ok(plantilla)
+    }
+}
+
+/// Lee una plantilla entera.
+fn leer_una(conexion: &Connection, id: i64) -> Resultado<Plantilla> {
+    let mut plantilla = conexion.query_row(
+        "SELECT * FROM plantilla WHERE id = ?1",
+        [id],
+        Plantilla::de_fila,
+    )?;
+    plantilla.completar(conexion)?;
+    Ok(plantilla)
+}
+
+/// Escribe una plantilla, nueva o la que se indique, con sus listas. Se usa dentro de una
+/// transacción.
+fn escribir(conexion: &Connection, id: Option<i64>, ficha: &FichaPlantilla) -> Resultado<i64> {
+    let nombre = ficha.nombre.trim();
+    if nombre.is_empty() {
+        return Err(ErrorDatos::NoValido("La plantilla necesita un nombre."));
+    }
+    let opciones = &ficha.opciones;
+    opciones.validar()?;
+
+    // Con «?1» vacío, SQLite pone el siguiente número libre.
+    let numero = conexion.query_row(
+        "INSERT INTO plantilla (id, nombre, proyecto_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
                alarma_palabras, sonido, volumen, sonido_palabras, meta_principal,
                interrumpir, palabras_por_hito, ofuscar)
@@ -251,75 +392,142 @@ impl Base {
                palabras_por_hito = excluded.palabras_por_hito,
                ofuscar = excluded.ofuscar
              RETURNING id",
-            params![
-                id,
-                nombre,
-                ficha.proyecto_id,
-                opciones.al_salir(),
-                opciones.margen_salida_s,
-                opciones.reanudar_al_volver,
-                opciones.meta_minutos,
-                opciones.meta_palabras,
-                opciones.alarma_tiempo,
-                opciones.alarma_palabras,
-                opciones.sonido,
-                opciones.volumen,
-                opciones.sonido_palabras,
-                opciones.meta_principal.texto(),
-                opciones.interrumpir,
-                opciones.palabras_por_hito,
-                opciones.ofuscar
-            ],
+        params![
+            id,
+            nombre,
+            ficha.proyecto_id,
+            opciones.al_salir(),
+            opciones.margen_salida_s,
+            opciones.reanudar_al_volver,
+            opciones.meta_minutos,
+            opciones.meta_palabras,
+            opciones.alarma_tiempo,
+            opciones.alarma_palabras,
+            opciones.sonido,
+            opciones.volumen,
+            opciones.sonido_palabras,
+            opciones.meta_principal.texto(),
+            opciones.interrumpir,
+            opciones.palabras_por_hito,
+            opciones.ofuscar
+        ],
+        |fila| fila.get(0),
+    )?;
+    APLICACIONES_DE_PLANTILLA.cambiar(conexion, numero, &opciones.aplicaciones)?;
+    ETIQUETAS_DE_PLANTILLA.cambiar(conexion, numero, &opciones.etiquetas)?;
+    ETIQUETAS_DE_PLANTILLA.quitar_ajenas(conexion, numero, ficha.proyecto_id)?;
+    Ok(numero)
+}
+
+/// La copia que tiene un proyecto de una general, si no la ha quitado.
+fn copia_en(conexion: &Connection, general: i64, proyecto: i64) -> Resultado<Option<i64>> {
+    let copia = conexion
+        .query_row(
+            "SELECT id FROM plantilla
+             WHERE origen_id = ?1 AND proyecto_id = ?2 AND borrado_en IS NULL LIMIT 1",
+            [general, proyecto],
             |fila| fila.get(0),
-        )?;
-        APLICACIONES_DE_PLANTILLA.cambiar(&transaccion, numero, &opciones.aplicaciones)?;
-        ETIQUETAS_DE_PLANTILLA.cambiar(&transaccion, numero, &opciones.etiquetas)?;
-        ETIQUETAS_DE_PLANTILLA.quitar_ajenas(&transaccion, numero, ficha.proyecto_id)?;
-        transaccion.commit()?;
-        Ok(numero)
-    }
+        )
+        .optional()?;
+    Ok(copia)
+}
 
-    /// Número de la última plantilla usada, si no se ha borrado.
-    pub fn plantilla_actual(&self) -> Resultado<Option<i64>> {
-        let plantilla = self
-            .conexion
-            .query_row(
-                "SELECT p.id FROM ajuste a JOIN plantilla p ON p.id = a.valor
-                 WHERE a.clave = ?1 AND p.borrado_en IS NULL",
-                [PLANTILLA_ACTUAL],
-                |fila| fila.get(0),
-            )
-            .optional()?;
-        Ok(plantilla)
+/// Crea la copia de una general en un proyecto.
+fn copiar(conexion: &Connection, general: i64, proyecto: i64) -> Resultado<i64> {
+    let mut ficha = leer_una(conexion, general)?.ficha;
+    if ficha.proyecto_id.is_some() {
+        return Err(ErrorDatos::NoValido("Esa plantilla no es general."));
     }
+    ficha.proyecto_id = Some(proyecto);
+    let copia = escribir(conexion, None, &ficha)?;
+    conexion.execute(
+        "UPDATE plantilla SET origen_id = ?2 WHERE id = ?1",
+        [copia, general],
+    )?;
+    Ok(copia)
+}
 
-    /// El proyecto propio de una plantilla. Vacío si usa el último, o si el suyo está
-    /// archivado o en la papelera.
-    pub fn proyecto_de_plantilla(&self, plantilla: i64) -> Resultado<Option<i64>> {
-        let proyecto = self
-            .conexion
-            .query_row(
-                "SELECT p.id FROM plantilla t JOIN proyecto p ON p.id = t.proyecto_id
-                 WHERE t.id = ?1 AND p.archivado = 0 AND p.borrado_en IS NULL",
-                [plantilla],
-                |fila| fila.get(0),
-            )
-            .optional()?;
-        Ok(proyecto)
-    }
+/// Lleva a la copia de un proyecto lo que ha cambiado en la general, dato a dato. Lo que el
+/// proyecto tenía a su manera se queda como estaba.
+fn llevar_cambios(suya: &mut FichaPlantilla, antes: &FichaPlantilla, despues: &FichaPlantilla) {
+    llevar(&mut suya.nombre, &antes.nombre, &despues.nombre);
 
-    /// Recuerda la plantilla elegida, o que no se usa ninguna.
-    ///
-    /// Si tiene proyecto propio, lo elige también. Después se puede elegir otro, y entonces
-    /// vale ese.
-    pub fn elegir_plantilla(&self, plantilla: Option<i64>) -> Resultado<()> {
-        if let Some(numero) = plantilla {
-            if let Some(proyecto) = self.proyecto_de_plantilla(numero)? {
-                self.elegir_proyecto(proyecto)?;
-            }
-        }
-        let valor = plantilla.map_or_else(String::new, |numero| numero.to_string());
-        self.guardar_ajuste(PLANTILLA_ACTUAL, &valor)
+    // Se sacan los campos por su nombre: si algún día se añade uno a `Opciones` y se olvida
+    // aquí, el programa no compila.
+    let Opciones {
+        aplicaciones,
+        etiquetas,
+        pausar_al_salir,
+        margen_salida_s,
+        reanudar_al_volver,
+        meta_minutos,
+        meta_palabras,
+        meta_principal,
+        interrumpir,
+        palabras_por_hito,
+        ofuscar,
+        alarma_tiempo,
+        alarma_palabras,
+        sonido,
+        sonido_palabras,
+        volumen,
+    } = &mut suya.opciones;
+    let (antes, despues) = (&antes.opciones, &despues.opciones);
+    llevar(aplicaciones, &antes.aplicaciones, &despues.aplicaciones);
+    llevar(
+        pausar_al_salir,
+        &antes.pausar_al_salir,
+        &despues.pausar_al_salir,
+    );
+    llevar(
+        margen_salida_s,
+        &antes.margen_salida_s,
+        &despues.margen_salida_s,
+    );
+    llevar(
+        reanudar_al_volver,
+        &antes.reanudar_al_volver,
+        &despues.reanudar_al_volver,
+    );
+    llevar(meta_minutos, &antes.meta_minutos, &despues.meta_minutos);
+    llevar(meta_palabras, &antes.meta_palabras, &despues.meta_palabras);
+    llevar(
+        meta_principal,
+        &antes.meta_principal,
+        &despues.meta_principal,
+    );
+    llevar(interrumpir, &antes.interrumpir, &despues.interrumpir);
+    llevar(
+        palabras_por_hito,
+        &antes.palabras_por_hito,
+        &despues.palabras_por_hito,
+    );
+    llevar(ofuscar, &antes.ofuscar, &despues.ofuscar);
+    llevar(alarma_tiempo, &antes.alarma_tiempo, &despues.alarma_tiempo);
+    llevar(
+        alarma_palabras,
+        &antes.alarma_palabras,
+        &despues.alarma_palabras,
+    );
+    llevar(sonido, &antes.sonido, &despues.sonido);
+    llevar(
+        sonido_palabras,
+        &antes.sonido_palabras,
+        &despues.sonido_palabras,
+    );
+    llevar(volumen, &antes.volumen, &despues.volumen);
+
+    // Las etiquetas, una a una: el proyecto puede tener además las suyas.
+    let nueva = |id: &i64| !antes.etiquetas.contains(id);
+    let quitada = |id: &i64| antes.etiquetas.contains(id) && !despues.etiquetas.contains(id);
+    etiquetas.retain(|id| !quitada(id));
+    etiquetas.extend(despues.etiquetas.iter().copied().filter(nueva));
+}
+
+/// Pone el valor nuevo solo si el suyo seguía siendo el de antes.
+fn llevar<T: PartialEq + Clone>(suyo: &mut T, antes: &T, despues: &T) {
+    if suyo == antes {
+        *suyo = despues.clone();
     }
 }
 
@@ -339,35 +547,167 @@ pub(crate) mod pruebas {
         }
     }
 
-    #[test]
-    fn elegir_una_plantilla_elige_su_proyecto_y_despues_se_puede_cambiar() {
-        let mut base = en_memoria();
-        let ficha = |nombre: &str| FichaProyecto {
+    fn proyecto(base: &mut Base, nombre: &str) -> i64 {
+        let ficha = FichaProyecto {
             nombre: nombre.into(),
             color: "#1f6f5c".into(),
             palabras_iniciales: 0,
             etiquetas: vec![],
         };
-        let novela = base.crear_proyecto(&ficha("Novela"), 0).unwrap();
-        let relatos = base.crear_proyecto(&ficha("Relatos"), 0).unwrap();
-        let mut con_proyecto = plantilla("Mañanas", Opciones::por_defecto(vec![]));
-        con_proyecto.proyecto_id = Some(novela);
-        let mananas = base.guardar_plantilla(None, &con_proyecto).unwrap();
-        let libre = plantilla("Libre", Opciones::por_defecto(vec![]));
-        let libre = base.guardar_plantilla(None, &libre).unwrap();
+        base.crear_proyecto(&ficha, 0).unwrap()
+    }
 
-        base.elegir_plantilla(Some(mananas)).unwrap();
+    fn con_palabras(nombre: &str, palabras: i64) -> FichaPlantilla {
+        plantilla(
+            nombre,
+            Opciones {
+                meta_palabras: Some(palabras),
+                ..Opciones::por_defecto(vec![])
+            },
+        )
+    }
+
+    /// La ficha de una plantilla, como está guardada.
+    fn guardada(base: &Base, id: i64) -> FichaPlantilla {
+        leer_una(&base.conexion, id).unwrap().ficha
+    }
+
+    #[test]
+    fn la_elegida_sigue_en_otro_proyecto_solo_si_tambien_la_tiene() {
+        let mut base = en_memoria();
+        let novela = proyecto(&mut base, "Novela");
+        let relatos = proyecto(&mut base, "Relatos");
+        let diario = proyecto(&mut base, "Diario");
+        let general = base
+            .guardar_general(None, &con_palabras("Mañanas", 500), &[])
+            .unwrap();
+        let de_novela = base.anadir_plantilla(novela, general).unwrap();
+        let de_relatos = base.anadir_plantilla(relatos, general).unwrap();
+        assert!(base.anadir_plantilla(novela, general).is_err());
+        // Una general no se usa directamente.
+        assert!(base.elegir_plantilla(Some(general)).is_err());
+
+        base.elegir_plantilla(Some(de_novela)).unwrap();
         assert_eq!(base.proyecto_actual().unwrap(), Some(novela));
         base.elegir_proyecto(relatos).unwrap();
-        assert_eq!(base.proyecto_actual().unwrap(), Some(relatos));
+        assert_eq!(base.plantilla_actual().unwrap(), Some(de_relatos));
+        base.elegir_proyecto(relatos).unwrap();
+        assert_eq!(base.plantilla_actual().unwrap(), Some(de_relatos));
+        base.elegir_proyecto(diario).unwrap();
+        assert_eq!(base.plantilla_actual().unwrap(), None);
 
-        // Una sin proyecto propio deja el que hubiera, y una con el suyo archivado, también.
-        base.elegir_plantilla(Some(libre)).unwrap();
-        assert_eq!(base.proyecto_actual().unwrap(), Some(relatos));
-        base.archivar_proyecto(novela, true).unwrap();
-        base.elegir_plantilla(Some(mananas)).unwrap();
-        assert_eq!(base.proyecto_actual().unwrap(), Some(relatos));
-        assert_eq!(base.proyecto_de_plantilla(mananas).unwrap(), None);
+        // Una creada solo para un proyecto no está en los demás.
+        let mut suya = con_palabras("Diálogos", 200);
+        suya.proyecto_id = Some(diario);
+        let suya = base.guardar_plantilla(None, &suya).unwrap();
+        base.elegir_plantilla(Some(suya)).unwrap();
+        base.elegir_proyecto(novela).unwrap();
+        assert_eq!(base.plantilla_actual().unwrap(), None);
+    }
+
+    #[test]
+    fn cambiar_la_de_un_proyecto_no_toca_las_demas() {
+        let mut base = en_memoria();
+        let novela = proyecto(&mut base, "Novela");
+        let relatos = proyecto(&mut base, "Relatos");
+        let general = base
+            .guardar_general(None, &con_palabras("Mañanas", 500), &[novela, relatos])
+            .unwrap();
+        let copia = |base: &Base, proyecto| {
+            copia_en(&base.conexion, general, proyecto)
+                .unwrap()
+                .unwrap()
+        };
+        let (en_novela, en_relatos) = (copia(&base, novela), copia(&base, relatos));
+        let mut ficha = guardada(&base, en_novela);
+        ficha.opciones.meta_palabras = Some(800);
+        base.guardar_plantilla(Some(en_novela), &ficha).unwrap();
+        assert_eq!(guardada(&base, en_novela).opciones.meta_palabras, Some(800));
+        assert_eq!(
+            guardada(&base, en_relatos).opciones.meta_palabras,
+            Some(500)
+        );
+        assert_eq!(guardada(&base, general).opciones.meta_palabras, Some(500));
+        // Sigue sabiendo de cuál salió.
+        assert_eq!(copia(&base, novela), en_novela);
+    }
+
+    #[test]
+    fn los_cambios_de_una_general_llegan_solo_si_se_pide_y_respetan_lo_propio() {
+        let mut base = en_memoria();
+        let novela = proyecto(&mut base, "Novela");
+        let relatos = proyecto(&mut base, "Relatos");
+        let esquema = base.crear_etiqueta("esquema", None).unwrap();
+        let suya = base.crear_etiqueta("borrador-1", Some(novela)).unwrap();
+        let mut ficha = con_palabras("Mañanas", 500);
+        let general = base
+            .guardar_general(None, &ficha, &[novela, relatos])
+            .unwrap();
+        let en_novela = copia_en(&base.conexion, general, novela).unwrap().unwrap();
+        let en_relatos = copia_en(&base.conexion, general, relatos).unwrap().unwrap();
+        let mut de_novela = guardada(&base, en_novela);
+        de_novela.opciones.meta_palabras = Some(800);
+        de_novela.opciones.etiquetas = vec![suya];
+        base.guardar_plantilla(Some(en_novela), &de_novela).unwrap();
+
+        // Sin aplicarlos, los proyectos se quedan como estaban.
+        ficha.opciones.meta_minutos = Some(30);
+        base.guardar_general(Some(general), &ficha, &[]).unwrap();
+        assert_eq!(guardada(&base, en_relatos).opciones.meta_minutos, None);
+
+        // Aplicados: llega lo que se acaba de cambiar, y no lo de la vez anterior.
+        ficha.nombre = "Tardes".into();
+        ficha.opciones.meta_palabras = Some(600);
+        ficha.opciones.etiquetas = vec![esquema];
+        base.guardar_general(Some(general), &ficha, &[novela, relatos])
+            .unwrap();
+        let relatos = guardada(&base, en_relatos);
+        assert_eq!(relatos.nombre, "Tardes");
+        assert_eq!(relatos.opciones.meta_palabras, Some(600));
+        assert_eq!(relatos.opciones.meta_minutos, None);
+        assert_eq!(relatos.opciones.etiquetas, [esquema]);
+        // La novela conserva sus 800 palabras y su etiqueta.
+        let novela = guardada(&base, en_novela);
+        assert_eq!(novela.nombre, "Tardes");
+        assert_eq!(novela.opciones.meta_palabras, Some(800));
+        let mut etiquetas = novela.opciones.etiquetas;
+        etiquetas.sort_unstable();
+        assert_eq!(etiquetas, [esquema, suya]);
+
+        // Quitar una etiqueta de la general no quita la propia.
+        ficha.opciones.etiquetas.clear();
+        base.guardar_general(Some(general), &ficha, &[novela.proyecto_id.unwrap()])
+            .unwrap();
+        assert_eq!(guardada(&base, en_novela).opciones.etiquetas, [suya]);
+    }
+
+    #[test]
+    fn van_y_vuelven_con_su_proyecto_y_sobreviven_a_la_general() {
+        let mut base = en_memoria();
+        let novela = proyecto(&mut base, "Novela");
+        let general = base
+            .guardar_general(None, &con_palabras("Mañanas", 500), &[novela])
+            .unwrap();
+        let copia = copia_en(&base.conexion, general, novela).unwrap().unwrap();
+        base.borrar(Tipo::Proyecto, novela, 0).unwrap();
+        assert_eq!(base.plantillas().unwrap().len(), 1);
+        base.recuperar(Tipo::Proyecto, novela).unwrap();
+        assert_eq!(base.plantillas().unwrap().len(), 2);
+
+        // Quitada del proyecto, se puede volver a añadir.
+        base.borrar(Tipo::Plantilla, copia, 0).unwrap();
+        assert_eq!(
+            base.papelera(5).unwrap()[0].proyecto.as_deref(),
+            Some("Novela")
+        );
+        let otra = base.anadir_plantilla(novela, general).unwrap();
+
+        // Al eliminar la general, la del proyecto se queda como propia.
+        base.borrar(Tipo::Plantilla, general, 0).unwrap();
+        base.vaciar_papelera().unwrap();
+        let quedan = base.plantillas().unwrap();
+        assert_eq!((quedan.len(), quedan[0].id), (1, otra));
+        assert_eq!(quedan[0].origen_id, None);
     }
 
     #[test]
@@ -439,7 +779,8 @@ pub(crate) mod pruebas {
     #[test]
     fn la_ultima_usada_se_olvida_al_borrarla() {
         let mut base = en_memoria();
-        let ficha = plantilla("Tardes", Opciones::por_defecto(vec![]));
+        let mut ficha = plantilla("Tardes", Opciones::por_defecto(vec![]));
+        ficha.proyecto_id = Some(proyecto(&mut base, "Novela"));
         let numero = base.guardar_plantilla(None, &ficha).unwrap();
         assert_eq!(base.plantilla_actual().unwrap(), None);
         base.elegir_plantilla(Some(numero)).unwrap();

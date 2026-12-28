@@ -55,7 +55,7 @@ pub struct Borrado {
     /// El suyo o, en una sesión, el de su proyecto.
     pub nombre: String,
     pub color: Option<String>,
-    /// De qué proyecto es, si es un campo o una etiqueta de uno.
+    /// De qué proyecto es, si es un campo, o una etiqueta o una plantilla de uno.
     pub proyecto: Option<String>,
     pub borrado_en: i64,
     /// Desde cuándo se elimina para siempre.
@@ -77,8 +77,8 @@ const TODO: &str = "
       NULL AS sesiones, NULL AS proyecto
     FROM sesion s JOIN proyecto p ON p.id = s.proyecto_id WHERE s.borrado_en IS NOT NULL
     UNION ALL
-    SELECT 1, id, nombre, NULL, unixepoch(borrado_en), NULL, NULL, NULL, NULL
-    FROM plantilla WHERE borrado_en IS NOT NULL
+    SELECT 1, t.id, t.nombre, p.color, unixepoch(t.borrado_en), NULL, NULL, NULL, p.nombre
+    FROM plantilla t LEFT JOIN proyecto p ON p.id = t.proyecto_id WHERE t.borrado_en IS NOT NULL
     UNION ALL
     SELECT 2, e.id, e.nombre, p.color, unixepoch(e.borrado_en), NULL, NULL, NULL, p.nombre
     FROM etiqueta e LEFT JOIN proyecto p ON p.id = e.proyecto_id WHERE e.borrado_en IS NOT NULL
@@ -144,7 +144,7 @@ impl Base {
     pub fn recuperar(&mut self, tipo: Tipo, id: i64) -> Resultado<()> {
         let transaccion = self.conexion.transaction()?;
         let borrado_en = borrado_en(&transaccion, tipo, id)?;
-        if matches!(tipo, Tipo::Sesion | Tipo::Campo | Tipo::Etiqueta) {
+        if tipo != Tipo::Proyecto {
             comprobar_su_proyecto(&transaccion, tipo, id)?;
         }
         transaccion.execute(
@@ -239,7 +239,7 @@ fn comprobar_sin_abiertas(conexion: &Connection, proyecto: i64) -> Resultado<()>
 }
 
 /// Lo que es de un proyecto solo se recupera si el proyecto está a la vista: si no, seguiría
-/// oculto. Una etiqueta general no es de ninguno.
+/// oculto. Una etiqueta o una plantilla general no es de ninguno.
 fn comprobar_su_proyecto(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
     let borrado: bool = conexion.query_row(
         &format!(
@@ -267,7 +267,7 @@ fn eliminar_uno(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
         Tipo::Proyecto => &[
             "DELETE FROM registro_palabras WHERE proyecto_id = ?1",
             "DELETE FROM sesion WHERE proyecto_id = ?1",
-            "UPDATE plantilla SET proyecto_id = NULL WHERE proyecto_id = ?1",
+            "DELETE FROM plantilla WHERE proyecto_id = ?1",
         ],
         Tipo::Plantilla | Tipo::Etiqueta | Tipo::Campo => &[],
     };
@@ -447,7 +447,7 @@ mod pruebas {
         assert_eq!(filas(&base, "sesion"), 1);
         assert_eq!(filas(&base, "registro_palabras"), 1);
         assert_eq!(total(&base), 20);
-        assert_eq!(base.plantillas().unwrap()[0].ficha.proyecto_id, None);
+        assert!(base.plantillas().unwrap().is_empty());
     }
 
     #[test]

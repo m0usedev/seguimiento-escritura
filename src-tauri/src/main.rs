@@ -63,6 +63,8 @@ fn main() {
             plantillas::editar_plantilla,
             plantillas::recoger_edicion,
             plantillas::elegir_plantilla,
+            plantillas::guardar_general,
+            plantillas::anadir_plantilla,
             plantillas::listar_sonidos,
             plantillas::probar_sonido,
             campos::listar_campos,
