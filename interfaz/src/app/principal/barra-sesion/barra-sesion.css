@@ -26,6 +26,8 @@
 
 /* Sin sesión, el nombre es un desplegable para elegir otro proyecto */
 .proyecto {
+  /* Por encima del estado, que lo pisa un poco: si no, su borde no se podría pulsar */
+  position: relative;
   width: fit-content;
   max-width: 100%;
   min-height: 32px;
