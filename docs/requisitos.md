@@ -26,7 +26,7 @@ Estos nombres se usan igual en la interfaz, en el código y en la base de datos.
 - **Sesión:** un rato de trabajo con principio y fin, asociado a un proyecto. Es lo único que genera datos.
 - **Aplicación:** un programa en el que se escribe, como Obsidian o Word.
 - **Salida:** cada vez que, durante una sesión, se pasa a un programa que no forma parte de ella.
-- **Plantilla:** configuración guardada para empezar una sesión con un clic, por ejemplo «Obsidian, 30 minutos, 500 palabras, con alarma».
+- **Plantilla:** configuración guardada para empezar una sesión con un clic, por ejemplo «Obsidian, 30 minutos, 500 palabras, con alarma». Las generales sirven de modelo y cada proyecto tiene las suyas.
 - **Objetivo:** una meta medida sobre los datos filtrados, por ejemplo «100.000 palabras en Pepe Molina». Se muestra como barra de progreso.
 
 ## Cómo se cuentan las palabras
@@ -158,14 +158,14 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Al empezar
 
-- Se elige una plantilla o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
+- Se elige una plantilla del proyecto o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
 - Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
 - **Meta principal:** con las dos metas puestas se elige cuál da la sesión por cumplida, las palabras o el tiempo. La barra y el premio siguen esa; la otra solo avisa con su alarma. Si solo hay una, es esa.
 - **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Se queda por encima hasta que se va a otra ventana; si Windows no le da el foco, unos 10 segundos.
 - **Con el widget quitado**, se elige en los ajustes qué pasa delante al interrumpir: el widget, que vuelve, o la ventana principal. La que sea da la noticia y celebra el premio, aunque haya que abrirla en ese momento. Si es el widget, se quita otra vez al pulsar «Seguir» o «Finalizar», salvo que se le haya puesto la chincheta.
 - Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
-- Al elegir una plantilla con proyecto propio se elige también ese proyecto. Después se puede cambiar a otro, desde la aplicación o desde el widget, y vale el último elegido. Una sesión a mano con otro proyecto no cambia el elegido si la plantilla tiene el suyo.
-- Las plantillas se crean, editan, duplican y borran. Cambiar una plantilla no altera las sesiones ya hechas con ella.
+- El desplegable, en la aplicación y en el widget, enseña solo las plantillas del proyecto elegido. Al cambiar de proyecto se mantiene la misma plantilla si también la tiene; si no, queda «Sin plantilla». Vale el último proyecto elegido, también si se ha elegido al empezar a mano.
+- Cambiar una plantilla no altera las sesiones ya hechas con ella.
 
 ### Durante la sesión
 
@@ -189,7 +189,7 @@ El resumen enseña también cuánto tiempo se ha llevado cada programa, trabajan
 
 ### Etiquetas
 
-Las generales se pueden poner a proyectos, plantillas, sesiones y campos propios. Las de un proyecto, solo a sus sesiones, a sus campos y a las plantillas que lo tengan fijado. Así, cien etiquetas de un libro no estorban en los demás.
+Las generales se pueden poner a proyectos, plantillas, sesiones y campos propios. Las de un proyecto, solo a sus sesiones, a sus campos y a sus plantillas. Así, cien etiquetas de un libro no estorban en los demás.
 
 - Dos proyectos pueden tener cada uno su `borrador-1`, y se cuentan por separado. En un mismo sitio no hay dos con el mismo nombre: una general no puede llamarse como una de un proyecto, ni al revés.
 - Se eligen con un buscador al que no le importan las tildes ni las mayúsculas. Salen primero las del proyecto.
@@ -214,13 +214,23 @@ Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas, los ca
 - Si después hay otra sesión con su propio total, ese sigue valiendo: el cambio se descuenta en ella.
 - Cambiar de proyecto se lleva las palabras de la sesión. Las etiquetas y los campos propios que son solo del otro proyecto se quitan, y se avisa antes.
 
+### Plantillas generales y de proyecto
+
+- **Generales:** se crean, editan, duplican y borran en Sesiones. Son el modelo para todos los proyectos y no se empieza una sesión con ellas directamente. Al crear una se elige a qué proyectos se añade, con todos marcados.
+- **De un proyecto:** en su tarjeta se le añaden generales, se quitan o se crean solo para él. En un proyecto nuevo se eligen, con todas las generales marcadas.
+- **Editar en un proyecto** cambia solo la de ese proyecto. Ni la general ni las de los demás se tocan.
+- **Editar una general** que ya tiene algún proyecto pregunta, al guardar, si se les aplican los cambios, y dice cuáles son y a qué proyectos afectan. Si se acepta, se lleva solo lo que se acaba de cambiar. El dato que un proyecto ya tuviera distinto se queda como está.
+- **Borrar una general** no quita las de los proyectos.
+
+Ejemplo: «Mañanas» tiene 500 palabras en la general y en Novela, y 800 en Relatos. Al cambiar la general a 600 y aplicarlo, Novela pasa a 600 y Relatos sigue en 800.
+
 ### Papelera
 
 Las sesiones, los proyectos, las plantillas, las etiquetas y los campos propios no se borran al momento: van a la papelera, con un aviso para deshacerlo. Tiene su apartado en la barra lateral, donde se recuperan o se eliminan para siempre.
 
 - Lo que está en la papelera no sale en ninguna lista ni suma en ningún total.
 - Se elimina solo a los **5 días**, que se pueden cambiar en los ajustes, de 1 a 365. Se comprueba al abrir la aplicación y al empezar o acabar una sesión.
-- Un proyecto se lleva sus sesiones, sus palabras y sus etiquetas, y al recuperarlo vuelven con él. No se puede borrar con una sesión abierta.
+- Un proyecto se lleva sus sesiones, sus palabras, sus etiquetas y sus plantillas, y al recuperarlo vuelven con él. No se puede borrar con una sesión abierta.
 - Una etiqueta desaparece de todo lo que la lleva y, al recuperarla, vuelve a su sitio. Al borrar una plantilla, sus sesiones se conservan.
 - Eliminar para siempre y vaciar la papelera piden confirmación. Lo eliminado sigue en las copias de seguridad hasta que caduquen.
 - Quitar una aplicación no pasa por la papelera: pide confirmación.
@@ -416,7 +426,7 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 - **Dónde aparecen:** se elige en los ajustes sobre un dibujo del monitor dividido en cuadros: esquinas, bordes y centro. Con varios monitores, también en cuál. Se pueden arrastrar a otro sitio, pero al volver a abrir la aplicación o reiniciar el equipo aparecen en el cuadro elegido. La opción «Donde lo dejé» recuerda en su lugar la última posición.
 - Recuerdan su tamaño. Si el monitor elegido no está conectado, pasan al principal.
 - La opacidad y el tema son configurables. El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal. El zoom de la que tenga el foco cambia también con Ctrl y +, − o 0.
-- Un botón abre la ventana principal por su primer apartado, y otro, el formulario de la plantilla elegida. La plantilla y el proyecto de la próxima sesión se eligen en desplegables. Durante una sesión el proyecto no se cambia; se puede corregir después, desde el historial.
+- Un botón abre la ventana principal por su primer apartado, y otro, el formulario de la plantilla elegida, en la tarjeta de su proyecto. La plantilla y el proyecto de la próxima sesión se eligen en desplegables. Durante una sesión el proyecto no se cambia; se puede corregir después, desde el historial.
 - Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema.
 - **Arranque con Windows:** una opción en los ajustes, apagada de fábrica, inicia la aplicación al encender el equipo. Llega en la fase 3.
 - Todo lo que hace un widget se puede hacer también desde la aplicación.
@@ -432,7 +442,7 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `proyecto`, `etiqueta` | Proyectos y etiquetas |
 | `aplicacion` | Programas configurados y su papel: escritura o apoyo |
 | `campo`, `sesion_campo` | Campos propios de cada proyecto y lo apuntado en cada sesión |
-| `plantilla` | Configuraciones para empezar sesiones |
+| `plantilla` | Configuraciones para empezar sesiones, generales y de cada proyecto |
 | `sesion` | Inicio, fin, días que toca, estado, metas, momento en que se alcanzó cada una y qué hacer al salir |
 | `pausa` | Inicio, fin, origen y motivo de cada pausa |
 | `tramo_foco` | Cada rato con el foco en un programa, también en pausa; de aquí salen las salidas y el reparto del tiempo |
@@ -662,16 +672,6 @@ Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al
 - **Racha con descansos:** días seguidos escribiendo; los días libres no la rompen.
 - **Atajo de teclado global:** iniciar, pausar y finalizar sin salir de Obsidian.
 
-### Para la v0.3.4: plantillas por proyecto
-
-Aprobado y sin construir.
-
-- Las plantillas generales siguen donde están y sirven de modelo. Cada proyecto tiene las suyas: se le añaden generales, se quitan o se crean solo para él.
-- Lo que se cambia desde un proyecto vale solo para ese proyecto.
-- Al guardar una general que ya usan otros proyectos, se pregunta si se les aplican los cambios y se dice cuáles son. Si se acepta, se lleva solo lo que se acaba de cambiar.
-- Al empezar, el desplegable de las dos ventanas enseña solo las del proyecto elegido. Al cambiar de proyecto se mantiene la misma plantilla si también la tiene.
-- Al actualizar, cada proyecto recibe todas las generales, y las que tenían un proyecto fijo pasan a ser solo de él. En un proyecto nuevo se eligen, con todas marcadas de entrada.
-
 ### Para más adelante
 
 - **Progreso por capítulo:** una barra por capítulo con su propia meta, eligiendo el capítulo al empezar la sesión.
@@ -774,7 +774,7 @@ CREATE UNIQUE INDEX etiqueta_de_proyecto ON etiqueta (proyecto_id, nombre)
 CREATE TABLE plantilla (
   id INTEGER PRIMARY KEY,
   nombre TEXT NOT NULL,
-  proyecto_id INTEGER REFERENCES proyecto(id),
+  proyecto_id INTEGER REFERENCES proyecto(id), -- vacío: es general
   modo TEXT NOT NULL DEFAULT 'escritura'
     CHECK (modo IN ('escritura', 'revision')),
   al_salir TEXT NOT NULL DEFAULT 'pausar'
@@ -793,7 +793,8 @@ CREATE TABLE plantilla (
     CHECK (meta_principal IN ('palabras', 'tiempo')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
   palabras_por_hito INTEGER,     -- vacío: el de los ajustes
-  ofuscar INTEGER NOT NULL DEFAULT 0 -- empezar con los datos desenfocados
+  ofuscar INTEGER NOT NULL DEFAULT 0, -- empezar con los datos desenfocados
+  origen_id INTEGER REFERENCES plantilla(id) ON DELETE SET NULL -- la general de la que es copia
 );
 
 CREATE TABLE sesion (

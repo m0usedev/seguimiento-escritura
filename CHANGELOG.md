@@ -1,5 +1,18 @@
 # Cambios
 
+## v0.3.4 (28 de diciembre de 2026)
+
+Plantillas por proyecto.
+
+- Cada proyecto tiene sus plantillas, en el botón «Plantillas» de su tarjeta. Puedes añadirle
+  las generales, quitarlas o crear una solo para él.
+- Lo que cambias en la plantilla de un proyecto vale solo para ese proyecto.
+- Al guardar una plantilla general que ya usan tus proyectos, la aplicación te dice qué has
+  cambiado y te pregunta si se lo aplica. Lo que un proyecto tenga a su manera se respeta.
+- Al empezar, el desplegable enseña solo las plantillas del proyecto elegido.
+- Al actualizar, cada proyecto recibe todas las plantillas que tenías. Las que tenían un
+  proyecto fijo pasan a ser solo de él.
+
 ## v0.3.3 (28 de diciembre de 2026)
 
 Campos propios, etiquetas por proyecto y datos ofuscados.
