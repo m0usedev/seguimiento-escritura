@@ -349,9 +349,9 @@ Ejemplo a 24 de diciembre de 2026: faltan 57.700 palabras, se escribe de lunes a
 | Ritmo fijo de 500 al día | 116 días de escritura | Se acaba el 3 de junio de 2027 |
 
 - **Cuota de hoy:** se calcula al empezar el día y no se mueve mientras se escribe. Lo que falte o sobre se reparte entre los días siguientes.
-- **Días libres:** se marcan pulsando en el calendario, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
-- **Calendario de cada objetivo:** enseña lo hecho y, de hoy en adelante, lo que toca cada día. Los objetivos de una sola vez sin fecha, días ni ritmo no tienen nada que repartir por días, y se avisa.
-- **Calendario de todos:** un mes con todos los objetivos a la vez, cada uno con su letra y su color. Un desplegable elige si se ven y se marcan todos o uno solo. El calendario de cada objetivo es el mismo, abierto en el suyo. Al pulsar un objetivo dentro de un día se va a su tarjeta.
+- **Días libres:** se eligen en el calendario y se marcan con un botón, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
+- **Lo que enseña cada día:** lo hecho y, de hoy en adelante, lo que toca. Los objetivos de una sola vez sin fecha, días ni ritmo no tienen nada que repartir por días, y se avisa.
+- **Calendario:** hay uno solo, a la izquierda de la lista, y se queda a la vista al bajar por ella. Enseña todos los objetivos a la vez, cada uno con su letra y su color; con el desplegable, o con «Calendario» en una tarjeta, uno solo. Al pulsar un día sale debajo su detalle, y con Mayús, el de varios seguidos. Al pulsar la letra de un objetivo se va a su tarjeta. Se puede ocultar, y la aplicación recuerda cómo se dejó. Si la ventana es estrecha, va encima de la lista.
 - **Mover un día a otro:** al arrastrarlo, o con Ctrl y las flechas, los dos días se intercambian: si se escribe, si son libres. Si se lleva a un día en el que no tocaba escribir, pasa a tocar. Lo ya escrito y la fecha límite no se mueven.
 - **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 2 sesiones se pide un ritmo a mano, y no hay previsión ni «En riesgo».
 - **Metas que no son palabras:** funciona igual. Para 50 horas antes de una fecha, el plan se da en minutos al día y en sesiones.

@@ -93,10 +93,18 @@ que se hace con `pulsar`, `mover` y `pasar`. Lo usan `calendario-objetivos` y lo
 campos de fecha.
 
 Hay un solo calendario de objetivos. El desplegable elige qué se ve y en qué se marca: todos o uno.
-El de cada tarjeta es el mismo, abierto en el suyo.
+«Calendario», en una tarjeta, elige el suyo. Si se ve o no se guarda en la preferencia
+`calendario_objetivos`.
 
-Al pulsar un día se guarda en `dia_libre`: con el número del objetivo o vacío, si es para todos.
-Mayús + clic repite lo último que hiciste con todos los días que haya hasta el que pulsas.
+- `calendario-objetivos` lee el mes y sabe qué días están elegidos: el que pulsas y, con Mayús, todos
+  hasta otro.
+- `detalle-dias` enseña qué hay en ellos y tiene el botón de los días libres, que se guardan en
+  `dia_libre`: con el número del objetivo o vacío, si es para todos.
+- `lineas.ts` tiene los cálculos de los dos: qué se dice de un objetivo en un día y cuánto suma en
+  varios.
+
+Las dos columnas dependen del sitio que hay para el contenido, no del tamaño de la ventana. Por eso
+usan `@container pagina`, que es el `main` de la ventana principal.
 
 **Lo que toca cada día** lo calcula `agenda`, en `plan.rs`. En los objetivos que se repiten,
 reparte lo que falta entre los días de escritura del periodo. En los de una vez usa el plazo que
@@ -106,7 +114,7 @@ si no hay otro plazo, el calendario avisa de que no hay nada repartido.
 **Mover un día a otro** intercambia sus marcas. Cada día se escribe o es libre; `intercambiar`
 dice qué marca hay que poner en cada uno para que hagan lo que hacía el otro. Si un martes pasa a
 un sábado en el que no se escribía, el martes queda en `dia_libre` y el sábado en
-`dia_escritura`. Los libres de todos los objetivos solo se mueven desde el calendario de todos.
+`dia_escritura`. Los libres de todos los objetivos solo se mueven viendo todos.
 
 ## Conceptos de Rust que aparecen
 

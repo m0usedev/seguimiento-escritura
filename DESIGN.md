@@ -68,7 +68,8 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Ajustes | Aplicaciones, aspecto, widget, hitos y metas, sonido y movimiento, arranque, papelera y copias |
 
 - Al pie de la barra lateral, separados de los apartados, un botón silencia todo y otro muestra u oculta el widget.
-- Tamaño mínimo de la ventana: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
+- La ventana se abre a 1200 x 840, o a lo que quepa en la pantalla. Tamaño mínimo: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
+- Objetivos va en dos columnas: el calendario fijo a la izquierda y la lista a la derecha. Con menos de 840 px para el contenido, el calendario va encima.
 - Apartado vacío: una frase que explica qué aparecerá y el botón para empezar.
 - Carga: si tarda menos de 300 ms no se muestra nada; si tarda más, un esqueleto con la forma del contenido.
 - Error: qué ha pasado, si se ha perdido algo y qué hacer.
@@ -158,7 +159,8 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - La barra tiene el color del objetivo y pasa al de premio al cumplirse. Una raya marca dónde se debería ir hoy. Al pasar del 100 %, la barra entera es lo hecho y la raya señala dónde estaba la meta.
 - La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
 - En los calendarios de objetivos, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera. Lo que toca, una diana, y su día va teñido con `--primary`.
-- En el calendario de todos, cada objetivo lleva una letra además de su color, porque varios pueden compartirlo. Solo salen los que tienen algo que decir ese día, y al pulsarlos se va a su tarjeta. Como un botón no puede llevar otro dentro, con el teclado se va desde los nombres de debajo.
+- Cada objetivo lleva una letra además de su color, porque varios pueden compartirlo: la misma en su tarjeta, en los días y en el detalle. En un día solo salen los que tienen algo que decir, y al pulsar la letra se va a su tarjeta. Como un botón no puede llevar otro dentro, con el teclado se va desde el detalle.
+- En los calendarios de objetivos, hoy lleva el número relleno y los días elegidos, el borde.
 - Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows.
 - Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.
 
@@ -222,6 +224,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 | Abrir un desplegable | Las opciones bajan desde el campo y la flecha da la vuelta | 240 ms |
 | Abrir o cerrar algo que empuja lo de debajo, como un calendario o el plan | Crece hasta lo que mide, con los datos ya leídos, y se recoge al cerrar. Un solo movimiento: lo de debajo no se recoloca por su cuenta | 680 ms y 480 ms |
 | Arrastrar un día | Una copia sigue al puntero, el hueco se señala y al soltarla cae en él. Sobre un botón de mes, se pasa de mes | 520 ms al caer |
+| Mostrar u ocultar el calendario de los objetivos | La lista le hace sitio mientras aparece. Con la ventana estrecha, crece encima de ella | 680 ms y 480 ms |
 | Cambiar de mes | El calendario se desliza en el sentido del tiempo | 460 ms |
 | Cambiar datos de una gráfica | Las barras pasan de un valor a otro, sin volver a cero | 650 ms |
 | Cambiar una cifra | Rodillos: solo giran los dígitos que cambian | 600 ms |
@@ -245,7 +248,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Un desplegable suena al abrirlo, al pasar por cada opción y al elegir. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
 - Un número suena al cambiarlo con sus flechas o con la rueda: más agudo si sube. La rueda solo actúa en el campo en el que se está, para no cambiar nada sin querer al bajar por la página.
 - Al pasar el ratón por los días de un calendario suena una nota suave, más aguda cuanto más avanza la semana.
-- En un calendario suena marcar, desmarcar, pasar de mes y elegir. Al arrastrar un día suenan cogerlo, cada hueco por el que pasa y soltarlo.
+- En un calendario suena elegir un día, marcarlo o desmarcarlo como libre y pasar de mes. Al arrastrar un día suenan cogerlo, cada hueco por el que pasa y soltarlo.
 - **Nunca** suena cada palabra ni cada tecla.
 - Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.
 - Ningún sonido informa por sí solo: siempre hay algo en pantalla que dice lo mismo.

@@ -11,9 +11,11 @@ Objetivos.
 - Una raya en la barra marca dónde deberías ir hoy, y el objetivo dice si vas por delante, al
   día, con retraso o en riesgo, cuánto te queda hoy y cuándo acabarías a tu ritmo.
 - Puede ser para una parte de un proyecto, como las páginas de «borrador-1».
-- En su calendario ves qué te toca cada día y marcas días libres, para él o para todos.
-- «Calendario de todos» enseña todos los objetivos juntos. Ahí marcas días libres de una vez, y
-  cambias un día por otro arrastrándolo. Al pulsar un objetivo vas a él.
+- Al lado de la lista, un calendario enseña qué te toca cada día, de todos los objetivos o de uno.
+  Pulsa un día para ver su detalle, o varios con Mayús, y márcalos como libres. Al arrastrar un día
+  a otro los cambias entre sí, y al pulsar la letra de un objetivo vas a él.
+- El calendario se puede ocultar, y se queda como lo dejes. La ventana se abre algo más grande para
+  que quepan los dos.
 - «Ver plan» enseña también cómo está configurado, y cada opción se explica con un ejemplo al
   poner el ratón en su «i».
 - El ritmo y las medias se calculan desde la segunda sesión.
