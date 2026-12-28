@@ -368,6 +368,7 @@ La barra lleva una marca en el punto donde se debería ir hoy, y el objetivo mue
 
 - Un objetivo sin plazo no enseña estado. En los que tienen periodo, el plazo es que se acabe el día, la semana o el mes.
 - El día de hoy no cuenta como retraso hasta que acaba.
+- En un objetivo con periodo, un día, una semana o un mes sin ningún día de escritura no pide nada ni cuenta como retraso. Lo que se escriba entonces es ventaja.
 - El 5 % de margen es sobre la marca: con 40.000, de 38.000 a 42.000.
 - «En riesgo» compara lo que hay que hacer con la media de 30 días en la misma unidad. En los diarios y en los de ritmo fijo no sale.
 - Si la sesión abierta cuenta en un objetivo y está ofuscada, sus cifras también se ofuscan y su barra se esconde.
