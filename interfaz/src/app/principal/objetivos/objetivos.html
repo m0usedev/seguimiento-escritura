@@ -22,17 +22,30 @@
 <app-fallo [texto]="peticion.fallo() ?? refresco.fallo()" />
 
 @if (abierto()?.tipo === 'nuevo') {
-  <div class="tarjeta nuevo despliega">
-    <ng-container
-      [ngTemplateOutlet]="formulario"
-      [ngTemplateOutletContext]="{ $implicit: nuevo, id: null }"
-    />
+  <div class="crece" animate.leave="recoge">
+    <div class="encima">
+      <div class="tarjeta">
+        <ng-container
+          [ngTemplateOutlet]="formulario"
+          [ngTemplateOutletContext]="{ $implicit: nuevo, id: null }"
+        />
+      </div>
+    </div>
   </div>
 }
 
 @if (abierto()?.tipo === 'todos' && activos().length) {
-  <div class="tarjeta nuevo despliega">
-    <app-calendario-general [objetivos]="enCalendario()" (cambio)="refrescar()" />
+  <div class="crece" animate.leave="recoge">
+    <div class="encima">
+      <div class="tarjeta">
+        <app-calendario-objetivos
+          [objetivos]="enCalendario()"
+          [campos]="opciones().campos"
+          (cambio)="refrescar()"
+          (ir)="irA($event)"
+        />
+      </div>
+    </div>
   </div>
 }
 
@@ -47,7 +60,13 @@
 
 <ul class="pila" appRecolocar>
   @for (objetivo of activos(); track objetivo.id) {
-    <li class="tarjeta" animate.enter="entra" animate.leave="sale">
+    <li
+      class="tarjeta"
+      tabindex="-1"
+      [attr.data-tarjeta]="objetivo.id"
+      animate.enter="entra"
+      animate.leave="sale"
+    >
       @if (esta('editar', objetivo.id)) {
         <ng-container
           [ngTemplateOutlet]="formulario"
@@ -213,23 +232,21 @@
         </div>
 
         @if (esta('plan', objetivo.id)) {
-          <div class="crece">
+          <div class="crece" animate.leave="recoge">
             <div class="panel" [class.ofuscado]="ofuscado(objetivo)">
               <app-plan-objetivo
-                class="despliega"
                 [situacion]="objetivo.situacion"
                 [unidad]="unidad(objetivo)"
                 [periodo]="objetivo.periodo"
                 [minutosSesion]="objetivo.minutos_sesion"
               />
               <app-configuracion-objetivo
-                class="despliega segunda"
                 [ficha]="objetivo"
                 [unidad]="unidad(objetivo)"
                 [nombres]="nombres(objetivo)"
               />
               @if (objetivo.anteriores.length) {
-                <section class="despliega segunda">
+                <section>
                   <h3 class="subtitulo">{{ textos.anteriores[objetivo.periodo] }}</h3>
                   <ol class="anteriores">
                     @for (pasado of objetivo.anteriores; track pasado.desde) {
@@ -251,15 +268,14 @@
             </div>
           </div>
         } @else if (esta('calendario', objetivo.id)) {
-          <div class="crece">
+          <div class="crece" animate.leave="recoge">
             <div class="panel">
-              <app-calendario-objetivo
-                class="despliega"
-                [objetivo]="objetivo"
-                [unidad]="unidad(objetivo)"
+              <app-calendario-objetivos
+                [objetivos]="enCalendario()"
                 [campos]="opciones().campos"
-                [ofuscado]="ofuscado(objetivo)"
+                [inicial]="objetivo.id"
                 (cambio)="refrescar()"
+                (ir)="irA($event)"
               />
             </div>
           </div>

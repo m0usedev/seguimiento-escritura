@@ -1,8 +1,9 @@
-/* Lo que llevan dentro los dos calendarios: el de un objetivo y el de todos */
 :host {
   display: grid;
   gap: 8px;
 }
+
+/* --- Con un solo objetivo --- */
 
 /* Lo hecho ese día, abajo a la derecha */
 .hecho {
@@ -60,27 +61,50 @@
   gap: 4px;
 }
 
-/* --- En el de todos --- */
+/* Los nombres llevan a su objetivo */
+.nombres {
+  gap: 0 4px;
+  margin-left: -8px;
+}
+
+/* --- Con todos --- */
 
 .objetivos {
   display: grid;
   flex-basis: 100%;
-  gap: 4px;
+  gap: 0;
   min-height: 28px;
   align-content: start;
 }
 
 /* Un objetivo en un día: su letra, lo hecho y lo que toca. Si no cabe, baja de línea. */
-.objetivos > span {
+.linea {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
   min-width: 0;
+  min-height: 24px;
+  /* Solo lo que mide: el resto del día es para marcarlo */
+  justify-self: start;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border-radius: 8px;
   font-variant-numeric: tabular-nums;
 }
 
+/* Al pulsarlo se va a él */
+.linea:hover {
+  background: color-mix(in srgb, var(--color) 24%, transparent);
+}
+
 .tocan {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tocan ng-icon {
   color: var(--primary);
 }
 
@@ -101,7 +125,7 @@
 
 /* Con la ventana estrecha solo quedan las cifras: en negrita, lo hecho */
 @media (max-width: 760px) {
-  .tocan {
+  .tocan ng-icon {
     display: none;
   }
 }

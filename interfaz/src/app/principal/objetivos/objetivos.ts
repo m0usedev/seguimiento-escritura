@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { fechaCorta } from '../../formato';
+import { animar, quieto } from '../../movimiento/animar';
 import { Recolocar } from '../../movimiento/recolocar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
@@ -14,8 +15,7 @@ import { Fallo } from '../comun/fallo';
 import { Aplicacion, Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { BarraObjetivo } from './barra-objetivo';
-import { CalendarioGeneral, EnCalendario } from './calendario-general';
-import { CalendarioObjetivo } from './calendario-objetivo';
+import { CalendarioObjetivos, EnCalendario } from './calendario-objetivos';
 import { ConfiguracionObjetivo, Nombres } from './configuracion-objetivo';
 import { EstadoObjetivo } from './estado-objetivo';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
@@ -44,8 +44,7 @@ interface Opciones {
   selector: 'app-objetivos',
   imports: [
     BarraObjetivo,
-    CalendarioGeneral,
-    CalendarioObjetivo,
+    CalendarioObjetivos,
     Cargando,
     ConfiguracionObjetivo,
     EstadoObjetivo,
@@ -66,6 +65,7 @@ interface Opciones {
   },
 })
 export class Objetivos {
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly datos = inject(DatosService);
   private readonly borrado = inject(BorradoService);
   private readonly etiquetas = inject(EtiquetasService);
@@ -193,6 +193,16 @@ export class Objetivos {
   /** Abre o cierra el calendario de todos. */
   protected alternarTodos(): void {
     this.abierto.update((abierto) => (abierto?.tipo === 'todos' ? null : { tipo: 'todos' }));
+  }
+
+  /** Baja hasta la tarjeta de un objetivo y la señala un momento. */
+  protected irA(id: number): void {
+    const tarjeta = this.elemento.querySelector<HTMLElement>(`[data-tarjeta="${id}"]`);
+    if (!tarjeta) return;
+    tarjeta.focus({ preventScroll: true });
+    tarjeta.scrollIntoView({ block: 'start', behavior: quieto() ? 'auto' : 'smooth' });
+    const senal = '0 0 0 3px var(--primary)';
+    void animar(tarjeta, [{}, { boxShadow: senal, offset: 0.3 }, {}], 1_400, 'ease-out');
   }
 
   protected editar(id: number, enfocar?: Enfocado): void {

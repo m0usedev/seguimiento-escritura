@@ -1,0 +1,120 @@
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (mes(); as mes) {
+  <app-mes
+    [arrastrable]="true"
+    [mes]="mes"
+    (pasar)="pasar($event)"
+    (pulsar)="atender($event)"
+    (mover)="mover($event.uno, $event.otro)"
+  >
+    <label class="campo">
+      {{ textos.para }}
+      <select hlmInput (change)="elegir(alcance.value)" #alcance>
+        <option value="" [selected]="elegido() === null">{{ textos.todos }}</option>
+        @for (uno of objetivos(); track uno.objetivo.id) {
+          <option [value]="uno.objetivo.id" [selected]="elegido() === uno.objetivo.id">
+            {{ uno.objetivo.nombre }}
+          </option>
+        }
+      </select>
+    </label>
+    <ng-template #casilla let-casilla>
+      @if (casilla.deTodos) {
+        <ng-icon name="lucideUmbrella" />
+      }
+      @if (unoSolo()) {
+        @for (linea of casilla.visibles; track linea.objetivo.id) {
+          <ng-container
+            [ngTemplateOutlet]="iconos"
+            [ngTemplateOutletContext]="{ $implicit: linea }"
+          />
+          <span class="hecho" [class.ofuscado]="linea.tapado">{{ linea.cifra }}</span>
+          @if (linea.previsto) {
+            <span class="previsto"><ng-icon name="lucideTarget" />{{ linea.previsto }}</span>
+          }
+        }
+      } @else {
+        <span class="objetivos">
+          @for (linea of casilla.visibles; track linea.objetivo.id) {
+            <!-- Se atiende en el día: un botón no puede llevar otro dentro. Con el teclado se va
+               desde los nombres de abajo. -->
+            <span
+              class="linea"
+              data-sonido="volver"
+              [style.--color]="linea.color"
+              [attr.data-objetivo]="linea.objetivo.id"
+            >
+              <span class="letra" [style.--color]="linea.color">{{ linea.letra }}</span>
+              <ng-container
+                [ngTemplateOutlet]="iconos"
+                [ngTemplateOutletContext]="{ $implicit: linea }"
+              />
+              @if (linea.cifra) {
+                <b [class.ofuscado]="linea.tapado">{{ linea.cifra }}</b>
+              }
+              @if (linea.previsto) {
+                <span class="tocan"><ng-icon name="lucideTarget" />{{ linea.previsto }}</span>
+              }
+            </span>
+          }
+        </span>
+      }
+    </ng-template>
+  </app-mes>
+
+  @if (sinReparto(); as nombres) {
+    <p class="aviso">
+      {{ unoSolo() ? textos.sinReparto : textos.sinRepartoAlguno + ' ' + nombres + '.' }}
+    </p>
+  }
+  @if (!unoSolo()) {
+    <div class="leyenda nombres">
+      @for (uno of objetivos(); track uno.objetivo.id) {
+        <button
+          type="button"
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          data-sonido="volver"
+          (click)="ir.emit(uno.objetivo.id)"
+        >
+          <span class="letra" [style.--color]="uno.color">{{ uno.letra }}</span>
+          {{ uno.objetivo.nombre }}
+        </button>
+      }
+    </div>
+  }
+  <p class="leyenda ayuda">
+    <span><ng-icon name="lucideTarget" />{{ textos.toca }}</span>
+    <span><ng-icon name="lucideCoffee" />{{ unoSolo() ? textos.libreEste : textos.libreUno }}</span>
+    <span><ng-icon name="lucideUmbrella" />{{ textos.libreTodos }}</span>
+    <span><ng-icon name="lucidePenLine" />{{ textos.extra }}</span>
+    <span><ng-icon class="limite" name="lucideFlag" />{{ textos.limite }}</span>
+    <span><ng-icon class="cumplido" name="lucideCheck" />{{ textos.cumplido }}</span>
+  </p>
+  <p class="ayuda">{{ textos.ayuda }} {{ unoSolo() ? '' : textos.ayudaIr }}</p>
+  <app-compartidas
+    [objetivo]="elegido()"
+    [mes]="mes.primero"
+    [campos]="campos()"
+    (cambio)="cambio.emit()"
+  />
+} @else {
+  <app-cargando [peticion]="peticion" />
+}
+
+<!-- Lo que tiene de especial un día para un objetivo -->
+<ng-template #iconos let-linea>
+  @if (linea.dato.libre === 'este') {
+    <ng-icon name="lucideCoffee" />
+  } @else if (linea.dato.extra) {
+    <ng-icon name="lucidePenLine" />
+  }
+  @if (linea.esLimite) {
+    <ng-icon class="limite" name="lucideFlag" />
+  }
+  @if (linea.dato.cumplido) {
+    <ng-icon class="cumplido" name="lucideCheck" />
+  }
+</ng-template>

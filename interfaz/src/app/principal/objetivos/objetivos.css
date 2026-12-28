@@ -1,5 +1,6 @@
-.nuevo {
-  margin-bottom: 12px;
+/* Al ir a un objetivo no queda pegado al borde */
+.tarjeta {
+  scroll-margin-top: 16px;
 }
 
 .datos {
@@ -29,31 +30,30 @@
   margin: 8px 0 -8px -12px;
 }
 
-/* La tarjeta crece hasta lo que mide lo que se abre */
-.crece {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 500ms var(--firme);
-}
-
-@starting-style {
-  .crece {
-    grid-template-rows: 0fr;
-  }
-}
-
 .panel {
   display: grid;
   gap: 16px;
-  min-height: 0;
-  overflow: hidden;
   /* El recorte no debe cortar el borde del foco */
   margin: 0 -4px;
-  padding: 16px 4px 4px;
+  padding: 0 4px;
 }
 
-.segunda {
-  animation-delay: 60ms;
+.panel > :first-child {
+  margin-top: 16px;
+}
+
+.panel > :last-child {
+  margin-bottom: 4px;
+}
+
+/* Lo que se abre encima de la lista. El hueco de alrededor es para el borde y la sombra. */
+.encima {
+  margin: -4px -4px 0;
+  padding: 0 4px;
+}
+
+.encima > .tarjeta {
+  margin: 4px 0 12px;
 }
 
 .anteriores {

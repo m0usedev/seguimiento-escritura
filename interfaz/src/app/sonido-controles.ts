@@ -7,7 +7,10 @@ import { NombreSonido, SonidoService } from './sonido.service';
 export function sonarBoton(sonido: SonidoService, suceso: Event): void {
   const boton = (suceso.target as Element).closest<HTMLElement>('button, summary');
   if (!boton) return;
-  const nombre = (boton.dataset['sonido'] ?? 'pulsar') as NombreSonido;
+  // Dentro de un botón puede haber algo con su propio sonido, como un objetivo en su día.
+  const suyo = (suceso.target as Element).closest<HTMLElement>('[data-sonido]');
+  const dicho = suyo && boton.contains(suyo) ? suyo.dataset['sonido'] : undefined;
+  const nombre = (dicho ?? 'pulsar') as NombreSonido;
   // En una fila de pestañas, cada una suena más aguda que la anterior.
   const pestanas = [...(boton.parentElement?.querySelectorAll('[data-sonido=pestana]') ?? [])];
   sonido.tocar(nombre, Math.max(0, pestanas.indexOf(boton)));

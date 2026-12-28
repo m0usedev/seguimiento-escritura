@@ -16,12 +16,18 @@ import { Mes, MesEnCuadricula, diasDelMes, primeroDe } from './mes';
       valor="2026-12-24T09:05:00"
       maximo="2026-12-28T00:00:00"
     />
-    <app-mes [arrastrable]="true" [mes]="mes" (mover)="movidos.push($event)" />
+    <app-mes
+      [arrastrable]="true"
+      [mes]="mes"
+      (mover)="movidos.push($event)"
+      (pulsar)="pulsados.push($event.dia)"
+    />
   `,
 })
 class Anfitrion {
   readonly fecha = viewChild.required(CampoFecha);
   readonly movidos: { uno: string; otro: string }[] = [];
+  readonly pulsados: string[] = [];
   readonly mes: Mes = {
     primero: '2026-12-01',
     casillas: diasDelMes('2026-12-01').map((dia) => ({ dia, nombre: dia })),
@@ -82,6 +88,21 @@ describe('El calendario', () => {
     expect(globo.classList).not.toContain('abierto');
   });
 
+  it('suena al pasar el ratón por los días, más agudo según avanza la semana', () => {
+    const pasar = (dia: string, pointerType: string) => {
+      const suceso = new MouseEvent('pointerenter');
+      Object.assign(suceso, { pointerType });
+      buscar(`:scope > app-mes [data-dia="${dia}"]`).dispatchEvent(suceso);
+    };
+    pasar('2026-12-07', 'mouse');
+    pasar('2026-12-09', 'mouse');
+    pasar('2026-12-10', 'touch');
+    expect(sonido.tocar.mock.calls).toEqual([
+      ['dia', 0],
+      ['dia', 2],
+    ]);
+  });
+
   describe('al arrastrar', () => {
     const dia = (numero: string) => buscar(`:scope > app-mes [data-dia="2026-12-${numero}"]`);
     const puntero = (tipo: string, donde: EventTarget, x: number) =>
@@ -105,6 +126,13 @@ describe('El calendario', () => {
         'hueco',
         'soltar',
       ]);
+    });
+
+    it('un clic con el pulso movido sigue siendo un clic', () => {
+      llevar('10', '10');
+      puntero('pointerup', window, 40);
+      dia('10').click();
+      expect(pantalla.componentInstance.pulsados).toEqual(['2026-12-10']);
     });
 
     it('con Escape o en su sitio, no cambia nada', () => {

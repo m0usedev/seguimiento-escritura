@@ -27,6 +27,8 @@ interface Viaje {
   ultimaX: number;
   giro: number;
   destino: HTMLElement | null;
+  /** Si ha llegado a salir de su día. Si no, ha sido un clic con el pulso movido. */
+  haSalido: boolean;
   /** El botón de pasar de mes sobre el que se está, y la espera hasta pulsarlo. */
   boton: HTMLElement | null;
   espera?: ReturnType<typeof setTimeout>;
@@ -60,12 +62,18 @@ export class Arrastre {
       ultimaX: suceso.clientX,
       giro: 0,
       destino: null,
+      haSalido: false,
       boton: null,
     };
     addEventListener('pointermove', this.seguir);
     addEventListener('pointerup', this.soltar);
     addEventListener('pointercancel', this.cancelar);
     addEventListener('keydown', this.conEscape, true);
+  }
+
+  /** Si se está arrastrando un día. */
+  enMarcha(): boolean {
+    return !!this.viaje?.copia;
   }
 
   /** Si el clic que llega ahora es el de soltar, que no cuenta como pulsar. */
@@ -103,6 +111,7 @@ export class Arrastre {
   private senalar(destino: HTMLElement | null): void {
     const viaje = this.viaje;
     if (!viaje || destino === viaje.destino) return;
+    if (destino?.dataset['dia'] !== viaje.dia) viaje.haSalido = true;
     viaje.destino?.classList.remove('destino');
     viaje.destino = destino;
     if (!destino || destino.dataset['dia'] === viaje.dia) return;
@@ -123,6 +132,10 @@ export class Arrastre {
     const viaje = this.viaje;
     this.dejar();
     if (!viaje?.copia) return;
+    if (!viaje.haSalido) {
+      viaje.copia.remove();
+      return;
+    }
     this.soltado = true;
     // Si no llega ningún clic (se ha soltado fuera), el siguiente sí tiene que contar.
     setTimeout(() => (this.soltado = false));

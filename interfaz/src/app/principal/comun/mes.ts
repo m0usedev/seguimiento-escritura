@@ -38,6 +38,13 @@ export interface Casilla {
   desactivada?: boolean;
 }
 
+/** Un clic en un día. `origen` es lo que se ha pulsado dentro de él. */
+export interface Pulsacion {
+  dia: string;
+  mayus: boolean;
+  origen: Element;
+}
+
 /** Un mes entero. `primero` es su día 1. Cada calendario añade a las casillas lo que necesite. */
 export interface Mes<C extends Casilla = Casilla> {
   primero: string;
@@ -98,7 +105,7 @@ export class MesEnCuadricula {
   readonly arrastrable = input(false);
   /** Se quiere ver otro mes: su primer día. */
   readonly pasar = output<string>();
-  readonly pulsar = output<{ dia: string; mayus: boolean }>();
+  readonly pulsar = output<Pulsacion>();
   readonly mover = output<{ uno: string; otro: string }>();
 
   protected readonly contenido = contentChild<TemplateRef<unknown>>('casilla');
@@ -157,13 +164,21 @@ export class MesEnCuadricula {
   }
 
   protected coger(suceso: PointerEvent, dia: string): void {
-    if (this.arrastrable()) this.arrastre.preparar(suceso, dia);
+    // Con Mayús se eligen varios días: no se arrastra nada.
+    if (this.arrastrable() && !suceso.shiftKey) this.arrastre.preparar(suceso, dia);
   }
 
   protected elegir(suceso: MouseEvent, dia: string): void {
     this.visitado.set(dia);
     // El navegador da por pulsado el día en el que se suelta lo arrastrado.
-    if (!this.arrastre.acabaDeSoltar()) this.pulsar.emit({ dia, mayus: suceso.shiftKey });
+    if (this.arrastre.acabaDeSoltar()) return;
+    this.pulsar.emit({ dia, mayus: suceso.shiftKey, origen: suceso.target as Element });
+  }
+
+  /** Pasar el ratón por los días suena, más agudo cuanto más avanza la semana. */
+  protected sonar({ pointerType }: PointerEvent, { dia, desactivada }: Casilla): void {
+    if (pointerType !== 'mouse' || desactivada || this.arrastre.enMarcha()) return;
+    this.sonido.tocar('dia', this.columna(dia) - 1);
   }
 
   /** Las flechas pasan de un día a otro, también de otro mes. Con Ctrl, se llevan el día. */
@@ -195,8 +210,8 @@ export class MesEnCuadricula {
     else afterNextRender(() => buscar()?.focus(), { injector: this.inyector });
   }
 
-  /** En qué columna va el primer día del mes: 1 si es lunes. */
-  protected columna(primero: string): number {
-    return ((new Date(Date.parse(primero)).getUTCDay() + 6) % 7) + 1;
+  /** En qué columna va un día: 1 si es lunes. */
+  protected columna(dia: string): number {
+    return ((new Date(Date.parse(dia)).getUTCDay() + 6) % 7) + 1;
   }
 }

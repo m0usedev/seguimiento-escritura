@@ -55,6 +55,7 @@
           [disabled]="casilla.desactivada"
           [tabindex]="casilla.dia === entrada() ? 0 : -1"
           [style.grid-column-start]="primero ? columna(casilla.dia) : null"
+          (pointerenter)="sonar($event, casilla)"
           (pointerdown)="coger($event, casilla.dia)"
           (click)="elegir($event, casilla.dia)"
           (keydown)="atenderTecla($event, casilla.dia)"

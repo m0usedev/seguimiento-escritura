@@ -84,6 +84,10 @@ const SONIDOS = {
     roce(2200, { dura: 0.015, vol: 0.2 });
     nota(grado(i), { dura: 0.05, vol: 0.2 });
   }),
+  /** El ratón pasa por un día de un calendario. Suave, porque se oyen muchos seguidos. */
+  dia: receta('botones', ({ nota }, i) =>
+    nota(grado(i + 3), { dura: 0.09, vol: 0.09, brillo: 0.1 }),
+  ),
   /** Se ha cogido algo para arrastrarlo. */
   coger: receta('botones', ({ nota, roce }) => {
     roce(1900, { dura: 0.03, vol: 0.3 });

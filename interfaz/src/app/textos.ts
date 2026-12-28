@@ -495,11 +495,11 @@ export const TEXTOS = {
       ritmo: 'Ritmo puesto a mano',
     },
     libres: {
-      para: 'Marcar y mover en',
-      este: 'Solo este objetivo',
+      para: 'Ver y marcar',
       todos: 'Todos los objetivos',
       ayuda:
         'Pulsa un día para hacerlo libre y otra vez para quitarlo; con Mayús, todos hasta ese día. Arrastra un día a otro para cambiarlos entre sí, o usa Ctrl y las flechas. En un día libre no te toca nada, pero lo que escribas cuenta.',
+      ayudaIr: 'Pulsa la letra de un objetivo para ir a él, y el número del día para marcarlo.',
       toca: 'Lo que toca',
       tocan: 'Tocan {cuanto}',
       sinReparto:
@@ -507,7 +507,7 @@ export const TEXTOS = {
       sinRepartoAlguno:
         'Estos no tienen nada asignado a cada día, porque no tienen fecha límite, máximo de días escritos ni ritmo fijo:',
       libreEste: 'Libre',
-      libreUno: 'Libre en ese objetivo',
+      libreUno: 'Libre solo en ese objetivo',
       extra: 'Día de escritura añadido',
       libreTodos: 'Libre en todos los objetivos',
       noToca: 'No es día de escritura',

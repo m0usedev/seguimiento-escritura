@@ -376,6 +376,34 @@
     animation: despliega 360ms var(--firme) backwards;
   }
 
+  /*
+   * Lo que se abre empujando lo de debajo. Crece hasta lo que mide y se recoge al cerrarlo.
+   * Lleva dentro un solo elemento, sin relleno arriba ni abajo: al cerrarse daría un salto.
+   * Se cierra con `animate.leave="recoge"`. Arranca despacio, a diferencia de los muelles,
+   * porque puede recorrer media pantalla.
+   */
+  .crece {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: crece 680ms cubic-bezier(0.4, 0, 0.1, 1) backwards;
+  }
+
+  .crece > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Hasta tener los datos no se abre: si no, crecería dos veces */
+  .crece:has(.esqueleto) {
+    grid-template-rows: 0fr;
+    animation: none;
+  }
+
+  .crece.recoge {
+    animation: recoge 480ms cubic-bezier(0.4, 0, 0.1, 1) both;
+    pointer-events: none;
+  }
+
   /* La cifra que vuela hasta su apartado. La crea y la quita `movimiento/volar.ts`. */
   .vuela {
     position: fixed;
@@ -415,6 +443,20 @@
   to {
     opacity: 0;
     transform: translateX(90px) rotate(2deg);
+  }
+}
+
+@keyframes crece {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes recoge {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
   }
 }
 

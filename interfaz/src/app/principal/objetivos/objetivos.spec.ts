@@ -305,12 +305,12 @@ describe('Objetivos', () => {
     const dia = elemento().querySelector<HTMLElement>('.toca')!;
     expect(dia.title).toContain('Tocan 500 palabras');
     expect(dia.querySelector('.previsto')!.textContent).toContain('500');
-    expect(elemento().querySelector('app-calendario-objetivo .aviso')).toBeNull();
+    expect(elemento().querySelector('app-calendario-objetivos .aviso')).toBeNull();
   });
 
   it('avisa si no hay nada repartido por días', async () => {
     await pulsar('Calendario', 1);
-    expect(elemento().querySelector('app-calendario-objetivo .aviso')).not.toBeNull();
+    expect(elemento().querySelector('app-calendario-objetivos .aviso')).not.toBeNull();
   });
 
   it('en el calendario de todos se marca y se mueve para todos o para uno', async () => {
@@ -318,30 +318,56 @@ describe('Objetivos', () => {
     expect(datos.calendarioDeTodos).toHaveBeenCalledWith(MES);
     const en = (n: number) => masDias(MES, n - 1);
     const boton = (n: number) =>
-      elemento().querySelector<HTMLButtonElement>(`app-calendario-general [data-dia="${en(n)}"]`)!;
+      elemento().querySelector<HTMLButtonElement>(
+        `app-calendario-objetivos [data-dia="${en(n)}"]`,
+      )!;
     expect(boton(10).title).toContain('Un poco cada día: Tocan 500 palabras');
     expect(boton(10).querySelectorAll('.letra')).toHaveLength(2);
     // Un día del que no hay nada que decir no se llena de letras.
     expect(boton(11).querySelectorAll('.letra')).toHaveLength(0);
-    expect(elemento().querySelector('app-calendario-general .aviso')!.textContent).toContain(
+    expect(elemento().querySelector('app-calendario-objetivos .aviso')!.textContent).toContain(
       'Borrador.',
     );
 
     boton(10).click();
     await esperar();
     expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(10), en(10), true);
+    boton(14).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+    await esperar();
+    expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(10), en(14), true);
     const conFlecha = { key: 'ArrowRight', ctrlKey: true, bubbles: true };
     boton(10).dispatchEvent(new KeyboardEvent('keydown', conFlecha));
     await esperar();
     expect(datos.moverDia).toHaveBeenLastCalledWith(null, en(10), en(11));
 
-    const alcance = elemento().querySelector<HTMLSelectElement>('app-calendario-general select')!;
+    const alcance = elemento().querySelector<HTMLSelectElement>('app-calendario-objetivos select')!;
     alcance.value = '2';
     alcance.dispatchEvent(new Event('change'));
     await esperar();
     boton(12).click();
     await esperar();
     expect(datos.marcarLibres).toHaveBeenLastCalledWith(2, en(12), en(12), true);
+  });
+
+  it('desde el calendario de uno se ven todos, y de cada uno se va a su tarjeta', async () => {
+    const bajar = vi.fn();
+    Element.prototype.scrollIntoView = bajar;
+    await pulsar('Calendario');
+    expect(elemento().querySelector('.letra')).toBeNull();
+    const alcance = elemento().querySelector<HTMLSelectElement>('app-calendario-objetivos select')!;
+    expect(alcance.value).toBe('1');
+    alcance.value = '';
+    alcance.dispatchEvent(new Event('change'));
+    await esperar();
+    const letra = elemento().querySelector<HTMLElement>('.dia [data-objetivo="2"] .letra')!;
+    letra.click();
+    expect((document.activeElement as HTMLElement).dataset['tarjeta']).toBe('2');
+    expect(bajar).toHaveBeenCalledTimes(1);
+    expect(datos.marcarLibres).not.toHaveBeenCalled();
+    // Con Mayús se están eligiendo días, se pulse donde se pulse.
+    letra.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+    await esperar();
+    expect(datos.marcarLibres).toHaveBeenCalledTimes(1);
   });
 
   it('mide las páginas de una etiqueta del proyecto, y se ve en su configuración', async () => {
