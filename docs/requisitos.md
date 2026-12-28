@@ -662,6 +662,16 @@ Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al
 - **Racha con descansos:** días seguidos escribiendo; los días libres no la rompen.
 - **Atajo de teclado global:** iniciar, pausar y finalizar sin salir de Obsidian.
 
+### Para la v0.3.4: plantillas por proyecto
+
+Aprobado y sin construir.
+
+- Las plantillas generales siguen donde están y sirven de modelo. Cada proyecto tiene las suyas: se le añaden generales, se quitan o se crean solo para él.
+- Lo que se cambia desde un proyecto vale solo para ese proyecto.
+- Al guardar una general que ya usan otros proyectos, se pregunta si se les aplican los cambios y se dice cuáles son. Si se acepta, se lleva solo lo que se acaba de cambiar.
+- Al empezar, el desplegable de las dos ventanas enseña solo las del proyecto elegido. Al cambiar de proyecto se mantiene la misma plantilla si también la tiene.
+- Al actualizar, cada proyecto recibe todas las generales, y las que tenían un proyecto fijo pasan a ser solo de él. En un proyecto nuevo se eligen, con todas marcadas de entrada.
+
 ### Para más adelante
 
 - **Progreso por capítulo:** una barra por capítulo con su propia meta, eligiendo el capítulo al empezar la sesión.

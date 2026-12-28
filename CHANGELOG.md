@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.3.3 (26 de diciembre de 2026)
+## v0.3.3 (28 de diciembre de 2026)
 
 Campos propios, etiquetas por proyecto y datos ofuscados.
 
