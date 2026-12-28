@@ -83,6 +83,8 @@ pub struct DiaDeObjetivo {
     pub extra: bool,
     pub libre: Option<Libre>,
     pub hecho: f64,
+    /// Lo que toca hacer, de hoy en adelante. Vacío si no hay nada asignado.
+    pub previsto: Option<f64>,
     /// Si se llegó a la meta. Solo en los diarios.
     pub cumplido: Option<bool>,
 }
@@ -227,16 +229,23 @@ impl Base {
     }
 
     /// Los días del mes de una fecha, con lo hecho en cada uno.
-    pub fn calendario_de_objetivo(&self, id: i64, mes: Dia) -> Resultado<Vec<DiaDeObjetivo>> {
-        self.mes_de_objetivo(id, &leer_uno(&self.conexion, id)?, mes)
+    pub fn calendario_de_objetivo(
+        &self,
+        id: i64,
+        mes: Dia,
+        ahora: i64,
+    ) -> Resultado<Vec<DiaDeObjetivo>> {
+        let ficha = leer_uno(&self.conexion, id)?;
+        self.mes_de_objetivo(id, &ficha, mes, self.hoy(ahora)?)
     }
 
     /// El mismo mes en todos los objetivos en marcha.
-    pub fn calendario_de_todos(&self, mes: Dia) -> Resultado<Vec<MesDeObjetivo>> {
+    pub fn calendario_de_todos(&self, mes: Dia, ahora: i64) -> Resultado<Vec<MesDeObjetivo>> {
+        let hoy = self.hoy(ahora)?;
         self.en_marcha()?
             .into_iter()
             .map(|(objetivo, ficha)| {
-                let dias = self.mes_de_objetivo(objetivo, &ficha, mes)?;
+                let dias = self.mes_de_objetivo(objetivo, &ficha, mes, hoy)?;
                 Ok(MesDeObjetivo { objetivo, dias })
             })
             .collect()
@@ -247,12 +256,15 @@ impl Base {
         id: i64,
         ficha: &FichaObjetivo,
         mes: Dia,
+        hoy: Dia,
     ) -> Resultado<Vec<DiaDeObjetivo>> {
         let historia = leer_historia(&self.conexion, ficha, Some(id))?;
         let objetivo = objetivo_de(ficha);
         let de_todos = leer_libres(&self.conexion, None)?;
-        let dias = mes.primero_de_mes().hasta(mes.ultimo_de_mes());
-        Ok(dias
+        let (primero, ultimo) = (mes.primero_de_mes(), mes.ultimo_de_mes());
+        let agenda = nucleo::agenda(&objetivo, &historia, hoy, (primero, ultimo));
+        Ok(primero
+            .hasta(ultimo)
             .map(|dia| {
                 let diario = ficha.periodo == Periodo::Diario && dia >= ficha.desde;
                 let pasado = diario.then(|| objetivo.pasado(dia, &historia));
@@ -275,6 +287,7 @@ impl Base {
                         Some(pasado) => pasado.hecho,
                         None => objetivo.sumar(de_ese_dia.map(|aporte| (dia, aporte))),
                     },
+                    previsto: agenda.get(&dia).copied(),
                     cumplido: pasado.map(|pasado| pasado.cumplido),
                 }
             })
@@ -1127,7 +1140,9 @@ mod pruebas {
             .guardar_objetivo(None, &ficha(Periodo::Diario, 500.0), ahora)
             .unwrap();
         let dias = |base: &Base| -> Vec<(f64, Option<bool>)> {
-            let mes = base.calendario_de_objetivo(id, dia("2026-12-01")).unwrap();
+            let mes = base
+                .calendario_de_objetivo(id, dia("2026-12-01"), ahora)
+                .unwrap();
             assert_eq!(mes.len(), 31);
             mes[23..25]
                 .iter()
@@ -1154,7 +1169,9 @@ mod pruebas {
         let unico = ficha(Periodo::Unico, 5_000.0);
         assert_eq!(hecho(&base, &unico, "2026-12-25 09:00:00"), 800.0);
         let id = base.guardar_objetivo(None, &unico, ahora).unwrap();
-        let mes = base.calendario_de_objetivo(id, dia("2026-12-25")).unwrap();
+        let mes = base
+            .calendario_de_objetivo(id, dia("2026-12-25"), ahora)
+            .unwrap();
         assert_eq!((mes[23].hecho, mes[24].hecho), (600.0, 200.0));
         assert!(base.compartidas(Some(id), None).unwrap().is_empty());
     }
@@ -1360,10 +1377,15 @@ mod pruebas {
         base.marcar_libres(Some(uno), dia("2026-12-26"), dia("2026-12-27"), true)
             .unwrap();
         assert_eq!(quedan(&base), [4.0, 5.0]);
-        let mes = base.calendario_de_objetivo(uno, dia("2026-12-01")).unwrap();
+        let mes = base
+            .calendario_de_objetivo(uno, dia("2026-12-01"), ahora)
+            .unwrap();
         let libres: Vec<_> = mes[23..28].iter().map(|uno| uno.libre).collect();
         let (todos, este) = (Some(Libre::Todos), Some(Libre::Este));
         assert_eq!(libres, [todos, todos, todos, este, None]);
+        // De las 1.000, 250 cada uno de los cuatro días que quedan: del 28 al 31.
+        let tocan: Vec<_> = mes.iter().filter_map(|uno| uno.previsto).collect();
+        assert_eq!(tocan, [250.0; 4]);
 
         base.marcar_libres(None, dia("2026-12-24"), dia("2026-12-26"), false)
             .unwrap();
@@ -1386,7 +1408,7 @@ mod pruebas {
         let otro = base.guardar_objetivo(None, &todos_los_dias, ahora).unwrap();
         // Del lunes 14 al domingo 20: libre (l o L, si es de todos), extra (e) o nada.
         let semana = |base: &Base, id: i64| -> String {
-            let meses = base.calendario_de_todos(dia("2026-12-01")).unwrap();
+            let meses = base.calendario_de_todos(dia("2026-12-01"), ahora).unwrap();
             let suyo = meses.into_iter().find(|mes| mes.objetivo == id).unwrap();
             suyo.dias[13..20]
                 .iter()
@@ -1415,7 +1437,7 @@ mod pruebas {
         assert_eq!(semana(&base, otro), ".....L.");
 
         base.archivar_objetivo(otro, true).unwrap();
-        let meses = base.calendario_de_todos(dia("2026-12-01")).unwrap();
+        let meses = base.calendario_de_todos(dia("2026-12-01"), ahora).unwrap();
         assert_eq!(meses.len(), 1);
     }
 

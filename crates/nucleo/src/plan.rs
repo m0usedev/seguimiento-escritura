@@ -3,6 +3,8 @@
 //! Casi todo se calcula con lo que había hecho al empezar el día. Por eso la cuota de hoy no
 //! se mueve mientras se escribe, y hoy no cuenta como retraso hasta que acaba.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use crate::objetivo::{dias_escritos, segundos, sesiones};
@@ -180,6 +182,37 @@ pub fn situacion(objetivo: &Objetivo, historia: &Historia, hoy: Dia) -> Situacio
     }
 }
 
+/// Lo que toca hacer cada día entre dos, visto desde hoy. Solo salen los que tienen trabajo.
+///
+/// En los días que ya han pasado no toca nada: de ellos importa lo que se hizo. Tampoco hay
+/// nada que repartir sin un plazo que vaya por días, como cuando solo se limitan las horas.
+pub fn agenda(
+    objetivo: &Objetivo,
+    historia: &Historia,
+    hoy: Dia,
+    (desde, hasta): (Dia, Dia),
+) -> BTreeMap<Dia, f64> {
+    let mut agenda = BTreeMap::new();
+    let mut dia = desde.max(hoy).max(objetivo.desde);
+    while dia <= hasta {
+        // Los periodos que aún no han empezado se miran como si hoy fuera su primer día.
+        let (primero, ultimo) = objetivo.tramo(dia);
+        let cuentas = Cuentas::hacer(objetivo, historia, hoy.max(primero));
+        let tramo = cuentas.por_dia_hasta(ultimo);
+        let fin = ultimo.min(hasta);
+        if let Some((por_dia, acaba)) = tramo {
+            let suyos = dia.hasta(fin.min(acaba));
+            agenda.extend(
+                suyos
+                    .filter(|dia| objetivo.toca(*dia, historia))
+                    .map(|dia| (dia, por_dia)),
+            );
+        }
+        dia = fin.mas(1);
+    }
+    agenda
+}
+
 impl<'a> Cuentas<'a> {
     fn hacer(objetivo: &'a Objetivo, historia: &'a Historia, hoy: Dia) -> Self {
         let cuentan = objetivo.lo_que_cuenta(hoy, historia);
@@ -227,6 +260,26 @@ impl<'a> Cuentas<'a> {
             .hasta(desde.mas(DIAS_QUE_SE_BUSCAN))
             .filter(|dia| self.objetivo.toca(*dia, self.historia))
             .nth(dias - 1)
+    }
+
+    /// Lo que toca cada día de escritura y hasta cuándo, según el plazo que más aprieta de los
+    /// que van por días. `ultimo` es el último día del periodo, si lo hay.
+    fn por_dia_hasta(&self, ultimo: Dia) -> Option<(f64, Dia)> {
+        if self.hecho >= self.meta {
+            return None;
+        }
+        let plazos = match self.objetivo.periodo {
+            Periodo::Unico => self.objetivo.plazos.clone(),
+            _ => vec![Plazo::Fecha(ultimo)],
+        };
+        plazos
+            .into_iter()
+            .map(|plazo| self.estado_del_plazo(plazo))
+            .filter_map(|estado| {
+                let acaba = estado.acaba.or_else(|| self.fecha_tras(estado.queda));
+                Some((estado.reparto.por_dia?, acaba?))
+            })
+            .max_by(|(uno, _), (otro, _)| uno.total_cmp(otro))
     }
 
     fn prevision(&self) -> Option<Dia> {
@@ -757,6 +810,75 @@ mod pruebas {
         let hoy_mismo = vec![aporte(1, dia(HOY), 200.0), aporte(2, dia(HOY), 100.0)];
         let hoy = situacion(&objetivo, &historia(1_000.0, hoy_mismo), dia(HOY));
         assert_eq!(hoy.habitual.por_dia, Some(300.0));
+    }
+
+    /// Los días con trabajo y cuánto, redondeado, entre dos fechas.
+    fn agenda_de(
+        objetivo: &Objetivo,
+        historia: &Historia,
+        (desde, hasta): (&str, &str),
+    ) -> Vec<(String, f64)> {
+        agenda(objetivo, historia, dia(HOY), (dia(desde), dia(hasta)))
+            .into_iter()
+            .map(|(dia, cuanto)| (dia.to_string(), redondear_arriba(cuanto)))
+            .collect()
+    }
+
+    #[test]
+    fn la_agenda_dice_que_dias_hay_trabajo_y_cuanto() {
+        let (objetivo, mut historia) = pepe(vec![Plazo::Fecha(dia("2027-06-30"))]);
+        historia.libres.insert(dia("2026-12-28"));
+        // Jueves 24 y viernes 25; ni el fin de semana ni el lunes libre; martes 29.
+        let dias = agenda_de(&objetivo, &historia, ("2026-12-01", "2026-12-29"));
+        let esperado = ["2026-12-24", "2026-12-25", "2026-12-29"];
+        assert_eq!(dias, esperado.map(|dia| (dia.to_string(), 431.0)));
+        // Pasada la fecha límite no toca nada.
+        let julio = agenda_de(&objetivo, &historia, ("2027-06-30", "2027-07-31"));
+        assert_eq!(julio.len(), 1);
+    }
+
+    #[test]
+    fn la_agenda_de_cada_plazo() {
+        let mes = ("2026-12-24", "2027-12-31");
+        for (plazo, cuantos) in [
+            (Plazo::DiasEscritura(120.0), 120),
+            (Plazo::RitmoDiario(500.0), 116),
+            // Con estos no se sabe qué días se gastarán.
+            (Plazo::Horas(100.0), 0),
+            (Plazo::Sesiones(150.0), 0),
+        ] {
+            let (objetivo, historia) = pepe(vec![plazo]);
+            assert_eq!(agenda_de(&objetivo, &historia, mes).len(), cuantos);
+        }
+        let (objetivo, historia) = pepe(vec![]);
+        assert_eq!(agenda_de(&objetivo, &historia, mes), []);
+        // Aunque aprieten más las horas, la fecha dice qué días tocan.
+        let juntos = vec![Plazo::Horas(1.0), Plazo::Fecha(dia("2026-12-25"))];
+        let (objetivo, historia) = pepe(juntos);
+        assert_eq!(agenda_de(&objetivo, &historia, mes).len(), 2);
+    }
+
+    #[test]
+    fn la_agenda_de_los_que_se_repiten() {
+        let mes = ("2026-12-21", "2026-12-31");
+        let diario = objetivo(Periodo::Diario, vec![]);
+        let dias = agenda_de(&diario, &historia(500.0, vec![]), mes);
+        assert_eq!(dias.len(), 6);
+        assert!(dias.iter().all(|(_, cuanto)| *cuanto == 500.0));
+
+        // Esta semana queda hoy y mañana para 1.500; la que viene, 2.500 entre cinco días.
+        let semanal = objetivo(Periodo::Semanal, vec![]);
+        let hecho = historia(2_500.0, vec![aporte(1, dia("2026-12-21"), 1_000.0)]);
+        let dias: Vec<f64> = agenda_de(&semanal, &hecho, mes)
+            .into_iter()
+            .map(|(_, cuanto)| cuanto)
+            .collect();
+        assert_eq!(dias, [750.0, 750.0, 500.0, 500.0, 500.0, 500.0]);
+
+        // Con la semana cumplida, lo siguiente es el lunes.
+        let hecho = historia(2_500.0, vec![aporte(1, dia("2026-12-21"), 2_600.0)]);
+        let dias = agenda_de(&semanal, &hecho, mes);
+        assert_eq!(dias[0].0, "2026-12-28");
     }
 
     #[test]

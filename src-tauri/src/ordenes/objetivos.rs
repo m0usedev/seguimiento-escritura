@@ -55,7 +55,7 @@ pub fn calendario_objetivo(
     id: i64,
     mes: Dia,
 ) -> Result<Vec<DiaDeObjetivo>, String> {
-    estado.con_base(|base| base.calendario_de_objetivo(id, mes))
+    estado.con_base(|base| base.calendario_de_objetivo(id, mes, ahora()))
 }
 
 /// Los días de ese mes en todos los objetivos en marcha.
@@ -64,7 +64,7 @@ pub fn calendario_de_todos(
     estado: State<'_, Estado>,
     mes: Dia,
 ) -> Result<Vec<MesDeObjetivo>, String> {
-    estado.con_base(|base| base.calendario_de_todos(mes))
+    estado.con_base(|base| base.calendario_de_todos(mes, ahora()))
 }
 
 /// Cambia un día por otro en un objetivo o, sin indicar cuál, en todos.

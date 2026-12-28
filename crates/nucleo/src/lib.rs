@@ -31,7 +31,9 @@ pub use lugar::{Foco, Lugar, Papel, Reglas};
 pub use marca::{intercambiar, DiaMarcado, Marca};
 pub use metas::{Meta, Metas};
 pub use objetivo::{Aporte, Historia, Medida, Objetivo, Pasado, Periodo, Plazo};
-pub use plan::{situacion, Cuota, EstadoObjetivo, EstadoPlazo, Habitual, Reparto, Situacion};
+pub use plan::{
+    agenda, situacion, Cuota, EstadoObjetivo, EstadoPlazo, Habitual, Reparto, Situacion,
+};
 pub use recompensas::{Recompensa, Recompensas};
 pub use reparto::{
     bloques, partes, Bloque, Parte, PausaPasada, Tramo, BLOQUEO, ESTA_APLICACION, SUSPENSION,
