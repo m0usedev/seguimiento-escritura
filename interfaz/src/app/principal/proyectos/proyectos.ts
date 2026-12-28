@@ -24,6 +24,7 @@ import { CamposPropios } from '../campos-propios/campos-propios';
 import { BorradoService } from '../borrado.service';
 import { Aviso } from '../comun/aviso';
 import { Cargando } from '../comun/cargando';
+import { CampoFecha } from '../comun/campo-fecha';
 import { Fallo } from '../comun/fallo';
 import { Campo, DatosService, FichaProyecto, Proyecto } from '../datos.service';
 import { EdicionService } from '../edicion.service';
@@ -46,6 +47,7 @@ type Formulario = { tipo: 'nuevo' } | { tipo: DeProyecto; id: number };
   selector: 'app-proyectos',
   imports: [
     Aviso,
+    CampoFecha,
     CamposPropios,
     Cargando,
     Cifra,

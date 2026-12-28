@@ -12,6 +12,13 @@ details,
   gap: 12px 16px;
 }
 
+/* Para qué parte del proyecto es */
+.etiquetas {
+  display: grid;
+  gap: 4px;
+  flex-basis: 100%;
+}
+
 .semana {
   display: flex;
   flex-wrap: wrap;
@@ -28,11 +35,17 @@ details,
 }
 
 .plazo > .casilla {
-  min-width: 184px;
+  min-width: 200px;
 }
 
-.plazo input:not([type='checkbox']) {
+.plazo app-campo-fecha,
+.plazo > input,
+.plazo > .campo > input {
   width: 144px;
+}
+
+.plazo > app-info {
+  margin-left: -16px;
 }
 
 .junto {

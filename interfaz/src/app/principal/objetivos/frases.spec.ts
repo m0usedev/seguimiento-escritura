@@ -129,7 +129,7 @@ describe('las frases de los objetivos', () => {
       total: 100,
       queda: 1,
     };
-    expect(nombreDePlazo(horas.plazo, PALABRAS)).toBe('En 100 h de escritura');
+    expect(nombreDePlazo(horas.plazo, PALABRAS)).toBe('En 100 h como máximo');
     expect(loQueQueda(horas)).toBe('Queda 1 h de 100 h');
     const ritmo: EstadoPlazo = {
       ...conFecha,

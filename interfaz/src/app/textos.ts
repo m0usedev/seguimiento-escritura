@@ -12,6 +12,13 @@ export const TEXTOS = {
     nombre: 'Nombre',
     etiquetas: 'Etiquetas',
     palabras: 'palabras',
+    queEs: 'Qué es esto',
+    abrirCalendario: 'Elegir en el calendario',
+  },
+  mes: {
+    anterior: 'Mes anterior',
+    siguiente: 'Mes siguiente',
+    dias: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
   },
   sesion: {
     contando: 'Contando',
@@ -302,6 +309,7 @@ export const TEXTOS = {
     verPlan: 'Ver plan',
     ocultarPlan: 'Ocultar plan',
     calendario: 'Calendario',
+    calendarioDeTodos: 'Calendario de todos',
     cerrarCalendario: 'Cerrar calendario',
     estados: {
       cumplido: 'Cumplido',
@@ -372,8 +380,7 @@ export const TEXTOS = {
       sinPlazo: 'Sin plazo. Ponle uno para saber cuánto te toca cada día.',
       exigente: 'El que más aprieta',
       antesDel: 'Antes del {dia}',
-      en: 'En {cuanto}',
-      enHoras: 'En {cuanto} de escritura',
+      en: 'En {cuanto} como máximo',
       alDia: '{cuanto} al día',
       aLaSemana: '{cuanto} a la semana',
       queda: 'Quedan {queda}',
@@ -390,7 +397,7 @@ export const TEXTOS = {
       ritmoAMano: 'Con el ritmo que has puesto: {ritmo}.',
       porHora: '{cuanto} por hora',
       y: 'y',
-      sinRitmo: 'Con 5 sesiones en los últimos 30 días se sabrá tu ritmo.',
+      sinRitmo: 'Con 2 sesiones en los últimos 30 días se sabrá tu ritmo.',
     },
     formulario: {
       guardar: 'Guardar objetivo',
@@ -403,12 +410,14 @@ export const TEXTOS = {
         tiempo: 'Tiempo trabajado',
         sesiones: 'Sesiones',
         dias: 'Días escritos',
-        campo: 'Un campo propio del proyecto',
       },
-      campo: 'Campo',
+      sinCampos: 'Páginas u otro campo: créalo en Proyectos',
       proyecto: 'Proyecto',
       cualquiera: 'Cualquiera',
-      elige: 'Elige uno',
+      etiquetas: 'Solo con estas etiquetas',
+      ayudaEtiquetas:
+        'Para una parte del proyecto, como «borrador-1»: cuentan las sesiones que lleven alguna. Sin ninguna, cuentan todas.',
+      ayudaTotal: 'El total cuenta el proyecto entero. Para una sola etiqueta, mide el avance.',
       meta: 'Meta',
       metaHoras: 'Meta: horas',
       metaMinutos: 'y minutos',
@@ -418,12 +427,12 @@ export const TEXTOS = {
       dias: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'],
       plazos: 'Plazo',
       ayudaPlazos:
-        'Puedes combinar varios, y mandará el que más apriete. El ritmo fijo va solo: dices cuánto quieres hacer y se calcula cuándo acabas.',
+        'Hasta cuándo o con cuánto quieres llegar a la meta. Es opcional y puedes marcar varios: mandará el que más apriete.',
       fecha: 'Fecha límite',
       enDias: 'o dentro de (días)',
-      conHoras: 'Horas de escritura',
-      conSesiones: 'Número de sesiones',
-      conDias: 'Días en los que escribas',
+      conHoras: 'Máximo de horas',
+      conSesiones: 'Máximo de sesiones',
+      conDias: 'Máximo de días escritos',
       conRitmo: 'Ritmo fijo',
       horas: 'Horas',
       sesiones: 'Sesiones',
@@ -435,10 +444,8 @@ export const TEXTOS = {
       semana: 'Semana',
       minutosSesion: 'Minutos por sesión',
       ritmo: 'Cuánto haces en una hora',
-      ayudaRitmo: 'Solo se usa hasta que haya 5 sesiones en 30 días. Después se calcula solo.',
-      filtros: 'Contar solo una parte',
-      ayudaFiltros:
-        'Sin elegir nada cuentan todas las sesiones. Con varias etiquetas, basta con que la sesión tenga una.',
+      ayudaRitmo: 'Solo se usa hasta que haya 2 sesiones en 30 días. Después se calcula solo.',
+      filtros: 'Contar solo una plantilla o una aplicación',
       plantilla: 'Plantilla',
       aplicacion: 'Aplicación',
       ayudaAplicacion:
@@ -454,17 +461,54 @@ export const TEXTOS = {
       ayudaColor: 'Si no, usa el de su proyecto.',
       color: 'Color',
       plan: 'Así queda el plan',
+      /** Lo que explica cada «i». */
+      info: {
+        medida:
+          'Avance: lo que crece el texto, escritas menos borradas.\nTotal: todo lo que lleva el proyecto, también lo de antes.\nPalabras escritas: sin restar lo borrado.\nTiempo, sesiones y días: lo que trabajas, escribas lo que escribas.\nTus campos, como las páginas: lo que apuntas al acabar cada sesión.',
+        periodo:
+          'Una sola vez: una meta que se alcanza y se acaba, como terminar un borrador. Puede tener plazo.\nCada día, semana o mes: vuelve a cero al empezar el siguiente.',
+        desde:
+          'Lo que hicieras antes de este día no cuenta, salvo que midas el total del proyecto.',
+        fecha:
+          'Quieres llegar antes de un día. Lo que falta se reparte entre los días de escritura que queden.\nEjemplo: 100 páginas en 20 días son 5 al día.',
+        horas:
+          'Quieres llegar sin gastar más de estas horas de sesión, sea en la fecha que sea. Las pausas no cuentan.\nEjemplo: 100 páginas en 50 horas son 2 por hora.',
+        sesiones:
+          'Quieres llegar en estas sesiones como mucho, sea en la fecha que sea.\nEjemplo: 100 páginas en 25 sesiones son 4 en cada una.',
+        dias_escritura:
+          'Quieres llegar escribiendo como mucho estos días. Solo se gasta uno cuando escribes: si dejas pasar una semana, no pierdes ninguno.\nEjemplo: 100 páginas en 10 días escritos son 10 cada vez.',
+        ritmo:
+          'No hay límite: dices cuánto quieres hacer cada día o cada semana y se calcula cuándo acabas. No se combina con los demás.\nEjemplo: 100 páginas a 5 al día son 20 días.',
+        minutosSesion:
+          'Cuánto suele durar una sesión tuya. Solo sirve para decirte cuántas te hacen falta.',
+      },
+    },
+    configuracion: {
+      titulo: 'Cómo está configurado',
+      meta: 'Meta',
+      etiquetas: 'Etiquetas',
+      todas: 'Todas',
+      plazos: 'Plazos',
+      sinPlazo: 'Sin plazo',
+      todosLosDias: 'Todos',
+      minutos: 'Duración de una sesión',
+      ritmo: 'Ritmo puesto a mano',
     },
     libres: {
-      para: 'Marcar como libre para',
+      para: 'Marcar y mover en',
       este: 'Solo este objetivo',
       todos: 'Todos los objetivos',
       ayuda:
-        'Pulsa un día para hacerlo libre y otra vez para quitarlo. Con Mayús, se marcan todos hasta ese día. El plan no les asigna trabajo, pero lo que escribas en ellos cuenta.',
-      anterior: 'Mes anterior',
-      siguiente: 'Mes siguiente',
-      dias: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+        'Pulsa un día para hacerlo libre y otra vez para quitarlo; con Mayús, todos hasta ese día. Arrastra un día a otro para cambiarlos entre sí, o usa Ctrl y las flechas. En un día libre no te toca nada, pero lo que escribas cuenta.',
+      toca: 'Lo que toca',
+      tocan: 'Tocan {cuanto}',
+      sinReparto:
+        'Este objetivo no tiene nada asignado a cada día. Para verlo aquí, ponle una fecha límite, un máximo de días escritos o un ritmo fijo.',
+      sinRepartoAlguno:
+        'Estos no tienen nada asignado a cada día, porque no tienen fecha límite, máximo de días escritos ni ritmo fijo:',
       libreEste: 'Libre',
+      libreUno: 'Libre en ese objetivo',
+      extra: 'Día de escritura añadido',
       libreTodos: 'Libre en todos los objetivos',
       noToca: 'No es día de escritura',
       limite: 'Fecha límite',

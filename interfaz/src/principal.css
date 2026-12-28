@@ -153,6 +153,12 @@
     font-size: 12px;
   }
 
+  /* El nombre de un campo con su explicación al lado */
+  .con-info {
+    display: flex;
+    align-items: center;
+  }
+
   /* Un desplegable mide lo que su opción elegida: así cambia menos al elegir otra */
   .campo select {
     min-width: 144px;
@@ -238,7 +244,71 @@
     cursor: default;
   }
 
+  /* --- Globos --- */
+
+  /*
+   * Lo que sale por encima de todo, como los desplegables: las explicaciones y el calendario
+   * de una fecha. Es un `popover` del navegador, que lo coloca junto al botón que lo abre y,
+   * si no cabe, lo pasa al otro lado.
+   */
+  .globo {
+    inset: auto;
+    position-area: bottom span-right;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    margin: 4px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 4px 0 var(--border);
+    color: var(--foreground);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity 140ms,
+      transform 240ms var(--firme),
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+
+  .globo:popover-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .globo:popover-open {
+      opacity: 0.01;
+      transform: translateY(-8px);
+    }
+  }
+
+  /* --- Datos --- */
+
+  /* Varios datos con su nombre encima, en tantas columnas como quepan */
+  .fichero {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+    gap: 8px 16px;
+    margin-top: 8px;
+  }
+
+  .fichero dd {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
   /* --- Movimiento --- */
+
+  /* La copia de lo que se arrastra. La crea y la quita `comun/arrastre.ts`. */
+  .viajando {
+    position: fixed;
+    z-index: 20;
+    pointer-events: none;
+    scale: 1.04;
+  }
 
   /* El fondo de lo elegido, que se estira hasta lo siguiente. Lo mueve `indicador.ts`. */
   .luz {

@@ -11,18 +11,16 @@
 
   @if (faltaHora()) {
     <form class="tarjeta formulario" (submit)="confirmarHora($event)">
-      <label class="campo">
-        {{ textos.fin }}
-        <input
-          hlmInput
-          name="fin"
-          type="datetime-local"
-          step="1"
-          required
-          [value]="paraCampo(leidos.ficha.fin)"
-          [min]="paraCampo(leidos.ficha.inicio)"
+      <div class="campo">
+        <label for="hora-de-final">{{ textos.fin }}</label>
+        <app-campo-fecha
+          [conHora]="true"
+          identificador="hora-de-final"
+          nombre="fin"
+          [valor]="paraCampo(leidos.ficha.fin)"
+          [minimo]="paraCampo(leidos.ficha.inicio)"
         />
-      </label>
+      </div>
       <button type="submit" hlmBtn [disabled]="peticion.ocupado()">{{ textos.confirmar }}</button>
       <p class="ayuda">{{ textos.ayudaFin }}</p>
     </form>

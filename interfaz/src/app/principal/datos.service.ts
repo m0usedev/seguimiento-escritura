@@ -3,7 +3,14 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { MetaPrincipal } from '../nucleo.service';
-import { Compartida, DiaDeObjetivo, FichaObjetivo, Objetivo, Situacion } from './objetivos/tipos';
+import {
+  Compartida,
+  DiaDeObjetivo,
+  FichaObjetivo,
+  MesDeObjetivo,
+  Objetivo,
+  Situacion,
+} from './objetivos/tipos';
 
 /** Coincide con `Proyecto` en `crates/datos/src/proyectos.rs`. */
 export interface Proyecto {
@@ -296,6 +303,16 @@ export class DatosService {
   /** Los días del mes de esa fecha. */
   calendarioObjetivo(id: number, mes: string): Promise<DiaDeObjetivo[]> {
     return invoke('calendario_objetivo', { id, mes });
+  }
+
+  /** Los días de ese mes en todos los objetivos en marcha. */
+  calendarioDeTodos(mes: string): Promise<MesDeObjetivo[]> {
+    return invoke('calendario_de_todos', { mes });
+  }
+
+  /** Cambia un día por otro en un objetivo o, sin indicar cuál, en todos. */
+  moverDia(objetivo: number | null, uno: string, otro: string): Promise<void> {
+    return invoke('mover_dia', { objetivo, uno, otro });
   }
 
   /** Marca unos días como libres, o deja de marcarlos. Sin objetivo, para todos. */

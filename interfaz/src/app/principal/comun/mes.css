@@ -1,0 +1,167 @@
+:host {
+  display: grid;
+  gap: 8px;
+}
+
+.cabecera {
+  align-items: flex-end;
+  margin-bottom: 0;
+}
+
+.nombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Con el ancho del mes más largo, los botones no se mueven al pasar de uno a otro */
+.nombre h3 {
+  min-width: 144px;
+  text-align: center;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.iniciales {
+  text-align: center;
+}
+
+.marco {
+  position: relative;
+  overflow: hidden;
+  /* Deja sitio al borde del foco, que si no se cortaría */
+  margin: -4px;
+  padding: 4px;
+}
+
+.dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow: hidden;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 200ms;
+}
+
+.dia:hover {
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.dia[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+/* Los días en los que hay algo que hacer, para verlos de un vistazo */
+.toca {
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+}
+
+/* Los días sin trabajo asignado se hunden en la tarjeta */
+.no-toca {
+  background: none;
+  color: var(--muted-foreground);
+}
+
+.libre {
+  background: var(--heat-0);
+  color: var(--foreground);
+}
+
+/* Al arrastrar: de dónde sale y dónde caería */
+.cogido {
+  opacity: 0.4;
+}
+
+.destino {
+  background: var(--heat-0);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+/* Con la ventana estrecha, todo el sitio para lo de dentro */
+@media (max-width: 760px) {
+  .dia {
+    padding: 4px;
+  }
+}
+
+/* --- El del campo de fecha: solo números --- */
+
+:host(.compacto) {
+  width: 264px;
+}
+
+:host(.compacto) .nombre {
+  flex: 1;
+  justify-content: space-between;
+}
+
+:host(.compacto) .dia {
+  align-content: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+:host(.compacto) .dia:hover {
+  background: var(--heat-0);
+}
+
+:host(.compacto) .dia[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+:host(.compacto) .elegida,
+:host(.compacto) .elegida:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+:host(.compacto) .dia:disabled {
+  background: none;
+  color: var(--muted-foreground);
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Hacia delante, el mes nuevo llega por la derecha y el viejo se va por la izquierda */
+.llega-mes {
+  animation: llega-mes 460ms var(--firme) backwards;
+}
+
+.se-va-mes {
+  position: absolute;
+  inset: 4px 4px auto;
+  animation: se-va-mes 460ms var(--firme) both;
+  pointer-events: none;
+}
+
+@keyframes llega-mes {
+  from {
+    transform: translateX(calc(var(--sentido) * 100%));
+  }
+}
+
+@keyframes se-va-mes {
+  to {
+    transform: translateX(calc(var(--sentido) * -100%));
+  }
+}

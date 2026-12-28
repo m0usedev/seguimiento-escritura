@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   OnInit,
@@ -14,6 +15,7 @@ import { HlmToasterImports } from '@spartan-ng/helm/sonner';
 import { FrenoTeclado } from '../freno-teclado.service';
 import { celebrar } from '../movimiento/celebrar';
 import { Edicion, NucleoService } from '../nucleo.service';
+import { atenderNumeros } from '../numeros';
 import { Peticion } from '../peticion';
 import { PreferenciasService } from '../preferencias.service';
 import { sonarBoton, sonarCampo, sonarOpcion } from '../sonido-controles';
@@ -78,6 +80,7 @@ export class Principal implements OnInit {
   private readonly situacion = computed(() => this.nucleo.sesion().situacion);
 
   constructor() {
+    inject(DestroyRef).onDestroy(atenderNumeros(this.sonido));
     effect(() => {
       const situacion = this.situacion();
       // Ya ha empezado una sesión: no hay nada más que configurar.

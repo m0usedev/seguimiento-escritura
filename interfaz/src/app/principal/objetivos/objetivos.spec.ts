@@ -5,7 +5,9 @@ import { hoy, masDias } from '../../formato';
 import { NucleoService, SIN_SESION, VistaSesion } from '../../nucleo.service';
 import { SonidoService } from '../../sonido.service';
 import { BorradoService } from '../borrado.service';
-import { DatosService } from '../datos.service';
+import { simularGlobos } from '../comun/globos.falso';
+import { Campo, DatosService } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
 import { Objetivos } from './objetivos';
 import { DiaDeObjetivo, FichaObjetivo, Objetivo, Situacion } from './tipos';
 
@@ -80,10 +82,22 @@ describe('Objetivos', () => {
     Array.from({ length: 28 }, (_, i) => ({
       dia: masDias(mes, i),
       de_escritura: true,
+      extra: false,
+      previsto: i === 9 ? 499.2 : null,
       libre: i === 4 ? 'todos' : null,
       hecho: 0,
       cumplido: false,
     }));
+
+  const paginas: Campo = {
+    id: 12,
+    proyecto_id: 1,
+    nombre: 'Páginas',
+    etiquetas: [],
+    total: 0,
+    por_etiqueta: [],
+    resto: 0,
+  };
 
   const sesion = signal<VistaSesion>(SIN_SESION);
   const datos = Object.fromEntries(
@@ -138,6 +152,10 @@ describe('Objetivos', () => {
     datos.compartidas.mockResolvedValue([]);
     datos.probarObjetivo.mockResolvedValue(situacion);
     datos.calendarioObjetivo.mockImplementation((_, mes) => Promise.resolve(dias(mes)));
+    datos.calendarioDeTodos.mockImplementation((mes) =>
+      Promise.resolve([1, 2].map((objetivo) => ({ objetivo, dias: dias(mes) }))),
+    );
+    simularGlobos();
     datos.alGuardar.mockImplementation((accion) => {
       guardado = accion;
       return Promise.resolve(vi.fn());
@@ -280,6 +298,84 @@ describe('Objetivos', () => {
     boton(5).click();
     await esperar();
     expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(5), en(5), false);
+  });
+
+  it('dice qué toca cada día', async () => {
+    await pulsar('Calendario');
+    const dia = elemento().querySelector<HTMLElement>('.toca')!;
+    expect(dia.title).toContain('Tocan 500 palabras');
+    expect(dia.querySelector('.previsto')!.textContent).toContain('500');
+    expect(elemento().querySelector('app-calendario-objetivo .aviso')).toBeNull();
+  });
+
+  it('avisa si no hay nada repartido por días', async () => {
+    await pulsar('Calendario', 1);
+    expect(elemento().querySelector('app-calendario-objetivo .aviso')).not.toBeNull();
+  });
+
+  it('en el calendario de todos se marca y se mueve para todos o para uno', async () => {
+    await pulsar('Calendario de todos');
+    expect(datos.calendarioDeTodos).toHaveBeenCalledWith(MES);
+    const en = (n: number) => masDias(MES, n - 1);
+    const boton = (n: number) =>
+      elemento().querySelector<HTMLButtonElement>(`app-calendario-general [data-dia="${en(n)}"]`)!;
+    expect(boton(10).title).toContain('Un poco cada día: Tocan 500 palabras');
+    expect(boton(10).querySelectorAll('.letra')).toHaveLength(2);
+    // Un día del que no hay nada que decir no se llena de letras.
+    expect(boton(11).querySelectorAll('.letra')).toHaveLength(0);
+    expect(elemento().querySelector('app-calendario-general .aviso')!.textContent).toContain(
+      'Borrador.',
+    );
+
+    boton(10).click();
+    await esperar();
+    expect(datos.marcarLibres).toHaveBeenLastCalledWith(null, en(10), en(10), true);
+    const conFlecha = { key: 'ArrowRight', ctrlKey: true, bubbles: true };
+    boton(10).dispatchEvent(new KeyboardEvent('keydown', conFlecha));
+    await esperar();
+    expect(datos.moverDia).toHaveBeenLastCalledWith(null, en(10), en(11));
+
+    const alcance = elemento().querySelector<HTMLSelectElement>('app-calendario-general select')!;
+    alcance.value = '2';
+    alcance.dispatchEvent(new Event('change'));
+    await esperar();
+    boton(12).click();
+    await esperar();
+    expect(datos.marcarLibres).toHaveBeenLastCalledWith(2, en(12), en(12), true);
+  });
+
+  it('mide las páginas de una etiqueta del proyecto, y se ve en su configuración', async () => {
+    datos.campos.mockResolvedValue([paginas]);
+    datos.etiquetas.mockResolvedValue([{ id: 4, nombre: 'borrador-1', proyecto_id: 1 }]);
+    await TestBed.inject(EtiquetasService).cargar();
+    pantalla = TestBed.createComponent(Objetivos);
+    await esperar();
+    await pulsar('Editar');
+    await rellenar('medida', 'campo:12');
+    const buscador = elemento().querySelector<HTMLInputElement>('[role=combobox]')!;
+    buscador.focus();
+    buscador.value = 'borrador';
+    buscador.dispatchEvent(new Event('input'));
+    await esperar();
+    elemento().querySelector<HTMLElement>('[role=option]')!.click();
+    await esperar();
+    await pulsar('Guardar objetivo');
+    expect(datos.guardarObjetivo).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ medida: 'campo', campo: 12, etiquetas: [4], proyecto: 1 }),
+    );
+
+    datos.objetivos.mockResolvedValue([
+      { ...diario, medida: 'campo', campo: 12, etiquetas: [4], meta: 100 },
+    ]);
+    guardado();
+    await esperar();
+    expect(texto()).toContain('Novela · borrador-1 · Hoy');
+    await pulsar('Ver plan');
+    const configuracion = elemento().querySelector('app-configuracion-objetivo')!.textContent;
+    for (const dato of ['Páginas', 'borrador-1', 'Novela', 'Cada día']) {
+      expect(configuracion).toContain(dato);
+    }
   });
 
   it('pasa de mes y recorre los días con las flechas', async () => {

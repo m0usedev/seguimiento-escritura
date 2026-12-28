@@ -119,13 +119,26 @@ export interface Objetivo extends FichaObjetivo {
   en_la_sesion: boolean;
 }
 
+/** Para quién es libre un día, si lo es. */
+export type Libre = 'este' | 'todos' | null;
+
 export interface DiaDeObjetivo {
   dia: string;
   de_escritura: boolean;
-  libre: 'este' | 'todos' | null;
+  /** Si se escribe porque se ha puesto a mano: por su día de la semana no tocaría. */
+  extra: boolean;
+  libre: Libre;
   hecho: number;
+  /** Lo que toca hacer, de hoy en adelante. */
+  previsto: number | null;
   /** Solo en los diarios. */
   cumplido: boolean | null;
+}
+
+/** El mes de un objetivo, para verlos todos juntos. */
+export interface MesDeObjetivo {
+  objetivo: number;
+  dias: DiaDeObjetivo[];
 }
 
 /** Una sesión que empezó en un periodo de un objetivo y siguió en el siguiente. */

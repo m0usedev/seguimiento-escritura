@@ -17,6 +17,8 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { diasEntre, hoy, masDias } from '../../formato';
 import { TEXTOS } from '../../textos';
 import { Aplicacion, Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
+import { CampoFecha } from '../comun/campo-fecha';
+import { Info } from '../comun/info';
 import { leerFormulario } from '../formularios';
 import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 import { EstadoObjetivo } from './estado-objetivo';
@@ -47,7 +49,15 @@ const IGUAL_QUE: Record<(typeof PLAZOS)[number], Medida> = {
  */
 @Component({
   selector: 'app-formulario-objetivo',
-  imports: [EstadoObjetivo, HlmButtonImports, HlmInputImports, PlanObjetivo, SelectorEtiquetas],
+  imports: [
+    CampoFecha,
+    EstadoObjetivo,
+    HlmButtonImports,
+    HlmInputImports,
+    Info,
+    PlanObjetivo,
+    SelectorEtiquetas,
+  ],
   templateUrl: './formulario-objetivo.html',
   styleUrl: './formulario-objetivo.css',
 })
@@ -135,8 +145,8 @@ export class FormularioObjetivo implements OnInit {
   ngOnInit(): void {
     this.inicial = this.ficha();
     this.actual.set(this.inicial);
-    const { plantilla, aplicacion, etiquetas } = this.inicial;
-    this.conFiltros = plantilla !== null || aplicacion !== null || etiquetas.length > 0;
+    const { plantilla, aplicacion } = this.inicial;
+    this.conFiltros = plantilla !== null || aplicacion !== null;
     this.marcados.set(this.inicial.plazos.map(({ tipo }) => casillaDe(tipo)));
     void this.probar();
     afterNextRender(() => this.senalar(), { injector: this.inyector });
@@ -186,8 +196,8 @@ export class FormularioObjetivo implements OnInit {
   }
 
   /** Pone la fecha que hay dentro de unos días. */
-  protected ponerDias(fecha: HTMLInputElement, dias: string): void {
-    if (Number(dias) > 0) fecha.value = masDias(hoy(), Number(dias));
+  protected ponerDias(fecha: CampoFecha, dias: string): void {
+    if (Number(dias) > 0) fecha.poner(masDias(hoy(), Number(dias)));
   }
 
   /** Los días que faltan hasta la fecha elegida. */

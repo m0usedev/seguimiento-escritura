@@ -42,7 +42,7 @@ interface Linea {
           }
         </div>
         <p class="ayuda">{{ plazo.queda }}</p>
-        <dl>
+        <dl class="fichero">
           @for (linea of plazo.lineas; track linea.nombre) {
             <div>
               <dt class="rotulo">{{ linea.nombre }}</dt>
@@ -60,15 +60,6 @@ interface Linea {
     :host {
       display: grid;
       gap: 16px;
-    }
-    dl {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
-      gap: 8px 16px;
-      margin-top: 8px;
-    }
-    dd {
-      font-variant-numeric: tabular-nums;
     }
   `,
 })

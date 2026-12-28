@@ -14,7 +14,9 @@ import { Fallo } from '../comun/fallo';
 import { Aplicacion, Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { BarraObjetivo } from './barra-objetivo';
+import { CalendarioGeneral, EnCalendario } from './calendario-general';
 import { CalendarioObjetivo } from './calendario-objetivo';
+import { ConfiguracionObjetivo, Nombres } from './configuracion-objetivo';
 import { EstadoObjetivo } from './estado-objetivo';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
 import { Unidad, cifraCorta, explicar, progreso } from './frases';
@@ -25,8 +27,9 @@ import { FichaObjetivo, Objetivo, Pasado } from './tipos';
 /** Lo que se abre en una tarjeta. */
 type Panel = 'plan' | 'calendario' | 'editar';
 
-/** Qué está abierto: el formulario de crear, o algo de un objetivo concreto. */
-type Abierto = { tipo: 'nuevo' } | { tipo: Panel; id: number; enfocar?: Enfocado };
+/** Qué está abierto: el formulario de crear, el calendario de todos, o algo de un objetivo concreto. */
+type Abierto =
+  { tipo: 'nuevo' } | { tipo: 'todos' } | { tipo: Panel; id: number; enfocar?: Enfocado };
 
 /** Lo que hace falta para rellenar un objetivo. */
 interface Opciones {
@@ -41,8 +44,10 @@ interface Opciones {
   selector: 'app-objetivos',
   imports: [
     BarraObjetivo,
+    CalendarioGeneral,
     CalendarioObjetivo,
     Cargando,
+    ConfiguracionObjetivo,
     EstadoObjetivo,
     Fallo,
     FormularioObjetivo,
@@ -113,11 +118,39 @@ export class Objetivos {
     return objetivo.color ?? this.proyecto(objetivo)?.color ?? 'var(--primary)';
   }
 
-  /** Qué cuenta y cada cuánto: «Novela · Hoy». */
+  /** Cómo se llama lo que ha elegido, que se guarda con su número. */
+  protected nombres(objetivo: Objetivo): Nombres {
+    const { plantillas, aplicaciones } = this.opciones();
+    const etiquetas = this.etiquetas.todas();
+    return {
+      proyecto: this.proyecto(objetivo)?.nombre,
+      etiquetas: etiquetas
+        .filter(({ id }) => objetivo.etiquetas.includes(id))
+        .map(({ nombre }) => nombre),
+      plantilla: plantillas.find(({ id }) => id === objetivo.plantilla)?.nombre,
+      aplicacion: aplicaciones.find(({ id }) => id === objetivo.aplicacion)?.nombre,
+    };
+  }
+
+  /** Qué cuenta y cada cuánto: «Novela · borrador-1 · Hoy». */
   protected descripcion(objetivo: Objetivo): string {
-    const partes = [this.proyecto(objetivo)?.nombre, this.textos.ahora[objetivo.periodo]];
+    const { proyecto, etiquetas, plantilla, aplicacion } = this.nombres(objetivo);
+    const cuando = this.textos.ahora[objetivo.periodo];
+    const partes = [proyecto, etiquetas.join(', '), plantilla, aplicacion, cuando];
     return partes.filter(Boolean).join(' · ');
   }
+
+  /** Lo que necesita el calendario de todos. */
+  protected readonly enCalendario = computed<EnCalendario[]>(() =>
+    this.activos().map((objetivo, orden) => ({
+      objetivo,
+      // A, B, C… y, si se acaban, números.
+      letra: orden < 26 ? String.fromCharCode(65 + orden) : String(orden - 25),
+      unidad: this.unidad(objetivo),
+      color: this.color(objetivo),
+      ofuscado: this.ofuscado(objetivo),
+    })),
+  );
 
   protected progreso(objetivo: Objetivo): string {
     return progreso(objetivo.situacion, objetivo.formato, this.unidad(objetivo));
@@ -155,6 +188,11 @@ export class Objetivos {
 
   protected alternar(tipo: Panel, id: number): void {
     this.abierto.set(this.esta(tipo, id) ? null : { tipo, id });
+  }
+
+  /** Abre o cierra el calendario de todos. */
+  protected alternarTodos(): void {
+    this.abierto.update((abierto) => (abierto?.tipo === 'todos' ? null : { tipo: 'todos' }));
   }
 
   protected editar(id: number, enfocar?: Enfocado): void {

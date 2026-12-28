@@ -1,91 +1,48 @@
 <app-fallo [texto]="peticion.fallo()" />
 
-<div class="cabecera">
-  <div class="mes">
-    <button
-      type="button"
-      hlmBtn
-      variant="ghost"
-      size="icon"
-      data-sonido="pestana"
-      [attr.aria-label]="textos.anterior"
-      [title]="textos.anterior"
-      (click)="pasar(-1)"
-    >
-      <ng-icon name="lucideChevronLeft" />
-    </button>
-    <h3 class="subtitulo" aria-live="polite">{{ titulo() }}</h3>
-    <button
-      type="button"
-      hlmBtn
-      variant="ghost"
-      size="icon"
-      data-sonido="pestana"
-      [attr.aria-label]="textos.siguiente"
-      [title]="textos.siguiente"
-      (click)="pasar(1)"
-    >
-      <ng-icon name="lucideChevronRight" />
-    </button>
-  </div>
-  <label class="campo">
-    {{ textos.para }}
-    <select hlmInput (change)="paraTodos.set(alcance.value === 'todos')" #alcance>
-      <option value="este">{{ textos.este }}</option>
-      <option value="todos">{{ textos.todos }}</option>
-    </select>
-  </label>
-</div>
-
-<div class="rejilla nombres" aria-hidden="true">
-  @for (dia of textos.dias; track $index) {
-    <span class="rotulo">{{ dia }}</span>
-  }
-</div>
-
 @if (mes(); as mes) {
-  <div class="marco" [style.--sentido]="mes.sentido">
-    <!-- Un solo elemento en una lista: al cambiar de mes, el viejo sale y el nuevo entra -->
-    @for (visible of [mes]; track visible.primero) {
-      <div class="rejilla" animate.enter="llega-mes" animate.leave="se-va-mes">
-        @for (dia of visible.dias; track dia.dia; let primero = $first) {
-          <button
-            type="button"
-            class="dia"
-            [attr.data-dia]="dia.dia"
-            [attr.data-sonido]="dia.libre ? 'desmarcar' : 'marcar'"
-            [attr.aria-pressed]="!!dia.libre"
-            [attr.aria-label]="describir(dia)"
-            [attr.aria-current]="dia.dia === hoy ? 'date' : null"
-            [title]="describir(dia)"
-            [class.no-toca]="!dia.de_escritura || dia.libre"
-            [class.libre]="dia.libre"
-            [style.grid-column-start]="primero ? columna(dia.dia) : null"
-            (click)="marcar(dia, $event.shiftKey)"
-            (keydown)="mover($event, dia.dia)"
-          >
-            <span class="numero">
-              {{ +dia.dia.slice(8) }}
-              @if (dia.libre) {
-                <ng-icon [name]="dia.libre === 'todos' ? 'lucideUmbrella' : 'lucideCoffee'" />
-              }
-              @if (esLimite(dia)) {
-                <ng-icon class="limite" name="lucideFlag" />
-              }
-              @if (dia.cumplido) {
-                <ng-icon class="cumplido" name="lucideCheck" />
-              }
-            </span>
-            <span class="hecho" [class.ofuscado]="tapado(dia)">{{ cifra(dia) }}</span>
-          </button>
-        }
-      </div>
-    }
-  </div>
+  <app-mes
+    [arrastrable]="true"
+    [mes]="mes"
+    (pasar)="pasar($event)"
+    (pulsar)="marcar($event.dia, $event.mayus)"
+    (mover)="mover($event.uno, $event.otro)"
+  >
+    <label class="campo">
+      {{ textos.para }}
+      <select hlmInput (change)="paraTodos.set(alcance.value === 'todos')" #alcance>
+        <option value="este">{{ textos.este }}</option>
+        <option value="todos">{{ textos.todos }}</option>
+      </select>
+    </label>
+    <ng-template #casilla let-casilla>
+      @let dia = casilla.dato;
+      @if (dia.libre) {
+        <ng-icon [name]="dia.libre === 'todos' ? 'lucideUmbrella' : 'lucideCoffee'" />
+      } @else if (dia.extra) {
+        <ng-icon name="lucidePenLine" />
+      }
+      @if (esLimite(dia)) {
+        <ng-icon class="limite" name="lucideFlag" />
+      }
+      @if (dia.cumplido) {
+        <ng-icon class="cumplido" name="lucideCheck" />
+      }
+      <span class="hecho" [class.ofuscado]="tapado(dia)">{{ cifra(dia) }}</span>
+      @if (cuanto(dia); as cuanto) {
+        <span class="previsto"><ng-icon name="lucideTarget" />{{ cuanto }}</span>
+      }
+    </ng-template>
+  </app-mes>
 
+  @if (sinReparto()) {
+    <p class="aviso">{{ textos.sinReparto }}</p>
+  }
   <p class="leyenda ayuda">
+    <span><ng-icon name="lucideTarget" />{{ textos.toca }}</span>
     <span><ng-icon name="lucideCoffee" />{{ textos.libreEste }}</span>
     <span><ng-icon name="lucideUmbrella" />{{ textos.libreTodos }}</span>
+    <span><ng-icon name="lucidePenLine" />{{ textos.extra }}</span>
     <span><ng-icon class="limite" name="lucideFlag" />{{ textos.limite }}</span>
     @if (objetivo().periodo === 'diario') {
       <span><ng-icon class="cumplido" name="lucideCheck" />{{ textos.cumplido }}</span>

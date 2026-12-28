@@ -33,13 +33,14 @@ export function fichaNueva(proyecto: number | null): FichaObjetivo {
 export function leerObjetivo(campos: FormData, antes: FichaObjetivo): FichaObjetivo {
   const texto = (nombre: string) => String(campos.get(nombre) ?? '');
   const numero = (nombre: string) => Number(campos.get(nombre));
-  const medida = texto('medida') as Medida;
+  // Un campo propio llega con su número: «campo:12».
+  const [medida, campo] = texto('medida').split(':') as [Medida, string?];
   const dias = campos.getAll('semana').map(Number);
   return {
     nombre: texto('nombre'),
     color: campos.has('con_color') ? texto('color') || (antes.color ?? COLOR_INICIAL) : null,
     medida,
-    campo: numeroOpcional(campos, 'campo'),
+    campo: campo ? Number(campo) : null,
     proyecto: numeroOpcional(campos, 'proyecto'),
     plantilla: numeroOpcional(campos, 'plantilla'),
     aplicacion: numeroOpcional(campos, 'aplicacion'),

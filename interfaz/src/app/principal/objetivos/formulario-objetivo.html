@@ -21,28 +21,42 @@
       }
     </select>
   </label>
-  <label class="campo">
-    {{ textos.medida }}
-    <select hlmInput name="medida">
+  <div class="campo">
+    <span class="con-info">
+      <label for="objetivo-medida">{{ textos.medida }}</label>
+      <app-info [texto]="textos.info.medida" />
+    </span>
+    <select hlmInput id="objetivo-medida" name="medida">
       @for (medida of medidas; track medida[0]) {
         <option [value]="medida[0]" [selected]="medida[0] === inicial.medida">
           {{ medida[1] }}
         </option>
       }
-    </select>
-  </label>
-  @if (actual()?.medida === 'campo') {
-    <label class="campo">
-      {{ textos.campo }}
-      <select hlmInput name="campo" required>
-        <option value="">{{ textos.elige }}</option>
-        @for (campo of suyos(); track campo.id) {
-          <option [value]="campo.id" [selected]="campo.id === inicial.campo">
-            {{ campo.nombre }}
-          </option>
+      <!-- Los campos propios del proyecto, como las páginas -->
+      @for (campo of suyos(); track campo.id) {
+        <option [value]="'campo:' + campo.id" [selected]="campo.id === inicial.campo">
+          {{ campo.nombre }}
+        </option>
+      } @empty {
+        @if (actual()?.proyecto) {
+          <option disabled>{{ textos.sinCampos }}</option>
         }
-      </select>
-    </label>
+      }
+    </select>
+  </div>
+
+  @if (actual()?.medida !== 'total') {
+    <div class="etiquetas">
+      <app-selector-etiquetas
+        [titulo]="textos.etiquetas"
+        [proyecto]="actual()?.proyecto ?? null"
+        [marcadas]="inicial.etiquetas"
+        (cambio)="leer()"
+      />
+      <p class="ayuda">{{ textos.ayudaEtiquetas }}</p>
+    </div>
+  } @else {
+    <p class="ayuda">{{ textos.ayudaTotal }}</p>
   }
 
   <div class="grupo" data-parte="meta">
@@ -86,25 +100,32 @@
         />
       </label>
     }
-    <label class="campo">
-      {{ textos.periodo }}
-      <select hlmInput name="periodo">
+    <div class="campo">
+      <span class="con-info">
+        <label for="objetivo-periodo">{{ textos.periodo }}</label>
+        <app-info [texto]="textos.info.periodo" />
+      </span>
+      <select hlmInput id="objetivo-periodo" name="periodo">
         @for (periodo of periodos; track periodo[0]) {
           <option [value]="periodo[0]" [selected]="periodo[0] === inicial.periodo">
             {{ periodo[1] }}
           </option>
         }
       </select>
-    </label>
-    <label class="campo">
-      {{ textos.desde }}
-      <input hlmInput name="desde" type="date" required [value]="inicial.desde" />
-    </label>
+    </div>
+    <div class="campo">
+      <span class="con-info">
+        <label for="objetivo-desde">{{ textos.desde }}</label>
+        <app-info [texto]="textos.info.desde" />
+      </span>
+      <app-campo-fecha identificador="objetivo-desde" nombre="desde" [valor]="inicial.desde" />
+    </div>
   </div>
 
   @if (actual()?.periodo === 'unico') {
     <fieldset data-parte="plazos">
       <legend class="rotulo">{{ textos.plazos }}</legend>
+      <p class="ayuda">{{ textos.ayudaPlazos }}</p>
       <div class="plazo">
         <label class="casilla">
           <input
@@ -116,16 +137,14 @@
           />
           {{ textos.fecha }}
         </label>
+        <app-info [texto]="textos.info.fecha" />
         @if (marcado('fecha')) {
-          <input
-            hlmInput
+          <app-campo-fecha
             class="despliega"
-            name="fecha"
-            type="date"
-            required
-            [attr.aria-label]="textos.fecha"
-            [min]="actual()?.desde"
-            [value]="valorDe('fecha')"
+            nombre="fecha"
+            [etiqueta]="textos.fecha"
+            [minimo]="actual()?.desde"
+            [valor]="valorDe('fecha')"
             #fecha
           />
           <label class="junto ayuda despliega">
@@ -155,6 +174,7 @@
             />
             {{ nombresDePlazo[tipo].casilla }}
           </label>
+          <app-info [texto]="textos.info[tipo]" />
           @if (marcado(tipo)) {
             <input
               hlmInput
@@ -181,6 +201,7 @@
           />
           {{ textos.conRitmo }}
         </label>
+        <app-info [texto]="textos.info.ritmo" />
         @if (marcado('ritmo')) {
           <label class="campo despliega">
             {{ actual()?.medida === 'tiempo' ? textos.cantidadMinutos : textos.cantidad }}
@@ -207,7 +228,6 @@
           </label>
         }
       </div>
-      <p class="ayuda">{{ textos.ayudaPlazos }}</p>
     </fieldset>
   }
 
@@ -220,10 +240,14 @@
       </label>
     }
   </fieldset>
-  <label class="campo">
-    {{ textos.minutosSesion }}
+  <div class="campo">
+    <span class="con-info">
+      <label for="objetivo-minutos">{{ textos.minutosSesion }}</label>
+      <app-info [texto]="textos.info.minutosSesion" />
+    </span>
     <input
       hlmInput
+      id="objetivo-minutos"
       name="minutos_sesion"
       type="number"
       min="1"
@@ -232,7 +256,7 @@
       required
       [value]="inicial.minutos_sesion"
     />
-  </label>
+  </div>
   @if (pideRitmo()) {
     <label class="campo">
       {{ textos.ritmo }}
@@ -274,13 +298,6 @@
             }
           </select>
         </label>
-        <app-selector-etiquetas
-          [titulo]="comun.etiquetas"
-          [proyecto]="actual()?.proyecto ?? null"
-          [marcadas]="inicial.etiquetas"
-          (cambio)="leer()"
-        />
-        <p class="ayuda">{{ textos.ayudaFiltros }}</p>
         @if (actual()?.aplicacion) {
           <p class="ayuda">{{ textos.ayudaAplicacion }}</p>
         }

@@ -1,6 +1,6 @@
 import { conMillares, diasEntre, fechaCorta, rellenar } from '../../formato';
 import { TEXTOS } from '../../textos';
-import { EstadoPlazo, FichaObjetivo, Medida, Plazo, Situacion } from './tipos';
+import { EstadoPlazo, Objetivo, FichaObjetivo, Medida, Plazo, Situacion } from './tipos';
 
 const { frases, plan, unidades, horas: H, minutos: MIN, de } = TEXTOS.objetivos;
 
@@ -179,6 +179,17 @@ function laPrevision({ prevision, plazos }: Situacion): string | null {
   return decir(tarde > 0 ? frases.previstoTarde : frases.previstoPronto, { dia, dias });
 }
 
+/** Lo que toca un día del calendario: «Tocan 428 palabras». */
+export function queToca(previsto: number, unidad: Unidad): string {
+  return decir(TEXTOS.objetivos.libres.tocan, { cuanto: cantidad(arriba(previsto), unidad) });
+}
+
+/** Si no se puede decir qué toca cada día: es de una vez y ningún plazo va por días. */
+export function sinReparto({ periodo, plazos, situacion }: Objetivo): boolean {
+  const porDias = plazos.some(({ tipo }) => tipo !== 'horas' && tipo !== 'sesiones');
+  return periodo === 'unico' && !porDias && situacion.estado !== 'cumplido';
+}
+
 // --- El plan de cada plazo ---
 
 /** Cómo se llama un plazo: «Antes del 30/06/2027». */
@@ -187,7 +198,7 @@ export function nombreDePlazo({ tipo, valor }: Plazo, unidad: Unidad): string {
     case 'fecha':
       return decir(plan.antesDel, { dia: fechaCorta(valor) });
     case 'horas':
-      return decir(plan.enHoras, { cuanto: enHoras(valor) });
+      return decir(plan.en, { cuanto: enHoras(valor) });
     case 'sesiones':
       return decir(plan.en, { cuanto: conPalabra(valor, unidades.sesiones) });
     case 'dias_escritura':

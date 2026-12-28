@@ -1,7 +1,21 @@
 <div class="cabecera">
   <h1 class="titulo">{{ textos.titulo }}</h1>
   @if (activos().length && abierto()?.tipo !== 'nuevo') {
-    <button type="button" hlmBtn data-sonido="abrir" (click)="crear()">{{ textos.nuevo }}</button>
+    <div class="acciones">
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        [attr.data-sonido]="abierto()?.tipo === 'todos' ? 'cerrar' : 'abrir'"
+        [attr.aria-expanded]="abierto()?.tipo === 'todos'"
+        (click)="alternarTodos()"
+      >
+        {{ abierto()?.tipo === 'todos' ? textos.cerrarCalendario : textos.calendarioDeTodos }}
+      </button>
+      <button type="button" hlmBtn data-sonido="abrir" (click)="crear()">
+        {{ textos.nuevo }}
+      </button>
+    </div>
   }
 </div>
 
@@ -13,6 +27,12 @@
       [ngTemplateOutlet]="formulario"
       [ngTemplateOutletContext]="{ $implicit: nuevo, id: null }"
     />
+  </div>
+}
+
+@if (abierto()?.tipo === 'todos' && activos().length) {
+  <div class="tarjeta nuevo despliega">
+    <app-calendario-general [objetivos]="enCalendario()" (cambio)="refrescar()" />
   </div>
 }
 
@@ -201,6 +221,12 @@
                 [unidad]="unidad(objetivo)"
                 [periodo]="objetivo.periodo"
                 [minutosSesion]="objetivo.minutos_sesion"
+              />
+              <app-configuracion-objetivo
+                class="despliega segunda"
+                [ficha]="objetivo"
+                [unidad]="unidad(objetivo)"
+                [nombres]="nombres(objetivo)"
               />
               @if (objetivo.anteriores.length) {
                 <section class="despliega segunda">
