@@ -12,8 +12,8 @@ Campos propios, etiquetas por proyecto y datos ofuscados.
 - Las etiquetas se eligen con un buscador y, si no existe la que escribes, se crea ahí mismo.
   Su lista, en Proyectos, tiene también buscador y las agrupa por proyecto.
 - Botón con un ojo, en el widget y en la aplicación, que desenfoca el tiempo y las palabras
-  de la sesión para que no distraigan. Se mueven como una tinta mientras escribes. Se quita
-  solo al cumplir la meta principal y al finalizar.
+  de la sesión para que no distraigan. Se quita solo al cumplir la meta
+  principal y al finalizar.
 - Cada plantilla puede empezar con los datos ofuscados.
 
 ## v0.3.2 (26 de diciembre de 2026)

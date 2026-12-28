@@ -29,7 +29,7 @@ Principios, por orden de importancia:
 5. **Motivar sin castigar.** Un día sin escribir no resta, no se pinta en rojo y no suena. Los días libres no rompen la racha.
 6. **Primero el resumen, luego el detalle.** Una acción principal por apartado; lo avanzado aparece al pedirlo.
 7. **Estado siempre visible.** Contando, en pausa o parada, y por qué.
-8. **Ligereza.** Un efecto que gaste en reposo no entra, por bonito que sea. La única excepción es la tinta de lo ofuscado (apartado 8).
+8. **Ligereza.** Un efecto que gaste en reposo no entra, por bonito que sea.
 
 ## 2. Componentes
 
@@ -222,7 +222,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Al recolocar elementos se usa FLIP: medir, cambiar, volver a medir y animar la diferencia. En Angular, después de que se pinte el cambio (`afterNextRender`).
 - Se animan `transform`, `opacity` y `clip-path`. La única excepción es el alto de un desplegable, con `grid-template-rows`.
 - Todo lo que se arrastra se puede mover también con las flechas del teclado.
-- Nada se anima en bucle, salvo la tinta de lo ofuscado. Al terminar un efecto, sus elementos se eliminan.
+- Nada se anima en bucle. Al terminar un efecto, sus elementos se eliminan.
 - ECharts anima sus propias gráficas: usa `animationDurationUpdate: 650` y una curva sin rebote para que vaya acorde.
 - En el widget, los datos se actualizan como mucho una vez por segundo. Una recompensa puede animarse durante su duración, y después el consumo vuelve a cero.
 - Con `prefers-reduced-motion` o la opción «Reducir movimiento» de esa ventana, todo cambia de golpe y no hay papelitos ni botes.
@@ -265,7 +265,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 
 - Se entienden en un segundo. Una cifra principal, su progreso y el estado.
 - No toman el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlos sí lo reciben.
-- Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Se remueve en su sitio como una tinta, a unas 12 imágenes por segundo, solo mientras la sesión cuenta; en pausa y con «Reducir movimiento», quieto. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
+- Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
 - Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
 
 ## 9. Textos y accesibilidad

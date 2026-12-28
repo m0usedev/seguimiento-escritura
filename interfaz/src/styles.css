@@ -38,57 +38,9 @@ body {
   white-space: nowrap;
 }
 
-/*
- * Datos que se han pedido no ver, para que no distraigan: se deshacen en una tinta que se
- * remueve en su sitio. Son dos gotas que cambian de forma sobre el texto, ya muy tenue; el
- * desenfoque lo funde todo. Solo se mueve mientras la sesión cuenta («fluye»): en
- * pausa se queda quieta y no gasta nada.
- *
- * `steps(36)` la pinta unas 12 veces por segundo y no 60. Cada paso mueve menos de un
- * píxel, así que no se nota, y gasta unas cinco veces menos.
- */
+/* Datos que se han pedido no ver, para que no distraigan */
 .ofuscado {
-  position: relative;
   filter: blur(8px);
-}
-
-.ofuscado > * {
-  opacity: 0.4;
-}
-
-.ofuscado::before,
-.ofuscado::after {
-  content: '';
-  position: absolute;
-  inset: 0 36% 30% 0;
-  border-radius: 62% 38% 34% 66% / 42% 64% 36% 58%;
-  background: currentColor;
-  opacity: 0.22;
-  pointer-events: none;
-  animation: remueve 6s steps(36) infinite alternate paused;
-}
-
-.ofuscado::after {
-  inset: 30% 0 0 36%;
-  border-radius: 36% 64% 58% 42% / 60% 38% 62% 40%;
-  animation: remueve 7s steps(36) -3s infinite alternate-reverse paused;
-}
-
-.ofuscado.fluye::before,
-.ofuscado.fluye::after {
-  animation-play-state: running;
-}
-
-@keyframes remueve {
-  from {
-    transform: translate(-4%, 8%) rotate(-10deg) scale(1, 0.6);
-  }
-  50% {
-    transform: translate(12%, -6%) rotate(4deg) scale(0.8, 1.1);
-  }
-  to {
-    transform: translate(24%, 10%) rotate(12deg) scale(1.1, 0.7);
-  }
 }
 
 /* Un papelito de un premio. Lo crea y lo quita `movimiento/animar.ts`. */

@@ -74,8 +74,7 @@ Como pertenece a la sesión abierta, al finalizar desaparece con ella. No se gua
 aplicación se cierra a medias, al continuar vuelve a valer lo que decía la plantilla, que se
 copia a la sesión al empezar (columna `ofuscar`).
 
-En la pantalla es un desenfoque de CSS, `.ofuscado`, sobre el texto muy tenue y dos gotas que
-se mueven y cambian de forma. La clase `fluye` las pone en marcha solo mientras se cuenta. Las cifras llevan además `aria-hidden`,
+En la pantalla es un desenfoque de CSS, `.ofuscado`. Las cifras llevan además `aria-hidden`,
 para que un lector de pantalla tampoco las lea.
 
 ## Rust que aparece
@@ -95,11 +94,9 @@ para que un lector de pantalla tampoco las lea.
 
 Medido con una sesión en marcha y la pantalla al 175 %, la guía es 120 MB:
 
-| Situación | Memoria media | CPU media |
-| --- | --- | --- |
-| Datos a la vista | 118 a 121 MB, como la v0.3.2 | Menos del 0,1 % |
-| Datos ofuscados | 115 a 132 MB | 0,15 a 0,5 % |
+| Situación | Memoria media |
+| --- | --- |
+| Datos a la vista | 118 a 121 MB, como la v0.3.2 |
+| Datos ofuscados | 128 a 132 MB |
 
-El desenfoque necesita pintar aparte lo que cubre, y la tinta, repintarlo al moverse. Por eso
-va a unas 12 imágenes por segundo: a 20 gastaba de 0,8 a 1,1 %, y a 60, un 2,5 %. Solo gasta
-mientras está puesta y la sesión cuenta.
+El desenfoque necesita pintar aparte lo que cubre. Solo gasta mientras está puesto.
