@@ -55,7 +55,8 @@ La columna `proyecto_id` de `etiqueta` dice de quién es; vacía, es general.
 
 ### De lo que escribes en el buscador a la etiqueta puesta
 
-1. `selector-etiquetas.ts` filtra las de `EtiquetasService` con lo escrito, sin tildes.
+1. `selector-etiquetas.ts` pasa las de `EtiquetasService` a `selector-fichas.ts`, que las filtra
+   con lo escrito, sin tildes.
 2. Al elegir «Solo para este proyecto», manda `crear_etiqueta` con el número del proyecto.
 3. El núcleo la guarda y devuelve su número; el servicio lee la lista otra vez.
 4. El selector la añade como ficha, con un `<input type="hidden" name="etiquetas">` dentro.

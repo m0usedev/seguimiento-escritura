@@ -164,7 +164,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 - **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Se queda por encima hasta que se va a otra ventana; si Windows no le da el foco, unos 10 segundos.
 - **Con el widget quitado**, se elige en los ajustes qué pasa delante al interrumpir: el widget, que vuelve, o la ventana principal. La que sea da la noticia y celebra el premio, aunque haya que abrirla en ese momento. Si es el widget, se quita otra vez al pulsar «Seguir» o «Finalizar», salvo que se le haya puesto la chincheta.
 - Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
-- El desplegable, en la aplicación y en el widget, enseña solo las plantillas del proyecto elegido. Al cambiar de proyecto se mantiene la misma plantilla si también la tiene; si no, queda «Sin plantilla». Vale el último proyecto elegido, también si se ha elegido al empezar a mano.
+- El desplegable, en la aplicación y en el widget, enseña solo las plantillas del proyecto elegido. Al cambiar de proyecto se mantiene la misma plantilla si también la tiene; si no, queda «Sin plantilla». El proyecto se cambia en los mismos dos sitios, sin una sesión abierta. Vale el último elegido, también si se ha elegido al empezar a mano.
 - Cambiar una plantilla no altera las sesiones ya hechas con ella.
 
 ### Durante la sesión
@@ -216,8 +216,8 @@ Desde el historial se pueden cambiar el proyecto, la nota, las etiquetas, los ca
 
 ### Plantillas generales y de proyecto
 
-- **Generales:** se crean, editan, duplican y borran en Sesiones. Son el modelo para todos los proyectos y no se empieza una sesión con ellas directamente. Al crear una se elige a qué proyectos se añade, con todos marcados.
-- **De un proyecto:** en su tarjeta se le añaden generales, se quitan o se crean solo para él. En un proyecto nuevo se eligen, con todas las generales marcadas.
+- **Generales:** se crean, editan, duplican y borran en Sesiones. Son el modelo para todos los proyectos y no se empieza una sesión con ellas directamente. Una general nueva no está en ningún proyecto hasta que se le asigna.
+- **De un proyecto:** en su tarjeta se le asignan generales, se quitan o se crean solo para él. Al crear un proyecto se eligen con un buscador, como las etiquetas; ninguna sale puesta.
 - **Editar en un proyecto** cambia solo la de ese proyecto. Ni la general ni las de los demás se tocan.
 - **Editar una general** que ya tiene algún proyecto pregunta, al guardar, si se les aplican los cambios, y dice cuáles son y a qué proyectos afectan. Si se acepta, se lleva solo lo que se acaba de cambiar. El dato que un proyecto ya tuviera distinto se queda como está.
 - **Borrar una general** no quita las de los proyectos.

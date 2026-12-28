@@ -15,6 +15,9 @@ Todas las plantillas están en la misma tabla. Dos columnas dicen qué es cada u
 Una sesión siempre empieza con la de un proyecto. Como es una copia, cambiarla no puede
 afectar a nadie más. Si se borra la general, las copias se quedan.
 
+La copia se hace al asignar la general a un proyecto (`anadir_plantilla`). Crear o cambiar una
+general nunca se la da a quien no la tiene.
+
 ## De «500» a «600» en todos los proyectos
 
 Cambias la meta de palabras de «Mañanas», una general que tienen Novela y Relatos:
@@ -55,6 +58,7 @@ Las dos ventanas reciben del núcleo, con el estado de la sesión, la lista ya f
 | Archivo | Qué hace |
 | --- | --- |
 | `migraciones/008_plantillas_por_proyecto.sql` | Añade `origen_id`, da a cada proyecto su copia de las generales y pasa la elegida a la copia |
+| `selector-fichas/` | El buscador con fichas. Lo usan las etiquetas, que además se crean desde él, y las plantillas de un proyecto nuevo |
 | `plantillas/formulario-plantilla.ts` | El formulario, que comparten las generales y las de proyecto |
 | `plantillas/aplicar-cambios.ts` | La pregunta al guardar una general |
 | `plantillas-proyecto/` | La lista dentro de la tarjeta del proyecto: añadir, editar, quitar y crear |
