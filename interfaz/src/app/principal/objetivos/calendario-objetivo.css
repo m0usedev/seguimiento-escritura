@@ -1,0 +1,132 @@
+:host {
+  display: grid;
+  gap: 8px;
+}
+
+.cabecera {
+  align-items: flex-end;
+  margin-bottom: 0;
+}
+
+.mes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Con el ancho del mes más largo, los botones no se mueven al pasar de uno a otro */
+.mes h3 {
+  min-width: 144px;
+  text-align: center;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.nombres {
+  text-align: center;
+}
+
+.marco {
+  position: relative;
+  overflow: hidden;
+  /* Deja sitio al borde del foco, que si no se cortaría */
+  margin: -4px;
+  padding: 4px;
+}
+
+.dia {
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 200ms;
+}
+
+.dia:hover {
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.dia[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+/* Los días sin trabajo asignado se hunden en la tarjeta */
+.no-toca {
+  background: none;
+  color: var(--muted-foreground);
+}
+
+.libre {
+  background: var(--heat-0);
+  color: var(--foreground);
+}
+
+.numero {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.hecho {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.limite {
+  color: var(--destructive);
+}
+
+.cumplido {
+  color: var(--prize);
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Hacia delante, el mes nuevo llega por la derecha y el viejo se va por la izquierda */
+.llega-mes {
+  animation: llega-mes 460ms var(--firme) backwards;
+}
+
+.se-va-mes {
+  position: absolute;
+  inset: 4px 4px auto;
+  animation: se-va-mes 460ms var(--firme) both;
+  pointer-events: none;
+}
+
+@keyframes llega-mes {
+  from {
+    transform: translateX(calc(var(--sentido) * 100%));
+  }
+}
+
+@keyframes se-va-mes {
+  to {
+    transform: translateX(calc(var(--sentido) * -100%));
+  }
+}

@@ -29,7 +29,7 @@ import { Campo, DatosService, FichaProyecto, Proyecto } from '../datos.service';
 import { EdicionService } from '../edicion.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Etiquetas } from '../etiquetas/etiquetas';
-import { leerFormulario, marcadas } from '../formularios';
+import { COLOR_INICIAL, leerFormulario, marcadas } from '../formularios';
 import { PlantillasService } from '../plantillas.service';
 import { PlantillasProyecto } from '../plantillas-proyecto/plantillas-proyecto';
 import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
@@ -40,9 +40,6 @@ type DeProyecto = 'editar' | 'a-mano' | 'campos' | 'plantillas';
 
 /** Qué formulario está abierto: el de crear, o uno de un proyecto concreto. */
 type Formulario = { tipo: 'nuevo' } | { tipo: DeProyecto; id: number };
-
-/** El color que se propone a un proyecto nuevo. */
-const COLOR_INICIAL = '#0f766e';
 
 /** Lista de proyectos, con sus formularios. */
 @Component({

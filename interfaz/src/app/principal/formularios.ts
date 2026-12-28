@@ -1,5 +1,8 @@
 import { Cierre, Opciones, Valor } from './datos.service';
 
+/** El color que se propone para algo nuevo. */
+export const COLOR_INICIAL = '#0f766e';
+
 /** Evita que el navegador recargue la página y devuelve lo que se ha rellenado. */
 export function leerFormulario(suceso: SubmitEvent): FormData {
   suceso.preventDefault();

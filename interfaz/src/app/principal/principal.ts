@@ -23,6 +23,7 @@ import { Ajustes } from './ajustes/ajustes';
 import { APARTADOS, Apartado, BarraLateral } from './barra-lateral/barra-lateral';
 import { BarraSesion } from './barra-sesion/barra-sesion';
 import { Fallo } from './comun/fallo';
+import { Objetivos } from './objetivos/objetivos';
 import { Papelera } from './papelera/papelera';
 import { EdicionService } from './edicion.service';
 import { Proyectos } from './proyectos/proyectos';
@@ -37,6 +38,7 @@ import { Sesiones } from './sesiones/sesiones';
     BarraSesion,
     Fallo,
     HlmToasterImports,
+    Objetivos,
     Papelera,
     Proyectos,
     Sesiones,

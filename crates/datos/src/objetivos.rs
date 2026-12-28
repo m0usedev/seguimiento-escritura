@@ -88,6 +88,8 @@ pub struct Compartida {
     pub objetivo: i64,
     pub nombre: String,
     pub medida: Medida,
+    pub campo: Option<i64>,
+    pub periodo: Periodo,
     pub sesion: i64,
     pub empezo: Dia,
     /// El primer día de su segunda parte, que es con el que se marca.
@@ -299,6 +301,8 @@ impl Base {
                         objetivo: guardado.id,
                         nombre: guardado.ficha.nombre.clone(),
                         medida: guardado.ficha.medida,
+                        campo: guardado.ficha.campo,
+                        periodo: guardado.ficha.periodo,
                         sesion: parte.sesion,
                         empezo: parte.empezo,
                         dia: parte.dia,

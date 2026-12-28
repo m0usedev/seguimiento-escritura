@@ -14,6 +14,7 @@ import { Fallo } from '../comun/fallo';
 import { Campo, DatosService, DetalleSesion, FichaSesion } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { leerCierre, leerFormulario } from '../formularios';
+import { Compartidas } from '../objetivos/compartidas';
 import { Recuento } from './recuento';
 
 /** Lo que se enseña de la sesión que acaba de terminar. */
@@ -33,6 +34,7 @@ interface Datos {
     CamposCierre,
     Cargando,
     CifrasSesion,
+    Compartidas,
     Fallo,
     HlmButtonImports,
     HlmInputImports,

@@ -1,0 +1,213 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { fechaCorta } from '../../formato';
+import { Recolocar } from '../../movimiento/recolocar';
+import { NucleoService } from '../../nucleo.service';
+import { Peticion } from '../../peticion';
+import { TEXTOS } from '../../textos';
+import { BorradoService } from '../borrado.service';
+import { Cargando } from '../comun/cargando';
+import { Fallo } from '../comun/fallo';
+import { Aplicacion, Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
+import { EtiquetasService } from '../etiquetas.service';
+import { BarraObjetivo } from './barra-objetivo';
+import { CalendarioObjetivo } from './calendario-objetivo';
+import { EstadoObjetivo } from './estado-objetivo';
+import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
+import { Unidad, cifraCorta, explicar, progreso } from './frases';
+import { fichaNueva } from './leer-objetivo';
+import { PlanObjetivo } from './plan-objetivo';
+import { FichaObjetivo, Objetivo, Pasado } from './tipos';
+
+/** Lo que se abre en una tarjeta. */
+type Panel = 'plan' | 'calendario' | 'editar';
+
+/** Qué está abierto: el formulario de crear, o algo de un objetivo concreto. */
+type Abierto = { tipo: 'nuevo' } | { tipo: Panel; id: number; enfocar?: Enfocado };
+
+/** Lo que hace falta para rellenar un objetivo. */
+interface Opciones {
+  proyectos: Proyecto[];
+  campos: Campo[];
+  plantillas: Plantilla[];
+  aplicaciones: Aplicacion[];
+}
+
+/** Los objetivos, con su barra, su plan y su calendario. */
+@Component({
+  selector: 'app-objetivos',
+  imports: [
+    BarraObjetivo,
+    CalendarioObjetivo,
+    Cargando,
+    EstadoObjetivo,
+    Fallo,
+    FormularioObjetivo,
+    HlmButtonImports,
+    NgIcon,
+    NgTemplateOutlet,
+    PlanObjetivo,
+    Recolocar,
+  ],
+  viewProviders: [provideIcons({ lucideCheck })],
+  templateUrl: './objetivos.html',
+  styleUrl: './objetivos.css',
+  host: {
+    // Con la ventana abierta de un día para otro, la cuota de hoy ya no sería la de hoy.
+    '(window:focus)': 'refrescar()',
+  },
+})
+export class Objetivos {
+  private readonly datos = inject(DatosService);
+  private readonly borrado = inject(BorradoService);
+  private readonly etiquetas = inject(EtiquetasService);
+  private readonly sesion = inject(NucleoService).sesion;
+
+  protected readonly textos = TEXTOS.objetivos;
+  protected readonly comun = TEXTOS.comun;
+  protected readonly peticion = new Peticion();
+  /** La de leerlos otra vez sola: aparte, para no desactivar los botones mientras se escribe. */
+  protected readonly refresco = new Peticion();
+
+  protected readonly todos = signal<Objetivo[] | null>(null);
+  protected readonly opciones = signal<Opciones>({
+    proyectos: [],
+    campos: [],
+    plantillas: [],
+    aplicaciones: [],
+  });
+  protected readonly activos = computed(() => (this.todos() ?? []).filter((o) => !o.archivado));
+  protected readonly archivados = computed(() => (this.todos() ?? []).filter((o) => o.archivado));
+  protected readonly abierto = signal<Abierto | null>(null);
+  private readonly situacion = computed(() => this.sesion().situacion);
+
+  constructor() {
+    // Al abrirse, y otra vez al empezar o acabar una sesión.
+    effect(() => {
+      this.situacion();
+      void this.peticion.ejecutar(() => this.cargar());
+    });
+    const escucha = this.datos.alGuardar(() => this.refrescar());
+    inject(DestroyRef).onDestroy(() => void escucha.then((dejar) => dejar()));
+  }
+
+  /** Vuelve a leer cómo van, porque se ha escrito algo más o puede ser otro día. */
+  protected readonly refrescar = (): void => {
+    void this.refresco.ejecutar(() => this.leer());
+  };
+
+  // --- Lo que se enseña de cada uno ---
+
+  protected unidad({ medida, campo }: Objetivo): Unidad {
+    return { medida, campo: this.opciones().campos.find(({ id }) => id === campo)?.nombre };
+  }
+
+  protected proyecto(objetivo: Objetivo): Proyecto | undefined {
+    return this.opciones().proyectos.find(({ id }) => id === objetivo.proyecto);
+  }
+
+  protected color(objetivo: Objetivo): string {
+    return objetivo.color ?? this.proyecto(objetivo)?.color ?? 'var(--primary)';
+  }
+
+  /** Qué cuenta y cada cuánto: «Novela · Hoy». */
+  protected descripcion(objetivo: Objetivo): string {
+    const partes = [this.proyecto(objetivo)?.nombre, this.textos.ahora[objetivo.periodo]];
+    return partes.filter(Boolean).join(' · ');
+  }
+
+  protected progreso(objetivo: Objetivo): string {
+    return progreso(objetivo.situacion, objetivo.formato, this.unidad(objetivo));
+  }
+
+  protected frases(objetivo: Objetivo): string[] {
+    return explicar(objetivo.situacion, objetivo, this.unidad(objetivo));
+  }
+
+  /** Si la sesión abierta cuenta en él y se ha pedido no ver sus datos. */
+  protected ofuscado(objetivo: Objetivo): boolean {
+    return objetivo.en_la_sesion && this.sesion().ofuscada;
+  }
+
+  /** Cuándo fue un periodo que ya ha acabado: su día o el primero de ellos. */
+  protected cuando({ desde }: Pasado): string {
+    return fechaCorta(desde);
+  }
+
+  protected hecho({ hecho }: Pasado, { medida }: Objetivo): string {
+    return cifraCorta(hecho, medida);
+  }
+
+  // --- Abrir y cerrar ---
+
+  protected esta(tipo: Panel, id: number): boolean {
+    const abierto = this.abierto();
+    return abierto?.tipo === tipo && abierto.id === id;
+  }
+
+  protected enfocado(): Enfocado | null {
+    const abierto = this.abierto();
+    return abierto?.tipo === 'editar' ? (abierto.enfocar ?? null) : null;
+  }
+
+  protected alternar(tipo: Panel, id: number): void {
+    this.abierto.set(this.esta(tipo, id) ? null : { tipo, id });
+  }
+
+  protected editar(id: number, enfocar?: Enfocado): void {
+    this.abierto.set({ tipo: 'editar', id, enfocar });
+  }
+
+  /** Con lo que se abre el formulario de crear. */
+  protected nuevo = fichaNueva(null);
+
+  protected crear(): void {
+    this.nuevo = fichaNueva(this.sesion().proyecto?.id ?? null);
+    this.abierto.set({ tipo: 'nuevo' });
+  }
+
+  // --- Cambios ---
+
+  protected async guardar(id: number | null, ficha: FichaObjetivo): Promise<void> {
+    if (await this.cambiar(() => this.datos.guardarObjetivo(id, ficha))) this.abierto.set(null);
+  }
+
+  protected archivar(id: number, archivado: boolean): void {
+    void this.cambiar(() => this.datos.archivarObjetivo(id, archivado));
+  }
+
+  protected quitarPlazos(id: number): void {
+    void this.cambiar(() => this.datos.quitarPlazos(id));
+  }
+
+  protected borrar(id: number): void {
+    void this.peticion.ejecutar(() => this.borrado.borrar('objetivo', id, () => this.leer()));
+  }
+
+  /** Hace un cambio y vuelve a leer la lista. Devuelve si ha ido bien. */
+  private cambiar(accion: () => Promise<void>): Promise<boolean> {
+    return this.peticion.ejecutar(async () => {
+      await accion();
+      await this.leer();
+    });
+  }
+
+  private async leer(): Promise<void> {
+    this.todos.set(await this.datos.objetivos());
+  }
+
+  private async cargar(): Promise<void> {
+    const [proyectos, campos, plantillas, aplicaciones] = await Promise.all([
+      this.datos.proyectos(),
+      this.datos.campos(),
+      this.datos.plantillas(),
+      this.datos.aplicaciones(),
+      this.etiquetas.cargar(),
+    ]);
+    this.opciones.set({ proyectos, campos, plantillas, aplicaciones });
+    await this.leer();
+  }
+}

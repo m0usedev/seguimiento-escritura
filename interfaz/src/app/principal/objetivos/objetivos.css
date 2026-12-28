@@ -1,0 +1,93 @@
+.nuevo {
+  margin-bottom: 12px;
+}
+
+.datos {
+  display: grid;
+  gap: 4px;
+}
+
+.progreso {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Una barra desenfocada seguiría diciendo cuánto falta */
+.tapada {
+  visibility: hidden;
+}
+
+.consejos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.tarjeta > .acciones {
+  margin: 8px 0 -8px -12px;
+}
+
+/* La tarjeta crece hasta lo que mide lo que se abre */
+.crece {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 500ms var(--firme);
+}
+
+@starting-style {
+  .crece {
+    grid-template-rows: 0fr;
+  }
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden;
+  /* El recorte no debe cortar el borde del foco */
+  margin: 0 -4px;
+  padding: 16px 4px 4px;
+}
+
+.segunda {
+  animation-delay: 60ms;
+}
+
+.anteriores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.anteriores li {
+  display: grid;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--background);
+  font-variant-numeric: tabular-nums;
+}
+
+.anteriores ng-icon {
+  color: var(--prize);
+}
+
+.anteriores .sin-tocar {
+  background: none;
+  color: var(--muted-foreground);
+}
+
+details {
+  margin-top: 16px;
+}
+
+.archivado {
+  min-height: 48px;
+}
+
+.archivado:not(:last-child) {
+  border-bottom: 1px solid var(--border);
+}
