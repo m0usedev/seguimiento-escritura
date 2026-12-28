@@ -13,6 +13,7 @@ pub mod copias;
 mod error;
 pub mod etiquetas;
 pub mod historial;
+pub mod objetivos;
 pub mod papelera;
 pub mod plantillas;
 pub mod proyectos;

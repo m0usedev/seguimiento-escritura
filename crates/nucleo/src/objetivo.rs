@@ -2,7 +2,7 @@
 //!
 //! El plan y el estado, que parten de aquí, están en `plan.rs`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -179,6 +179,31 @@ impl Objetivo {
         }
     }
 
+    /// Las sesiones que empezaron en un periodo y siguieron en otro: lo hecho en el segundo.
+    pub fn segundas_partes(&self, historia: &Historia) -> Vec<SegundaParte> {
+        // Lo de cada sesión y periodo, junto: puede haber palabras por un lado y tiempo por otro.
+        let mut juntas: BTreeMap<(i64, Dia), Vec<(Dia, &Aporte)>> = BTreeMap::new();
+        for aporte in &historia.aportes {
+            let periodo = self.tramo(aporte.dia).0;
+            if let Some(sesion) = aporte.sesion {
+                if aporte.dia >= self.desde && periodo > aporte.empezo {
+                    let suyas = juntas.entry((sesion, periodo)).or_default();
+                    suyas.push((aporte.dia, aporte));
+                }
+            }
+        }
+        juntas
+            .into_iter()
+            .map(|((sesion, periodo), aportes)| SegundaParte {
+                sesion,
+                empezo: aportes[0].1.empezo,
+                dia: periodo,
+                cantidad: self.sumar(aportes.into_iter()),
+                marcada: historia.marcadas.contains(&(sesion, periodo)),
+            })
+            .collect()
+    }
+
     /// Los periodos que ya han acabado, del último al primero.
     pub fn anteriores(&self, historia: &Historia, hoy: Dia, cuantos: usize) -> Vec<Pasado> {
         let mut pasados = Vec::new();
@@ -204,6 +229,18 @@ impl Objetivo {
             tocaba: self.dias_de_escritura(desde, hasta, historia) > 0,
         }
     }
+}
+
+/// Lo que hizo una sesión después de pasar a otro periodo.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SegundaParte {
+    pub sesion: i64,
+    pub empezo: Dia,
+    /// El primer día del segundo periodo.
+    pub dia: Dia,
+    pub cantidad: f64,
+    /// Si se ha pedido que cuente también ahí.
+    pub marcada: bool,
 }
 
 /// Un periodo que ya ha acabado.

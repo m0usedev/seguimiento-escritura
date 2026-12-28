@@ -18,6 +18,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/007_etiquetas_por_proyecto.sql"),
     include_str!("../migraciones/008_plantillas_por_proyecto.sql"),
     include_str!("../migraciones/009_webs_y_lugar_del_widget.sql"),
+    include_str!("../migraciones/010_objetivos.sql"),
 ];
 
 /// La base de datos abierta.
@@ -295,8 +296,12 @@ pub(crate) mod pruebas {
         conexion.pragma_update(None, "foreign_keys", false).unwrap();
         conexion.execute_batch(MIGRACIONES[6]).unwrap();
         comprobar_relaciones(&conexion).unwrap();
-        conexion.pragma_update(None, "foreign_keys", true).unwrap();
         assert_eq!(puestas(&conexion), 6);
+        // Lo que sigue usa las tablas de ahora.
+        for migracion in &MIGRACIONES[7..] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion.pragma_update(None, "foreign_keys", true).unwrap();
 
         let mut base = Base { conexion };
         let etiquetas = base.etiquetas().unwrap();

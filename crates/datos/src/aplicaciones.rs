@@ -4,6 +4,7 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use crate::error::si_se_repite;
+use crate::objetivos::comprobar_sin_objetivos;
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Qué papel tiene un programa durante una sesión.
@@ -90,6 +91,7 @@ impl Base {
 
     /// Quita una aplicación. Sus palabras se conservan, pero sin saber de cuál eran.
     pub fn quitar_aplicacion(&self, id: i64) -> Resultado<()> {
+        comprobar_sin_objetivos(&self.conexion, "o.aplicacion_id = ?1", id)?;
         self.conexion
             .execute("DELETE FROM aplicacion WHERE id = ?1", [id])?;
         Ok(())
