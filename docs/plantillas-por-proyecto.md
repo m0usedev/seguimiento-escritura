@@ -53,6 +53,17 @@ El ajuste `plantilla_actual` guarda el número de una copia, nunca el de una gen
 Las dos ventanas reciben del núcleo, con el estado de la sesión, la lista ya filtrada
 (`releer`, en `sesion_en_marcha.rs`). Así el desplegable de una y otra enseña lo mismo.
 
+## Los botones de editar
+
+Los del widget y los de la barra acaban en el mismo sitio, `EdicionService`:
+
+1. **Desde el widget,** la orden `editar` deja apuntado en el núcleo qué se quiere editar y
+   abre la ventana principal, que lo recoge. Está apuntado porque puede tardar en abrirse.
+2. **Desde la barra** no hace falta el núcleo: `principal.ts` recibe el aviso directamente.
+3. `principal.ts` va a Proyectos y deja lo pedido en `EdicionService`.
+4. `proyectos.ts`, cuando tiene los datos, abre el formulario en la tarjeta del proyecto y la
+   pone a la vista. Si es una plantilla, `plantillas-proyecto.ts` abre además la suya.
+
 ## Archivos nuevos
 
 | Archivo | Qué hace |
@@ -60,11 +71,15 @@ Las dos ventanas reciben del núcleo, con el estado de la sesión, la lista ya f
 | `migraciones/008_plantillas_por_proyecto.sql` | Añade `origen_id`, da a cada proyecto su copia de las generales y pasa la elegida a la copia |
 | `selector-fichas/` | El buscador con fichas. Lo usan las etiquetas, que además se crean desde él, y las plantillas de un proyecto nuevo |
 | `plantillas/formulario-plantilla.ts` | El formulario, que comparten las generales y las de proyecto |
+| `edicion.service.ts` | Guarda lo que se ha pedido editar hasta que se abre su formulario |
 | `plantillas/aplicar-cambios.ts` | La pregunta al guardar una general |
 | `plantillas-proyecto/` | La lista dentro de la tarjeta del proyecto: añadir, editar, quitar y crear |
 
 ## Rust que aparece
 
+- **`enum Edicion { Plantilla(i64), Proyecto(i64) }`** es un valor que es una cosa u otra, cada
+  una con su número. Con `#[serde(tag = "tipo", content = "id")]` llega a la interfaz como
+  `{ tipo: 'proyecto', id: 3 }`.
 - **`impl FnOnce(&mut Base) -> Resultado<()>`** es un parámetro que recibe una función para
   llamarla una vez. `cambiar`, en `ordenes/plantillas.rs`, la usa para hacer lo mismo antes y
   después de tres órdenes distintas.

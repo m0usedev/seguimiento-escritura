@@ -9,6 +9,9 @@ Plantillas por proyecto.
   ningún proyecto hasta que se la asignas.
 - Al crear un proyecto eliges sus plantillas con un buscador, como las etiquetas.
 - El proyecto de la próxima sesión se cambia también en la barra de la aplicación.
+- En el widget y en la barra hay un botón para editar el proyecto elegido y otro para editar
+  la plantilla.
+- Los nombres largos ya no tapan la flecha de los desplegables.
 - Lo que cambias en la plantilla de un proyecto vale solo para ese proyecto.
 - Al guardar una plantilla general que ya usan tus proyectos, la aplicación te dice qué has
   cambiado y te pregunta si se lo aplica. Lo que un proyecto tenga a su manera se respeta.
