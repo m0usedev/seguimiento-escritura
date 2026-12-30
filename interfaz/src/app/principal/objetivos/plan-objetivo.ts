@@ -12,8 +12,8 @@ import {
   gastado,
   loQueQueda,
   nombreDePlazo,
-} from './frases';
-import { EstadoPlazo, Periodo, Situacion } from './tipos';
+} from '../../objetivos/frases';
+import { EstadoPlazo, Periodo, Situacion } from '../../objetivos/tipos';
 
 const textos = TEXTOS.objetivos.plan;
 

@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { rellenar } from '../../formato';
-import { TEXTOS } from '../../textos';
+import { rellenar } from '../formato';
+import { TEXTOS } from '../textos';
 import { Unidad, arriba, cantidad, progreso } from './frases';
 import { Situacion } from './tipos';
 

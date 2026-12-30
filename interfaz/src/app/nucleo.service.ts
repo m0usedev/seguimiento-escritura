@@ -1,8 +1,8 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Ventana } from './preferencias.service';
-import { VENTANA } from './ventana';
+import { NOMBRE_VENTANA, VENTANA } from './ventana';
 
 /** El proyecto de la sesión o de la próxima. */
 export interface ProyectoElegido {
@@ -83,9 +83,9 @@ export const SIN_SESION: VistaSesion = {
   fallo_al_guardar: false,
 };
 
-/** Algo que se quiere editar. Coincide con `Edicion` en `src-tauri/src/estado.rs`. */
+/** Algo que se quiere editar o ver. Coincide con `Edicion` en `src-tauri/src/estado.rs`. */
 export interface Edicion {
-  tipo: 'plantilla' | 'proyecto';
+  tipo: 'plantilla' | 'proyecto' | 'objetivo' | 'widget';
   id: number;
 }
 
@@ -98,10 +98,19 @@ export class NucleoService {
   /** Estado de la sesión, siempre al día. */
   readonly sesion = this.vista.asReadonly();
 
-  private readonly widgetAbierto = signal<boolean | null>(null);
+  private readonly nombre = inject(NOMBRE_VENTANA);
+  /** Los nombres de las ventanas de los widgets abiertos. */
+  private readonly abiertos = signal<string[] | null>(null);
 
-  /** Si el widget está abierto. Vacío hasta que se pregunta, con `seguirWidget`. */
-  readonly conWidget = this.widgetAbierto.asReadonly();
+  /**
+   * En un widget, si sigue abierto; en la ventana principal, si hay alguno. Vacío hasta que se
+   * pregunta, con `seguirWidget`.
+   */
+  readonly conWidget = computed(() => {
+    const abiertos = this.abiertos();
+    if (!abiertos) return null;
+    return this.ventana === 'principal' ? abiertos.length > 0 : abiertos.includes(this.nombre);
+  });
 
   /** Empieza a recibir los avisos del núcleo y pide el estado actual. */
   async conectar(): Promise<void> {
@@ -154,7 +163,7 @@ export class NucleoService {
     return invoke('elegir_plantilla', { id });
   }
 
-  /** Si el widget está siempre por encima de las demás ventanas. */
+  /** Si este widget está siempre por encima de las demás ventanas. */
   fijado(): Promise<boolean> {
     return invoke('consultar_fijado');
   }
@@ -171,18 +180,18 @@ export class NucleoService {
     return invoke('usar_widget');
   }
 
-  /** Empieza a seguir si el widget está abierto: se quita también desde él y desde su menú. */
+  /** Empieza a seguir qué widgets hay abiertos: se quitan también desde ellos y desde el icono. */
   async seguirWidget(): Promise<void> {
-    await listen<boolean>('widget', (aviso) => this.widgetAbierto.set(aviso.payload));
-    this.widgetAbierto.set(await invoke<boolean>('consultar_widget'));
+    await listen<string[]>('widget', (aviso) => this.abiertos.set(aviso.payload));
+    this.abiertos.set(await invoke<string[]>('consultar_widget'));
   }
 
-  /** Abre el widget y lo pone delante. */
+  /** Abre todos los widgets y los pone delante. */
   mostrarWidget(): Promise<void> {
     return invoke('mostrar_widget');
   }
 
-  /** Quita el widget. La sesión sigue en marcha. */
+  /** Quita este widget o, desde la ventana principal, todos. La sesión sigue en marcha. */
   quitarWidget(): Promise<void> {
     return invoke('quitar_widget');
   }
@@ -197,7 +206,10 @@ export class NucleoService {
     return invoke('abrir_inicio');
   }
 
-  /** Abre la ventana principal con el formulario de un proyecto o de una plantilla. */
+  /**
+   * Abre la ventana principal con el formulario de un proyecto o de una plantilla, con la
+   * tarjeta de un objetivo o con los ajustes de un widget.
+   */
   editar(edicion: Edicion): Promise<void> {
     return invoke('editar', { edicion });
   }

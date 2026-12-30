@@ -11,7 +11,7 @@ import {
   Objetivo,
   Situacion,
   Vuelta,
-} from './objetivos/tipos';
+} from '../objetivos/tipos';
 
 /** Coincide con `Proyecto` en `crates/datos/src/proyectos.rs`. */
 export interface Proyecto {
@@ -240,6 +240,15 @@ export interface LugarWidget {
   monitores: Monitor[];
 }
 
+/** Un widget. Coincide con `Widget` en `crates/datos/src/widgets.rs`. */
+export interface WidgetGuardado {
+  id: number;
+  /** El de la sesión no se puede borrar ni enseña objetivos. */
+  de_sesion: boolean;
+  fijado: boolean;
+  objetivos: number[];
+}
+
 /** Peticiones de la ventana principal. Cada una es una orden de `src-tauri/src/ordenes`. */
 @Injectable({ providedIn: 'root' })
 export class DatosService {
@@ -278,6 +287,16 @@ export class DatosService {
   }
 
   // --- Objetivos ---
+
+  /** Los objetivos en los que cuenta una sesión. */
+  objetivosDeSesion(sesion: number): Promise<Objetivo[]> {
+    return invoke('objetivos_de_sesion', { sesion });
+  }
+
+  /** Empieza una sesión con lo que queda hoy de un objetivo. */
+  iniciarObjetivo(id: number): Promise<void> {
+    return invoke('iniciar_objetivo', { id });
+  }
 
   objetivos(): Promise<Objetivo[]> {
     return invoke('listar_objetivos');
@@ -490,15 +509,33 @@ export class DatosService {
     return invoke('cambiar_guardar_webs', { guardar });
   }
 
-  // --- Widget y arranque ---
+  // --- Widgets y arranque ---
 
-  lugarWidget(): Promise<LugarWidget> {
-    return invoke('consultar_lugar_widget');
+  /** Los widgets que hay, primero el de la sesión. */
+  widgets(): Promise<WidgetGuardado[]> {
+    return invoke('listar_widgets');
   }
 
-  /** Elige dónde aparece el widget y lo lleva allí. */
-  elegirLugarWidget(cuadro: Cuadro, monitor: string | null): Promise<void> {
-    return invoke('elegir_lugar_widget', { cuadro, monitor });
+  /** Crea un widget con esos objetivos y lo abre. Devuelve su número. */
+  crearWidget(objetivos: number[]): Promise<number> {
+    return invoke('crear_widget', { objetivos });
+  }
+
+  cambiarWidget(id: number, objetivos: number[]): Promise<void> {
+    return invoke('cambiar_widget', { id, objetivos });
+  }
+
+  borrarWidget(id: number): Promise<void> {
+    return invoke('borrar_widget', { id });
+  }
+
+  lugarWidget(id: number): Promise<LugarWidget> {
+    return invoke('consultar_lugar_widget', { id });
+  }
+
+  /** Elige dónde aparece un widget y lo lleva allí. */
+  elegirLugarWidget(id: number, cuadro: Cuadro, monitor: string | null): Promise<void> {
+    return invoke('elegir_lugar_widget', { id, cuadro, monitor });
   }
 
   /** Avisa cuando hay otros monitores. Devuelve cómo dejar de escuchar. */

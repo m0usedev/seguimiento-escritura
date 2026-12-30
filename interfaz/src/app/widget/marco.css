@@ -1,0 +1,227 @@
+/* Lo común a todos los widgets: la placa, cómo aparecen y desaparecen, y la cabecera. */
+:host {
+  display: block;
+  height: 100vh;
+}
+
+main {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 12px 16px;
+  color: var(--foreground);
+  isolation: isolate;
+  opacity: var(--opacidad);
+  transition: opacity 200ms;
+}
+
+main:hover {
+  opacity: var(--opacidad-encima);
+}
+
+/* La placa sobre la que se monta todo lo demás */
+main::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--card);
+  content: '';
+}
+
+/*
+ * Al aparecer se monta: la placa se abre, primero a lo ancho y después a lo alto; cada pieza
+ * llega desde su lado y encaja con un rebote; y con la última, el conjunto da un golpe.
+ *
+ * Las piezas empiezan casi transparentes, pero no del todo. Si no hay nada que ver, el
+ * navegador retiene medio segundo el primer dibujo de la página.
+ */
+main.montando {
+  animation: golpe 720ms ease-out;
+}
+
+main.montando::before {
+  animation: placa 240ms backwards;
+}
+
+main:is(.montando, .fuera)
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo) {
+  --x: 0;
+  --y: 0;
+  --giro-pieza: 0deg;
+  --orden: 0;
+}
+
+main.montando
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo) {
+  animation: encaja 420ms calc(130ms + var(--orden) * 45ms) var(--muelle) backwards;
+}
+
+/* De dónde viene cada una */
+main:is(.montando, .fuera) .proyecto {
+  --x: -56px;
+}
+
+main:is(.montando, .fuera) header .icono {
+  --y: -40px;
+  --giro-pieza: 60deg;
+  --orden: 1;
+}
+
+main:is(.montando, .fuera) header .icono:nth-last-child(2) {
+  --orden: 2;
+}
+
+main:is(.montando, .fuera) header .icono:last-child {
+  --orden: 3;
+}
+
+main:is(.montando, .fuera) :is(.plantilla, .editar > *, .cifras > *, .objetivo) {
+  --x: 72px;
+  --orden: 3;
+}
+
+main:is(.montando, .fuera) :is(.cifras > *, .objetivo):nth-child(even) {
+  --x: -72px;
+  --orden: 4;
+}
+
+main:is(.montando, .fuera) .estado {
+  --x: -56px;
+  --orden: 4;
+}
+
+main:is(.montando, .fuera) footer > * {
+  --y: 48px;
+  --orden: 5;
+}
+
+main:is(.montando, .fuera) footer > :last-child {
+  --giro-pieza: -8deg;
+  --orden: 6;
+}
+
+/* Lo están quitando. Rust espera a que acabe para cerrar la ventana (`widget.rs`). */
+main.fuera {
+  pointer-events: none;
+}
+
+main.fuera :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo) {
+  animation: suelta 130ms calc(var(--orden) * 10ms) ease-in forwards;
+}
+
+main.fuera::before {
+  animation: pliega 170ms 100ms ease-in forwards;
+}
+
+:host-context(.quieto) main.fuera {
+  visibility: hidden;
+}
+
+@keyframes placa {
+  from {
+    transform: scale(0.1, 0.05);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  40% {
+    transform: scale(1, 0.05);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  }
+}
+
+@keyframes encaja {
+  from {
+    opacity: 0.01;
+    transform: translate(var(--x), var(--y)) rotate(var(--giro-pieza)) scale(0.6);
+  }
+}
+
+@keyframes golpe {
+  0%,
+  72% {
+    transform: none;
+  }
+
+  82% {
+    transform: scale(0.975);
+  }
+}
+
+@keyframes suelta {
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--giro-pieza)) scale(0.6);
+  }
+}
+
+@keyframes pliega {
+  60% {
+    transform: scale(1, 0.05);
+  }
+
+  to {
+    transform: scale(0, 0.05);
+  }
+}
+
+button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Los botones pequeños de arriba a la derecha, pegados entre sí */
+.icono {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  padding: 7px;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted-foreground);
+}
+
+.icono:hover {
+  background: var(--heat-0);
+}
+
+.icono svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* La chincheta está vacía si está suelta y rellena si está puesta */
+.chincheta[aria-pressed='true'] {
+  color: var(--primary);
+}
+
+.chincheta[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+p {
+  margin: 0;
+}
+
+.fallo {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--destructive);
+  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

@@ -1,6 +1,14 @@
 import { Casilla } from '../comun/mes';
-import { Unidad, arriba, cantidad, cifraCorta, conNumero, queToca, queTocaba } from './frases';
-import { DiaDeObjetivo, Libre, Objetivo } from './tipos';
+import {
+  Unidad,
+  arriba,
+  cantidad,
+  cifraCorta,
+  conNumero,
+  queToca,
+  queTocaba,
+} from '../../objetivos/frases';
+import { DiaDeObjetivo, Libre, Objetivo } from '../../objetivos/tipos';
 import { rellenar } from '../../formato';
 import { TEXTOS } from '../../textos';
 

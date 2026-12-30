@@ -1,6 +1,5 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { Peticion } from '../../peticion';
-import { PreferenciasService } from '../../preferencias.service';
 import { TEXTOS } from '../../textos';
 import { Aviso } from '../comun/aviso';
 import { Cargando } from '../comun/cargando';
@@ -23,21 +22,21 @@ const CUADROS = [
 /** Lo que mide como poco un cuadro del dibujo, con sus bordes, para poder pulsarlo. */
 const LADO_MINIMO = 36;
 
-/** Dónde aparece el widget, si se puede arrastrar y cuánto deja ver lo que tiene detrás. */
+/** Dónde aparece un widget: en qué cuadro de qué monitor. */
 @Component({
   selector: 'app-lugar-widget',
   imports: [Aviso, Cargando, Fallo],
   templateUrl: './lugar-widget.html',
   styleUrl: './lugar-widget.css',
 })
-export class LugarWidget implements OnInit {
+export class LugarWidget {
   private readonly datos = inject(DatosService);
-  private readonly servicio = inject(PreferenciasService);
-  private readonly destruccion = inject(DestroyRef);
+
+  /** El número del widget. */
+  readonly widget = input.required<number>();
 
   protected readonly textos = TEXTOS.lugarWidget;
   protected readonly cuadros = CUADROS;
-  protected readonly preferencias = this.servicio.actuales;
   protected readonly peticion = new Peticion();
   protected readonly lugar = signal<Lugar | null>(null);
 
@@ -67,11 +66,14 @@ export class LugarWidget implements OnInit {
     return { x, y, ancho, alto, minimo: Math.ceil((LADO_MINIMO * 3 * ancho) / menor) };
   });
 
-  ngOnInit(): void {
-    void this.leer();
+  constructor() {
+    effect(() => {
+      this.widget();
+      void this.leer();
+    });
     // Al conectar o quitar un monitor, el dibujo cambia.
     const escucha = this.datos.alCambiarMonitores(() => void this.leer());
-    this.destruccion.onDestroy(() => void escucha.then((dejar) => dejar()));
+    inject(DestroyRef).onDestroy(() => void escucha.then((dejar) => dejar()));
   }
 
   protected elegido(monitor: Monitor, cuadro: Cuadro): boolean {
@@ -85,25 +87,17 @@ export class LugarWidget implements OnInit {
 
   protected elegir(cuadro: Cuadro, monitor: string | null): void {
     void this.peticion.ejecutar(async () => {
-      await this.datos.elegirLugarWidget(cuadro, monitor);
-      this.lugar.set(await this.datos.lugarWidget());
+      await this.datos.elegirLugarWidget(this.widget(), cuadro, monitor);
+      this.lugar.set(await this.datos.lugarWidget(this.widget()));
     });
   }
 
-  protected marcar(cual: 'bloquear_widget' | 'cambiar_opacidad_encima', suceso: Event): void {
-    const { checked } = suceso.target as HTMLInputElement;
-    void this.peticion.ejecutar(() => this.servicio.cambiar({ [cual]: checked }));
-  }
-
-  protected cambiarOpacidad(
-    cual: 'opacidad_widget' | 'opacidad_widget_encima',
-    suceso: Event,
-  ): void {
-    const { value } = suceso.target as HTMLInputElement;
-    void this.peticion.ejecutar(() => this.servicio.cambiar({ [cual]: Number(value) }));
-  }
-
   private leer(): Promise<boolean> {
-    return this.peticion.ejecutar(async () => this.lugar.set(await this.datos.lugarWidget()));
+    const widget = this.widget();
+    return this.peticion.ejecutar(async () => {
+      const lugar = await this.datos.lugarWidget(widget);
+      // Si entre medias se ha elegido otro, manda el nuevo.
+      if (widget === this.widget()) this.lugar.set(lugar);
+    });
   }
 }

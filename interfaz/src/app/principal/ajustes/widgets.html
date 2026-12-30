@@ -1,0 +1,141 @@
+<h2 class="subtitulo mb-2">{{ textos.titulo }}</h2>
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (elegido(); as elegido) {
+  <div class="grid gap-4">
+    <div class="tarjeta">
+      <p class="mb-3" id="cual-widget">{{ textos.cual }}</p>
+      <div class="acciones" role="group" aria-labelledby="cual-widget">
+        @for (widget of widgets(); track widget.id) {
+          <button
+            type="button"
+            hlmBtn
+            size="sm"
+            class="cual"
+            [variant]="widget.id === elegido.id ? 'default' : 'outline'"
+            [attr.aria-pressed]="widget.id === elegido.id"
+            [title]="nombre(widget)"
+            (click)="pedido.set(widget.id)"
+          >
+            <span class="corta">{{ nombre(widget) }}</span>
+          </button>
+        }
+        <button
+          type="button"
+          hlmBtn
+          size="sm"
+          variant="ghost"
+          data-sonido="abrir"
+          [disabled]="peticion.ocupado() || !objetivos().length"
+          (click)="crear()"
+        >
+          {{ textos.nuevo }}
+        </button>
+      </div>
+      @if (!objetivos().length) {
+        <p class="ayuda mt-3">{{ textos.sinNinguno }}</p>
+      }
+    </div>
+
+    @if (!elegido.de_sesion) {
+      <fieldset class="tarjeta">
+        <legend class="lector">{{ textos.objetivos }}</legend>
+        <p class="mb-3" aria-hidden="true">{{ textos.objetivos }}</p>
+        @for (objetivo of objetivos(); track objetivo.id) {
+          <label class="casilla">
+            <input
+              type="checkbox"
+              name="objetivo_de_widget"
+              [checked]="elegido.objetivos.includes(objetivo.id)"
+              [disabled]="peticion.ocupado()"
+              (change)="marcarObjetivo(elegido, objetivo.id)"
+            />
+            <span>{{ objetivo.nombre }}</span>
+          </label>
+        }
+        <div class="acciones mt-3">
+          <button
+            type="button"
+            hlmBtn
+            size="sm"
+            variant="outline"
+            data-sonido="quitar"
+            [disabled]="peticion.ocupado()"
+            (click)="borrar(elegido.id)"
+          >
+            {{ textos.borrar }}
+          </button>
+          <span class="ayuda">{{ textos.ayudaBorrar }}</span>
+        </div>
+      </fieldset>
+    }
+
+    <app-lugar-widget [widget]="elegido.id" />
+  </div>
+} @else {
+  <app-cargando [peticion]="peticion" />
+}
+
+<h3 class="subtitulo comunes">{{ textos.comunes }}</h3>
+<div class="tarjeta filas">
+  <label class="ajuste">
+    <span>
+      {{ textos.bloquear }}
+      <span class="ayuda block">{{ textos.ayudaBloquear }}</span>
+    </span>
+    <input
+      type="checkbox"
+      role="switch"
+      class="interruptor"
+      name="bloquear_widget"
+      [checked]="preferencias().bloquear_widget"
+      (change)="marcar('bloquear_widget', $event)"
+    />
+  </label>
+  <label class="ajuste">
+    <span>
+      {{ textos.opacidad }}
+      <span class="ayuda block">{{ preferencias().opacidad_widget }} %</span>
+    </span>
+    <input
+      type="range"
+      name="opacidad_widget"
+      min="40"
+      max="100"
+      step="5"
+      [value]="preferencias().opacidad_widget"
+      (change)="cambiarOpacidad('opacidad_widget', $event)"
+    />
+  </label>
+  <label class="ajuste">
+    <span>
+      {{ textos.cambiarEncima }}
+      <span class="ayuda block">{{ textos.ayudaCambiarEncima }}</span>
+    </span>
+    <input
+      type="checkbox"
+      role="switch"
+      class="interruptor"
+      name="cambiar_opacidad_encima"
+      [checked]="preferencias().cambiar_opacidad_encima"
+      (change)="marcar('cambiar_opacidad_encima', $event)"
+    />
+  </label>
+  @if (preferencias().cambiar_opacidad_encima) {
+    <label class="ajuste">
+      <span>
+        {{ textos.opacidadEncima }}
+        <span class="ayuda block">{{ preferencias().opacidad_widget_encima }} %</span>
+      </span>
+      <input
+        type="range"
+        name="opacidad_widget_encima"
+        min="40"
+        max="100"
+        step="5"
+        [value]="preferencias().opacidad_widget_encima"
+        (change)="cambiarOpacidad('opacidad_widget_encima', $event)"
+      />
+    </label>
+  }
+</div>

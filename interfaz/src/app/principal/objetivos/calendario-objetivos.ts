@@ -41,9 +41,9 @@ import { ViajeConTeclas } from '../comun/viaje-con-teclas';
 import { Campo, DatosService } from '../datos.service';
 import { Compartidas } from './compartidas';
 import { DetalleDias, SobreObjetivo } from './detalle-dias';
-import { cantidad, queToca, queTocaba, sinReparto } from './frases';
+import { cantidad, queToca, queTocaba, sinReparto } from '../../objetivos/frases';
 import { CasillaDeTodos, EnCalendario, Linea, diceAlgo, linea, trabajoDe } from './lineas';
-import { Libre, MesDeObjetivo, Vuelta } from './tipos';
+import { Libre, MesDeObjetivo, Vuelta } from '../../objetivos/tipos';
 
 /** Un mes ya leído, de un objetivo o de todos. */
 interface Leido {

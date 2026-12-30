@@ -12,18 +12,19 @@ import {
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { TEXTOS } from '../../textos';
-import { EstadoObjetivo as Estado } from './tipos';
+import { COLOR_DE_ESTADO } from '../../objetivos/estados';
+import { EstadoObjetivo as Estado } from '../../objetivos/tipos';
 
-/** El color y el icono de cada estado, de la sección 4 de DESIGN.md. */
-const ASPECTO: Record<Estado, { icono: string; color: string }> = {
-  cumplido: { icono: 'lucideTrophy', color: 'var(--prize)' },
-  por_delante: { icono: 'lucideTrendingUp', color: 'var(--success)' },
-  al_dia: { icono: 'lucideCheck', color: 'var(--primary)' },
-  con_retraso: { icono: 'lucideClock', color: 'var(--warning)' },
-  en_riesgo: { icono: 'lucideTriangleAlert', color: 'var(--destructive)' },
-  agotado: { icono: 'lucideCalendarX', color: 'var(--muted-foreground)' },
-  sin_plazo: { icono: 'lucideInfinity', color: 'var(--muted-foreground)' },
-  por_empezar: { icono: 'lucideCalendarClock', color: 'var(--muted-foreground)' },
+/** El icono de cada estado, de la sección 4 de DESIGN.md. */
+const ICONOS: Record<Estado, string> = {
+  cumplido: 'lucideTrophy',
+  por_delante: 'lucideTrendingUp',
+  al_dia: 'lucideCheck',
+  con_retraso: 'lucideClock',
+  en_riesgo: 'lucideTriangleAlert',
+  agotado: 'lucideCalendarX',
+  sin_plazo: 'lucideInfinity',
+  por_empezar: 'lucideCalendarClock',
 };
 
 /** La insignia que dice cómo va un objetivo. */
@@ -43,8 +44,8 @@ const ASPECTO: Record<Estado, { icono: string; color: string }> = {
     }),
   ],
   template: `
-    <span hlmBadge [style.color]="aspecto[estado()].color">
-      <ng-icon [name]="aspecto[estado()].icono" />{{ textos[estado()] }}
+    <span hlmBadge [style.color]="colores[estado()]">
+      <ng-icon [name]="iconos[estado()]" />{{ textos[estado()] }}
     </span>
   `,
   styles: `
@@ -57,5 +58,6 @@ export class EstadoObjetivo {
   readonly estado = input.required<Estado>();
 
   protected readonly textos = TEXTOS.objetivos.estados;
-  protected readonly aspecto = ASPECTO;
+  protected readonly iconos = ICONOS;
+  protected readonly colores = COLOR_DE_ESTADO;
 }

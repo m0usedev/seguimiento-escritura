@@ -6,11 +6,11 @@ import { Arranque } from './arranque';
 import { Aspecto } from './aspecto';
 import { DiasPapelera } from './dias-papelera';
 import { HitosYMetas } from './hitos-y-metas';
-import { LugarWidget } from './lugar-widget';
 import { SonidoYMovimiento } from './sonido-y-movimiento';
+import { Widgets } from './widgets';
 
 /**
- * Los ajustes: aplicaciones, aspecto, widget, hitos y metas, sonido y movimiento, arranque,
+ * Los ajustes: aplicaciones, aspecto, widgets, hitos y metas, sonido y movimiento, arranque,
  * papelera y copias.
  */
 @Component({
@@ -22,8 +22,8 @@ import { SonidoYMovimiento } from './sonido-y-movimiento';
     Copias,
     DiasPapelera,
     HitosYMetas,
-    LugarWidget,
     SonidoYMovimiento,
+    Widgets,
   ],
   template: `
     <div class="cabecera">
@@ -32,7 +32,7 @@ import { SonidoYMovimiento } from './sonido-y-movimiento';
     <div class="por-piezas grid gap-8">
       <app-aplicaciones />
       <app-aspecto />
-      <app-lugar-widget />
+      <app-widgets />
       <app-hitos-y-metas />
       <app-sonido-y-movimiento ventana="principal" />
       <app-sonido-y-movimiento ventana="widget" />

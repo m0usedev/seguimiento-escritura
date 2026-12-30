@@ -117,6 +117,8 @@ export interface Objetivo extends FichaObjetivo {
   anteriores: Pasado[];
   /** Si la sesión que hay abierta cuenta en él. */
   en_la_sesion: boolean;
+  color_proyecto: string | null;
+  nombre_campo: string | null;
 }
 
 /** Para quién es libre un día, si lo es. */

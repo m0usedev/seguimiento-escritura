@@ -27,6 +27,7 @@
   } @else {
     <div class="grid gap-4">
       <app-recuento class="tarjeta block" [ficha]="leidos.ficha" />
+      <app-para-hoy [sesion]="leidos.ficha.id" />
 
       <form class="tarjeta formulario" #formulario (submit)="guardar($event, leidos.ficha)">
         <app-campos-cierre

@@ -1,19 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
 import { PreferenciasService } from './preferencias.service';
 import { Principal } from './cual-principal';
-import { VENTANA, cargarEstilosPrincipal, prepararVentana } from './ventana';
+import { NOMBRE_VENTANA, VENTANA, cargarEstilosPrincipal, prepararVentana } from './ventana';
 import { Widget } from './widget/widget';
+import { WidgetObjetivos } from './widget-objetivos/widget-objetivos';
 
 /**
- * Componente raíz. Las dos ventanas cargan la misma página (ver `VENTANA`). `@defer` deja la ventana principal en un archivo aparte que el widget no carga.
+ * Componente raíz. Todas las ventanas cargan la misma página (ver `VENTANA`). `@defer` deja la principal y los
+ * widgets de objetivos en archivos aparte, que el widget de la sesión no carga.
  */
 @Component({
   selector: 'app-root',
-  imports: [Principal, Widget],
+  imports: [Principal, Widget, WidgetObjetivos],
   template: `
     @if (esPrincipal) {
       @defer (when lista()) {
         <app-principal />
+      }
+    } @else if (!esDeSesion) {
+      @defer (when lista()) {
+        <app-widget-objetivos />
       }
     } @else if (lista()) {
       <app-widget />
@@ -23,6 +29,7 @@ import { Widget } from './widget/widget';
 export class App {
   private readonly ventana = inject(VENTANA);
   protected readonly esPrincipal = this.ventana === 'principal';
+  protected readonly esDeSesion = inject(NOMBRE_VENTANA) === 'widget';
   /** Las ventanas esperan a tener su aspecto y sus sonidos, para no cambiar de golpe. */
   protected readonly lista = signal(false);
 

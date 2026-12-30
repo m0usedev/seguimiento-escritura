@@ -9,6 +9,15 @@ export const VENTANA = new InjectionToken<Ventana>('ventana', {
 });
 
 /**
+ * El nombre de la ventana en Rust. El widget de la sesión es «widget» y los de objetivos llevan
+ * detrás su número, como «widget-3».
+ */
+export const NOMBRE_VENTANA = new InjectionToken<string>('nombre de la ventana', {
+  providedIn: 'root',
+  factory: () => location.hash.slice(1) || 'widget',
+});
+
+/**
  * Prepara lo común a las dos ventanas: el tema, los muelles y el movimiento reducido. Se
  * llama al construir el componente raíz.
  */

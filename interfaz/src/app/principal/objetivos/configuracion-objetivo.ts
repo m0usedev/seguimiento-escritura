@@ -1,8 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { fechaCorta } from '../../formato';
 import { TEXTOS } from '../../textos';
-import { Unidad, cantidad, conHoras, nombreDePlazo } from './frases';
-import { FichaObjetivo } from './tipos';
+import { Unidad, cantidad, conHoras, nombreDePlazo } from '../../objetivos/frases';
+import { FichaObjetivo } from '../../objetivos/tipos';
 
 const { configuracion: textos, formulario, periodos } = TEXTOS.objetivos;
 

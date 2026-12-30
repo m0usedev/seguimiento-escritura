@@ -31,6 +31,14 @@ import { EdicionService } from './edicion.service';
 import { Proyectos } from './proyectos/proyectos';
 import { Sesiones } from './sesiones/sesiones';
 
+/** En qué apartado se abre cada cosa que se pide desde un widget. */
+const APARTADO_DE: Record<Edicion['tipo'], Apartado> = {
+  plantilla: 'proyectos',
+  proyecto: 'proyectos',
+  objetivo: 'objetivos',
+  widget: 'ajustes',
+};
+
 /** Ventana principal: los apartados a la izquierda, la sesión arriba y uno visible cada vez. */
 @Component({
   selector: 'app-principal',
@@ -116,10 +124,10 @@ export class Principal implements OnInit {
     if (edicion) this.editar(edicion);
   }
 
-  /** Va a la tarjeta del proyecto, que abre el formulario. Su plantilla también está ahí. */
+  /** Va a su apartado, que abre lo pedido. Las plantillas de un proyecto están en su tarjeta. */
   protected editar(edicion: Edicion): void {
     this.aMano.set(false);
-    this.ir('proyectos');
+    this.ir(APARTADO_DE[edicion.tipo]);
     this.edicion.pedida.set(edicion);
   }
 

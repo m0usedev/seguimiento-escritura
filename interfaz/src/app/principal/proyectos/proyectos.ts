@@ -115,6 +115,7 @@ export class Proyectos {
       this.abrirEn(pedida.id, 'editar');
       return;
     }
+    if (pedida.tipo !== 'plantilla') return;
     // La lista de plantillas del proyecto abre después el formulario.
     const plantilla = this.plantillas.todas()?.find(({ id }) => id === pedida.id);
     if (plantilla?.proyecto_id) this.abrirEn(plantilla.proyecto_id, 'plantillas');
