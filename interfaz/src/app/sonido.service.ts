@@ -79,6 +79,26 @@ const SONIDOS = {
     nota(grado(2), { dura: 0.1, vol: 0.34 });
     nota(grado(4), { en: 0.05, dura: 0.16, vol: 0.34 });
   }),
+  /** Un número ha subido o ha bajado: más agudo al subir. */
+  numero: receta('botones', ({ nota, roce }, i) => {
+    roce(2200, { dura: 0.015, vol: 0.2 });
+    nota(grado(i), { dura: 0.05, vol: 0.2 });
+  }),
+  /** El ratón pasa por un día de un calendario. Suave, porque se oyen muchos seguidos. */
+  dia: receta('botones', ({ nota }, i) =>
+    nota(grado(i + 3), { dura: 0.09, vol: 0.09, brillo: 0.1 }),
+  ),
+  /** Se ha cogido algo para arrastrarlo. */
+  coger: receta('botones', ({ nota, roce }) => {
+    roce(1900, { dura: 0.03, vol: 0.3 });
+    nota(300, { dura: 0.08, vol: 0.25, hasta: 420 });
+  }),
+  /** Lo arrastrado pasa por encima de un sitio en el que se puede dejar. */
+  hueco: receta('botones', ({ nota }) => nota(grado(1), { dura: 0.06, vol: 0.16 })),
+  soltar: receta('botones', ({ nota, roce }) => {
+    nota(170, { dura: 0.12, vol: 0.6, hasta: 80, brillo: 0.05 });
+    roce(900, { dura: 0.05, vol: 0.3 });
+  }),
   /** Una barra de nivel ha pasado por uno de sus diez escalones. */
   nivel: receta('botones', ({ nota }, i) => nota(grado(i), { dura: 0.05, vol: 0.18 })),
   hito: receta('hitos', ({ nota }, i) => {

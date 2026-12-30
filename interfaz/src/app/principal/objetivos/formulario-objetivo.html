@@ -1,0 +1,360 @@
+<form class="formulario" #formulario (submit)="enviar($event)" (input)="leer()" (change)="leer()">
+  <label class="campo ancho">
+    {{ comun.nombre }}
+    <input
+      hlmInput
+      name="nombre"
+      required
+      maxlength="120"
+      [placeholder]="textos.ejemplo"
+      [value]="inicial.nombre"
+    />
+  </label>
+  <label class="campo">
+    {{ textos.proyecto }}
+    <select hlmInput name="proyecto">
+      <option value="" [selected]="inicial.proyecto === null">{{ textos.cualquiera }}</option>
+      @for (proyecto of activos(); track proyecto.id) {
+        <option [value]="proyecto.id" [selected]="proyecto.id === inicial.proyecto">
+          {{ proyecto.nombre }}
+        </option>
+      }
+    </select>
+  </label>
+  <div class="campo">
+    <span class="con-info">
+      <label for="objetivo-medida">{{ textos.medida }}</label>
+      <app-info [texto]="textos.info.medida" />
+    </span>
+    <select hlmInput id="objetivo-medida" name="medida">
+      @for (medida of medidas; track medida[0]) {
+        <option [value]="medida[0]" [selected]="medida[0] === inicial.medida">
+          {{ medida[1] }}
+        </option>
+      }
+      <!-- Los campos propios del proyecto, como las páginas -->
+      @for (campo of suyos(); track campo.id) {
+        <option [value]="'campo:' + campo.id" [selected]="campo.id === inicial.campo">
+          {{ campo.nombre }}
+        </option>
+      } @empty {
+        @if (actual()?.proyecto) {
+          <option disabled>{{ textos.sinCampos }}</option>
+        }
+      }
+    </select>
+  </div>
+
+  @if (actual()?.medida !== 'total') {
+    <div class="etiquetas">
+      <app-selector-etiquetas
+        [titulo]="textos.etiquetas"
+        [proyecto]="actual()?.proyecto ?? null"
+        [marcadas]="inicial.etiquetas"
+        (cambio)="leer()"
+      />
+      <p class="ayuda">{{ textos.ayudaEtiquetas }}</p>
+    </div>
+  } @else {
+    <p class="ayuda">{{ textos.ayudaTotal }}</p>
+  }
+
+  <div class="grupo" data-parte="meta">
+    @if (actual()?.medida === 'tiempo') {
+      <label class="campo">
+        {{ textos.metaHoras }}
+        <input
+          hlmInput
+          name="meta_horas"
+          type="number"
+          min="0"
+          step="1"
+          required
+          [value]="tiempoInicial().horas"
+        />
+      </label>
+      <label class="campo">
+        {{ textos.metaMinutos }}
+        <input
+          hlmInput
+          name="meta_minutos"
+          type="number"
+          min="0"
+          max="59"
+          step="1"
+          required
+          [value]="tiempoInicial().minutos"
+        />
+      </label>
+    } @else {
+      <label class="campo">
+        {{ textos.meta }}
+        <input
+          hlmInput
+          name="meta"
+          type="number"
+          min="1"
+          step="1"
+          required
+          [value]="metaInicial(false)"
+        />
+      </label>
+    }
+    <div class="campo">
+      <span class="con-info">
+        <label for="objetivo-periodo">{{ textos.periodo }}</label>
+        <app-info [texto]="textos.info.periodo" />
+      </span>
+      <select hlmInput id="objetivo-periodo" name="periodo">
+        @for (periodo of periodos; track periodo[0]) {
+          <option [value]="periodo[0]" [selected]="periodo[0] === inicial.periodo">
+            {{ periodo[1] }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <span class="con-info">
+        <label for="objetivo-desde">{{ textos.desde }}</label>
+        <app-info [texto]="textos.info.desde" />
+      </span>
+      <app-campo-fecha identificador="objetivo-desde" nombre="desde" [valor]="inicial.desde" />
+    </div>
+  </div>
+
+  @if (actual()?.periodo === 'unico') {
+    <fieldset data-parte="plazos">
+      <legend class="rotulo">{{ textos.plazos }}</legend>
+      <p class="ayuda">{{ textos.ayudaPlazos }}</p>
+      <div class="plazo">
+        <label class="casilla">
+          <input
+            name="con_fecha"
+            type="checkbox"
+            [checked]="marcado('fecha')"
+            (change)="marcarPlazo('fecha', conFecha.checked)"
+            #conFecha
+          />
+          {{ textos.fecha }}
+        </label>
+        <app-info [texto]="textos.info.fecha" />
+        @if (marcado('fecha')) {
+          <app-campo-fecha
+            class="despliega"
+            nombre="fecha"
+            [etiqueta]="textos.fecha"
+            [minimo]="actual()?.desde"
+            [valor]="valorDe('fecha')"
+            #fecha
+          />
+          <label class="junto ayuda despliega">
+            {{ textos.enDias }}
+            <input
+              hlmInput
+              type="number"
+              min="1"
+              max="36525"
+              step="1"
+              [value]="diasHasta()"
+              (input)="ponerDias(fecha, enDias.value)"
+              #enDias
+            />
+          </label>
+        }
+      </div>
+      @for (tipo of plazosPosibles(); track tipo) {
+        <div class="plazo">
+          <label class="casilla">
+            <input
+              type="checkbox"
+              [name]="'con_' + tipo"
+              [checked]="marcado(tipo)"
+              (change)="marcarPlazo(tipo, casilla.checked)"
+              #casilla
+            />
+            {{ nombresDePlazo[tipo].casilla }}
+          </label>
+          <app-info [texto]="textos.info[tipo]" />
+          @if (marcado(tipo)) {
+            <input
+              hlmInput
+              class="despliega"
+              type="number"
+              min="1"
+              step="1"
+              required
+              [name]="tipo"
+              [attr.aria-label]="nombresDePlazo[tipo].campo"
+              [value]="valorDe(tipo)"
+            />
+          }
+        </div>
+      }
+      <div class="plazo">
+        <label class="casilla">
+          <input
+            name="con_ritmo"
+            type="checkbox"
+            [checked]="marcado('ritmo')"
+            (change)="marcarPlazo('ritmo', conRitmo.checked)"
+            #conRitmo
+          />
+          {{ textos.conRitmo }}
+        </label>
+        <app-info [texto]="textos.info.ritmo" />
+        @if (marcado('ritmo')) {
+          <label class="campo despliega">
+            {{ actual()?.medida === 'tiempo' ? textos.cantidadMinutos : textos.cantidad }}
+            <input
+              hlmInput
+              name="ritmo_cantidad"
+              type="number"
+              min="1"
+              step="1"
+              required
+              [value]="ritmoInicial()?.valor ?? ''"
+            />
+          </label>
+          <label class="campo despliega">
+            {{ textos.cada }}
+            <select hlmInput name="ritmo_cada">
+              <option value="dia" [selected]="ritmoInicial()?.tipo !== 'ritmo_semanal'">
+                {{ textos.dia }}
+              </option>
+              <option value="semana" [selected]="ritmoInicial()?.tipo === 'ritmo_semanal'">
+                {{ textos.semana }}
+              </option>
+            </select>
+          </label>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <fieldset class="semana" data-parte="semana">
+    <legend class="rotulo">{{ textos.diasEscritura }}</legend>
+    @for (dia of textos.dias; track dia; let i = $index) {
+      <label class="casilla">
+        <input type="checkbox" name="semana" [value]="i" [checked]="inicial.semana[i]" />
+        {{ dia }}
+      </label>
+    }
+  </fieldset>
+  <div class="campo">
+    <span class="con-info">
+      <label for="objetivo-minutos">{{ textos.minutosSesion }}</label>
+      <app-info [texto]="textos.info.minutosSesion" />
+    </span>
+    <input
+      hlmInput
+      id="objetivo-minutos"
+      name="minutos_sesion"
+      type="number"
+      min="1"
+      max="1440"
+      step="1"
+      required
+      [value]="inicial.minutos_sesion"
+    />
+  </div>
+  @if (pideRitmo()) {
+    <label class="campo">
+      {{ textos.ritmo }}
+      <input
+        hlmInput
+        name="ritmo"
+        type="number"
+        min="1"
+        step="1"
+        [value]="inicial.ritmo_a_mano ?? ''"
+      />
+    </label>
+    <p class="ayuda">{{ textos.ayudaRitmo }}</p>
+  }
+
+  @if (actual()?.medida !== 'total') {
+    <details [open]="conFiltros">
+      <summary class="subtitulo" data-sonido="abrir">{{ textos.filtros }}</summary>
+      <div class="formulario despliega">
+        <label class="campo">
+          {{ textos.plantilla }}
+          <select hlmInput name="plantilla">
+            <option value="">{{ textos.cualquiera }}</option>
+            @for (plantilla of plantillasSuyas(); track plantilla.id) {
+              <option [value]="plantilla.id" [selected]="plantilla.id === inicial.plantilla">
+                {{ plantilla.nombre }}
+              </option>
+            }
+          </select>
+        </label>
+        <label class="campo">
+          {{ textos.aplicacion }}
+          <select hlmInput name="aplicacion">
+            <option value="">{{ textos.cualquiera }}</option>
+            @for (aplicacion of deEscritura(); track aplicacion.id) {
+              <option [value]="aplicacion.id" [selected]="aplicacion.id === inicial.aplicacion">
+                {{ aplicacion.nombre }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (actual()?.aplicacion) {
+          <p class="ayuda">{{ textos.ayudaAplicacion }}</p>
+        }
+      </div>
+    </details>
+  }
+  <details>
+    <summary class="subtitulo" data-sonido="abrir">{{ textos.aspecto }}</summary>
+    <div class="formulario despliega">
+      <label class="campo">
+        {{ textos.formato }}
+        <select hlmInput name="formato">
+          @for (formato of formatos; track formato[0]) {
+            <option [value]="formato[0]" [selected]="formato[0] === inicial.formato">
+              {{ formato[1] }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="casilla">
+        <input name="con_color" type="checkbox" [checked]="inicial.color !== null" />
+        {{ textos.colorPropio }}
+      </label>
+      @if (actual()?.color; as color) {
+        <label class="campo">
+          {{ textos.color }}
+          <input hlmInput name="color" type="color" [value]="inicial.color ?? color" />
+        </label>
+      } @else {
+        <p class="ayuda">{{ textos.ayudaColor }}</p>
+      }
+    </div>
+  </details>
+
+  <section class="prueba" aria-live="polite">
+    <div class="fila">
+      <h3 class="subtitulo">{{ textos.plan }}</h3>
+      @if (!motivo() && situacion()?.plazos?.length === 1) {
+        <app-estado-objetivo [estado]="situacion()!.estado" />
+      }
+    </div>
+    @if (motivo(); as motivo) {
+      <p class="ayuda">{{ motivo }}</p>
+    } @else if (situacion(); as situacion) {
+      <app-plan-objetivo
+        [situacion]="situacion"
+        [unidad]="unidad()"
+        [periodo]="actual()?.periodo ?? 'unico'"
+        [minutosSesion]="actual()?.minutos_sesion ?? 30"
+      />
+    }
+  </section>
+
+  <div class="acciones">
+    <button type="submit" hlmBtn [disabled]="ocupado()">{{ textos.guardar }}</button>
+    <button type="button" hlmBtn variant="ghost" data-sonido="cerrar" (click)="cancelar.emit()">
+      {{ comun.cancelar }}
+    </button>
+  </div>
+</form>

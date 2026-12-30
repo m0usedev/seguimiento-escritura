@@ -1,0 +1,74 @@
+<div class="cabecera">
+  <div class="nombre">
+    <button
+      type="button"
+      hlmBtn
+      variant="ghost"
+      size="icon"
+      data-sonido="pestana"
+      data-pasar="-1"
+      [attr.aria-label]="textos.anterior"
+      [title]="textos.anterior"
+      (click)="ir(-1)"
+    >
+      <ng-icon name="lucideChevronLeft" />
+    </button>
+    <h3 class="subtitulo" aria-live="polite">{{ titulo() }}</h3>
+    <button
+      type="button"
+      hlmBtn
+      variant="ghost"
+      size="icon"
+      data-sonido="pestana"
+      data-pasar="1"
+      [attr.aria-label]="textos.siguiente"
+      [title]="textos.siguiente"
+      (click)="ir(1)"
+    >
+      <ng-icon name="lucideChevronRight" />
+    </button>
+  </div>
+  <!-- Lo que cada calendario ponga al lado del nombre del mes -->
+  <ng-content />
+</div>
+
+<div class="rejilla iniciales" aria-hidden="true">
+  @for (inicial of textos.dias; track $index) {
+    <span class="rotulo">{{ inicial }}</span>
+  }
+</div>
+
+<div class="marco" [style.--sentido]="visible().sentido">
+  <!-- Un solo elemento en una lista: al cambiar de mes, el viejo sale y el nuevo entra -->
+  @for (uno of [visible()]; track uno.primero) {
+    <div class="rejilla" animate.enter="llega-mes" animate.leave="se-va-mes">
+      @for (casilla of uno.casillas; track casilla.dia; let primero = $first) {
+        <button
+          type="button"
+          [class]="'dia ' + (casilla.clases ?? '')"
+          [attr.data-dia]="casilla.dia"
+          [attr.data-sonido]="casilla.sonido"
+          [attr.aria-pressed]="casilla.pulsada"
+          [attr.aria-label]="casilla.nombre"
+          [attr.aria-current]="casilla.dia === hoy() ? 'date' : null"
+          [title]="casilla.nombre"
+          [disabled]="casilla.desactivada"
+          [tabindex]="casilla.dia === entrada() ? 0 : -1"
+          [style.grid-column-start]="primero ? columna(casilla.dia) : null"
+          (pointerenter)="sonar($event, casilla)"
+          (pointerdown)="coger($event, casilla.dia)"
+          (click)="elegir($event, casilla.dia)"
+          (keydown)="atenderTecla($event, casilla.dia)"
+        >
+          <span>{{ +casilla.dia.slice(8) }}</span>
+          @if (contenido(); as contenido) {
+            <ng-container
+              [ngTemplateOutlet]="contenido"
+              [ngTemplateOutletContext]="{ $implicit: casilla }"
+            />
+          }
+        </button>
+      }
+    </div>
+  }
+</div>

@@ -13,11 +13,14 @@ pub mod copias;
 mod error;
 pub mod etiquetas;
 pub mod historial;
+pub mod objetivos;
 pub mod papelera;
 pub mod plantillas;
+pub mod procedencia;
 pub mod proyectos;
 pub mod registros;
 pub mod sesiones;
+pub mod traslados;
 pub mod widgets;
 
 pub use base::Base;

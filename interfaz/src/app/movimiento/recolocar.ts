@@ -27,7 +27,13 @@ export class Recolocar {
       attributes: true,
       attributeFilter: ['class'],
     });
-    inject(DestroyRef).onDestroy(() => observador.disconnect());
+    // Al terminar de abrirse algo, se apunta dónde ha quedado cada uno.
+    const apuntar = () => (this.sitios = this.medir());
+    this.lista.addEventListener('animationend', apuntar);
+    inject(DestroyRef).onDestroy(() => {
+      observador.disconnect();
+      this.lista.removeEventListener('animationend', apuntar);
+    });
   }
 
   private recolocar(): void {
@@ -36,7 +42,8 @@ export class Recolocar {
     this.sitios = this.medir();
     this.ancho = this.lista.clientWidth;
     // Si ha cambiado el tamaño de la ventana, cada cosa ya está donde tiene que estar.
-    if (quieto() || this.ancho !== anchoAntes) return;
+    // Y si algo de la lista se está abriendo, él mismo empuja a los demás.
+    if (quieto() || this.ancho !== anchoAntes || this.abriendose()) return;
     for (const [elemento, sitio] of this.sitios) {
       const distancia = (antes.get(elemento) ?? sitio) - sitio;
       if (!distancia) continue;
@@ -46,6 +53,11 @@ export class Recolocar {
         460,
       );
     }
+  }
+
+  private abriendose(): boolean {
+    const abiertos = [...this.lista.querySelectorAll('.crece')];
+    return abiertos.some((uno) => uno.getAnimations().length);
   }
 
   private medir(): Map<HTMLElement, number> {

@@ -27,6 +27,9 @@ const AVISO_SESION: &str = "sesion";
 /// Nombre del aviso de que hay un hito o una meta que celebrar.
 const AVISO_RECOMPENSA: &str = "recompensa";
 
+/// Nombre del aviso de que se ha guardado lo escrito: los objetivos pueden haber avanzado.
+const AVISO_GUARDADO: &str = "guardado";
+
 /// Las cifras se envían a la interfaz una vez por segundo como mucho.
 const ENTRE_AVISOS: Duration = Duration::from_secs(1);
 
@@ -337,6 +340,7 @@ impl Hilo {
         });
         if resultado.is_ok() {
             sesion.dar_por_guardado();
+            let _ = self.aplicacion.emit(AVISO_GUARDADO, ());
         }
         self.fallo_al_guardar = resultado.is_err();
         resultado

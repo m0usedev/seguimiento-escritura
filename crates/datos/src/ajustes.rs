@@ -83,6 +83,8 @@ pub struct Preferencias {
     pub opacidad_widget_encima: i64,
     /// No se puede arrastrar, para no moverlo sin querer.
     pub bloquear_widget: bool,
+    /// Si se ve el calendario en el apartado de los objetivos.
+    pub calendario_objetivos: bool,
     /// Los días que lo borrado aguanta en la papelera.
     pub dias_papelera: i64,
 }
@@ -112,6 +114,7 @@ impl Default for Preferencias {
             cambiar_opacidad_encima: false,
             opacidad_widget_encima: 100,
             bloquear_widget: false,
+            calendario_objetivos: true,
             dias_papelera: 5,
         }
     }
@@ -179,6 +182,8 @@ impl Base {
             opacidad_widget_encima: self
                 .numero("opacidad_widget_encima", fabrica.opacidad_widget_encima)?,
             bloquear_widget: self.si_o_no("bloquear_widget", fabrica.bloquear_widget)?,
+            calendario_objetivos: self
+                .si_o_no("calendario_objetivos", fabrica.calendario_objetivos)?,
             dias_papelera: self.numero("dias_papelera", fabrica.dias_papelera)?,
         })
     }
@@ -236,6 +241,10 @@ impl Base {
             ),
             ("opacidad_widget_encima", nuevas.opacidad_widget_encima),
             ("bloquear_widget", i64::from(nuevas.bloquear_widget)),
+            (
+                "calendario_objetivos",
+                i64::from(nuevas.calendario_objetivos),
+            ),
             ("dias_papelera", nuevas.dias_papelera),
         ] {
             self.guardar_ajuste(clave, &valor.to_string())?;
@@ -315,6 +324,7 @@ mod pruebas {
             cambiar_opacidad_encima: true,
             opacidad_widget_encima: 90,
             bloquear_widget: true,
+            calendario_objetivos: false,
             dias_papelera: 30,
             ..Preferencias::default()
         };

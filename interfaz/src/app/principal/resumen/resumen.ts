@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, desdeCampo, paraCampo } from '../../formato';
 import { volar } from '../../movimiento/volar';
 import { NucleoService } from '../../nucleo.service';
@@ -10,10 +9,12 @@ import { CamposCierre } from '../campos/cierre';
 import { CifrasSesion } from '../campos/cifras-sesion';
 import { Reparto } from '../campos/reparto';
 import { Cargando } from '../comun/cargando';
+import { CampoFecha } from '../comun/campo-fecha';
 import { Fallo } from '../comun/fallo';
 import { Campo, DatosService, DetalleSesion, FichaSesion } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { leerCierre, leerFormulario } from '../formularios';
+import { Compartidas } from '../objetivos/compartidas';
 import { Recuento } from './recuento';
 
 /** Lo que se enseña de la sesión que acaba de terminar. */
@@ -30,12 +31,13 @@ interface Datos {
 @Component({
   selector: 'app-resumen',
   imports: [
+    CampoFecha,
     CamposCierre,
     Cargando,
     CifrasSesion,
+    Compartidas,
     Fallo,
     HlmButtonImports,
-    HlmInputImports,
     Recuento,
     Reparto,
   ],

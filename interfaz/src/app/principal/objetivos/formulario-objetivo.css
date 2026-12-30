@@ -1,0 +1,69 @@
+/* Lo que se rellena seguido va en su propia fila */
+.grupo,
+fieldset,
+details,
+.prueba {
+  flex-basis: 100%;
+}
+
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+/* Para qué parte del proyecto es */
+.etiquetas {
+  display: grid;
+  gap: 4px;
+  flex-basis: 100%;
+}
+
+.semana {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+/* Un plazo: su casilla y, al marcarla, lo que hay que rellenar */
+.plazo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 44px;
+}
+
+.plazo > .casilla {
+  min-width: 200px;
+}
+
+.plazo app-campo-fecha,
+.plazo > input,
+.plazo > .campo > input {
+  width: 144px;
+}
+
+.plazo > app-info {
+  margin-left: -16px;
+}
+
+.junto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-basis: auto;
+}
+
+.plazo .junto input {
+  width: 88px;
+}
+
+/* Cómo quedaría: hundido en la tarjeta, porque no es un campo más */
+.prueba {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--background);
+}

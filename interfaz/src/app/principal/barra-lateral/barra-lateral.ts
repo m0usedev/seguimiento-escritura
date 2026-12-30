@@ -5,6 +5,7 @@ import {
   lucideClock,
   lucidePictureInPicture2,
   lucideSlidersHorizontal,
+  lucideTarget,
   lucideTrash2,
   lucideVolume2,
   lucideVolumeX,
@@ -13,10 +14,11 @@ import { Indicador } from '../../movimiento/indicador';
 import { TEXTOS } from '../../textos';
 
 /** Los apartados, de arriba abajo. */
-export const APARTADOS = ['sesiones', 'proyectos', 'papelera', 'ajustes'] as const;
+export const APARTADOS = ['objetivos', 'sesiones', 'proyectos', 'papelera', 'ajustes'] as const;
 export type Apartado = (typeof APARTADOS)[number];
 
 const ICONOS: Record<Apartado, string> = {
+  objetivos: 'lucideTarget',
   sesiones: 'lucideClock',
   proyectos: 'lucideBookOpen',
   papelera: 'lucideTrash2',
@@ -36,6 +38,7 @@ const ICONOS: Record<Apartado, string> = {
       lucideClock,
       lucidePictureInPicture2,
       lucideSlidersHorizontal,
+      lucideTarget,
       lucideTrash2,
       lucideVolume2,
       lucideVolumeX,

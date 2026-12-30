@@ -227,6 +227,7 @@ describe('Principal', () => {
     datos.ficha.mockResolvedValue(ficha);
     datos.detalle.mockResolvedValue(detalle);
     datos.papelera.mockResolvedValue([]);
+    datos.compartidas.mockResolvedValue([]);
     nucleo.recogerEdicion.mockResolvedValue(null);
     datos.copias.mockResolvedValue({ carpeta: 'D:\\copias', ultima: '2026-12-24', fallo: null });
     TestBed.configureTestingModule({
@@ -629,6 +630,7 @@ describe('Principal', () => {
       (b) => b.textContent!.trim() === 'Vaciar papelera',
     );
     datos.papelera.mockResolvedValue([]);
+    datos.compartidas.mockResolvedValue([]);
     confirmar.click();
     await esperar();
     expect(datos.vaciarPapelera).toHaveBeenCalledOnce();
@@ -1018,7 +1020,7 @@ describe('Principal', () => {
 
   it('cada botón suena según lo que hace', async () => {
     await irA('ajustes');
-    expect(sonido.tocar).toHaveBeenLastCalledWith('pestana', 3);
+    expect(sonido.tocar).toHaveBeenLastCalledWith('pestana', 4);
     await pulsar('Copiar ahora');
     expect(sonido.tocar).toHaveBeenLastCalledWith('pulsar', 0);
   });

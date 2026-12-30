@@ -78,10 +78,15 @@
         </div>
         @if (abierto('a-mano', proyecto.id)) {
           <form class="formulario despliega" (submit)="guardarAMano($event, proyecto.id)">
-            <label class="campo">
-              {{ textos.dia }}
-              <input hlmInput name="dia" type="date" required [value]="hoy()" [max]="hoy()" />
-            </label>
+            <div class="campo">
+              <label [for]="'dia-' + proyecto.id">{{ textos.dia }}</label>
+              <app-campo-fecha
+                nombre="dia"
+                [identificador]="'dia-' + proyecto.id"
+                [valor]="hoy()"
+                [maximo]="hoy()"
+              />
+            </div>
             <label class="campo">
               {{ textos.cantidad }}
               <input hlmInput name="palabras" type="number" step="1" required />

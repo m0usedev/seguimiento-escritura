@@ -68,7 +68,8 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Ajustes | Aplicaciones, aspecto, widget, hitos y metas, sonido y movimiento, arranque, papelera y copias |
 
 - Al pie de la barra lateral, separados de los apartados, un botón silencia todo y otro muestra u oculta el widget.
-- Tamaño mínimo de la ventana: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
+- La ventana se abre a 1200 x 840, o a lo que quepa en la pantalla. Tamaño mínimo: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
+- Objetivos va en dos columnas: el calendario fijo a la izquierda y la lista a la derecha. Con menos de 840 px para el contenido, el calendario va encima.
 - Apartado vacío: una frase que explica qué aparecerá y el botón para empezar.
 - Carga: si tarda menos de 300 ms no se muestra nada; si tarda más, un esqueleto con la forma del contenido.
 - Error: qué ha pasado, si se ha perdido algo y qué hacer.
@@ -152,6 +153,19 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Con retraso | `--warning` | `clock` |
 | En riesgo | `--destructive` | `triangle-alert` |
 | Plazo agotado | `--muted-foreground` | `calendar-x` |
+| Cumplido | `--prize` | `trophy` |
+| Por empezar | `--muted-foreground` | `calendar-clock` |
+
+- La barra tiene el color del objetivo y pasa al de premio al cumplirse. Una raya marca dónde se debería ir hoy. Al pasar del 100 %, la barra entera es lo hecho y la raya señala dónde estaba la meta.
+- La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
+- En los calendarios de objetivos, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera. Lo que toca, una diana, y su día va teñido con `--primary`.
+- Cada objetivo lleva una letra además de su color, porque varios pueden compartirlo: la misma en su tarjeta, en los días y en el detalle. En un día solo salen los que tienen algo que decir, y al pulsar la letra se va a su tarjeta. Como un botón no puede llevar otro dentro, con el teclado se va desde el detalle.
+- El trabajo de varios días juntos lleva unas capas. Lo que tocaba un día pasado y no se hizo, solo el contorno, discontinuo y apagado: informa, no riñe.
+- Debajo del calendario, una leyenda dice qué es cada icono y, detrás, «Cómo se usa el calendario» despliega una lista. Está plegado hasta que se abre. Los nombres de los objetivos salen en el detalle del día.
+- En el detalle de un día, cada objetivo se arrastra al calendario y tiene una ✕ que lo quita de ese día. Los quitados salen al final, con «Devolver».
+- En los calendarios de objetivos, hoy lleva el número relleno y los días elegidos, el borde.
+- Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows.
+- Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.
 
 ### Tipografía y forma
 
@@ -211,17 +225,21 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 | Mostrar el widget | Se monta: la placa se abre, cada pieza llega desde su lado y encaja con un rebote, y al final el conjunto da un golpe pequeño | 820 ms, con 45 ms entre piezas. Se puede usar desde el principio |
 | Quitar el widget | Las piezas se sueltan y la placa se pliega | 270 ms |
 | Abrir un desplegable | Las opciones bajan desde el campo y la flecha da la vuelta | 240 ms |
-| Desplegar un objetivo | Crece la tarjeta y su contenido entra en cascada | 500 ms |
+| Abrir o cerrar algo que empuja lo de debajo, como un calendario o el plan | Crece hasta lo que mide, con los datos ya leídos, y se recoge al cerrar. Un solo movimiento: lo de debajo no se recoloca por su cuenta | 680 ms y 480 ms |
+| Arrastrar un día | Una copia sigue al puntero, el hueco se señala y al soltarla cae en él. Sobre un botón de mes, se pasa de mes | 520 ms al caer |
+| Mostrar u ocultar el calendario de los objetivos | La lista le hace sitio mientras aparece. Con la ventana estrecha, crece encima de ella | 680 ms y 480 ms |
 | Cambiar de mes | El calendario se desliza en el sentido del tiempo | 460 ms |
 | Cambiar datos de una gráfica | Las barras pasan de un valor a otro, sin volver a cero | 650 ms |
 | Cambiar una cifra | Rodillos: solo giran los dígitos que cambian | 600 ms |
 | Finalizar una sesión | La cifra vuela en arco hasta la pestaña «Sesiones» | 620 ms |
 
-- Dos muelles para todo, escritos con `linear()`: uno firme, sin rebote visible, para desplazar; otro con rebote, para botones, interruptores y premios.
+- Dos muelles para todo, escritos con `linear()`: uno firme, sin rebote visible, para desplazar; otro con rebote, para botones, interruptores y premios. Solo lo que se abre empujando lo de debajo usa otra curva, que arranca despacio: puede recorrer media pantalla.
 - **La interfaz nunca espera a una animación.** Se puede pulsar otra cosa a mitad, y el movimiento sigue desde donde estaba.
 - Al recolocar elementos se usa FLIP: medir, cambiar, volver a medir y animar la diferencia. En Angular, después de que se pinte el cambio (`afterNextRender`).
 - Se animan `transform`, `opacity` y `clip-path`. La única excepción es el alto de un desplegable, con `grid-template-rows`.
-- Todo lo que se arrastra se puede mover también con las flechas del teclado.
+- En un calendario, las flechas del teclado pasan de un día a otro.
+- Todo lo que se arrastra se puede mover también con las flechas del teclado. Si al caer se suma a lo que hay, con Ctrl pulsado se elige el sitio y cae al soltar Ctrl: así no se queda en los sitios por los que pasa.
+- Al arrastrar cerca del borde de lo que se desplaza, se desplaza solo.
 - Nada se anima en bucle. Al terminar un efecto, sus elementos se eliminan.
 - ECharts anima sus propias gráficas: usa `animationDurationUpdate: 650` y una curva sin rebote para que vaya acorde.
 - En el widget, los datos se actualizan como mucho una vez por segundo. Una recompensa puede animarse durante su duración, y después el consumo vuelve a cero.
@@ -232,6 +250,9 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Ajustes, por separado para la ventana principal y para el widget: sonido activado o no, volumen y los grupos de cada una. El widget tiene hitos, premios y botones; la ventana, premios y botones.
 - De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, casillas, desplegables, barras de nivel, arrastrar, seleccionar días y borrar.
 - Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Un desplegable suena al abrirlo, al pasar por cada opción y al elegir. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
+- Un número suena al cambiarlo con sus flechas o con la rueda: más agudo si sube. La rueda solo actúa en el campo en el que se está, para no cambiar nada sin querer al bajar por la página.
+- Al pasar el ratón por los días de un calendario suena una nota suave, más aguda cuanto más avanza la semana.
+- En un calendario suena elegir un día, marcarlo o desmarcarlo como libre y pasar de mes. Al arrastrar un día suenan cogerlo, cada hueco por el que pasa y soltarlo.
 - **Nunca** suena cada palabra ni cada tecla.
 - Las alarmas de las metas mantienen su propio ajuste. Si una alarma y un premio coinciden, suena solo la alarma.
 - Ningún sonido informa por sí solo: siempre hay algo en pantalla que dice lo mismo.

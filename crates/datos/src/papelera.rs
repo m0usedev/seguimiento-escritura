@@ -7,6 +7,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+use crate::objetivos::comprobar_sin_objetivos;
 use crate::sesiones::{conservar_el_siguiente_total, fin_de};
 use crate::{Base, ErrorDatos, Resultado};
 
@@ -21,12 +22,14 @@ pub enum Tipo {
     Plantilla,
     Etiqueta,
     Campo,
+    Objetivo,
     Proyecto,
 }
 
 /// Todos los tipos en el orden en que se eliminan. Los proyectos van al final, porque se
 /// llevan las sesiones que les queden.
-const TIPOS: [Tipo; 5] = [
+const TIPOS: [Tipo; 6] = [
+    Tipo::Objetivo,
     Tipo::Sesion,
     Tipo::Plantilla,
     Tipo::Etiqueta,
@@ -42,6 +45,7 @@ impl Tipo {
             Self::Plantilla => "plantilla",
             Self::Etiqueta => "etiqueta",
             Self::Campo => "campo",
+            Self::Objetivo => "objetivo",
             Self::Proyecto => "proyecto",
         }
     }
@@ -55,7 +59,7 @@ pub struct Borrado {
     /// El suyo o, en una sesión, el de su proyecto.
     pub nombre: String,
     pub color: Option<String>,
-    /// De qué proyecto es, si es un campo, o una etiqueta o una plantilla de uno.
+    /// De qué proyecto es, si es un campo, o una etiqueta, una plantilla o un objetivo de uno.
     pub proyecto: Option<String>,
     pub borrado_en: i64,
     /// Desde cuándo se elimina para siempre.
@@ -70,23 +74,27 @@ pub struct Borrado {
 
 /// Todo lo que hay, con las mismas columnas para todos los tipos.
 const TODO: &str = "
-    SELECT 0 AS tipo, s.id, p.nombre, p.color, unixepoch(s.borrado_en) AS borrado_s,
+    SELECT 1 AS tipo, s.id, p.nombre, p.color, unixepoch(s.borrado_en) AS borrado_s,
       unixepoch(s.inicio) AS inicio_s,
       (SELECT coalesce(sum(r.escritas + r.pegadas - r.borradas), 0)
         FROM registro_palabras r WHERE r.sesion_id = s.id) AS palabras,
       NULL AS sesiones, NULL AS proyecto
     FROM sesion s JOIN proyecto p ON p.id = s.proyecto_id WHERE s.borrado_en IS NOT NULL
     UNION ALL
-    SELECT 1, t.id, t.nombre, p.color, unixepoch(t.borrado_en), NULL, NULL, NULL, p.nombre
+    SELECT 2, t.id, t.nombre, p.color, unixepoch(t.borrado_en), NULL, NULL, NULL, p.nombre
     FROM plantilla t LEFT JOIN proyecto p ON p.id = t.proyecto_id WHERE t.borrado_en IS NOT NULL
     UNION ALL
-    SELECT 2, e.id, e.nombre, p.color, unixepoch(e.borrado_en), NULL, NULL, NULL, p.nombre
+    SELECT 3, e.id, e.nombre, p.color, unixepoch(e.borrado_en), NULL, NULL, NULL, p.nombre
     FROM etiqueta e LEFT JOIN proyecto p ON p.id = e.proyecto_id WHERE e.borrado_en IS NOT NULL
     UNION ALL
-    SELECT 3, c.id, c.nombre, p.color, unixepoch(c.borrado_en), NULL, NULL, NULL, p.nombre
+    SELECT 4, c.id, c.nombre, p.color, unixepoch(c.borrado_en), NULL, NULL, NULL, p.nombre
     FROM campo c JOIN proyecto p ON p.id = c.proyecto_id WHERE c.borrado_en IS NOT NULL
     UNION ALL
-    SELECT 4, p.id, p.nombre, p.color, unixepoch(p.borrado_en), NULL,
+    SELECT 0, o.id, o.nombre, coalesce(o.color, p.color), unixepoch(o.borrado_en), NULL, NULL,
+      NULL, p.nombre
+    FROM objetivo o LEFT JOIN proyecto p ON p.id = o.proyecto_id WHERE o.borrado_en IS NOT NULL
+    UNION ALL
+    SELECT 5, p.id, p.nombre, p.color, unixepoch(p.borrado_en), NULL,
       p.palabras_iniciales + (SELECT coalesce(sum(r.escritas + r.pegadas - r.borradas), 0)
         FROM registro_palabras r LEFT JOIN sesion s ON s.id = r.sesion_id
         WHERE r.proyecto_id = p.id AND s.borrado_en IS NULL),
@@ -127,7 +135,16 @@ impl Base {
                 fin_de(&self.conexion, id)?;
             }
             Tipo::Proyecto => comprobar_sin_abiertas(&self.conexion, id)?,
-            Tipo::Plantilla | Tipo::Etiqueta | Tipo::Campo => {}
+            Tipo::Plantilla => {
+                comprobar_sin_objetivos(&self.conexion, "o.plantilla_id = ?1", id)?;
+            }
+            Tipo::Etiqueta => comprobar_sin_objetivos(
+                &self.conexion,
+                "o.id IN (SELECT objetivo_id FROM objetivo_etiqueta WHERE etiqueta_id = ?1)",
+                id,
+            )?,
+            Tipo::Campo => comprobar_sin_objetivos(&self.conexion, "o.campo_id = ?1", id)?,
+            Tipo::Objetivo => {}
         }
         self.conexion.execute(
             &format!(
@@ -267,9 +284,11 @@ fn eliminar_uno(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
         Tipo::Proyecto => &[
             "DELETE FROM registro_palabras WHERE proyecto_id = ?1",
             "DELETE FROM sesion WHERE proyecto_id = ?1",
+            // Antes que las plantillas, porque pueden depender de una.
+            "DELETE FROM objetivo WHERE proyecto_id = ?1",
             "DELETE FROM plantilla WHERE proyecto_id = ?1",
         ],
-        Tipo::Plantilla | Tipo::Etiqueta | Tipo::Campo => &[],
+        Tipo::Plantilla | Tipo::Etiqueta | Tipo::Campo | Tipo::Objetivo => &[],
     };
     for orden in antes {
         conexion.execute(orden, [id])?;

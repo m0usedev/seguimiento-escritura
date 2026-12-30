@@ -13,6 +13,9 @@
   <main #contenido [style.--sentido]="sentido()">
     <app-fallo [texto]="peticion.fallo()" />
     @switch (actual()) {
+      @case ('objetivos') {
+        <app-objetivos class="apartado" animate.leave="se-va" />
+      }
       @case ('sesiones') {
         <app-sesiones
           class="apartado"

@@ -1,5 +1,38 @@
 # Cambios
 
+## v0.3.6 (30 de diciembre de 2026)
+
+Objetivos.
+
+- Apartado nuevo, «Objetivos». Cada uno mide palabras, tiempo, sesiones, días escritos o un
+  campo tuyo, una sola vez o cada día, semana o mes, y avanza solo mientras escribes.
+- Puede tener varios plazos a la vez: una fecha, unas horas, unas sesiones, unos días de
+  escritura o un ritmo fijo. Mientras lo rellenas ves cómo queda el plan.
+- Una raya en la barra marca dónde deberías ir hoy, y el objetivo dice si vas por delante, al
+  día, con retraso o en riesgo, cuánto te queda hoy y cuándo acabarías a tu ritmo.
+- Puede ser para una parte de un proyecto, como las páginas de «borrador-1».
+- Al lado de la lista, un calendario enseña qué te toca cada día, de todos los objetivos o de uno.
+  Pulsa un día para ver su detalle, o varios con Mayús, y márcalos como libres. Al arrastrar un día
+  a otro los cambias entre sí, y al pulsar la letra de un objetivo vas a él.
+- También puedes corregir los días que ya han pasado: al cambiar uno por otro se cambia lo hecho en
+  ellos. En el detalle de un día, arrastra un objetivo a otro para llevarlo solo (si ya estaba, se
+  suman) o quítalo con la ✕. «Devolver» lo deja como estaba y se lo resta al día al que lo llevaste.
+  Tus sesiones no cambian, y todo se puede deshacer.
+- Los días pasados dicen también lo que tocaba y no se hizo.
+- El calendario se puede ocultar, y se queda como lo dejes. La ventana se abre algo más grande para
+  que quepan los dos.
+- «Ver plan» enseña también cómo está configurado, y cada opción se explica con un ejemplo al
+  poner el ratón en su «i».
+- El ritmo y las medias se calculan desde la segunda sesión.
+- Una sesión que pasa de medianoche cuenta para el día en que empezó. En el resumen y en el
+  calendario puedes hacer que su segunda parte cuente también en el siguiente.
+- Al cambiar la meta de un objetivo que se repite, los días ya cumplidos no cambian.
+- Los números se cambian también con la rueda del ratón, con sonido. Las fechas se eligen en un
+  calendario como los demás de la aplicación.
+- Los objetivos se archivan o van a la papelera, como lo demás.
+- Lo que use un objetivo (una etiqueta, una plantilla, una aplicación o un campo) no se puede
+  borrar hasta que lo cambies.
+
 ## v0.3.5 (28 de diciembre de 2026)
 
 Posición del widget, webs del navegador y arranque con Windows.

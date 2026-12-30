@@ -1,0 +1,344 @@
+<div class="cabecera">
+  <h1 class="titulo">{{ textos.titulo }}</h1>
+  @if (activos().length) {
+    <div class="acciones">
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        [attr.data-sonido]="conCalendario() ? 'cerrar' : 'abrir'"
+        [attr.aria-expanded]="conCalendario()"
+        (click)="alternarCalendario()"
+      >
+        {{ conCalendario() ? textos.ocultarCalendario : textos.mostrarCalendario }}
+      </button>
+      @if (abierto()?.tipo !== 'nuevo') {
+        <button type="button" hlmBtn data-sonido="abrir" (click)="crear()">
+          {{ textos.nuevo }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<app-fallo [texto]="peticion.fallo() ?? refresco.fallo()" />
+
+<div class="partida" [class.en-dos]="conCalendario()">
+  @if (abierto()?.tipo === 'nuevo') {
+    <div class="crece nuevo" animate.leave="recoge">
+      <div class="encima">
+        <div class="tarjeta">
+          <ng-container
+            [ngTemplateOutlet]="formulario"
+            [ngTemplateOutletContext]="{ $implicit: nuevo, id: null }"
+          />
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (conCalendario()) {
+    <aside
+      class="lado crece"
+      [class.sin-abrir]="!alternado()"
+      [attr.aria-label]="textos.calendario"
+      animate.leave="recoge"
+    >
+      <div class="columna">
+        <app-calendario-objetivos
+          [objetivos]="enCalendario()"
+          [version]="version()"
+          [campos]="opciones().campos"
+          [elegido]="soloUno()"
+          (elegidoChange)="pedido.set($event)"
+          (cambio)="refrescar()"
+          (ir)="irA($event)"
+        />
+      </div>
+    </aside>
+  }
+
+  <div class="lista">
+    @if (!todos()) {
+      <app-cargando [peticion]="peticion" />
+    } @else if (!activos().length && !abierto()) {
+      <div class="vacio">
+        <p>{{ textos.vacio }}</p>
+        <button type="button" hlmBtn data-sonido="abrir" (click)="crear()">
+          {{ textos.nuevo }}
+        </button>
+      </div>
+    }
+
+    <ul class="pila" appRecolocar>
+      @for (objetivo of activos(); track objetivo.id) {
+        <li
+          class="tarjeta"
+          tabindex="-1"
+          [attr.data-tarjeta]="objetivo.id"
+          animate.enter="entra"
+          animate.leave="sale"
+        >
+          @if (esta('editar', objetivo.id)) {
+            <ng-container
+              [ngTemplateOutlet]="formulario"
+              [ngTemplateOutletContext]="{ $implicit: objetivo, id: objetivo.id }"
+            />
+          } @else {
+            <div class="fila">
+              <div class="min-w-0">
+                <h2 class="subtitulo flex items-center gap-2">
+                  <span class="letra" [style.--color]="color(objetivo)">{{
+                    enCalendario()[$index].letra
+                  }}</span>
+                  {{ objetivo.nombre }}
+                </h2>
+                @if (descripcion(objetivo); as descripcion) {
+                  <p class="ayuda">{{ descripcion }}</p>
+                }
+              </div>
+              @if (objetivo.situacion.estado !== 'sin_plazo') {
+                <app-estado-objetivo [estado]="objetivo.situacion.estado" />
+              }
+            </div>
+
+            <app-barra-objetivo
+              class="mt-2"
+              [class.tapada]="ofuscado(objetivo)"
+              [nombre]="objetivo.nombre"
+              [situacion]="objetivo.situacion"
+              [unidad]="unidad(objetivo)"
+              [color]="color(objetivo)"
+            />
+            <div class="datos" [class.ofuscado]="ofuscado(objetivo)">
+              <p class="progreso">{{ progreso(objetivo) }}</p>
+              @for (frase of frases(objetivo); track $index) {
+                <p>{{ frase }}</p>
+              }
+            </div>
+
+            @if (objetivo.situacion.estado === 'agotado') {
+              <div class="consejos">
+                <p class="ayuda">{{ textos.opciones.titulo }}</p>
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  (click)="editar(objetivo.id, 'plazos')"
+                >
+                  {{ textos.opciones.ampliar }}
+                </button>
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  [disabled]="peticion.ocupado()"
+                  (click)="quitarPlazos(objetivo.id)"
+                >
+                  {{ textos.opciones.sinPlazo }}
+                </button>
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  data-sonido="quitar"
+                  [disabled]="peticion.ocupado()"
+                  (click)="archivar(objetivo.id, true)"
+                >
+                  {{ textos.opciones.cerrar }}
+                </button>
+              </div>
+            } @else if (objetivo.situacion.estado === 'en_riesgo') {
+              <div class="consejos">
+                <p class="ayuda">{{ textos.opciones.titulo }}</p>
+                @if (objetivo.periodo === 'unico') {
+                  <button
+                    type="button"
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    (click)="editar(objetivo.id, 'plazos')"
+                  >
+                    {{ textos.opciones.ampliar }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  (click)="editar(objetivo.id, 'meta')"
+                >
+                  {{ textos.opciones.bajar }}
+                </button>
+                @if (objetivo.semana.includes(false)) {
+                  <button
+                    type="button"
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    (click)="editar(objetivo.id, 'semana')"
+                  >
+                    {{ textos.opciones.dias }}
+                  </button>
+                }
+              </div>
+            }
+
+            <div class="acciones">
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                [attr.data-sonido]="esta('plan', objetivo.id) ? 'cerrar' : 'abrir'"
+                [attr.aria-expanded]="esta('plan', objetivo.id)"
+                (click)="alternar('plan', objetivo.id)"
+              >
+                {{ esta('plan', objetivo.id) ? textos.ocultarPlan : textos.verPlan }}
+              </button>
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                data-sonido="abrir"
+                [attr.aria-pressed]="conCalendario() && soloUno() === objetivo.id"
+                (click)="verEnCalendario(objetivo.id)"
+              >
+                {{ textos.calendario }}
+              </button>
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                data-sonido="abrir"
+                (click)="editar(objetivo.id)"
+              >
+                {{ comun.editar }}
+              </button>
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                data-sonido="quitar"
+                [disabled]="peticion.ocupado()"
+                (click)="archivar(objetivo.id, true)"
+              >
+                {{ textos.archivar }}
+              </button>
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                data-sonido="quitar"
+                [disabled]="peticion.ocupado()"
+                (click)="borrar(objetivo.id)"
+              >
+                {{ comun.borrar }}
+              </button>
+            </div>
+
+            @if (esta('plan', objetivo.id)) {
+              <div class="crece" animate.leave="recoge">
+                <div class="panel" [class.ofuscado]="ofuscado(objetivo)">
+                  <app-plan-objetivo
+                    [situacion]="objetivo.situacion"
+                    [unidad]="unidad(objetivo)"
+                    [periodo]="objetivo.periodo"
+                    [minutosSesion]="objetivo.minutos_sesion"
+                  />
+                  <app-configuracion-objetivo
+                    [ficha]="objetivo"
+                    [unidad]="unidad(objetivo)"
+                    [nombres]="nombres(objetivo)"
+                  />
+                  @if (objetivo.anteriores.length) {
+                    <section>
+                      <h3 class="subtitulo">{{ textos.anteriores[objetivo.periodo] }}</h3>
+                      <ol class="anteriores">
+                        @for (pasado of objetivo.anteriores; track pasado.desde) {
+                          <li [class.sin-tocar]="!pasado.tocaba && !pasado.cumplido">
+                            <span class="ayuda">{{ cuando(pasado) }}</span>
+                            <span class="fila">
+                              {{ hecho(pasado, objetivo) }}
+                              @if (pasado.cumplido) {
+                                <ng-icon name="lucideCheck" [attr.aria-label]="textos.cumplido" />
+                              } @else if (!pasado.tocaba) {
+                                <span class="lector">{{ textos.noTocaba }}</span>
+                              }
+                            </span>
+                          </li>
+                        }
+                      </ol>
+                    </section>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+
+    @if (archivados().length) {
+      <details class="tarjeta">
+        <summary class="subtitulo" data-sonido="abrir">
+          {{ textos.archivados }} ({{ archivados().length }})
+        </summary>
+        <ul class="despliega">
+          @for (objetivo of archivados(); track objetivo.id) {
+            <li class="fila archivado">
+              <span>{{ objetivo.nombre }} · {{ progreso(objetivo) }}</span>
+              <span class="acciones">
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  data-sonido="volver"
+                  [disabled]="peticion.ocupado()"
+                  (click)="archivar(objetivo.id, false)"
+                >
+                  {{ textos.desarchivar }}
+                </button>
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  data-sonido="quitar"
+                  [disabled]="peticion.ocupado()"
+                  (click)="borrar(objetivo.id)"
+                >
+                  {{ comun.borrar }}
+                </button>
+              </span>
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  </div>
+</div>
+
+<ng-template #formulario let-ficha let-id="id">
+  <app-formulario-objetivo
+    [numero]="id"
+    [ficha]="ficha"
+    [proyectos]="opciones().proyectos"
+    [campos]="opciones().campos"
+    [plantillas]="opciones().plantillas"
+    [aplicaciones]="opciones().aplicaciones"
+    [enfocar]="enfocado()"
+    [ocupado]="peticion.ocupado()"
+    (guardar)="guardar(id, $event)"
+    (cancelar)="abierto.set(null)"
+  />
+</ng-template>

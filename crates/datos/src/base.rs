@@ -18,6 +18,10 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/007_etiquetas_por_proyecto.sql"),
     include_str!("../migraciones/008_plantillas_por_proyecto.sql"),
     include_str!("../migraciones/009_webs_y_lugar_del_widget.sql"),
+    include_str!("../migraciones/010_objetivos.sql"),
+    include_str!("../migraciones/011_dias_de_escritura.sql"),
+    include_str!("../migraciones/012_dias_movidos.sql"),
+    include_str!("../migraciones/013_procedencia_del_trabajo.sql"),
 ];
 
 /// La base de datos abierta.
@@ -255,6 +259,74 @@ pub(crate) mod pruebas {
         assert_eq!(copia.ficha.opciones.etiquetas, [1]);
     }
 
+    /// La 012 deja los días de escritura que ya se habían puesto con el trabajo de uno solo.
+    #[test]
+    fn los_dias_de_escritura_que_habia_valen_por_uno() {
+        let conexion = Connection::open_in_memory().unwrap();
+        for migracion in &MIGRACIONES[..11] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO objetivo (id, nombre, medida, periodo, desde, dias_semana,
+                   minutos_sesion, formato)
+                 VALUES (1, 'Acabar', 'avance', 'unico', '2026-12-01', '12345', 30, 'ambos');
+                 INSERT INTO dia_escritura VALUES (1, '2026-12-26');",
+            )
+            .unwrap();
+        conexion.execute_batch(MIGRACIONES[11]).unwrap();
+        let guardado: (String, i64) = conexion
+            .query_row("SELECT dia, jornadas FROM dia_escritura", [], |fila| {
+                Ok((fila.get(0)?, fila.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(guardado, ("2026-12-26".into(), 1));
+    }
+
+    /// La 013 deduce de qué días libres viene el trabajo que ya se había juntado. El que no
+    /// puede venir de ninguno es el que «Devolver» dejaba contado dos veces.
+    #[test]
+    fn el_trabajo_ya_juntado_viene_de_los_dias_libres_mas_cercanos() {
+        let conexion = Connection::open_in_memory().unwrap();
+        for migracion in &MIGRACIONES[..12] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO objetivo (id, nombre, medida, periodo, desde, dias_semana,
+                   minutos_sesion, formato)
+                 VALUES (1, 'A', 'avance', 'unico', '2026-12-01', '1234567', 30, 'ambos'),
+                        (2, 'B', 'avance', 'unico', '2026-12-01', '12345', 30, 'ambos');
+                 INSERT INTO dia_libre (objetivo_id, dia) VALUES
+                   (1, '2026-12-29'), (2, '2026-12-29'), (2, '2026-12-30'), (NULL, '2026-12-28');
+                 INSERT INTO dia_escritura VALUES
+                   (1, '2026-12-31', 3), (2, '2026-12-31', 2), (2, '2026-12-26', 1);",
+            )
+            .unwrap();
+        conexion.execute_batch(MIGRACIONES[12]).unwrap();
+        let leer = |consulta: &str| -> Vec<(i64, String, i64)> {
+            let mut consulta = conexion.prepare(consulta).unwrap();
+            let filas =
+                consulta.query_map([], |fila| Ok((fila.get(0)?, fila.get(1)?, fila.get(2)?)));
+            filas.unwrap().map(Result::unwrap).collect()
+        };
+        assert_eq!(
+            leer("SELECT objetivo_id, de || ' ' || a, jornadas FROM objetivo_jornada ORDER BY 1"),
+            [
+                (1, "2026-12-29 2026-12-31".into(), 1),
+                (2, "2026-12-30 2026-12-31".into(), 1)
+            ]
+        );
+        assert_eq!(
+            leer("SELECT objetivo_id, dia, jornadas FROM dia_escritura ORDER BY 1, 2"),
+            [
+                (1, "2026-12-31".into(), 2),
+                (2, "2026-12-26".into(), 1),
+                (2, "2026-12-31".into(), 2)
+            ]
+        );
+    }
+
     /// La 007 rehace la tabla de etiquetas: las que ya estaban puestas tienen que seguir.
     #[test]
     fn las_etiquetas_siguen_puestas_al_hacerlas_por_proyecto() {
@@ -295,8 +367,12 @@ pub(crate) mod pruebas {
         conexion.pragma_update(None, "foreign_keys", false).unwrap();
         conexion.execute_batch(MIGRACIONES[6]).unwrap();
         comprobar_relaciones(&conexion).unwrap();
-        conexion.pragma_update(None, "foreign_keys", true).unwrap();
         assert_eq!(puestas(&conexion), 6);
+        // Lo que sigue usa las tablas de ahora.
+        for migracion in &MIGRACIONES[7..] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion.pragma_update(None, "foreign_keys", true).unwrap();
 
         let mut base = Base { conexion };
         let etiquetas = base.etiquetas().unwrap();

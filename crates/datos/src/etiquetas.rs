@@ -1,4 +1,5 @@
-//! Las etiquetas y a qué se ponen: proyectos, plantillas, sesiones y campos propios.
+//! Las etiquetas y a qué se ponen: proyectos, plantillas, sesiones, campos propios y
+//! objetivos.
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
@@ -124,7 +125,11 @@ fn comprobar_sin_usar_fuera(conexion: &Connection, id: i64, proyecto: i64) -> Re
          SELECT 'la plantilla «' || t.nombre || '»' || coalesce(' de «' || p.nombre || '»', '')
            FROM plantilla_etiqueta u JOIN plantilla t ON t.id = u.plantilla_id
            LEFT JOIN proyecto p ON p.id = t.proyecto_id
-           WHERE u.etiqueta_id = ?1 AND t.proyecto_id IS NOT ?2",
+           WHERE u.etiqueta_id = ?1 AND t.proyecto_id IS NOT ?2
+         UNION
+         SELECT 'el objetivo «' || o.nombre || '»' FROM objetivo_etiqueta u
+           JOIN objetivo o ON o.id = u.objetivo_id
+           WHERE u.etiqueta_id = ?1 AND o.proyecto_id IS NOT ?2",
     )?;
     let sitios: Vec<String> = consulta
         .query_map([id, proyecto], |fila| fila.get(0))?
@@ -186,6 +191,12 @@ pub(crate) const ETIQUETAS_DE_SESION: Union = Union {
 pub(crate) const ETIQUETAS_DE_CAMPO: Union = Union {
     tabla: "campo_etiqueta",
     dueno: "campo_id",
+    elemento: "etiqueta_id",
+    visibles: SIN_BORRAR,
+};
+pub(crate) const ETIQUETAS_DE_OBJETIVO: Union = Union {
+    tabla: "objetivo_etiqueta",
+    dueno: "objetivo_id",
     elemento: "etiqueta_id",
     visibles: SIN_BORRAR,
 };

@@ -100,6 +100,24 @@
     background: var(--color);
   }
 
+  /* La letra de un objetivo, para reconocerlo en el calendario: el color puede repetirse */
+  .letra {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color) 20%, var(--card));
+    box-shadow: inset 0 0 0 1px var(--color);
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
   /*
    * Una lista de tarjetas. Se separan con margen y no con `gap`: así, la que se va puede
    * salirse de la fila sin cambiar de sitio.
@@ -151,6 +169,12 @@
     gap: 4px;
     color: var(--muted-foreground);
     font-size: 12px;
+  }
+
+  /* El nombre de un campo con su explicación al lado */
+  .con-info {
+    display: flex;
+    align-items: center;
   }
 
   /* Un desplegable mide lo que su opción elegida: así cambia menos al elegir otra */
@@ -238,7 +262,71 @@
     cursor: default;
   }
 
+  /* --- Globos --- */
+
+  /*
+   * Lo que sale por encima de todo, como los desplegables: las explicaciones y el calendario
+   * de una fecha. Es un `popover` del navegador, que lo coloca junto al botón que lo abre y,
+   * si no cabe, lo pasa al otro lado.
+   */
+  .globo {
+    inset: auto;
+    position-area: bottom span-right;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    margin: 4px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 4px 0 var(--border);
+    color: var(--foreground);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      opacity 140ms,
+      transform 240ms var(--firme),
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+
+  .globo:popover-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .globo:popover-open {
+      opacity: 0.01;
+      transform: translateY(-8px);
+    }
+  }
+
+  /* --- Datos --- */
+
+  /* Varios datos con su nombre encima, en tantas columnas como quepan */
+  .fichero {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+    gap: 8px 16px;
+    margin-top: 8px;
+  }
+
+  .fichero dd {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
   /* --- Movimiento --- */
+
+  /* La copia de lo que se arrastra. La crea y la quita `comun/arrastre.ts`. */
+  .viajando {
+    position: fixed;
+    z-index: 20;
+    pointer-events: none;
+    scale: 1.04;
+  }
 
   /* El fondo de lo elegido, que se estira hasta lo siguiente. Lo mueve `indicador.ts`. */
   .luz {
@@ -306,6 +394,34 @@
     animation: despliega 360ms var(--firme) backwards;
   }
 
+  /*
+   * Lo que se abre empujando lo de debajo. Crece hasta lo que mide y se recoge al cerrarlo.
+   * Lleva dentro un solo elemento, sin relleno arriba ni abajo: al cerrarse daría un salto.
+   * Se cierra con `animate.leave="recoge"`. Arranca despacio, a diferencia de los muelles,
+   * porque puede recorrer media pantalla.
+   */
+  .crece {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: crece 680ms cubic-bezier(0.4, 0, 0.1, 1) backwards;
+  }
+
+  .crece > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Hasta tener los datos no se abre: si no, crecería dos veces */
+  .crece:has(.esqueleto) {
+    grid-template-rows: 0fr;
+    animation: none;
+  }
+
+  .crece.recoge {
+    animation: recoge 480ms cubic-bezier(0.4, 0, 0.1, 1) both;
+    pointer-events: none;
+  }
+
   /* La cifra que vuela hasta su apartado. La crea y la quita `movimiento/volar.ts`. */
   .vuela {
     position: fixed;
@@ -345,6 +461,20 @@
   to {
     opacity: 0;
     transform: translateX(90px) rotate(2deg);
+  }
+}
+
+@keyframes crece {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes recoge {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
   }
 }
 

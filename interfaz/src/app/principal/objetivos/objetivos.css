@@ -1,0 +1,182 @@
+/*
+ * El calendario a un lado y los objetivos al otro. Si no hay sitio para los dos, el calendario
+ * va encima. Los tamaños son los de `main`, que en `principal.css` se llama «pagina».
+ */
+.partida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* El hueco de alrededor es para el borde y la sombra de las tarjetas, que si no se cortarían */
+.lado {
+  margin: -4px -4px 0;
+  scroll-margin-top: 16px;
+}
+
+.columna {
+  padding: 0 4px;
+}
+
+.columna > app-calendario-objetivos {
+  margin: 4px 0 12px;
+}
+
+.lado.sin-abrir:not(.recoge) {
+  animation: none;
+}
+
+@container pagina (min-width: 840px) {
+  .partida {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 0fr) minmax(0, 1fr);
+    transition: grid-template-columns 680ms cubic-bezier(0.4, 0, 0.1, 1);
+  }
+
+  .partida.en-dos {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .nuevo,
+  .lista {
+    grid-column: 2;
+  }
+
+  /* Se queda a la vista al bajar por la lista. Si no cabe entero, se mueve por dentro. */
+  .lado {
+    position: sticky;
+    top: -4px;
+    grid-template-rows: auto;
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: start;
+    max-height: calc(100cqb + 8px);
+    margin-right: 12px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    animation-name: aparece;
+  }
+
+  .lado.recoge {
+    animation-name: desaparece;
+  }
+
+  /*
+   * Mientras se abre ya mide casi lo que va a medir, y así no se recoloca por dentro. Los 20 px
+   * son el margen y la barra para moverse: si no cupiera, se correría hacia un lado.
+   */
+  .columna {
+    min-width: calc(min(100cqi, 1200px) / 2 - 20px);
+    overflow: visible;
+  }
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes desaparece {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Lo que está solo en el calendario */
+[aria-pressed='true'] {
+  background: var(--muted);
+}
+
+/* Al ir a un objetivo no queda pegado al borde */
+.tarjeta {
+  scroll-margin-top: 16px;
+}
+
+.datos {
+  display: grid;
+  gap: 4px;
+}
+
+.progreso {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Una barra desenfocada seguiría diciendo cuánto falta */
+.tapada {
+  visibility: hidden;
+}
+
+.consejos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.tarjeta > .acciones {
+  margin: 8px 0 -8px -12px;
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  /* El recorte no debe cortar el borde del foco */
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.panel > :first-child {
+  margin-top: 16px;
+}
+
+.panel > :last-child {
+  margin-bottom: 4px;
+}
+
+/* Lo que se abre encima de la lista. El hueco de alrededor es para el borde y la sombra. */
+.encima {
+  margin: -4px -4px 0;
+  padding: 0 4px;
+}
+
+.encima > .tarjeta {
+  margin: 4px 0 12px;
+}
+
+.anteriores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.anteriores li {
+  display: grid;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--background);
+  font-variant-numeric: tabular-nums;
+}
+
+.anteriores ng-icon {
+  color: var(--prize);
+}
+
+.anteriores .sin-tocar {
+  background: none;
+  color: var(--muted-foreground);
+}
+
+details {
+  margin-top: 16px;
+}
+
+.archivado {
+  min-height: 48px;
+}
+
+.archivado:not(:last-child) {
+  border-bottom: 1px solid var(--border);
+}

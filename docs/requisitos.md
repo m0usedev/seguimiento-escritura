@@ -294,8 +294,8 @@ Un objetivo es una medida, unos filtros y una meta. La barra se rellena de izqui
 | Campo | Opciones | Ejemplo |
 | --- | --- | --- |
 | Nombre | El que se quiera poner a la barra | Acabar Pepe Molina |
-| Medida | Total de palabras del proyecto, avance, palabras escritas, tiempo trabajado, sesiones o días escritos | Total de palabras del proyecto |
-| Filtros | Proyecto, etiquetas, plantilla, aplicación, fechas | Proyecto = Pepe Molina |
+| Medida | Total de palabras del proyecto, avance, palabras escritas, tiempo trabajado, sesiones, días escritos o un campo propio del proyecto | Total de palabras del proyecto |
+| Filtros | Proyecto, etiquetas, plantilla, aplicación y desde qué día cuenta | Proyecto = Pepe Molina |
 | Meta | Un número en la unidad de la medida | 100.000 |
 | Periodo | Único, diario, semanal o mensual | Único |
 | Plazo | Ninguno, uno o varios, solo en los de periodo único | 30 de junio de 2027 |
@@ -306,7 +306,15 @@ Un objetivo es una medida, unos filtros y una meta. La barra se rellena de izqui
 - «Total de palabras del proyecto» incluye las palabras que ya llevaba al crearlo. «Avance» cuenta solo desde la fecha de inicio del objetivo.
 - Los objetivos con periodo vuelven a cero al empezar cada día, semana o mes y guardan el historial de cumplidos.
 - Al llegar al 100 % la barra no se corta: muestra el exceso, por ejemplo 104 %.
-- Un objetivo se puede archivar sin borrar su historial.
+- Un objetivo se puede archivar sin borrar su historial. Al borrarlo va a la papelera.
+- Al cambiar la meta de uno con periodo, los días, semanas o meses ya cumplidos se quedan con la que tenían.
+- Los filtros se cumplen todos a la vez. Con varias etiquetas, basta con que la sesión tenga una. Una plantilla general incluye las copias de los proyectos.
+- Con el filtro de aplicación cuentan solo las palabras escritas en ella. Si se mide tiempo, sesiones o días, cuentan enteras las sesiones en las que se usó.
+- «Total de palabras del proyecto» no admite más filtros ni periodo: lo cuenta todo y no vuelve a cero.
+- Las palabras añadidas a mano no tienen sesión: cuentan si el objetivo solo filtra por proyecto.
+- Un objetivo puede ser para una parte de un proyecto: por ejemplo, 100 páginas con la etiqueta «borrador-1» de «Pepe Molina». El proyecto, las etiquetas y los campos propios se eligen a la vista, y la tarjeta los enseña.
+- «Ver plan» enseña también cómo está configurado el objetivo.
+- Mientras un objetivo use una etiqueta, una plantilla, una aplicación o un campo, no se puede borrar: el objetivo pasaría a contarlo todo sin avisar.
 
 ### Plazos
 
@@ -321,8 +329,9 @@ El plazo es el límite para llegar a la meta. No tiene por qué ser una fecha:
 | Ritmo fijo | No hay límite: se dice cuánto se quiere hacer y la aplicación calcula la fecha final | 500 palabras al día |
 
 - El tiempo, las sesiones y los días se cuentan desde el inicio del objetivo y con sus mismos filtros.
-- Se pueden combinar varios, como «antes del 30 de junio y en menos de 100 horas». La barra muestra el más exigente y el detalle los muestra todos.
+- Se pueden combinar varios, como «antes del 30 de junio y en menos de 100 horas». El ritmo fijo va solo. La barra muestra el más exigente y el detalle los muestra todos.
 - Un plazo no puede medir lo mismo que la meta. Si la meta son 50 horas, el plazo puede ser una fecha, pero no otras horas.
+- Cada opción del formulario tiene un icono de información que la explica con un ejemplo.
 - La fecha límite aparece marcada en los calendarios del panel.
 
 ### El plan: cuánto hay que hacer
@@ -340,8 +349,16 @@ Ejemplo a 24 de diciembre de 2026: faltan 57.700 palabras, se escribe de lunes a
 | Ritmo fijo de 500 al día | 116 días de escritura | Se acaba el 3 de junio de 2027 |
 
 - **Cuota de hoy:** se calcula al empezar el día y no se mueve mientras se escribe. Lo que falte o sobre se reparte entre los días siguientes.
-- **Días libres:** se marcan pulsando en el calendario, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
-- **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 5 sesiones se pide un ritmo a mano.
+- **Días libres:** se eligen en el calendario y se marcan con un botón, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
+- **Lo que enseña cada día:** lo hecho y, de hoy en adelante, lo que toca. Los días pasados dicen también lo que tocaba, se hiciera o no, calculado con lo hecho hasta entonces y el plan de ahora. Los objetivos de una sola vez sin fecha, días ni ritmo no tienen nada que repartir por días, y se avisa.
+- **Calendario:** hay uno solo, a la izquierda de la lista, y se queda a la vista al bajar por ella. Enseña todos los objetivos a la vez, cada uno con su letra y su color; con el desplegable, o con «Calendario» en una tarjeta, uno solo. Al pulsar un día sale debajo su detalle, y con Mayús, el de varios seguidos. Al pulsar la letra de un objetivo se va a su tarjeta. Se puede ocultar, y la aplicación recuerda cómo se dejó. Si la ventana es estrecha, va encima de la lista.
+- **Mover un día a otro:** al arrastrarlo, o con Ctrl y las flechas, los dos días se intercambian: si se escribe, si son libres. Si se lleva a un día en el que no tocaba escribir, pasa a tocar. La fecha límite no se mueve.
+- **Mover días que ya han pasado:** si los dos han llegado ya, se intercambia también lo hecho en ellos. Entre uno pasado y uno que no ha llegado, lo que toca se suma al día de destino y el otro queda libre; lo ya escrito se queda en su día, porque no puede estar en el futuro. Ejemplo: ayer se hizo algo que era de mañana; al llevar mañana a ayer, ayer tiene el trabajo de dos días y mañana ninguno.
+- **Mover un solo objetivo:** desde el detalle de un día se arrastra al día que se quiera o, con el teclado, se elige con Ctrl y las flechas y cae al soltar Ctrl. Si ya estaba en ese día, se suman lo que toca y lo hecho: una hora y una hora son dos. En uno diario, la meta de ese día crece igual.
+- **Quitar un objetivo de un día:** la ✕ del detalle. Ese día no le toca nada ni cuenta lo que se haya hecho en él. Queda en «Quitados de este día», desde donde se devuelve.
+- **Devolver:** el día recupera lo que tenía. Si se había llevado a otro, a ese se le resta: con una hora en cada uno, juntarlas y devolver una deja otra vez una y una. Vale también si por el camino ha pasado por varios días. Quitar el día libre en un objetivo hace lo mismo.
+- **Lo que no cambia:** las sesiones. En el historial, en las estadísticas y en los demás objetivos siguen en su día. Todos estos cambios se pueden deshacer durante 6 segundos. No se puede cambiar un día con una sesión sin finalizar, uno anterior al inicio del objetivo ni, en los diarios, una sesión marcada para contar en dos días.
+- **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 2 sesiones se pide un ritmo a mano, y no hay previsión ni «En riesgo».
 - **Metas que no son palabras:** funciona igual. Para 50 horas antes de una fecha, el plan se da en minutos al día y en sesiones.
 - **Empezar con la cuota:** un botón abre una sesión con la meta de palabras o de tiempo ya puesta.
 - **Probar antes de guardar:** al mover la fecha, las horas o los días de escritura, el plan cambia al momento.
@@ -357,6 +374,15 @@ La barra lleva una marca en el punto donde se debería ir hoy, y el objetivo mue
 | Con retraso | Se va por debajo, pero el ritmo necesario es asumible | La nueva cuota para recuperarlo |
 | En riesgo | El ritmo necesario supera el habitual en más de un 50 % | La fecha realista y las opciones: ampliar el plazo, bajar la meta o añadir días |
 | Plazo agotado | Se acaba el plazo sin llegar | Cuánto faltó; se puede ampliar, seguir sin plazo o cerrar |
+| Cumplido | Se llega a la meta | Cuánto se ha pasado |
+| Por empezar | Su primer día aún no ha llegado | Qué día empieza |
+
+- Un objetivo sin plazo no enseña estado. En los que tienen periodo, el plazo es que se acabe el día, la semana o el mes.
+- El día de hoy no cuenta como retraso hasta que acaba.
+- En un objetivo con periodo, un día, una semana o un mes sin ningún día de escritura no pide nada ni cuenta como retraso. Lo que se escriba entonces es ventaja.
+- El 5 % de margen es sobre la marca: con 40.000, de 38.000 a 42.000.
+- «En riesgo» compara lo que hay que hacer con la media de 30 días en la misma unidad. En los diarios y en los de ritmo fijo no sale.
+- Si la sesión abierta cuenta en un objetivo y está ofuscada, sus cifras también se ofuscan y su barra se esconde.
 
 Junto al estado aparece la previsión con el ritmo real. En el ejemplo, escribiendo 350 palabras al día en vez de 428, Pepe Molina se acabaría el 11 de agosto de 2027, 42 días tarde.
 
@@ -459,9 +485,13 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `pausa` | Inicio, fin, origen y motivo de cada pausa |
 | `tramo_foco` | Cada rato con el foco en un programa, también en pausa; de aquí salen las salidas y el reparto del tiempo |
 | `registro_palabras` | Palabras escritas, borradas, modificadas y pegadas, por aplicación y minuto |
-| `objetivo` | Medida, filtros, meta, periodo y días de escritura de cada barra |
+| `objetivo`, `objetivo_etiqueta` | Medida, filtros, periodo y días de escritura de cada barra |
+| `objetivo_meta` | La meta de cada objetivo desde cada día |
 | `objetivo_plazo` | Los plazos de cada objetivo: fecha, horas, sesiones, días o ritmo |
 | `dia_libre` | Días sin trabajo asignado, para un objetivo o para todos |
+| `dia_escritura` | Días en los que se escribe en un objetivo aunque no toque por su día de la semana, o en los que se hace el trabajo de varios |
+| `objetivo_traslado` | Lo hecho que en un objetivo se apunta a otro día, o que se ha quitado del suyo |
+| `objetivo_jornada` | De qué día viene el trabajo que se ha llevado a otro |
 | `objetivo_sesion` | Sesiones de dos días marcadas para contar también en el segundo |
 | `calendario`, `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
 | `ajuste` | Preferencias generales |
@@ -710,14 +740,25 @@ Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cump
 | 4. Panel | Varios calendarios configurables, selección de días, filtros y gráficas | Las gráficas cuadran con las sesiones para los mismos filtros, y un calendario de palabras y otro de tiempo conviven con los mismos datos |
 | 5. Excel | Datos completos e informes a medida | El archivo abre en Excel sin avisos y sus totales coinciden con el panel |
 | 6. Remates | Ideas recomendadas, widget de calendario e instalador | Se instala y actualiza en un Windows limpio conservando los datos |
+| 7. Muestrario | Con la aplicación acabada, una página con sus paletas de colores, todos sus elementos y todos sus sonidos, para revisarlos y cambiarlos | Cada color y cada sonido se ha revisado, y lo elegido está en la aplicación y en `DESIGN.md` |
+
+### El muestrario (fase 7)
+
+Una página HTML aparte, que no va dentro de la aplicación y sale de su mismo código:
+
+- **Colores:** las paletas clara y oscura, con el nombre de cada color y dónde se usa. Se proponen variantes y se elige.
+- **Elementos:** uno de cada: botones, campos, casillas, desplegables, calendarios, avisos, tarjetas y barras, en todos sus estados.
+- **Sonidos:** una fila por sonido. En la primera columna, el actual; en las demás, alternativas. Se oyen al pulsarlas y también sobre un elemento de verdad, como un calendario por el que pasar el ratón. De cada fila se elige una.
+
+Con lo elegido se hace una versión nueva.
 
 La fase 3 se hace en tres entregas. Cada una tiene su rama, su instalador y su visto bueno:
 
 | Entrega | Qué trae |
 | --- | --- |
 | `v0.3.5` | Posición del widget, arranque con Windows y webs del navegador |
-| `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres y sesiones que cruzan la medianoche |
-| `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo |
+| `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
+| `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo. Cada objetivo puede llevar un logro, que salta al cumplirse para que se sepa que se ha alcanzado |
 
 ### Cómo empezar
 
@@ -755,7 +796,7 @@ Al terminar quiero:
 
 ## Anexo: esquema SQL
 
-Es el punto de partida para la primera migración. `v_sesion` calcula los totales de cada sesión.
+Es el punto de partida para la primera migración. `v_sesion` calcula los totales de cada sesión, y `v_sesion_dia`, el tiempo de cada una en cada día.
 
 ```sql
 PRAGMA foreign_keys = ON;
@@ -901,17 +942,39 @@ CREATE INDEX registro_por_sesion ON registro_palabras (sesion_id);
 CREATE TABLE objetivo (
   id INTEGER PRIMARY KEY,
   nombre TEXT NOT NULL,
-  medida TEXT NOT NULL,
+  color TEXT,                    -- vacío: el de su proyecto
+  medida TEXT NOT NULL CHECK (medida IN
+    ('total', 'avance', 'escritas', 'tiempo', 'sesiones', 'dias', 'campo')),
+  campo_id INTEGER REFERENCES campo(id) ON DELETE CASCADE, -- qué campo propio se mide
+  -- Lo que se cuenta. Vacío: cualquiera
+  proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE,
+  plantilla_id INTEGER REFERENCES plantilla(id),
+  aplicacion_id INTEGER REFERENCES aplicacion(id),
+  periodo TEXT NOT NULL CHECK (periodo IN ('unico', 'diario', 'semanal', 'mensual')),
+  desde TEXT NOT NULL,
+  dias_semana TEXT NOT NULL,     -- «12345»: de lunes a viernes
+  minutos_sesion INTEGER NOT NULL, -- para repartir el trabajo en sesiones
+  ritmo_a_mano REAL,             -- por hora, mientras no haya sesiones para calcularlo
+  formato TEXT NOT NULL CHECK (formato IN ('porcentaje', 'cantidad', 'ambos')),
+  archivado INTEGER NOT NULL DEFAULT 0,
+  borrado_en TEXT,
+  CHECK ((medida = 'campo') = (campo_id IS NOT NULL)),
+  CHECK (medida NOT IN ('total', 'campo') OR proyecto_id IS NOT NULL)
+);
+
+-- La meta desde cada día: cambiarla no toca los periodos que ya se habían cumplido
+CREATE TABLE objetivo_meta (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  desde TEXT NOT NULL,
   meta REAL NOT NULL CHECK (meta > 0),
-  filtros TEXT NOT NULL DEFAULT '{}',   -- JSON
-  periodo TEXT NOT NULL DEFAULT 'unico' CHECK (periodo IN
-    ('unico', 'diario', 'semanal', 'mensual')),
-  desde TEXT,
-  dias_semana TEXT NOT NULL DEFAULT '1234567', -- 1 = lunes
-  minutos_sesion INTEGER NOT NULL DEFAULT 30,    -- para el plan
-  formato TEXT NOT NULL DEFAULT 'ambos',
-  color TEXT,
-  archivado INTEGER NOT NULL DEFAULT 0
+  PRIMARY KEY (objetivo_id, desde)
+);
+
+-- Basta con que la sesión tenga una. Sin ninguna, valen todas
+CREATE TABLE objetivo_etiqueta (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (objetivo_id, etiqueta_id)
 );
 
 -- Un objetivo puede tener varios plazos a la vez
@@ -926,12 +989,44 @@ CREATE TABLE objetivo_plazo (
     OR (tipo <> 'fecha' AND fecha IS NULL AND cantidad > 0))
 );
 
+-- Días sin trabajo asignado
 CREATE TABLE dia_libre (
   id INTEGER PRIMARY KEY,
-  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE, -- vacío: todos
-  desde TEXT NOT NULL,
-  hasta TEXT NOT NULL,
-  CHECK (hasta >= desde)
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE, -- vacío: para todos
+  dia TEXT NOT NULL
+);
+CREATE UNIQUE INDEX dia_libre_de_todos ON dia_libre (dia) WHERE objetivo_id IS NULL;
+CREATE UNIQUE INDEX dia_libre_de_uno ON dia_libre (objetivo_id, dia)
+  WHERE objetivo_id IS NOT NULL;
+
+-- Días con el trabajo cambiado: se escribe aunque no toque, o se hace el de varios días
+CREATE TABLE dia_escritura (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  dia TEXT NOT NULL,
+  jornadas INTEGER NOT NULL DEFAULT 1 CHECK (jornadas > 0), -- el trabajo de cuántos días
+  PRIMARY KEY (objetivo_id, dia)
+);
+
+-- Lo hecho que en un objetivo se apunta a otro día, o que no cuenta. Las sesiones no cambian
+CREATE TABLE objetivo_traslado (
+  id INTEGER PRIMARY KEY,
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  sesion_id INTEGER REFERENCES sesion(id) ON DELETE CASCADE, -- vacío: lo añadido a mano
+  dia TEXT NOT NULL,             -- el suyo de verdad
+  a TEXT NOT NULL,               -- al que se apunta
+  quitado INTEGER NOT NULL DEFAULT 0 -- si se ha quitado de ese día, y entonces no cuenta
+);
+CREATE UNIQUE INDEX objetivo_traslado_unico
+  ON objetivo_traslado (objetivo_id, coalesce(sesion_id, 0), dia);
+
+-- De qué día viene el trabajo que se ha llevado a otro, para quitárselo al devolverlo al suyo
+CREATE TABLE objetivo_jornada (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  de TEXT NOT NULL,              -- el día del que era
+  a TEXT NOT NULL,               -- el día en el que está
+  jornadas INTEGER NOT NULL CHECK (jornadas > 0),
+  PRIMARY KEY (objetivo_id, de, a),
+  CHECK (de <> a)
 );
 
 -- Sesiones de dos días que también cuentan para el segundo
@@ -1031,6 +1126,25 @@ WHERE s.borrado_en IS NULL;
 CREATE VIEW v_valor AS
 SELECT sc.* FROM sesion_campo sc
 JOIN sesion s ON s.id = sc.sesion_id AND s.borrado_en IS NULL;
+
+-- El tiempo trabajado en cada día. Una sesión que cruza la medianoche tiene una fila por día
+CREATE VIEW v_sesion_dia AS
+WITH RECURSIVE trozo (sesion_id, dia, desde, hasta, fin) AS (
+  SELECT id, dia_inicio, desde, min(fin, max(desde, unixepoch(dia_inicio, '+1 day', 'utc'))), fin
+  FROM (SELECT id, dia_inicio, unixepoch(inicio) AS desde,
+      unixepoch(coalesce(fin, ultima_senal)) AS fin
+    FROM sesion WHERE borrado_en IS NULL)
+  UNION ALL
+  SELECT sesion_id, date(dia, '+1 day'), hasta,
+    min(fin, max(hasta, unixepoch(dia, '+2 days', 'utc'))), fin
+  FROM trozo WHERE hasta < fin
+)
+SELECT t.sesion_id, t.dia,
+  -- Lo que duró ese trozo, menos la parte de cada pausa que cae dentro
+  t.hasta - t.desde - coalesce((SELECT sum(max(0,
+      min(coalesce(unixepoch(p.fin), t.fin), t.hasta) - max(unixepoch(p.inicio), t.desde)))
+    FROM pausa p WHERE p.sesion_id = t.sesion_id), 0) AS trabajado_s
+FROM trozo t;
 
 CREATE VIEW v_sesion AS
 SELECT s.id, s.proyecto_id, s.modo, s.estado, s.inicio, s.fin,
