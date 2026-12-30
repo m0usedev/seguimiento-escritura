@@ -1,6 +1,7 @@
 //! Órdenes de los objetivos, sus días libres y sus sesiones de dos días.
 
 use datos::objetivos::{Compartida, DiaDeObjetivo, FichaObjetivo, MesDeObjetivo, VistaObjetivo};
+use datos::traslados::Vuelta;
 use nucleo::{Dia, Situacion};
 use tauri::State;
 
@@ -67,15 +68,43 @@ pub fn calendario_de_todos(
     estado.con_base(|base| base.calendario_de_todos(mes, ahora()))
 }
 
-/// Cambia un día por otro en un objetivo o, sin indicar cuál, en todos.
+/// Cambia un día por otro en un objetivo o, sin indicar cuál, en todos. Devuelve lo que había,
+/// para `deshacer_dias`.
 #[tauri::command(async)]
 pub fn mover_dia(
     estado: State<'_, Estado>,
     objetivo: Option<i64>,
     uno: Dia,
     otro: Dia,
-) -> Result<(), String> {
-    estado.con_base(|base| base.mover_dia(objetivo, uno, otro))
+) -> Result<Vuelta, String> {
+    estado.con_base(|base| base.mover_dia(objetivo, uno, otro, ahora()))
+}
+
+/// Lleva un objetivo de un día a otro. Si ya estaba allí, se suman.
+#[tauri::command(async)]
+pub fn mover_objetivo(
+    estado: State<'_, Estado>,
+    objetivo: i64,
+    uno: Dia,
+    otro: Dia,
+) -> Result<Vuelta, String> {
+    estado.con_base(|base| base.mover_objetivo(objetivo, uno, otro, ahora()))
+}
+
+/// Quita un objetivo de un día, con lo que se haya hecho en él.
+#[tauri::command(async)]
+pub fn quitar_del_dia(
+    estado: State<'_, Estado>,
+    objetivo: i64,
+    dia: Dia,
+) -> Result<Vuelta, String> {
+    estado.con_base(|base| base.quitar_del_dia(objetivo, dia))
+}
+
+/// Deshace uno de los tres cambios anteriores.
+#[tauri::command(async)]
+pub fn deshacer_dias(estado: State<'_, Estado>, vuelta: Vuelta) -> Result<(), String> {
+    estado.con_base(|base| base.deshacer_dias(&vuelta))
 }
 
 /// Marca unos días como libres, o deja de marcarlos. Sin objetivo, para todos.

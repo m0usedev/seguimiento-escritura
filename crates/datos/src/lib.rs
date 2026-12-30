@@ -19,6 +19,7 @@ pub mod plantillas;
 pub mod proyectos;
 pub mod registros;
 pub mod sesiones;
+pub mod traslados;
 pub mod widgets;
 
 pub use base::Base;

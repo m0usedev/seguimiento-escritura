@@ -28,7 +28,7 @@ pub use conteo::Contador;
 pub use cronometro::{Cronometro, OrigenPausa, Pausa};
 pub use fecha::Dia;
 pub use lugar::{Foco, Lugar, Papel, Reglas};
-pub use marca::{intercambiar, DiaMarcado, Marca};
+pub use marca::{intercambiar, juntar, DiaMarcado, Marca};
 pub use metas::{Meta, Metas};
 pub use objetivo::{Aporte, Historia, Medida, Objetivo, Pasado, Periodo, Plazo};
 pub use plan::{

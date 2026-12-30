@@ -20,6 +20,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/009_webs_y_lugar_del_widget.sql"),
     include_str!("../migraciones/010_objetivos.sql"),
     include_str!("../migraciones/011_dias_de_escritura.sql"),
+    include_str!("../migraciones/012_dias_movidos.sql"),
 ];
 
 /// La base de datos abierta.
@@ -255,6 +256,30 @@ pub(crate) mod pruebas {
         assert_eq!(copia.ficha.opciones.meta_palabras, Some(500));
         assert_eq!(copia.ficha.opciones.aplicaciones, [1]);
         assert_eq!(copia.ficha.opciones.etiquetas, [1]);
+    }
+
+    /// La 012 deja los días de escritura que ya se habían puesto con el trabajo de uno solo.
+    #[test]
+    fn los_dias_de_escritura_que_habia_valen_por_uno() {
+        let conexion = Connection::open_in_memory().unwrap();
+        for migracion in &MIGRACIONES[..11] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO objetivo (id, nombre, medida, periodo, desde, dias_semana,
+                   minutos_sesion, formato)
+                 VALUES (1, 'Acabar', 'avance', 'unico', '2026-12-01', '12345', 30, 'ambos');
+                 INSERT INTO dia_escritura VALUES (1, '2026-12-26');",
+            )
+            .unwrap();
+        conexion.execute_batch(MIGRACIONES[11]).unwrap();
+        let guardado: (String, i64) = conexion
+            .query_row("SELECT dia, jornadas FROM dia_escritura", [], |fila| {
+                Ok((fila.get(0)?, fila.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(guardado, ("2026-12-26".into(), 1));
     }
 
     /// La 007 rehace la tabla de etiquetas: las que ya estaban puestas tienen que seguir.

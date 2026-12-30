@@ -163,7 +163,10 @@ pub fn situacion(objetivo: &Objetivo, historia: &Historia, hoy: Dia) -> Situacio
         .and_then(|plazo| match plazo.plazo {
             Plazo::Horas(_) | Plazo::Sesiones(_) => None,
             _ if !cuentas.hoy_toca => Some(0.0),
-            _ => plazo.reparto.por_dia,
+            _ => plazo
+                .reparto
+                .por_dia
+                .map(|por_dia| cuentas.en_un_dia(por_dia, hoy)),
         })
         .map(|cantidad| Cuota {
             cantidad,
@@ -205,7 +208,7 @@ pub fn agenda(
             agenda.extend(
                 suyos
                     .filter(|dia| objetivo.toca(*dia, historia))
-                    .map(|dia| (dia, por_dia)),
+                    .map(|dia| (dia, cuentas.en_un_dia(por_dia, dia))),
             );
         }
         dia = fin.mas(1);
@@ -222,7 +225,7 @@ impl<'a> Cuentas<'a> {
             historia,
             hoy,
             primero: objetivo.tramo(hoy).0,
-            meta: historia.meta_en(hoy),
+            meta: objetivo.meta_de(hoy, historia),
             hecho: historia.inicial + objetivo.sumar(cuentan.iter().copied()),
             hecho_antes: historia.inicial + objetivo.sumar(antes),
             hoy_toca: hoy >= objetivo.desde && objetivo.toca(hoy, historia),
@@ -234,6 +237,12 @@ impl<'a> Cuentas<'a> {
     /// Lo que faltaba al empezar el día.
     fn falta(&self) -> f64 {
         (self.meta - self.hecho_antes).max(0.0)
+    }
+
+    /// Lo que toca en un día, que puede tener el trabajo de varios. Nunca más de lo que falta.
+    fn en_un_dia(&self, por_dia: f64, dia: Dia) -> f64 {
+        let jornadas = self.objetivo.jornadas(dia, self.historia) as f64;
+        (por_dia * jornadas).min(self.falta())
     }
 
     /// El primer día en el que se puede trabajar.
@@ -254,12 +263,14 @@ impl<'a> Cuentas<'a> {
 
     /// El día en el que se acaba si hacen falta tantos días de escritura.
     fn fecha_tras(&self, dias: f64) -> Option<Dia> {
-        let dias = redondear_arriba(dias).max(1.0) as usize;
+        let dias = redondear_arriba(dias).max(1.0);
         let desde = self.empieza();
-        desde
-            .hasta(desde.mas(DIAS_QUE_SE_BUSCAN))
-            .filter(|dia| self.objetivo.toca(*dia, self.historia))
-            .nth(dias - 1)
+        // Se van sumando los días hasta que hay bastantes: alguno puede valer por varios.
+        let mut suma = 0.0;
+        desde.hasta(desde.mas(DIAS_QUE_SE_BUSCAN)).find(|dia| {
+            suma += self.objetivo.jornadas(*dia, self.historia) as f64;
+            suma >= dias
+        })
     }
 
     /// Lo que toca cada día de escritura y hasta cuándo, según el plazo que más aprieta de los
@@ -288,7 +299,11 @@ impl<'a> Cuentas<'a> {
 
     /// Lo gastado, lo que queda y lo que obliga a hacer un plazo.
     fn estado_del_plazo(&self, plazo: Plazo) -> EstadoPlazo {
-        let hoy = if self.hoy_toca { 1.0 } else { 0.0 };
+        let hoy = if self.hoy_toca {
+            self.objetivo.jornadas(self.hoy, self.historia) as f64
+        } else {
+            0.0
+        };
         // Con cada plazo: el total, lo gastado al empezar hoy, lo que se gasta hoy y si ya
         // no queda nada. Todo en su unidad.
         let (total, gastado, de_hoy, agotado) = match plazo {
@@ -299,7 +314,8 @@ impl<'a> Cuentas<'a> {
             }
             Plazo::DiasEscritura(total) => {
                 let gastado = self.dias_gastados();
-                (total, gastado, hoy, gastado >= total)
+                // Es un solo día, aunque se haga en él el trabajo de varios.
+                (total, gastado, hoy.min(1.0), gastado >= total)
             }
             Plazo::Horas(total) => {
                 let gastado = segundos(self.cuentan.iter().copied()) as f64 / 3_600.0;
@@ -885,13 +901,63 @@ mod pruebas {
     fn un_dia_suelto_de_escritura_tambien_reparte() {
         let (objetivo, mut historia) = pepe(vec![Plazo::Fecha(dia("2027-06-30"))]);
         // Un sábado.
-        historia.extra.insert(dia("2026-12-26"));
+        historia.extra.insert(dia("2026-12-26"), 1);
         let hoy = situacion(&objetivo, &historia, dia(HOY));
         assert_eq!(hoy.plazos[0].queda, 136.0);
         // Si además se marca libre, manda lo último.
         historia.libres.insert(dia("2026-12-26"));
         let hoy = situacion(&objetivo, &historia, dia(HOY));
         assert_eq!(hoy.plazos[0].queda, 135.0);
+    }
+
+    #[test]
+    fn el_trabajo_de_dos_dias_junto_pide_el_doble() {
+        // Una hora hoy y otra el viernes; al llevar la de hoy al viernes, son dos.
+        let diario = Objetivo {
+            medida: Medida::Tiempo,
+            ..objetivo(Periodo::Diario, vec![])
+        };
+        let mut historia = historia(60.0, vec![]);
+        historia.extra.insert(dia("2026-12-25"), 2);
+        historia.libres.insert(dia(HOY));
+        let dias = agenda_de(&diario, &historia, ("2026-12-24", "2026-12-28"));
+        assert_eq!(
+            dias,
+            [("2026-12-25".into(), 120.0), ("2026-12-28".into(), 60.0)]
+        );
+
+        let viernes = situacion(&diario, &historia, dia("2026-12-25"));
+        assert_eq!(
+            (viernes.meta, viernes.cuota.unwrap().cantidad),
+            (120.0, 120.0)
+        );
+        historia.aportes = vec![Aporte {
+            segundos: 3_600,
+            ..aporte(1, dia("2026-12-25"), 0.0)
+        }];
+        assert!(!diario.pasado(dia("2026-12-25"), &historia).cumplido);
+        historia.aportes[0].segundos = 7_200;
+        assert!(diario.pasado(dia("2026-12-25"), &historia).cumplido);
+    }
+
+    #[test]
+    fn juntar_dos_dias_no_cambia_lo_que_toca_en_los_demas() {
+        let (objetivo, mut historia) = pepe(vec![Plazo::Fecha(dia("2027-06-30"))]);
+        let antes = situacion(&objetivo, &historia, dia(HOY));
+        historia.libres.insert(dia("2026-12-25"));
+        historia.extra.insert(dia(HOY), 2);
+        let hoy = situacion(&objetivo, &historia, dia(HOY));
+        assert_eq!(hoy.plazos[0].queda, antes.plazos[0].queda);
+        assert_eq!(hoy.plazos[0].reparto, antes.plazos[0].reparto);
+        let (antes, ahora) = (antes.cuota.unwrap(), hoy.cuota.unwrap());
+        assert_eq!(ahora.cantidad, antes.cantidad * 2.0);
+
+        // A ritmo fijo se acaba el mismo día: lo de mañana se hace hoy.
+        let (objetivo, mut historia) = pepe(vec![Plazo::RitmoDiario(500.0)]);
+        historia.libres.insert(dia("2026-12-25"));
+        historia.extra.insert(dia(HOY), 2);
+        let plazo = &situacion(&objetivo, &historia, dia(HOY)).plazos[0];
+        assert_eq!(plazo.acaba, Some(dia("2027-06-03")));
     }
 
     #[test]

@@ -3,16 +3,14 @@
 //! Aquí solo se lee y se guarda. Las cuentas (el plan, el estado, la previsión) las hace
 //! `nucleo` con lo que sale de `leer_historia`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use nucleo::{
-    intercambiar, Aporte, Dia, DiaMarcado, Historia, Marca, Medida, Objetivo, Pasado, Periodo,
-    Plazo, Situacion,
-};
+use nucleo::{Aporte, Dia, Historia, Marca, Medida, Objetivo, Pasado, Periodo, Plazo, Situacion};
 use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
 use crate::etiquetas::ETIQUETAS_DE_OBJETIVO;
+use crate::traslados::{devolver_lo_quitado, leer_sitios, recolocar};
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Cómo se enseña lo que se lleva.
@@ -81,6 +79,8 @@ pub struct DiaDeObjetivo {
     pub de_escritura: bool,
     /// Si se ha puesto a mano: por la semana no tocaría.
     pub extra: bool,
+    /// El trabajo de cuántos días se hace en este. Ninguno, si es libre o no toca.
+    pub jornadas: i64,
     pub libre: Option<Libre>,
     pub hecho: f64,
     /// Lo que toca hacer, de hoy en adelante. Vacío si no hay nada asignado.
@@ -273,11 +273,12 @@ impl Base {
                     .iter()
                     .filter(|aporte| aporte.dia == dia && dia >= ficha.desde);
                 let de_la_semana = objetivo.semana[dia.de_la_semana()];
-                let extra = !de_la_semana && historia.extra.contains(&dia);
+                let extra = !de_la_semana && historia.extra.contains_key(&dia);
                 DiaDeObjetivo {
                     dia,
                     de_escritura: de_la_semana || extra,
                     extra,
+                    jornadas: objetivo.jornadas(dia, &historia),
                     libre: if de_todos.contains(&dia) {
                         Some(Libre::Todos)
                     } else {
@@ -297,7 +298,8 @@ impl Base {
     /// Marca como libres, o deja de marcar, todos los días entre dos.
     ///
     /// `objetivo` es para cuál; vacío, para todos. Al quitarlos de uno se quitan solo los
-    /// suyos: los que son de todos siguen siéndolo.
+    /// suyos: los que son de todos siguen siéndolo. Si se había quitado de esos días lo que
+    /// ya estaba hecho, vuelve a contar.
     pub fn marcar_libres(
         &mut self,
         objetivo: Option<i64>,
@@ -310,6 +312,9 @@ impl Base {
         }
         let transaccion = self.conexion.transaction()?;
         for dia in desde.hasta(hasta) {
+            if let (Some(objetivo), false) = (objetivo, libre) {
+                devolver_lo_quitado(&transaccion, objetivo, dia)?;
+            }
             let dia = dia.to_string();
             let orden = if libre {
                 "INSERT OR IGNORE INTO dia_libre (objetivo_id, dia) VALUES (?1, ?2)"
@@ -322,52 +327,8 @@ impl Base {
         Ok(())
     }
 
-    /// Lleva a un día lo que hay en otro, y al revés: el día libre o el de escritura.
-    ///
-    /// `objetivo` es en cuál; vacío, en todos los que están en marcha.
-    pub fn mover_dia(&mut self, objetivo: Option<i64>, uno: Dia, otro: Dia) -> Resultado<()> {
-        let de_todos = leer_libres(&self.conexion, None)?;
-        let cambia_de_todos = de_todos.contains(&uno) != de_todos.contains(&otro);
-        let cuales = match objetivo {
-            Some(_) if de_todos.contains(&uno) || de_todos.contains(&otro) => {
-                return Err(ErrorDatos::NoValido(
-                    "Ese día es libre en todos los objetivos. Elige «Todos los objetivos» para moverlo.",
-                ))
-            }
-            Some(id) => vec![(id, leer_uno(&self.conexion, id)?)],
-            // Lo que se mueve es el día libre de todos, que es una sola marca.
-            None if cambia_de_todos => vec![],
-            None => self.en_marcha()?,
-        };
-        let transaccion = self.conexion.transaction()?;
-        if objetivo.is_none() && cambia_de_todos {
-            let (antes, ahora) = if de_todos.contains(&uno) {
-                (uno, otro)
-            } else {
-                (otro, uno)
-            };
-            transaccion.execute(
-                "UPDATE dia_libre SET dia = ?2 WHERE objetivo_id IS NULL AND dia = ?1",
-                params![antes.to_string(), ahora.to_string()],
-            )?;
-        }
-        for (id, ficha) in cuales {
-            let marca = |dia: Dia| -> Resultado<DiaMarcado> {
-                Ok(DiaMarcado {
-                    de_la_semana: ficha.semana[dia.de_la_semana()],
-                    marca: leer_marca(&transaccion, id, dia)?,
-                })
-            };
-            let (de_uno, de_otro) = intercambiar(marca(uno)?, marca(otro)?);
-            poner_marca(&transaccion, id, uno, de_uno)?;
-            poner_marca(&transaccion, id, otro, de_otro)?;
-        }
-        transaccion.commit()?;
-        Ok(())
-    }
-
     /// Los objetivos que no están archivados.
-    fn en_marcha(&self) -> Resultado<Vec<(i64, FichaObjetivo)>> {
+    pub(crate) fn en_marcha(&self) -> Resultado<Vec<(i64, FichaObjetivo)>> {
         let todos = leer_todos(&self.conexion)?.into_iter();
         Ok(todos
             .filter(|guardado| !guardado.archivado)
@@ -435,7 +396,7 @@ impl Base {
     }
 
     /// Qué día es en este ordenador.
-    fn hoy(&self, ahora: i64) -> Resultado<Dia> {
+    pub(crate) fn hoy(&self, ahora: i64) -> Resultado<Dia> {
         self.conexion
             .query_row(
                 "SELECT date(?1, 'unixepoch', 'localtime')",
@@ -546,7 +507,8 @@ fn leer_historia(
     ficha: &FichaObjetivo,
     id: Option<i64>,
 ) -> Resultado<Historia> {
-    let aportes = leer_aportes(conexion, ficha)?;
+    let sitios = leer_sitios(conexion, id)?;
+    let aportes = recolocar(leer_aportes(conexion, ficha)?, &sitios, ficha.periodo);
     let mut libres = leer_libres(conexion, None)?;
     if id.is_some() {
         libres.extend(leer_libres(conexion, id)?);
@@ -576,7 +538,7 @@ fn inicial(conexion: &Connection, ficha: &FichaObjetivo, aportes: &[Aporte]) -> 
 }
 
 /// Lo hecho en cada sesión y día. Las palabras, el tiempo y los campos van en filas aparte.
-fn leer_aportes(conexion: &Connection, ficha: &FichaObjetivo) -> Resultado<Vec<Aporte>> {
+pub(crate) fn leer_aportes(conexion: &Connection, ficha: &FichaObjetivo) -> Resultado<Vec<Aporte>> {
     let cantidad = match ficha.medida {
         Medida::Escritas => "coalesce(sum(r.escritas) FILTER (WHERE r.origen <> 'ajuste'), 0)",
         // Lo que se mide es el campo: las palabras solo dicen si ese día se escribió.
@@ -648,39 +610,54 @@ fn leer_aportes(conexion: &Connection, ficha: &FichaObjetivo) -> Resultado<Vec<A
 }
 
 /// Los días libres de un objetivo o, sin indicar cuál, los de todos.
-fn leer_libres(conexion: &Connection, objetivo: Option<i64>) -> Resultado<BTreeSet<Dia>> {
+pub(crate) fn leer_libres(
+    conexion: &Connection,
+    objetivo: Option<i64>,
+) -> Resultado<BTreeSet<Dia>> {
     let mut consulta = conexion.prepare("SELECT dia FROM dia_libre WHERE objetivo_id IS ?1")?;
     let filas = consulta.query_map([objetivo], |fila| fila.get::<_, String>(0))?;
     filas.map(|dia| leer_dia(&dia?)).collect()
 }
 
-/// Los días sueltos en los que se escribe aunque no toque.
+/// Los días con el trabajo cambiado a mano, y el de cuántos se hace en cada uno.
 fn leer_dias_de_escritura(
     conexion: &Connection,
     objetivo: Option<i64>,
-) -> Resultado<BTreeSet<Dia>> {
-    let mut consulta = conexion.prepare("SELECT dia FROM dia_escritura WHERE objetivo_id = ?1")?;
-    let filas = consulta.query_map([objetivo], |fila| fila.get::<_, String>(0))?;
-    filas.map(|dia| leer_dia(&dia?)).collect()
+) -> Resultado<BTreeMap<Dia, i64>> {
+    let mut consulta =
+        conexion.prepare("SELECT dia, jornadas FROM dia_escritura WHERE objetivo_id = ?1")?;
+    let filas = consulta.query_map([objetivo], |fila| {
+        Ok((fila.get::<_, String>(0)?, fila.get(1)?))
+    })?;
+    filas
+        .map(|fila| {
+            let (dia, jornadas) = fila?;
+            Ok((leer_dia(&dia)?, jornadas))
+        })
+        .collect()
 }
 
 /// Lo que se ha cambiado a mano en un día de un objetivo. Si es libre, eso es lo que manda.
-fn leer_marca(conexion: &Connection, objetivo: i64, dia: Dia) -> Resultado<Option<Marca>> {
-    let (libre, escritura): (bool, bool) = conexion.query_row(
+pub(crate) fn leer_marca(
+    conexion: &Connection,
+    objetivo: i64,
+    dia: Dia,
+) -> Resultado<Option<Marca>> {
+    let (libre, jornadas): (bool, Option<i64>) = conexion.query_row(
         "SELECT EXISTS (SELECT 1 FROM dia_libre WHERE objetivo_id = ?1 AND dia = ?2),
-                EXISTS (SELECT 1 FROM dia_escritura WHERE objetivo_id = ?1 AND dia = ?2)",
+                (SELECT jornadas FROM dia_escritura WHERE objetivo_id = ?1 AND dia = ?2)",
         params![objetivo, dia.to_string()],
         |fila| Ok((fila.get(0)?, fila.get(1)?)),
     )?;
     Ok(if libre {
         Some(Marca::Libre)
     } else {
-        escritura.then_some(Marca::Escritura)
+        jornadas.map(Marca::Escritura)
     })
 }
 
 /// Deja un día de un objetivo solo con esa marca, o sin ninguna.
-fn poner_marca(
+pub(crate) fn poner_marca(
     conexion: &Connection,
     objetivo: i64,
     dia: Dia,
@@ -691,13 +668,20 @@ fn poner_marca(
         let borrar = format!("DELETE FROM {tabla} WHERE objetivo_id = ?1 AND dia = ?2");
         conexion.execute(&borrar, datos)?;
     }
-    if let Some(marca) = marca {
-        let tabla = match marca {
-            Marca::Libre => "dia_libre",
-            Marca::Escritura => "dia_escritura",
-        };
-        let poner = format!("INSERT INTO {tabla} (objetivo_id, dia) VALUES (?1, ?2)");
-        conexion.execute(&poner, datos)?;
+    match marca {
+        None => {}
+        Some(Marca::Libre) => {
+            conexion.execute(
+                "INSERT INTO dia_libre (objetivo_id, dia) VALUES (?1, ?2)",
+                datos,
+            )?;
+        }
+        Some(Marca::Escritura(jornadas)) => {
+            conexion.execute(
+                "INSERT INTO dia_escritura (objetivo_id, dia, jornadas) VALUES (?1, ?2, ?3)",
+                params![objetivo, dia.to_string(), jornadas],
+            )?;
+        }
     }
     Ok(())
 }
@@ -716,7 +700,10 @@ fn leer_metas(conexion: &Connection, objetivo: Option<i64>) -> Resultado<Vec<(Di
         .collect()
 }
 
-fn leer_marcadas(conexion: &Connection, objetivo: Option<i64>) -> Resultado<Vec<(i64, Dia)>> {
+pub(crate) fn leer_marcadas(
+    conexion: &Connection,
+    objetivo: Option<i64>,
+) -> Resultado<Vec<(i64, Dia)>> {
     let mut consulta =
         conexion.prepare("SELECT sesion_id, dia FROM objetivo_sesion WHERE objetivo_id = ?1")?;
     let filas = consulta.query_map([objetivo], |fila| {
@@ -760,7 +747,7 @@ fn leer_todos(conexion: &Connection) -> Resultado<Vec<Guardado>> {
     Ok(todos)
 }
 
-fn leer_uno(conexion: &Connection, id: i64) -> Resultado<FichaObjetivo> {
+pub(crate) fn leer_uno(conexion: &Connection, id: i64) -> Resultado<FichaObjetivo> {
     let mut consulta = conexion.prepare(&format!(
         "SELECT {COLUMNAS} FROM objetivo o WHERE o.id = ?1"
     ))?;
@@ -1021,12 +1008,12 @@ fn mide_lo_mismo(medida: Medida, plazo: Plazo) -> bool {
     )
 }
 
-fn leer_dia(texto: &str) -> Resultado<Dia> {
+pub(crate) fn leer_dia(texto: &str) -> Resultado<Dia> {
     Dia::leer(texto).ok_or(ErrorDatos::NoValido("Hay una fecha mal guardada."))
 }
 
 #[cfg(test)]
-mod pruebas {
+pub(crate) mod pruebas {
     use super::*;
     use crate::aplicaciones::Papel;
     use crate::base::pruebas::en_memoria;
@@ -1038,19 +1025,19 @@ mod pruebas {
     use crate::sesiones::Cierre;
     use nucleo::{Cifras, EstadoObjetivo, Hecho, Lote, OrigenPausa};
 
-    fn dia(texto: &str) -> Dia {
+    pub fn dia(texto: &str) -> Dia {
         Dia::leer(texto).unwrap()
     }
 
     /// Una hora local de este ordenador, en segundos desde 1970.
-    fn momento(base: &Base, hora: &str) -> i64 {
+    pub fn momento(base: &Base, hora: &str) -> i64 {
         base.conexion
             .query_row("SELECT unixepoch(?1, 'utc')", [hora], |fila| fila.get(0))
             .unwrap()
     }
 
     /// Un objetivo de avance sin ningún filtro, todos los días.
-    fn ficha(periodo: Periodo, meta: f64) -> FichaObjetivo {
+    pub fn ficha(periodo: Periodo, meta: f64) -> FichaObjetivo {
         FichaObjetivo {
             nombre: "Acabar".into(),
             color: None,
@@ -1072,7 +1059,7 @@ mod pruebas {
     }
 
     /// Una sesión finalizada, con lo escrito en cada momento.
-    fn sesion(
+    pub fn sesion(
         base: &mut Base,
         proyecto: i64,
         plantilla: Option<i64>,
@@ -1102,7 +1089,7 @@ mod pruebas {
     }
 
     /// Una sesión de media hora, una mañana.
-    fn manana(base: &mut Base, proyecto: i64, dia: &str, escritas: u32) -> i64 {
+    pub fn manana(base: &mut Base, proyecto: i64, dia: &str, escritas: u32) -> i64 {
         let (inicio, fin) = (format!("{dia} 10:00:00"), format!("{dia} 10:30:00"));
         sesion(
             base,
@@ -1423,16 +1410,16 @@ mod pruebas {
         let (martes, jueves, sabado) = (dia("2026-12-15"), dia("2026-12-17"), dia("2026-12-19"));
 
         // Lo del martes, al sábado: en el que ya escribe los sábados no hay nada que mover.
-        base.mover_dia(None, martes, sabado).unwrap();
+        base.mover_dia(None, martes, sabado, ahora).unwrap();
         assert_eq!(semana(&base, uno), ".l...e.");
         assert_eq!(semana(&base, otro), ".......");
-        base.mover_dia(Some(uno), martes, jueves).unwrap();
+        base.mover_dia(Some(uno), martes, jueves, ahora).unwrap();
         assert_eq!(semana(&base, uno), "...l.e.");
 
         // El libre de todos se mueve entero, y no se puede mover en uno solo.
         base.marcar_libres(None, martes, martes, true).unwrap();
-        assert!(base.mover_dia(Some(otro), martes, jueves).is_err());
-        base.mover_dia(None, sabado, martes).unwrap();
+        assert!(base.mover_dia(Some(otro), martes, jueves, ahora).is_err());
+        base.mover_dia(None, sabado, martes, ahora).unwrap();
         assert_eq!(semana(&base, uno), "...l.L.");
         assert_eq!(semana(&base, otro), ".....L.");
 

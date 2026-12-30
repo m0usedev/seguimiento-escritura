@@ -103,8 +103,9 @@ pub struct Historia {
     pub metas: Vec<(Dia, f64)>,
     /// Los días sin trabajo asignado, los suyos y los de todos.
     pub libres: BTreeSet<Dia>,
-    /// Los días sueltos en los que sí se escribe, aunque no toque por la semana.
-    pub extra: BTreeSet<Dia>,
+    /// Los días con el trabajo cambiado a mano: el de cuántos días se hace en cada uno. Hay
+    /// uno si no tocaba escribir y se ha puesto, y más si se han juntado varios.
+    pub extra: BTreeMap<Dia, i64>,
     /// Sesiones de dos días que cuentan también en el segundo, y cuál es.
     pub marcadas: Vec<(i64, Dia)>,
 }
@@ -122,16 +123,35 @@ impl Historia {
 impl Objetivo {
     /// Si ese día se escribe.
     pub fn toca(&self, dia: Dia, historia: &Historia) -> bool {
-        let de_escritura = self.semana[dia.de_la_semana()] || historia.extra.contains(&dia);
-        de_escritura && !historia.libres.contains(&dia)
+        self.jornadas(dia, historia) > 0
     }
 
-    /// Cuántos días de escritura hay entre dos, ambos incluidos.
+    /// El trabajo de cuántos días se hace en uno. Lo normal es que sea el suyo y ya.
+    pub fn jornadas(&self, dia: Dia, historia: &Historia) -> i64 {
+        if historia.libres.contains(&dia) {
+            return 0;
+        }
+        let de_la_semana = i64::from(self.semana[dia.de_la_semana()]);
+        historia.extra.get(&dia).copied().unwrap_or(de_la_semana)
+    }
+
+    /// La meta del periodo en el que cae un día. En un diario crece si ese día se hace el
+    /// trabajo de varios: con 500 palabras al día, el de dos son 1.000.
+    pub fn meta_de(&self, dia: Dia, historia: &Historia) -> f64 {
+        let veces = match self.periodo {
+            Periodo::Diario => self.jornadas(dia, historia).max(1),
+            _ => 1,
+        };
+        historia.meta_en(dia) * veces as f64
+    }
+
+    /// Cuántos días de escritura hay entre dos, ambos incluidos. El que tiene el trabajo de
+    /// varios cuenta por todos ellos.
     pub fn dias_de_escritura(&self, desde: Dia, hasta: Dia, historia: &Historia) -> i64 {
         desde
             .hasta(hasta)
-            .filter(|dia| self.toca(*dia, historia))
-            .count() as i64
+            .map(|dia| self.jornadas(dia, historia))
+            .sum()
     }
 
     /// Los días que abarca el periodo de una fecha. El único va del inicio en adelante.
@@ -221,7 +241,7 @@ impl Objetivo {
     /// Cómo quedó el periodo en el que cae un día.
     pub fn pasado(&self, dia: Dia, historia: &Historia) -> Pasado {
         let (desde, hasta) = self.tramo(dia);
-        let meta = historia.meta_en(hasta);
+        let meta = self.meta_de(hasta, historia);
         let hecho = self.sumar(self.lo_que_cuenta(dia, historia).into_iter());
         Pasado {
             desde,
