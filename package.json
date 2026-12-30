@@ -7,6 +7,7 @@
     "preparar": "npm install && npm --prefix interfaz install",
     "desarrollo": "tauri dev --config src-tauri/tauri.desarrollo.conf.json",
     "pruebas": "cargo test --workspace -- --include-ignored && npm --prefix interfaz test",
+    "pruebas-app": "node pruebas-app/lanzar.mjs",
     "estilo": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && npm --prefix interfaz run lint && npm --prefix interfaz run formato",
     "instalador": "tauri build"
   },

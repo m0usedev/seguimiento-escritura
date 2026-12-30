@@ -106,6 +106,7 @@ Desde la carpeta del proyecto:
 | `npm run preparar` | Instala las dependencias de la raíz y de `interfaz/` |
 | `npm run desarrollo` | Abre la aplicación y recarga la interfaz al guardar |
 | `npm run pruebas` | Pruebas de Rust y Angular, incluida la de privacidad |
+| `npm run pruebas-app -- <nombre>` | Pruebas en la aplicación real; quitan el teclado y el ratón. Están en `pruebas-app/README.md` |
 | `npm run estilo` | `rustfmt`, `clippy`, ESLint y Prettier |
 | `npm run instalador` | Genera el `.exe` en `target/release/bundle/nsis/` |
 

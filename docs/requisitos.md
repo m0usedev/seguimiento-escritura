@@ -760,6 +760,15 @@ La fase 3 se hace en tres entregas. Cada una tiene su rama, su instalador y su v
 | `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
 | `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo. Cada objetivo puede llevar un logro, que salta al cumplirse para que se sepa que se ha alcanzado |
 
+Decidido para la `v0.4.0`:
+
+- **Widget de objetivos:** en cada uno se elige qué barras enseña. Puede haber varios a la vez, cada uno en su sitio; si dos coinciden en el mismo cuadro del monitor, se apilan.
+- **Mostrar y ocultar:** el botón de la ventana principal y el menú del icono actúan sobre todos los widgets. La ✕, solo sobre el suyo.
+- **Datos ofuscados:** tapan también las barras de los objetivos en los que cuenta la sesión.
+- **En el resumen de la sesión:** lo que falta hoy en sus objetivos, como «Quedan 120 para hoy».
+- **Para otra fase:** la racha (6) y el sello (4).
+- **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
+
 ### Cómo empezar
 
 1. Crear la carpeta del proyecto en Windows, con este documento en `docs/requisitos.md` y las normas en `CLAUDE.md`.
