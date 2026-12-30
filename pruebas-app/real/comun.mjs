@@ -33,23 +33,24 @@ const paginas = async () => {
     return [];
   }
 };
-async function pagina(principal) {
+/** Con `true`, la principal; con `false`, el widget de la sesión; con un número, ese widget. */
+async function pagina(cual) {
+  const ventana = cual === true ? '#principal' : cual === false ? '#widget' : `#widget-${cual}`;
   for (let i = 0; i < 60; i++) {
-    const p = (await paginas()).find((p) => p.url.includes('#principal') === principal);
+    const p = (await paginas()).find((p) => p.url.endsWith(ventana));
     if (p) return p;
     await dormir(250);
   }
-  const { execFileSync } = await import('node:child_process');
   console.log(
     'sin página',
-    principal,
+    ventana,
     app.exitCode,
     JSON.stringify((await paginas()).map((p) => p.url)),
   );
-  throw Error('sin página ' + principal);
+  throw Error('sin página ' + ventana);
 }
-async function conectar(principal) {
-  const p = await pagina(principal);
+async function conectar(cual) {
+  const p = await pagina(cual);
   const c = new WebSocket(p.webSocketDebuggerUrl);
   await new Promise((o) => (c.onopen = o));
   let id = 0;

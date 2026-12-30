@@ -46,7 +46,7 @@ await ejecutar(async () => {
     );
     await limpia(w);
     await ordena(w, 'guardar_preferencias', { preferencias: PREF });
-    const v = await ordena(w, 'consultar_lugar_widget');
+    const v = await ordena(w, 'consultar_lugar_widget', { id: 1 });
     comprueba(
       've los mismos monitores que Windows',
       v.monitores.length === mons.length &&
@@ -81,7 +81,7 @@ await ejecutar(async () => {
     const casi = (a, b) =>
       a && ['x', 'y', 'ancho', 'alto'].every((k) => Math.abs(a[k] - b[k]) <= 2);
     const elige = async (c, id) => {
-      const r = await ordena(w, 'elegir_lugar_widget', { cuadro: c, monitor: id });
+      const r = await ordena(w, 'elegir_lugar_widget', { id: 1, cuadro: c, monitor: id });
       if (r !== 'hecho') di(r);
       await dormir(350);
       return donde();
@@ -139,7 +139,7 @@ await ejecutar(async () => {
       Math.abs(m.movido[0] + 150) < 8 && Math.abs(m.movido[1] + 90) < 8,
       JSON.stringify([m.r, m.movido]),
     );
-    const fila = () => bd('select * from widget')[0];
+    const fila = () => bd('select * from widget where id = 1')[0];
     comprueba(
       'se apunta dónde, sin cambiar el cuadro',
       fila().cuadro === 'centro' &&

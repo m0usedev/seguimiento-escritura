@@ -33,7 +33,7 @@ await ejecutar(async () => {
         await ordena(w, 'guardar_preferencias', { preferencias: { ...PREF, ...p } });
         await dormir(500);
       };
-    await ordena(w, 'elegir_lugar_widget', { cuadro: 'centro', monitor: null });
+    await ordena(w, 'elegir_lugar_widget', { id: 1, cuadro: 'centro', monitor: null });
     await ordena(w, 'fijar_widget', { fijado: true });
     await dormir(400);
     await raton(-60, -60);
@@ -80,7 +80,7 @@ await ejecutar(async () => {
     di((await medir('sesion', 10)).slice(0, 170));
     await pon({});
     await ordena(w, 'fijar_widget', { fijado: false });
-    await ordena(w, 'elegir_lugar_widget', { cuadro: 'arriba_izquierda', monitor: null });
+    await ordena(w, 'elegir_lugar_widget', { id: 1, cuadro: 'arriba_izquierda', monitor: null });
   } finally {
     sitio.p.kill();
   }
