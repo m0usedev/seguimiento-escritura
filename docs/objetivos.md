@@ -15,7 +15,8 @@ Segunda entrega de la fase 3. Aquí se explica cómo están hechos; las reglas e
 | `crates/datos/migraciones/011_dias_de_escritura.sql` | Los días sueltos en los que sí se escribe |
 | `crates/datos/migraciones/012_dias_movidos.sql` | El trabajo de varios días en uno, y a qué día se apunta lo hecho |
 | `crates/datos/src/objetivos.rs` | Lee y guarda. No hace cuentas |
-| `crates/datos/src/traslados.rs` | Mover días, mover un objetivo, quitarlo de un día y deshacerlo |
+| `crates/datos/src/traslados.rs` | Mover días, mover un objetivo, quitarlo de un día, devolverlo y deshacerlo |
+| `crates/datos/src/procedencia.rs` | De qué día viene el trabajo que se ha juntado en otro |
 | `src-tauri/src/ordenes/objetivos.rs` | Lo que puede pedir la interfaz |
 | `interfaz/src/app/principal/objetivos/` | El apartado: tarjetas, formulario, plan y calendarios |
 | `interfaz/src/app/principal/comun/` | El mes (`mes`), arrastrar (`arrastre`), llevar con el teclado (`viaje-con-teclas`), el aviso con «Deshacer» (`deshacer`), el campo de fecha (`campo-fecha`) y la «i» (`info`) |
@@ -126,6 +127,10 @@ un sábado en el que no se escribía, el martes queda en `dia_libre` y el sábad
 Lo normal es 1; en un día libre, 0. `juntar` suma las de dos días y deja el primero a 0. Todo el plan
 cuenta jornadas en vez de días, así que juntar dos no cambia lo que toca en los demás: el total es
 el mismo.
+
+**De qué día viene cada jornada** se guarda en `objetivo_jornada`, solo si no está en el suyo. Al
+devolverla se busca dónde está, aunque haya pasado por varios días, y se le quita a ese. La ✕ marca
+el día libre sin borrar su trabajo, y por eso vuelve entero.
 
 **Lo hecho no se mueve de verdad.** `objetivo_traslado` dice que, en ese objetivo, una sesión se
 apunta a otro día. `leer_historia` lee los aportes y `recolocar` les cambia el día antes de hacer

@@ -160,7 +160,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
 - En los calendarios de objetivos, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera. Lo que toca, una diana, y su día va teñido con `--primary`.
 - Cada objetivo lleva una letra además de su color, porque varios pueden compartirlo: la misma en su tarjeta, en los días y en el detalle. En un día solo salen los que tienen algo que decir, y al pulsar la letra se va a su tarjeta. Como un botón no puede llevar otro dentro, con el teclado se va desde el detalle.
-- El trabajo de varios días juntos lleva unas capas.
+- El trabajo de varios días juntos lleva unas capas. Lo que tocaba un día pasado y no se hizo, solo el contorno, discontinuo y apagado: informa, no riñe.
 - Debajo del calendario, una leyenda dice qué es cada icono y, detrás, «Cómo se usa el calendario» despliega una lista. Está plegado hasta que se abre. Los nombres de los objetivos salen en el detalle del día.
 - En el detalle de un día, cada objetivo se arrastra al calendario y tiene una ✕ que lo quita de ese día. Los quitados salen al final, con «Devolver».
 - En los calendarios de objetivos, hoy lleva el número relleno y los días elegidos, el borde.

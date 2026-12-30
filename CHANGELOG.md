@@ -16,7 +16,9 @@ Objetivos.
   a otro los cambias entre sí, y al pulsar la letra de un objetivo vas a él.
 - También puedes corregir los días que ya han pasado: al cambiar uno por otro se cambia lo hecho en
   ellos. En el detalle de un día, arrastra un objetivo a otro para llevarlo solo (si ya estaba, se
-  suman) o quítalo con la ✕. Tus sesiones no cambian, y todo se puede deshacer.
+  suman) o quítalo con la ✕. «Devolver» lo deja como estaba y se lo resta al día al que lo llevaste.
+  Tus sesiones no cambian, y todo se puede deshacer.
+- Los días pasados dicen también lo que tocaba y no se hizo.
 - El calendario se puede ocultar, y se queda como lo dejes. La ventana se abre algo más grande para
   que quepan los dos.
 - «Ver plan» enseña también cómo está configurado, y cada opción se explica con un ejemplo al
