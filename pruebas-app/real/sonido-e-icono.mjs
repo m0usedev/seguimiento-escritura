@@ -47,7 +47,7 @@ await ejecutar(async () => {
   }
   await ordena(w, 'elegir_plantilla', { id: null });
   await dormir(400);
-  await z(`captura|${app.pid}|s-widget.png`);
+  await z(`captura|${app.pid}|${aqui}/s-widget.png`);
   await espia(w);
   await z(`toca|${app.pid}|50|30`);
   await dormir(600);
@@ -57,7 +57,7 @@ await ejecutar(async () => {
     a.includes('♪') && (await w.ev(`document.querySelector('select.plantilla').matches(':open')`)),
     a,
   );
-  await z(`captura|${app.pid}|s-abierto.png`);
+  await z(`captura|${app.pid}|${aqui}/s-abierto.png`);
   await z(`tecla|${app.pid}|40`);
   await dormir(250);
   await z(`tecla|${app.pid}|40`);
