@@ -22,6 +22,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/011_dias_de_escritura.sql"),
     include_str!("../migraciones/012_dias_movidos.sql"),
     include_str!("../migraciones/013_procedencia_del_trabajo.sql"),
+    include_str!("../migraciones/014_widgets_de_objetivos.sql"),
 ];
 
 /// La base de datos abierta.
@@ -325,6 +326,32 @@ pub(crate) mod pruebas {
                 (2, "2026-12-31".into(), 2)
             ]
         );
+    }
+
+    /// La 014 pasa la chincheta de los ajustes al widget de la sesión.
+    #[test]
+    fn la_chincheta_que_habia_sigue_puesta() {
+        for (ajuste, esperado) in [(Some("1"), true), (Some("0"), false), (None, false)] {
+            let conexion = Connection::open_in_memory().unwrap();
+            for migracion in &MIGRACIONES[..13] {
+                conexion.execute_batch(migracion).unwrap();
+            }
+            if let Some(valor) = ajuste {
+                conexion
+                    .execute("INSERT INTO ajuste VALUES ('widget_fijado', ?1)", [valor])
+                    .unwrap();
+            }
+            conexion.execute_batch(MIGRACIONES[13]).unwrap();
+            let (fijado, quedan): (bool, i64) = conexion
+                .query_row(
+                    "SELECT fijado, (SELECT count(*) FROM ajuste WHERE clave = 'widget_fijado')
+                     FROM widget WHERE tipo = 'sesion'",
+                    [],
+                    |fila| Ok((fila.get(0)?, fila.get(1)?)),
+                )
+                .unwrap();
+            assert_eq!((fijado, quedan), (esperado, 0));
+        }
     }
 
     /// La 007 rehace la tabla de etiquetas: las que ya estaban puestas tienen que seguir.
