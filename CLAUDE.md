@@ -24,6 +24,11 @@ en el mismo cambio.
 - Las pruebas en la aplicación real me quitan el teclado y el ratón. Con cada cambio lanza solo
   las de lo que has tocado, y avísame antes. Todas juntas, solo al terminar una fase completa.
   Las que no abren ventanas (Rust, Angular y estilo) se pasan siempre.
+- Al acabar un sprint se renueva el contexto, para gastar menos tokens. Tú no puedes lanzar esas
+  órdenes: deja todo en commits y el estado en los documentos, avísame y dame el texto exacto para
+  retomar. Al cerrar una entrega, `/clear` y una conversación nueva que empiece leyendo este
+  archivo, `docs/requisitos.md`, `CHANGELOG.md` y lo que haga falta. A mitad de una, `/compact`
+  con lo que queda por hacer.
 
 ## Git, GitHub y versiones: los gestionas tú
 
