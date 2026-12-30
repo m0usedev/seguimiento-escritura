@@ -10,6 +10,7 @@ import {
   MesDeObjetivo,
   Objetivo,
   Situacion,
+  Vuelta,
 } from './objetivos/tipos';
 
 /** Coincide con `Proyecto` en `crates/datos/src/proyectos.rs`. */
@@ -310,9 +311,26 @@ export class DatosService {
     return invoke('calendario_de_todos', { mes });
   }
 
-  /** Cambia un día por otro en un objetivo o, sin indicar cuál, en todos. */
-  moverDia(objetivo: number | null, uno: string, otro: string): Promise<void> {
+  /**
+   * Cambia un día por otro en un objetivo o, sin indicar cuál, en todos. Como los dos siguientes,
+   * devuelve lo que había antes, para `deshacerDias`.
+   */
+  moverDia(objetivo: number | null, uno: string, otro: string): Promise<Vuelta> {
     return invoke('mover_dia', { objetivo, uno, otro });
+  }
+
+  /** Lleva un objetivo de un día a otro. Si ya estaba allí, se suman. */
+  moverObjetivo(objetivo: number, uno: string, otro: string): Promise<Vuelta> {
+    return invoke('mover_objetivo', { objetivo, uno, otro });
+  }
+
+  /** Quita un objetivo de un día, con lo que se haya hecho en él. */
+  quitarDelDia(objetivo: number, dia: string): Promise<Vuelta> {
+    return invoke('quitar_del_dia', { objetivo, dia });
+  }
+
+  deshacerDias(vuelta: Vuelta): Promise<void> {
+    return invoke('deshacer_dias', { vuelta });
   }
 
   /** Marca unos días como libres, o deja de marcarlos. Sin objetivo, para todos. */

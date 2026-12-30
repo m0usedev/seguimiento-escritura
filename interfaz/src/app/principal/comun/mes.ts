@@ -23,6 +23,7 @@ import { hoy, masDias } from '../../formato';
 import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
 import { Arrastre } from './arrastre';
+import { FLECHAS } from './viaje-con-teclas';
 
 /** Un día del mes, tal como se ve. */
 export interface Casilla {
@@ -50,14 +51,6 @@ export interface Mes<C extends Casilla = Casilla> {
   primero: string;
   casillas: C[];
 }
-
-/** Cuántos días mueve cada flecha del teclado. */
-const FLECHAS: Record<string, number> = {
-  ArrowLeft: -1,
-  ArrowRight: 1,
-  ArrowUp: -7,
-  ArrowDown: 7,
-};
 
 const NOMBRE = new Intl.DateTimeFormat('es-ES', {
   month: 'long',

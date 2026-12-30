@@ -47,7 +47,8 @@ section {
   display: none;
 }
 
-.aviso {
+.aviso,
+.llevando {
   padding: 8px 12px;
   border-radius: var(--radius);
   background: var(--heat-0);
@@ -82,20 +83,16 @@ section {
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 
-/* Los nombres llevan a su objetivo */
-.nombres {
-  gap: 0 4px;
-  margin: 0 -8px 8px;
+/* Cómo se usa, plegado: solo se lee la primera vez */
+summary {
+  padding-block: 8px;
 }
 
-/* Un nombre que no cabe se corta: entero está en su tarjeta */
-.nombres button {
-  max-width: 100%;
-}
-
-.nombres button > :last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+details ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 16px;
+  list-style: disc;
 }
 
 /* --- Con todos --- */

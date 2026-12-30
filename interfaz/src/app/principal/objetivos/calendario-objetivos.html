@@ -73,7 +73,16 @@
       </span>
       <span><ng-icon name="lucideUmbrella" />{{ textos.libreTodos }}</span>
       <span><ng-icon name="lucidePenLine" />{{ textos.extra }}</span>
+      <span><ng-icon name="lucideLayers" />{{ textos.juntos }}</span>
     </p>
+    <details class="ayuda">
+      <summary data-sonido="abrir">{{ textos.comoSeUsa }}</summary>
+      <ul class="despliega">
+        @for (consejo of textos.ayuda; track $index) {
+          <li>{{ consejo }}</li>
+        }
+      </ul>
+    </details>
     <app-compartidas
       [objetivo]="elegido()"
       [mes]="mes.primero"
@@ -81,6 +90,12 @@
       (cambio)="cambio.emit()"
     />
   </section>
+
+  <p class="llevando" aria-live="polite" [hidden]="!viaje()">
+    @if (viaje(); as viaje) {
+      {{ llevandoA(viaje.otro) }}
+    }
+  </p>
 
   <app-detalle-dias
     class="tarjeta"
@@ -92,32 +107,12 @@
     [unoSolo]="unoSolo()"
     [ocupado]="peticion.ocupado()"
     (libres)="marcar($event)"
-    (ir)="ir.emit($event)"
+    (ir)="irDesdeElDetalle($event)"
+    (quitar)="quitar($event)"
+    (devolver)="devolver($event)"
+    (coger)="coger($event)"
+    (teclear)="teclear($event)"
   />
-
-  <section class="tarjeta">
-    @if (!unoSolo()) {
-      <div class="leyenda nombres">
-        @for (uno of objetivos(); track uno.objetivo.id) {
-          <button
-            type="button"
-            hlmBtn
-            variant="ghost"
-            size="sm"
-            data-sonido="volver"
-            [title]="textos.irAl"
-            (click)="ir.emit(uno.objetivo.id)"
-          >
-            <span class="letra" [style.--color]="uno.color">{{ uno.letra }}</span>
-            <span>{{ uno.objetivo.nombre }}</span>
-          </button>
-        }
-      </div>
-    }
-    @for (parrafo of textos.ayuda; track $index) {
-      <p class="ayuda">{{ parrafo }}</p>
-    }
-  </section>
 } @else {
   <app-cargando [peticion]="peticion" />
 }
@@ -126,6 +121,8 @@
 <ng-template #iconos let-linea>
   @if (linea.dato.libre === 'este') {
     <ng-icon name="lucideCoffee" />
+  } @else if (linea.dato.jornadas > 1) {
+    <ng-icon name="lucideLayers" />
   } @else if (linea.dato.extra) {
     <ng-icon name="lucidePenLine" />
   }

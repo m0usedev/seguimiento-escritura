@@ -127,12 +127,23 @@ export interface DiaDeObjetivo {
   de_escritura: boolean;
   /** Si se escribe porque se ha puesto a mano: por su día de la semana no tocaría. */
   extra: boolean;
+  /** El trabajo de cuántos días se hace en este. */
+  jornadas: number;
   libre: Libre;
   hecho: number;
   /** Lo que toca hacer, de hoy en adelante. */
   previsto: number | null;
   /** Solo en los diarios. */
   cumplido: boolean | null;
+}
+
+/**
+ * Lo que había antes de cambiar unos días. Aquí solo se guarda para devolverlo: qué lleva cada
+ * objetivo dentro es cosa de `traslados.rs`. Vacía si no ha cambiado nada.
+ */
+export interface Vuelta {
+  libre_de_todos: [string, string] | null;
+  objetivos: unknown[];
 }
 
 /** El mes de un objetivo, para verlos todos juntos. */

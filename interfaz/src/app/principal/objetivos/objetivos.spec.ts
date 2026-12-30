@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { toastState } from '@spartan-ng/brain/sonner';
 import type { Mocked } from 'vitest';
 import { hoy, masDias } from '../../formato';
 import { NucleoService, SIN_SESION, VistaSesion } from '../../nucleo.service';
@@ -10,7 +11,7 @@ import { simularGlobos } from '../comun/globos.falso';
 import { Campo, DatosService } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Objetivos } from './objetivos';
-import { DiaDeObjetivo, FichaObjetivo, Objetivo, Situacion } from './tipos';
+import { DiaDeObjetivo, FichaObjetivo, Objetivo, Situacion, Vuelta } from './tipos';
 
 describe('Objetivos', () => {
   const HOY = hoy();
@@ -84,11 +85,15 @@ describe('Objetivos', () => {
       dia: masDias(mes, i),
       de_escritura: true,
       extra: false,
+      jornadas: 1,
       previsto: i === 9 ? 499.2 : null,
       libre: i === 4 ? 'todos' : null,
       hecho: 0,
       cumplido: false,
     }));
+
+  /** Lo que devuelve un cambio de días que ha servido para algo. */
+  const vuelta: Vuelta = { libre_de_todos: null, objetivos: [{ objetivo: 1 }] };
 
   const paginas: Campo = {
     id: 12,
@@ -175,6 +180,10 @@ describe('Objetivos', () => {
       datos[lista].mockResolvedValue([]);
     }
     datos.compartidas.mockResolvedValue([]);
+    datos.moverDia.mockResolvedValue(vuelta);
+    datos.moverObjetivo.mockResolvedValue(vuelta);
+    datos.quitarDelDia.mockResolvedValue(vuelta);
+    toastState.reset();
     datos.probarObjetivo.mockResolvedValue(situacion);
     datos.calendarioObjetivo.mockImplementation((_, mes) => Promise.resolve(dias(mes)));
     datos.calendarioDeTodos.mockImplementation((mes) =>
@@ -375,6 +384,113 @@ describe('Objetivos', () => {
     dia(10).dispatchEvent(new KeyboardEvent('keydown', conFlecha));
     await esperar();
     expect(datos.moverDia).toHaveBeenLastCalledWith(null, en(10), en(11));
+  });
+
+  describe('un objetivo de un día', () => {
+    const boton = (nombre: string) =>
+      detalle().querySelector<HTMLButtonElement>(`[aria-label="${nombre}"]`)!;
+    const aviso = () => toastState.toasts()[0];
+    /** Los días como quedan si el 10 se ha quitado «Borrador» y el 9 tiene lo de los dos. */
+    const quitado = (objetivo: number, mes: string) =>
+      dias(mes).map((uno, i): DiaDeObjetivo => {
+        if (objetivo !== 2) return uno;
+        if (i === 9) return { ...uno, libre: 'este', jornadas: 0, previsto: null };
+        return i === 8 ? { ...uno, jornadas: 2, previsto: 998 } : uno;
+      });
+
+    it('se quita de él, y se puede deshacer', async () => {
+      await pulsarDia(10);
+      boton('Quitar «Borrador» de este día').click();
+      await esperar();
+      expect(datos.quitarDelDia).toHaveBeenCalledWith(2, en(10));
+      expect(aviso().title).toBe('Objetivo quitado de ese día.');
+      const leidas = datos.calendarioDeTodos.mock.calls.length;
+      aviso().action!.onClick(new MouseEvent('click'));
+      await esperar();
+      expect(datos.deshacerDias).toHaveBeenCalledWith(vuelta);
+      expect(datos.calendarioDeTodos.mock.calls.length).toBeGreaterThan(leidas);
+    });
+
+    it('si se ha quitado no sale en el día, y se devuelve desde el detalle', async () => {
+      datos.calendarioDeTodos.mockImplementation((mes) =>
+        Promise.resolve([1, 2].map((objetivo) => ({ objetivo, dias: quitado(objetivo, mes) }))),
+      );
+      await ver('1');
+      await ver('');
+      expect(dia(10).querySelectorAll('.letra')).toHaveLength(1);
+      await pulsarDia(9);
+      expect(detalle().textContent).toContain('Trabajo de 2 días');
+      await pulsarDia(10);
+      expect(detalle().querySelectorAll('.fila')).toHaveLength(1);
+      expect(detalle().textContent).toContain('Quitados de este día');
+      boton('Devolver «Borrador» a este día').click();
+      await esperar();
+      expect(datos.marcarLibres).toHaveBeenCalledWith(2, en(10), en(10), false);
+    });
+
+    it('se arrastra a otro, y soltarlo no cuenta como pulsarlo', async () => {
+      await pulsarDia(10);
+      const fila = detalle().querySelectorAll<HTMLElement>('.fila')[1];
+      const puntero = (tipo: string, donde: EventTarget, clientX: number) =>
+        donde.dispatchEvent(new MouseEvent(tipo, { bubbles: true, clientX, clientY: 0 }));
+      const llevar = (debajo: Element | null) => {
+        Object.assign(document, { elementFromPoint: () => debajo });
+        puntero('pointerdown', fila, 0);
+        puntero('pointermove', window, 40);
+        puntero('pointerup', window, 40);
+        fila.click();
+      };
+      llevar(dia(12));
+      await esperar();
+      expect(datos.moverObjetivo).toHaveBeenCalledExactlyOnceWith(2, en(10), en(12));
+      expect(aviso().title).toContain('Llevado al 12 de');
+      // Fuera del calendario no va a ningún sitio.
+      llevar(null);
+      await esperar();
+      expect(datos.moverObjetivo).toHaveBeenCalledTimes(1);
+      expect(bajar).not.toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }));
+    });
+
+    it('con el teclado se elige el día con Ctrl, y cae al soltarlo', async () => {
+      await pulsarDia(10);
+      const tecla = (tipo: string, key: string, donde: EventTarget = window) =>
+        donde.dispatchEvent(new KeyboardEvent(tipo, { key, ctrlKey: true, bubbles: true }));
+      const fila = detalle().querySelector('.fila')!;
+      tecla('keydown', 'ArrowRight', fila);
+      tecla('keydown', 'ArrowDown');
+      await esperar();
+      expect(dia(18).classList).toContain('destino');
+      expect(texto()).toContain('Suelta Ctrl para llevarlo al 18 de');
+      // Por los que se pasa no se deja nada.
+      expect(datos.moverObjetivo).not.toHaveBeenCalled();
+      tecla('keyup', 'Control');
+      await esperar();
+      expect(datos.moverObjetivo).toHaveBeenCalledExactlyOnceWith(1, en(10), en(18));
+      expect(detalle().textContent).toContain(' 18 de ');
+
+      await pulsarDia(10);
+      tecla('keydown', 'ArrowLeft', detalle().querySelector('.fila')!);
+      tecla('keydown', 'Escape');
+      tecla('keyup', 'Control');
+      await esperar();
+      expect(datos.moverObjetivo).toHaveBeenCalledTimes(1);
+      expect(dia(9).classList).not.toContain('destino');
+    });
+
+    it('si no había nada que cambiar, lo dice y no hay nada que deshacer', async () => {
+      datos.moverDia.mockResolvedValue({ libre_de_todos: null, objetivos: [] });
+      const conFlecha = { key: 'ArrowRight', ctrlKey: true, bubbles: true };
+      dia(10).dispatchEvent(new KeyboardEvent('keydown', conFlecha));
+      await esperar();
+      expect(aviso().title).toContain('No hay nada que cambiar');
+      expect(aviso().action).toBeUndefined();
+    });
+  });
+
+  it('cómo se usa el calendario está plegado, en una lista', () => {
+    const ayuda = elemento().querySelector<HTMLDetailsElement>('app-calendario-objetivos details')!;
+    expect(ayuda.open).toBe(false);
+    expect(ayuda.querySelectorAll('li').length).toBeGreaterThan(4);
   });
 
   it('«Calendario» deja solo ese objetivo, y otra vez los pone todos', async () => {

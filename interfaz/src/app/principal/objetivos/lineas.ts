@@ -1,6 +1,7 @@
 import { Casilla } from '../comun/mes';
 import { Unidad, arriba, cantidad, cifraCorta, conNumero, queToca } from './frases';
 import { DiaDeObjetivo, Libre, Objetivo } from './tipos';
+import { rellenar } from '../../formato';
 import { TEXTOS } from '../../textos';
 
 const textos = TEXTOS.objetivos.libres;
@@ -43,6 +44,8 @@ export interface Fila extends EnCalendario {
   /** Lo que tienen de especial esos días. */
   notas: string;
   tapado: boolean;
+  /** Si no le queda nada que quitar: es libre y no hay nada hecho. */
+  quitado: boolean;
 }
 
 /** Junta un objetivo con lo que se sabe de él en un día. */
@@ -59,9 +62,29 @@ export function linea(uno: EnCalendario, dato: DiaDeObjetivo, hoy: string): Line
   };
 }
 
-/** Un día sin nada hecho ni asignado no se pinta: así se ve de un vistazo dónde hay algo. */
-export function diceAlgo({ cifra, previsto, esLimite, dato }: Linea): boolean {
-  return !!cifra || !!previsto || esLimite || dato.libre === 'este' || dato.extra;
+/** Si el objetivo se ha quitado de ese día, o es libre en él, y no hay nada hecho. */
+function estaQuitado({ cifra, dato }: Linea): boolean {
+  return dato.libre === 'este' && !cifra;
+}
+
+/**
+ * Un día sin nada hecho ni asignado no se pinta: así se ve de un vistazo dónde hay algo. Uno
+ * libre solo se dice viendo ese objetivo; entre todos, es que no está en ese día.
+ */
+export function diceAlgo(linea: Linea, unoSolo: boolean): boolean {
+  const { cifra, previsto, esLimite, dato } = linea;
+  if (cifra || previsto || esLimite) return true;
+  return estaQuitado(linea) ? unoSolo : dato.extra || dato.jornadas > 1;
+}
+
+/** Los objetivos que se han quitado de esos días, para poder devolverlos. */
+export function quitados(casillas: readonly CasillaDeTodos[]): Linea[] {
+  return casillas.flatMap(({ lineas }) => lineas.filter(estaQuitado));
+}
+
+/** «Trabajo de 2 días», o nada si es lo normal. */
+export function trabajoDe({ jornadas }: DiaDeObjetivo): string {
+  return jornadas > 1 ? rellenar(textos.trabajoDe, { dias: String(jornadas) }) : '';
 }
 
 /** Suma cada objetivo en los días elegidos. Salen los que tienen algo que decir en alguno. */
@@ -77,6 +100,7 @@ export function enFilas(casillas: readonly CasillaDeTodos[]): Fila[] {
       cifras: cifras(suyas, unSoloDia),
       notas: notas(suyas, unSoloDia),
       tapado: suyas.some(({ tapado }) => tapado),
+      quitado: suyas.every(estaQuitado),
     }));
 }
 
@@ -99,6 +123,7 @@ function notas(suyas: readonly Linea[], unSoloDia: boolean): string {
   const partes = [
     dato.libre === 'este' ? textos.libreEste : '',
     dato.extra ? textos.extra : '',
+    trabajoDe(dato),
     limite,
     dato.cumplido ? textos.cumplido : '',
   ];

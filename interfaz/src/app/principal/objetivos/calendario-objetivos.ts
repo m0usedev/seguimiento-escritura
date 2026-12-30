@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -12,31 +13,37 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCheck,
   lucideCoffee,
   lucideFlag,
+  lucideLayers,
   lucidePenLine,
   lucideTarget,
   lucideUmbrella,
 } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { toast } from '@spartan-ng/brain/sonner';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { diasEntre, fechaCorta, hoy } from '../../formato';
+import { diaYMes, diasEntre, fechaCorta, hoy, masDias, rellenar } from '../../formato';
 import { quieto } from '../../movimiento/animar';
 import { Peticion } from '../../peticion';
+import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
+import { Arrastre } from '../comun/arrastre';
 import { Cargando } from '../comun/cargando';
+import { ofrecerDeshacer } from '../comun/deshacer';
 import { Fallo } from '../comun/fallo';
 import { Mes, MesEnCuadricula, Pulsacion, diasDelMes, primeroDe } from '../comun/mes';
+import { ViajeConTeclas } from '../comun/viaje-con-teclas';
 import { Campo, DatosService } from '../datos.service';
 import { Compartidas } from './compartidas';
-import { DetalleDias } from './detalle-dias';
+import { DetalleDias, SobreObjetivo } from './detalle-dias';
 import { cantidad, queToca, sinReparto } from './frases';
-import { CasillaDeTodos, EnCalendario, Linea, diceAlgo, linea } from './lineas';
-import { Libre, MesDeObjetivo } from './tipos';
+import { CasillaDeTodos, EnCalendario, Linea, diceAlgo, linea, trabajoDe } from './lineas';
+import { Libre, MesDeObjetivo, Vuelta } from './tipos';
 
 /** Un mes ya leído, de un objetivo o de todos. */
 interface Leido {
@@ -47,7 +54,8 @@ interface Leido {
 
 /**
  * Un mes con lo hecho y lo que toca cada día, de todos los objetivos o de uno solo. Debajo, el
- * detalle de los días elegidos. Al arrastrar un día se cambia por otro.
+ * detalle de los días elegidos. Al arrastrar un día se cambia por otro, y desde el detalle se
+ * lleva un solo objetivo.
  */
 @Component({
   selector: 'app-calendario-objetivos',
@@ -56,7 +64,6 @@ interface Leido {
     Compartidas,
     DetalleDias,
     Fallo,
-    HlmButtonImports,
     HlmInputImports,
     MesEnCuadricula,
     NgIcon,
@@ -67,6 +74,7 @@ interface Leido {
       lucideCheck,
       lucideCoffee,
       lucideFlag,
+      lucideLayers,
       lucidePenLine,
       lucideTarget,
       lucideUmbrella,
@@ -79,6 +87,8 @@ export class CalendarioObjetivos {
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly inyector = inject(Injector);
   private readonly datos = inject(DatosService);
+  private readonly sonido = inject(SonidoService);
+  private readonly alDestruir = inject(DestroyRef);
 
   readonly objetivos = input.required<readonly EnCalendario[]>();
   readonly campos = input.required<readonly Campo[]>();
@@ -93,6 +103,7 @@ export class CalendarioObjetivos {
 
   protected readonly textos = TEXTOS.objetivos.libres;
   protected readonly peticion = new Peticion();
+  private readonly cuadricula = viewChild(MesEnCuadricula);
   private readonly leido = signal<Leido | null>(null);
   private pedido = primeroDe(hoy());
   /** Se vuelve a mirar cada vez que se lee: la ventana puede seguir abierta mañana. */
@@ -107,6 +118,11 @@ export class CalendarioObjetivos {
     const [desde, hasta] = [uno, otro].sort();
     return { desde, hasta, cuantos: diasEntre(desde, hasta) + 1 };
   });
+  /** El objetivo que se está llevando a otro día con el teclado, y dónde caería. */
+  protected readonly viaje = signal<{ objetivo: number; uno: string; otro: string } | null>(null);
+  /** El objetivo que se ha cogido con el ratón. */
+  private cogido = 0;
+
   /** Los que se están viendo. */
   protected readonly vistos = computed(() => {
     const alcance = this.leido()?.alcance ?? null;
@@ -141,7 +157,25 @@ export class CalendarioObjetivos {
       .join(', '),
   );
 
+  private readonly arrastre = new Arrastre(this.elemento, {
+    alCoger: () => this.sonido.tocar('coger'),
+    alPasar: () => this.sonido.tocar('hueco'),
+    alSoltar: (uno, otro) => {
+      this.sonido.tocar('soltar');
+      if (otro) this.llevar(this.cogido, uno, otro);
+    },
+  });
+  private readonly teclas = new ViajeConTeclas({
+    alPasar: (dias) => this.pasarViaje(dias),
+    alSoltar: () => this.soltarViaje(),
+    alCancelar: () => this.cancelarViaje(),
+  });
+
   constructor() {
+    this.alDestruir.onDestroy(() => {
+      this.arrastre.cancelar();
+      this.teclas.cancelar();
+    });
     effect(() => {
       this.version();
       this.elegido();
@@ -155,13 +189,13 @@ export class CalendarioObjetivos {
     return {
       dia,
       lineas,
-      visibles: lineas.filter(diceAlgo),
+      visibles: lineas.filter((una) => diceAlgo(una, this.unoSolo())),
       deTodos,
       nombre: this.describir(dia, lineas, deTodos),
       libre: this.libreEn(lineas),
       sonido: 'elegir',
       pulsada: dia >= desde && dia <= hasta,
-      clases: this.clases(lineas, deTodos),
+      clases: this.clases(lineas, deTodos) + (dia === this.viaje()?.otro ? ' destino' : ''),
     };
   }
 
@@ -188,6 +222,7 @@ export class CalendarioObjetivos {
         dato.cumplido ? textos.cumplido : '',
         dato.libre === 'este' ? textos.libreEste : '',
         dato.extra ? textos.extra : '',
+        trabajoDe(dato),
         !dato.de_escritura && !dato.libre ? textos.noToca : '',
         esLimite ? textos.limite : '',
       ];
@@ -251,8 +286,90 @@ export class CalendarioObjetivos {
     ];
   }
 
+  /** Se devuelve quitándole el día libre: así vuelve también lo que estuviera hecho. */
+  protected devolver(objetivo: number): void {
+    const { desde } = this.tramo();
+    this.cambiar(() => this.datos.marcarLibres(objetivo, desde, desde, false));
+  }
+
+  // --- Llevar algo a otro día ---
+
   protected mover(uno: string, otro: string): void {
-    this.cambiar(() => this.datos.moverDia(this.elegido(), uno, otro));
+    const mover = () => this.datos.moverDia(this.elegido(), uno, otro);
+    this.cambiarConVuelta(mover, this.textos.cambiados);
+  }
+
+  protected quitar(objetivo: number): void {
+    const { desde } = this.tramo();
+    this.cambiarConVuelta(() => this.datos.quitarDelDia(objetivo, desde), this.textos.quitado);
+  }
+
+  private llevar(objetivo: number, uno: string, otro: string): void {
+    const llevar = () => this.datos.moverObjetivo(objetivo, uno, otro);
+    this.cambiarConVuelta(llevar, rellenar(this.textos.llevado, { dia: diaYMes(otro) }));
+  }
+
+  /** Se ha pulsado un objetivo del detalle: puede que se vaya a arrastrar a otro día. */
+  protected coger({ objetivo, suceso }: SobreObjetivo<PointerEvent>): void {
+    this.cogido = objetivo;
+    this.arrastre.preparar(suceso, this.tramo().desde);
+  }
+
+  protected irDesdeElDetalle(objetivo: number): void {
+    if (!this.arrastre.acabaDeSoltar()) this.ir.emit(objetivo);
+  }
+
+  protected teclear({ objetivo, suceso }: SobreObjetivo<KeyboardEvent>): void {
+    if (this.viaje()) return;
+    const { desde } = this.tramo();
+    this.viaje.set({ objetivo, uno: desde, otro: desde });
+    if (!this.teclas.empezar(suceso)) this.viaje.set(null);
+  }
+
+  protected llevandoA(dia: string): string {
+    return rellenar(this.textos.llevando, { dia: diaYMes(dia) });
+  }
+
+  private pasarViaje(dias: number): void {
+    const viaje = this.viaje();
+    if (!viaje) return;
+    const otro = masDias(viaje.otro, dias);
+    this.sonido.tocar('hueco');
+    this.viaje.set({ ...viaje, otro });
+    if (primeroDe(otro) !== this.pedido) this.pasar(primeroDe(otro));
+  }
+
+  private soltarViaje(): void {
+    const viaje = this.viaje();
+    this.viaje.set(null);
+    if (!viaje) return;
+    this.sonido.tocar('soltar');
+    this.cuadricula()?.enfocar(viaje.otro);
+    if (viaje.uno === viaje.otro) return;
+    this.eleccion.set({ uno: viaje.otro, otro: viaje.otro });
+    this.llevar(viaje.objetivo, viaje.uno, viaje.otro);
+  }
+
+  private cancelarViaje(): void {
+    const viaje = this.viaje();
+    this.viaje.set(null);
+    if (viaje && !this.alDestruir.destroyed) this.cuadricula()?.enfocar(viaje.uno);
+  }
+
+  /** Cambia algo y ofrece deshacerlo, si es que había algo que cambiar. */
+  private cambiarConVuelta(accion: () => Promise<Vuelta>, hecho: string): void {
+    this.cambiar(async () => {
+      const vuelta = await accion();
+      if (!vuelta.libre_de_todos && !vuelta.objetivos.length) {
+        toast(this.textos.sinCambios);
+        return;
+      }
+      ofrecerDeshacer(hecho, async () => {
+        await this.datos.deshacerDias(vuelta);
+        // Se puede deshacer desde otro apartado, y entonces ya no hay nada que volver a leer.
+        if (!this.alDestruir.destroyed) this.cambio.emit();
+      });
+    });
   }
 
   /** Cambia algo. Los objetivos llegan cambiados desde fuera, y eso vuelve a leer el mes. */

@@ -7,6 +7,10 @@ const HOLGURA = 6;
 /** Lo que se espera sobre un botón de pasar de mes antes de pasar. */
 const PARA_PASAR = 500;
 
+/** A cuánto del borde de lo que se desplaza empieza a moverse solo, y cuánto por fotograma. */
+const ORILLA = 48;
+const PASO = 8;
+
 /** Lo que pasa mientras se arrastra. `alSoltar` no trae destino si se deja donde estaba. */
 interface Avisos {
   alCoger: () => void;
@@ -14,7 +18,7 @@ interface Avisos {
   alSoltar: (uno: string, otro: string | null) => void;
 }
 
-/** Un día que se está llevando a otro. */
+/** Un día, o algo de él, que se está llevando a otro. */
 interface Viaje {
   dia: string;
   origen: HTMLElement;
@@ -23,20 +27,26 @@ interface Viaje {
   y: number;
   /** La copia que sigue al puntero. Vacía mientras no se haya movido lo bastante. */
   copia: HTMLElement | null;
-  /** Dónde estaba el puntero la última vez, para inclinarla según la velocidad. */
+  /** Dónde estaba el puntero la última vez. */
   ultimaX: number;
+  ultimaY: number;
   giro: number;
   destino: HTMLElement | null;
-  /** Si ha llegado a salir de su día. Si no, ha sido un clic con el pulso movido. */
+  /** Si el puntero ha llegado a salir de lo que se cogió. Si no, ha sido un clic con el pulso movido. */
   haSalido: boolean;
   /** El botón de pasar de mes sobre el que se está, y la espera hasta pulsarlo. */
   boton: HTMLElement | null;
   espera?: ReturnType<typeof setTimeout>;
+  /** Lo que se desplaza al llegar a su borde, y el fotograma en el que lo hará. */
+  pagina: HTMLElement | null;
+  fotograma: number;
 }
 
 /**
- * Lleva un día de un calendario a otro con el ratón. Lo que se mueve es una copia, para poder
+ * Lleva un día de un calendario a otro con el ratón, o algo que hay en él. Lo que se mueve es una copia, para poder
  * seguir con ella aunque se cambie de mes a mitad de camino.
+ *
+ * Si el día no está a la vista, basta con acercarse al borde: se desplaza solo.
  *
  * Los días se reconocen por `data-dia`, y los botones de pasar de mes, por `data-pasar`.
  */
@@ -49,7 +59,7 @@ export class Arrastre {
     private readonly avisos: Avisos,
   ) {}
 
-  /** Se ha pulsado un día: puede que se vaya a arrastrar. */
+  /** Se ha pulsado un día, o algo suyo: puede que se vaya a arrastrar. */
   preparar(suceso: PointerEvent, dia: string): void {
     if (suceso.button !== 0 || this.viaje) return;
     this.soltado = false;
@@ -60,10 +70,13 @@ export class Arrastre {
       y: suceso.clientY,
       copia: null,
       ultimaX: suceso.clientX,
+      ultimaY: suceso.clientY,
       giro: 0,
       destino: null,
       haSalido: false,
       boton: null,
+      pagina: null,
+      fotograma: 0,
     };
     addEventListener('pointermove', this.seguir);
     addEventListener('pointerup', this.soltar);
@@ -90,17 +103,39 @@ export class Arrastre {
     if (!viaje.copia) {
       if (Math.hypot(x, y) < HOLGURA) return;
       viaje.copia = copiar(viaje.origen);
+      viaje.pagina = loQueSeDesplaza(this.calendario);
       viaje.origen.classList.add('cogido');
       this.avisos.alCoger();
     }
     const giro = quieto() ? 0 : Math.max(-7, Math.min(7, (suceso.clientX - viaje.ultimaX) / 2));
     viaje.giro += (giro - viaje.giro) / 4;
     viaje.ultimaX = suceso.clientX;
+    viaje.ultimaY = suceso.clientY;
     viaje.copia.style.transform = `translate(${x}px, ${y}px) rotate(${viaje.giro}deg)`;
+    this.mirarDebajo(viaje);
+    if (!viaje.fotograma) this.desplazar();
+  };
 
-    const debajo = document.elementFromPoint(suceso.clientX, suceso.clientY);
+  private mirarDebajo(viaje: Viaje): void {
+    const debajo = document.elementFromPoint(viaje.ultimaX, viaje.ultimaY);
+    if (!viaje.origen.contains(debajo)) viaje.haSalido = true;
     this.senalar(this.suyo(debajo?.closest<HTMLElement>('[data-dia]')));
     this.pasarDeMes(this.suyo(debajo?.closest<HTMLElement>('[data-pasar]')));
+  }
+
+  /** Cerca del borde, desplaza la página en cada fotograma hasta que el puntero se aleja. */
+  private readonly desplazar = (): void => {
+    const viaje = this.viaje;
+    if (!viaje?.pagina) return;
+    viaje.fotograma = 0;
+    const { top, bottom } = viaje.pagina.getBoundingClientRect();
+    const sentido = viaje.ultimaY < top + ORILLA ? -1 : viaje.ultimaY > bottom - ORILLA ? 1 : 0;
+    const antes = viaje.pagina.scrollTop;
+    viaje.pagina.scrollTop += sentido * PASO;
+    // Al llegar al final ya no se mueve, y no hay que seguir.
+    if (viaje.pagina.scrollTop === antes) return;
+    this.mirarDebajo(viaje);
+    viaje.fotograma = requestAnimationFrame(this.desplazar);
   };
 
   /** Solo lo que está dentro de este calendario: puede haber otro en pantalla. */
@@ -111,7 +146,6 @@ export class Arrastre {
   private senalar(destino: HTMLElement | null): void {
     const viaje = this.viaje;
     if (!viaje || destino === viaje.destino) return;
-    if (destino?.dataset['dia'] !== viaje.dia) viaje.haSalido = true;
     viaje.destino?.classList.remove('destino');
     viaje.destino = destino;
     if (!destino || destino.dataset['dia'] === viaje.dia) return;
@@ -158,6 +192,7 @@ export class Arrastre {
 
   private dejar(): void {
     clearTimeout(this.viaje?.espera);
+    cancelAnimationFrame(this.viaje?.fotograma ?? 0);
     this.viaje?.destino?.classList.remove('destino');
     this.viaje?.origen.classList.remove('cogido');
     this.viaje = null;
@@ -166,6 +201,16 @@ export class Arrastre {
     removeEventListener('pointercancel', this.cancelar);
     removeEventListener('keydown', this.conEscape, true);
   }
+}
+
+/** Lo más cercano que contiene a un elemento y se puede desplazar hacia abajo. */
+function loQueSeDesplaza(elemento: HTMLElement): HTMLElement | null {
+  for (let uno = elemento.parentElement; uno; uno = uno.parentElement) {
+    const { overflowY } = getComputedStyle(uno);
+    const puede = overflowY === 'auto' || overflowY === 'scroll';
+    if (puede && uno.scrollHeight > uno.clientHeight) return uno;
+  }
+  return null;
 }
 
 /** Una copia de un día, encima de él y por delante de todo. */
