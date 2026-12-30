@@ -10,7 +10,9 @@
 # CPU: porcentaje sobre todo el equipo, contando todos sus núcleos.
 param(
     [Parameter(Mandatory = $true)][ValidateSet('bandeja', 'sesion', 'principal')][string]$Situacion,
-    [int]$Segundos = 60
+    [int]$Segundos = 60,
+    # Solo la aplicación con este número de proceso. Sin él, todas las abiertas.
+    [int]$Raiz = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,7 +28,9 @@ $limites = @{
 # Devuelve los procesos de la aplicación y todos los que cuelgan de ellos.
 function Get-ProcesosAplicacion {
     $todos = Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, CreationDate
-    $encontrados = @($todos | Where-Object Name -eq 'seguimiento-escritura.exe')
+    $encontrados = @($todos | Where-Object {
+        if ($Raiz) { $_.ProcessId -eq $Raiz } else { $_.Name -eq 'seguimiento-escritura.exe' }
+    })
     $pendientes = $encontrados
     while ($pendientes) {
         # Se compara la hora de creación porque Windows reutiliza los números de proceso.

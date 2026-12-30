@@ -1,0 +1,43 @@
+# Pruebas de la aplicación
+
+Comprueban lo que las pruebas de Rust y de Angular no pueden: la aplicación abierta de verdad, con
+ventanas, teclado y ratón. No se pasan en GitHub.
+
+**Quitan el teclado y el ratón mientras duran.** Con cada cambio se lanzan solo las de lo que se ha
+tocado. Todas juntas, solo al terminar una fase.
+
+## Con la aplicación real
+
+Usan la aplicación de **desarrollo** y su base, y se niegan a abrir la instalada. No cambian los datos
+de la instalada.
+
+1. Compila la de desarrollo: `npx tauri build --no-bundle --config src-tauri/tauri.desarrollo.conf.json`
+2. Abre la de desarrollo una vez y crea un proyecto, si su base está vacía.
+3. Lanza las que quieras: `npm run pruebas-app -- objetivos objetivos-dias`
+
+Sin nombres, dice cuáles hay. Con `todas`, las lanza una detrás de otra. `npm run instalador` deja en
+el mismo sitio la aplicación normal: después hay que volver al paso 1.
+
+`webs` necesita Chrome y Edge. `memoria` no dice si va bien o mal: enseña las cifras.
+
+## Solo la interfaz
+
+Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira. No molestan.
+
+1. `npm --prefix interfaz run build`
+2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs` o `devolver-a-su-dia.mjs`
+
+## Qué hay en cada sitio
+
+| Sitio                                 | Qué hace                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `lanzar.mjs`                          | Lanza las de `real/` y dice cuáles han ido mal                         |
+| `preparar.mjs`                        | Compila las ventanas de ayuda, con el compilador que trae Windows      |
+| `real/comun.mjs`                      | Abre la aplicación, le habla por el puerto de depuración y lee su base |
+| `real/*.mjs`                          | Una prueba por tema; la primera línea dice cuál                        |
+| `ventanas/*.cs`                       | Programas pequeños que escriben, tapan el widget o mueven el ratón     |
+| `vista/nav.mjs`, `vista/simulado.mjs` | El navegador sin ventana y el núcleo de mentira                        |
+| `salida/`                             | Capturas, copias de la base y ejecutables. **No se sube a GitHub**     |
+
+Los datos de las pruebas son inventados. El repositorio es público: no pongas aquí textos, nombres ni
+capturas de verdad.
