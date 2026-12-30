@@ -596,7 +596,7 @@ Estos límites son una guía, no un tope: hay que tener presente la optimizació
 
 - **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
 - **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
-- **Con varios widgets** (v0.4.0, en reposo y a escala 100 %): uno gasta 66 MB y tres, 87. Cada uno de más añade unos 10. Antes de compartir proceso, uno solo gastaba 101 y tres, 159.
+- **Con varios widgets** (v0.4.0, con una sesión activa y a escala 100 %): uno gasta 70 MB; dos, 81, y tres, 86. La CPU no pasa del 0,13 %. Antes de compartir proceso, en reposo, uno solo gastaba 101 MB y tres, 159.
 - El widget gasta más cuantos más píxeles pinta: con el zoom al 150 % o con la pantalla de Windows a una escala alta se pasa unos megas. Se admite.
 - La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
