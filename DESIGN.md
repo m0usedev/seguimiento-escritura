@@ -160,7 +160,9 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - La barra es propia: la de spartan/ui no admite la raya ni pasar del 100 %.
 - En los calendarios de objetivos, un día libre lleva una taza, o un paraguas si lo es para todos. La fecha límite, una bandera. Lo que toca, una diana, y su día va teñido con `--primary`.
 - Cada objetivo lleva una letra además de su color, porque varios pueden compartirlo: la misma en su tarjeta, en los días y en el detalle. En un día solo salen los que tienen algo que decir, y al pulsar la letra se va a su tarjeta. Como un botón no puede llevar otro dentro, con el teclado se va desde el detalle.
-- Debajo del calendario, una leyenda dice qué es cada icono. Tras el detalle del día van los nombres de los objetivos y cómo se usa.
+- El trabajo de varios días juntos lleva unas capas.
+- Debajo del calendario, una leyenda dice qué es cada icono y, detrás, «Cómo se usa el calendario» despliega una lista. Está plegado hasta que se abre. Los nombres de los objetivos salen en el detalle del día.
+- En el detalle de un día, cada objetivo se arrastra al calendario y tiene una ✕ que lo quita de ese día. Los quitados salen al final, con «Devolver».
 - En los calendarios de objetivos, hoy lleva el número relleno y los días elegidos, el borde.
 - Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows.
 - Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.
@@ -236,7 +238,8 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Al recolocar elementos se usa FLIP: medir, cambiar, volver a medir y animar la diferencia. En Angular, después de que se pinte el cambio (`afterNextRender`).
 - Se animan `transform`, `opacity` y `clip-path`. La única excepción es el alto de un desplegable, con `grid-template-rows`.
 - En un calendario, las flechas del teclado pasan de un día a otro.
-- Todo lo que se arrastra se puede mover también con las flechas del teclado.
+- Todo lo que se arrastra se puede mover también con las flechas del teclado. Si al caer se suma a lo que hay, con Ctrl pulsado se elige el sitio y cae al soltar Ctrl: así no se queda en los sitios por los que pasa.
+- Al arrastrar cerca del borde de lo que se desplaza, se desplaza solo.
 - Nada se anima en bucle. Al terminar un efecto, sus elementos se eliminan.
 - ECharts anima sus propias gráficas: usa `animationDurationUpdate: 650` y una curva sin rebote para que vaya acorde.
 - En el widget, los datos se actualizan como mucho una vez por segundo. Una recompensa puede animarse durante su duración, y después el consumo vuelve a cero.

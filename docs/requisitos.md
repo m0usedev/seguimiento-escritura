@@ -352,7 +352,11 @@ Ejemplo a 24 de diciembre de 2026: faltan 57.700 palabras, se escribe de lunes a
 - **Días libres:** se eligen en el calendario y se marcan con un botón, para un objetivo o para todos. El plan no les asigna trabajo, pero lo que se escriba en ellos cuenta.
 - **Lo que enseña cada día:** lo hecho y, de hoy en adelante, lo que toca. Los objetivos de una sola vez sin fecha, días ni ritmo no tienen nada que repartir por días, y se avisa.
 - **Calendario:** hay uno solo, a la izquierda de la lista, y se queda a la vista al bajar por ella. Enseña todos los objetivos a la vez, cada uno con su letra y su color; con el desplegable, o con «Calendario» en una tarjeta, uno solo. Al pulsar un día sale debajo su detalle, y con Mayús, el de varios seguidos. Al pulsar la letra de un objetivo se va a su tarjeta. Se puede ocultar, y la aplicación recuerda cómo se dejó. Si la ventana es estrecha, va encima de la lista.
-- **Mover un día a otro:** al arrastrarlo, o con Ctrl y las flechas, los dos días se intercambian: si se escribe, si son libres. Si se lleva a un día en el que no tocaba escribir, pasa a tocar. Lo ya escrito y la fecha límite no se mueven.
+- **Mover un día a otro:** al arrastrarlo, o con Ctrl y las flechas, los dos días se intercambian: si se escribe, si son libres. Si se lleva a un día en el que no tocaba escribir, pasa a tocar. La fecha límite no se mueve.
+- **Mover días que ya han pasado:** si los dos han llegado ya, se intercambia también lo hecho en ellos. Entre uno pasado y uno que no ha llegado, lo que toca se suma al día de destino y el otro queda libre; lo ya escrito se queda en su día, porque no puede estar en el futuro. Ejemplo: ayer se hizo algo que era de mañana; al llevar mañana a ayer, ayer tiene el trabajo de dos días y mañana ninguno.
+- **Mover un solo objetivo:** desde el detalle de un día se arrastra al día que se quiera o, con el teclado, se elige con Ctrl y las flechas y cae al soltar Ctrl. Si ya estaba en ese día, se suman lo que toca y lo hecho: una hora y una hora son dos. En uno diario, la meta de ese día crece igual.
+- **Quitar un objetivo de un día:** la ✕ del detalle. Ese día no le toca nada ni cuenta lo que se haya hecho en él. Queda en «Quitados de este día», desde donde se devuelve.
+- **Lo que no cambia:** las sesiones. En el historial, en las estadísticas y en los demás objetivos siguen en su día. Los tres cambios se pueden deshacer durante 6 segundos. No se puede cambiar un día con una sesión sin finalizar, uno anterior al inicio del objetivo ni, en los diarios, una sesión marcada para contar en dos días.
 - **Ritmo habitual:** la media de los últimos 30 días en sesiones con los mismos filtros. Con menos de 2 sesiones se pide un ritmo a mano, y no hay previsión ni «En riesgo».
 - **Metas que no son palabras:** funciona igual. Para 50 horas antes de una fecha, el plan se da en minutos al día y en sesiones.
 - **Empezar con la cuota:** un botón abre una sesión con la meta de palabras o de tiempo ya puesta.
@@ -484,7 +488,8 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `objetivo_meta` | La meta de cada objetivo desde cada día |
 | `objetivo_plazo` | Los plazos de cada objetivo: fecha, horas, sesiones, días o ritmo |
 | `dia_libre` | Días sin trabajo asignado, para un objetivo o para todos |
-| `dia_escritura` | Días sueltos en los que sí se escribe en un objetivo, aunque no toque por su día de la semana |
+| `dia_escritura` | Días en los que se escribe en un objetivo aunque no toque por su día de la semana, o en los que se hace el trabajo de varios |
+| `objetivo_traslado` | Lo hecho que en un objetivo se apunta a otro día, o que se ha quitado del suyo |
 | `objetivo_sesion` | Sesiones de dos días marcadas para contar también en el segundo |
 | `calendario`, `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
 | `ajuste` | Preferencias generales |
@@ -992,12 +997,25 @@ CREATE UNIQUE INDEX dia_libre_de_todos ON dia_libre (dia) WHERE objetivo_id IS N
 CREATE UNIQUE INDEX dia_libre_de_uno ON dia_libre (objetivo_id, dia)
   WHERE objetivo_id IS NOT NULL;
 
--- Días sueltos en los que sí se escribe, aunque no toque por su día de la semana
+-- Días con el trabajo cambiado: se escribe aunque no toque, o se hace el de varios días
 CREATE TABLE dia_escritura (
   objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
   dia TEXT NOT NULL,
+  jornadas INTEGER NOT NULL DEFAULT 1 CHECK (jornadas > 0), -- el trabajo de cuántos días
   PRIMARY KEY (objetivo_id, dia)
 );
+
+-- Lo hecho que en un objetivo se apunta a otro día, o que no cuenta. Las sesiones no cambian
+CREATE TABLE objetivo_traslado (
+  id INTEGER PRIMARY KEY,
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  sesion_id INTEGER REFERENCES sesion(id) ON DELETE CASCADE, -- vacío: lo añadido a mano
+  dia TEXT NOT NULL,             -- el suyo de verdad
+  a TEXT NOT NULL,               -- al que se apunta
+  quitado INTEGER NOT NULL DEFAULT 0 -- si se ha quitado de ese día, y entonces no cuenta
+);
+CREATE UNIQUE INDEX objetivo_traslado_unico
+  ON objetivo_traslado (objetivo_id, coalesce(sesion_id, 0), dia);
 
 -- Sesiones de dos días que también cuentan para el segundo
 CREATE TABLE objetivo_sesion (

@@ -10,13 +10,15 @@ Segunda entrega de la fase 3. Aquí se explica cómo están hechos; las reglas e
 | `crates/nucleo/src/fecha.rs` | `Dia`: un día sin hora, con sus semanas y sus meses |
 | `crates/nucleo/src/objetivo.rs` | Qué es un objetivo y qué cuenta en cada periodo |
 | `crates/nucleo/src/plan.rs` | El plan, el estado y la previsión |
-| `crates/nucleo/src/marca.rs` | Qué pasa al cambiar un día por otro |
+| `crates/nucleo/src/marca.rs` | Qué pasa al cambiar un día por otro o juntar el trabajo de dos |
 | `crates/datos/migraciones/010_objetivos.sql` | Las tablas y la vista `v_sesion_dia` |
 | `crates/datos/migraciones/011_dias_de_escritura.sql` | Los días sueltos en los que sí se escribe |
+| `crates/datos/migraciones/012_dias_movidos.sql` | El trabajo de varios días en uno, y a qué día se apunta lo hecho |
 | `crates/datos/src/objetivos.rs` | Lee y guarda. No hace cuentas |
+| `crates/datos/src/traslados.rs` | Mover días, mover un objetivo, quitarlo de un día y deshacerlo |
 | `src-tauri/src/ordenes/objetivos.rs` | Lo que puede pedir la interfaz |
 | `interfaz/src/app/principal/objetivos/` | El apartado: tarjetas, formulario, plan y calendarios |
-| `interfaz/src/app/principal/comun/` | El mes (`mes`), arrastrar un día (`arrastre`), el campo de fecha (`campo-fecha`) y la «i» (`info`) |
+| `interfaz/src/app/principal/comun/` | El mes (`mes`), arrastrar (`arrastre`), llevar con el teclado (`viaje-con-teclas`), el aviso con «Deshacer» (`deshacer`), el campo de fecha (`campo-fecha`) y la «i» (`info`) |
 | `interfaz/src/app/numeros.ts` | La rueda y el sonido de los campos de número |
 
 Las cuentas están en `nucleo`, que no sabe nada de la base de datos. Por eso los ejemplos de los
@@ -120,6 +122,19 @@ dice qué marca hay que poner en cada uno para que hagan lo que hacía el otro. 
 un sábado en el que no se escribía, el martes queda en `dia_libre` y el sábado en
 `dia_escritura`. Los libres de todos los objetivos solo se mueven viendo todos.
 
+**El trabajo de varios días** se guarda como **jornadas**: cuántos días de trabajo se hacen en uno.
+Lo normal es 1; en un día libre, 0. `juntar` suma las de dos días y deja el primero a 0. Todo el plan
+cuenta jornadas en vez de días, así que juntar dos no cambia lo que toca en los demás: el total es
+el mismo.
+
+**Lo hecho no se mueve de verdad.** `objetivo_traslado` dice que, en ese objetivo, una sesión se
+apunta a otro día. `leer_historia` lee los aportes y `recolocar` les cambia el día antes de hacer
+ninguna cuenta. Por eso el historial y los demás objetivos no se enteran.
+
+**Deshacer** funciona con lo que devuelve cada cambio: una `Vuelta`, con las marcas y los sitios que
+había antes, solo de lo que ha cambiado. La interfaz la guarda mientras se ve el aviso y, si pulsas
+«Deshacer», la envía a `deshacer_dias`, que la repone.
+
 ## Conceptos de Rust que aparecen
 
 - **Tipo con un solo dato** (`struct Dia(i64)`): por dentro es un número de días, pero el
@@ -139,5 +154,5 @@ un sábado en el que no se escribía, el martes queda en `dia_libre` y el sábad
 ## Cómo se ha comprobado
 
 `crates/datos/src/objetivos.rs` prueba cada filtro, la medianoche, los días libres y la papelera
-con una base en memoria. `objetivos.spec.ts` prueba el apartado; `frases.spec.ts`, los textos;
+con una base en memoria, y `traslados.rs`, los días movidos y su vuelta. `objetivos.spec.ts` prueba el apartado; `frases.spec.ts`, los textos;
 `calendario.spec.ts`, el mes, el campo de fecha y arrastrar; `numeros.spec.ts`, la rueda.

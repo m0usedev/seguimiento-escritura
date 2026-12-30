@@ -14,6 +14,9 @@ Objetivos.
 - Al lado de la lista, un calendario enseña qué te toca cada día, de todos los objetivos o de uno.
   Pulsa un día para ver su detalle, o varios con Mayús, y márcalos como libres. Al arrastrar un día
   a otro los cambias entre sí, y al pulsar la letra de un objetivo vas a él.
+- También puedes corregir los días que ya han pasado: al cambiar uno por otro se cambia lo hecho en
+  ellos. En el detalle de un día, arrastra un objetivo a otro para llevarlo solo (si ya estaba, se
+  suman) o quítalo con la ✕. Tus sesiones no cambian, y todo se puede deshacer.
 - El calendario se puede ocultar, y se queda como lo dejes. La ventana se abre algo más grande para
   que quepan los dos.
 - «Ver plan» enseña también cómo está configurado, y cada opción se explica con un ejemplo al
