@@ -16,6 +16,7 @@ pub mod historial;
 pub mod objetivos;
 pub mod papelera;
 pub mod plantillas;
+pub mod procedencia;
 pub mod proyectos;
 pub mod registros;
 pub mod sesiones;

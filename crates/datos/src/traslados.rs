@@ -11,9 +11,9 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
 use crate::objetivos::{
-    leer_aportes, leer_dia, leer_libres, leer_marca, leer_marcadas, leer_uno, poner_marca,
-    FichaObjetivo,
+    leer_aportes, leer_dia, leer_libres, leer_marcadas, leer_uno, FichaObjetivo,
 };
+use crate::procedencia::{Prestado, Procedencia};
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Lo hecho en una sesión un día, que es lo que se puede cambiar de sitio. Sin sesión, son las
@@ -33,6 +33,39 @@ pub struct Sitio {
     pub quitado: bool,
 }
 
+/// Lo que se ha puesto a mano en un día de un objetivo.
+///
+/// Al quitar un objetivo de un día se marca libre, pero no se borra el trabajo que tenía: si se
+/// devuelve, es el que vuelve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Puesto {
+    pub libre: bool,
+    pub jornadas: Option<i64>,
+}
+
+impl Puesto {
+    /// Lo que manda. Si es libre, da igual el trabajo que tuviera.
+    fn marca(self) -> Option<Marca> {
+        if self.libre {
+            Some(Marca::Libre)
+        } else {
+            self.jornadas.map(Marca::Escritura)
+        }
+    }
+}
+
+impl From<Option<Marca>> for Puesto {
+    fn from(marca: Option<Marca>) -> Self {
+        Self {
+            libre: marca == Some(Marca::Libre),
+            jornadas: match marca {
+                Some(Marca::Escritura(jornadas)) => Some(jornadas),
+                _ => None,
+            },
+        }
+    }
+}
+
 /// Lo que había antes de un cambio, para deshacerlo. Vacía si no ha cambiado nada.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Vuelta {
@@ -45,7 +78,9 @@ pub struct Vuelta {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeAntes {
     pub objetivo: i64,
-    pub marcas: Vec<(Dia, Option<Marca>)>,
+    pub dias: Vec<(Dia, Puesto)>,
+    /// Todo el trabajo que estaba fuera de su día, si ha cambiado.
+    pub prestado: Option<Vec<Prestado>>,
     /// Sin sitio, el trozo estaba en su día.
     pub trozos: Vec<(Trozo, Option<Sitio>)>,
 }
@@ -117,10 +152,9 @@ impl Base {
                 } else {
                     intercambiar(marcas.0, marcas.1)
                 };
-                dias.marcar(uno, de_uno)?;
-                dias.marcar(otro, de_otro)?;
+                dias.cambiar_trabajo((uno, de_uno), (otro, de_otro))?;
             }
-            dias.apuntar_en(&mut vuelta);
+            dias.apuntar_en(&mut vuelta)?;
         }
         transaccion.commit()?;
         Ok(vuelta)
@@ -165,17 +199,16 @@ impl Base {
         }
         if hay_trabajo {
             let (de_uno, de_otro) = juntar(marcas.0, marcas.1);
-            dias.marcar(uno, de_uno)?;
-            dias.marcar(otro, de_otro)?;
+            dias.cambiar_trabajo((uno, de_uno), (otro, de_otro))?;
         }
         let mut vuelta = Vuelta::default();
-        dias.apuntar_en(&mut vuelta);
+        dias.apuntar_en(&mut vuelta)?;
         transaccion.commit()?;
         Ok(vuelta)
     }
 
-    /// Quita un objetivo de un día: ni toca nada ni cuenta lo que se haya hecho. Se devuelve
-    /// quitándole el día libre.
+    /// Quita un objetivo de un día: ni toca nada ni cuenta lo que se haya hecho. Vuelve con
+    /// `devolver_al_dia`.
     pub fn quitar_del_dia(&mut self, objetivo: i64, dia: Dia) -> Resultado<Vuelta> {
         let ficha = leer_uno(&self.conexion, objetivo)?;
         if dia < ficha.desde {
@@ -184,9 +217,18 @@ impl Base {
         let transaccion = self.conexion.transaction()?;
         let mut dias = Dias::leer(&transaccion, objetivo, &ficha)?;
         dias.quitar_lo_hecho(dia)?;
-        dias.marcar(dia, Some(Marca::Libre))?;
+        dias.quitar_el_trabajo(dia)?;
         let mut vuelta = Vuelta::default();
-        dias.apuntar_en(&mut vuelta);
+        dias.apuntar_en(&mut vuelta)?;
+        transaccion.commit()?;
+        Ok(vuelta)
+    }
+
+    /// Devuelve a un día lo que se había quitado de él. Si se había llevado a otro, se le quita
+    /// a ese.
+    pub fn devolver_al_dia(&mut self, objetivo: i64, dia: Dia) -> Resultado<Vuelta> {
+        let transaccion = self.conexion.transaction()?;
+        let vuelta = devolver_al_dia(&transaccion, objetivo, dia)?;
         transaccion.commit()?;
         Ok(vuelta)
     }
@@ -198,8 +240,11 @@ impl Base {
             mover_libre_de_todos(&transaccion, ahora, antes)?;
         }
         for uno in &vuelta.objetivos {
-            for (dia, marca) in &uno.marcas {
-                poner_marca(&transaccion, uno.objetivo, *dia, *marca)?;
+            for (dia, puesto) in &uno.dias {
+                guardar_puesto(&transaccion, uno.objetivo, *dia, *puesto)?;
+            }
+            if let Some(prestado) = &uno.prestado {
+                Procedencia::de_lista(prestado).guardar(&transaccion, uno.objetivo)?;
             }
             for (trozo, sitio) in &uno.trozos {
                 poner_sitio(&transaccion, uno.objetivo, *trozo, *sitio)?;
@@ -208,6 +253,24 @@ impl Base {
         transaccion.commit()?;
         Ok(())
     }
+}
+
+/// Lo que hace `Base::devolver_al_dia`, dentro de un cambio más grande.
+pub(crate) fn devolver_al_dia(conexion: &Connection, objetivo: i64, dia: Dia) -> Resultado<Vuelta> {
+    let ficha = leer_uno(conexion, objetivo)?;
+    let mut dias = Dias::leer(conexion, objetivo, &ficha)?;
+    dias.devolver_lo_quitado(dia)?;
+    let puesto = dias.puesto(dia)?;
+    if puesto.libre {
+        match puesto.jornadas {
+            // Se quitó con su trabajo: vuelve el que tenía.
+            Some(jornadas) => dias.dejar_con(dia, jornadas)?,
+            None => dias.traer_de_vuelta(dia)?,
+        }
+    }
+    let mut vuelta = Vuelta::default();
+    dias.apuntar_en(&mut vuelta)?;
+    Ok(vuelta)
 }
 
 /// Entre un día pasado y uno que no ha llegado: el trabajo del primero se suma al segundo. Si
@@ -235,6 +298,7 @@ struct Dias<'a> {
     hecho: Vec<Hecho>,
     /// Las sesiones de dos días que cuentan también en el segundo, y cuál es.
     marcadas: Vec<(i64, Dia)>,
+    procedencia: Procedencia,
     antes: DeAntes,
 }
 
@@ -278,9 +342,11 @@ impl<'a> Dias<'a> {
             ficha,
             hecho,
             marcadas: leer_marcadas(conexion, Some(id))?,
+            procedencia: Procedencia::leer(conexion, id)?,
             antes: DeAntes {
                 objetivo: id,
-                marcas: vec![],
+                dias: vec![],
+                prestado: None,
                 trozos: vec![],
             },
         })
@@ -289,18 +355,117 @@ impl<'a> Dias<'a> {
     fn marca(&self, dia: Dia) -> Resultado<DiaMarcado> {
         Ok(DiaMarcado {
             de_la_semana: self.ficha.semana[dia.de_la_semana()],
-            marca: leer_marca(self.conexion, self.id, dia)?,
+            marca: self.puesto(dia)?.marca(),
         })
     }
 
-    /// Cambia la marca de un día y apunta la que tenía.
-    fn marcar(&mut self, dia: Dia, marca: Option<Marca>) -> Resultado<()> {
-        let antes = self.marca(dia)?.marca;
-        if antes != marca {
-            self.antes.marcas.push((dia, antes));
-            poner_marca(self.conexion, self.id, dia, marca)?;
+    fn puesto(&self, dia: Dia) -> Resultado<Puesto> {
+        leer_puesto(self.conexion, self.id, dia)
+    }
+
+    /// Cambia lo puesto en un día y apunta lo que tenía.
+    fn poner(&mut self, dia: Dia, puesto: Puesto) -> Resultado<()> {
+        let antes = self.puesto(dia)?;
+        if antes != puesto {
+            self.antes.dias.push((dia, antes));
+            guardar_puesto(self.conexion, self.id, dia, puesto)?;
         }
         Ok(())
+    }
+
+    /// Deja un día con el trabajo de tantos, y sin ser libre salvo que no le quede ninguno.
+    fn dejar_con(&mut self, dia: Dia, jornadas: i64) -> Resultado<()> {
+        let marca = self.marca(dia)?.con_jornadas(jornadas);
+        self.poner(dia, marca.into())
+    }
+
+    /// Pone las marcas de dos días entre los que se ha movido trabajo, y apunta de cuál era.
+    fn cambiar_trabajo(
+        &mut self,
+        (uno, de_uno): (Dia, Option<Marca>),
+        (otro, de_otro): (Dia, Option<Marca>),
+    ) -> Resultado<()> {
+        let (antes_uno, antes_otro) = (self.marca(uno)?, self.marca(otro)?);
+        if (antes_uno.marca, antes_otro.marca) == (de_uno, de_otro) {
+            return Ok(());
+        }
+        // Lo que se había quitado de un día ya no se puede devolver si ahora tiene otra cosa.
+        for (dia, antes) in [(uno, antes_uno), (otro, antes_otro)] {
+            if antes.marca == Some(Marca::Libre) {
+                self.procedencia.olvidar(dia);
+            }
+        }
+        let quedan = DiaMarcado {
+            marca: de_uno,
+            ..antes_uno
+        };
+        let van = antes_uno.jornadas() - quedan.jornadas();
+        if van > 0 {
+            self.procedencia.pasar(uno, otro, van);
+        } else {
+            self.procedencia.pasar(otro, uno, -van);
+        }
+        self.poner(uno, de_uno.into())?;
+        self.poner(otro, de_otro.into())
+    }
+
+    /// Lo marca libre, pero recuerda el trabajo que tenía.
+    fn quitar_el_trabajo(&mut self, dia: Dia) -> Resultado<()> {
+        if self.puesto(dia)?.libre {
+            return Ok(());
+        }
+        let jornadas = self.marca(dia)?.jornadas();
+        let puesto = Puesto {
+            libre: true,
+            jornadas: (jornadas > 0).then_some(jornadas),
+        };
+        self.poner(dia, puesto)
+    }
+
+    /// Un día libre recupera lo que se había llevado a otros, que se quedan sin ello. Si no se
+    /// había llevado nada, solo deja de ser libre.
+    fn traer_de_vuelta(&mut self, dia: Dia) -> Resultado<()> {
+        let prestado = self.procedencia.recuperar(dia);
+        if prestado.is_empty() {
+            return self.poner(dia, None.into());
+        }
+        for (donde, jornadas) in &prestado {
+            self.descontar(*donde, *jornadas)?;
+        }
+        self.dejar_con(dia, prestado.iter().map(|(_, jornadas)| jornadas).sum())?;
+
+        // También lo hecho: lo suyo vuelve y, si se cambiaron entre sí, lo del otro se va.
+        for (donde, _) in &prestado {
+            // Lo suyo vuelve aunque después se hubiera quitado de donde estaba.
+            let suyos = self.hecho.iter().filter(|hecho| {
+                hecho.trozo.dia == dia && hecho.sitio.is_some_and(|sitio| sitio.dia == *donde)
+            });
+            let suyos: Vec<_> = suyos.copied().collect();
+            let ajenos = self.hecho_en(dia).into_iter();
+            let ajenos: Vec<_> = ajenos.filter(|hecho| hecho.trozo.dia == *donde).collect();
+            self.comprobar(*donde, &suyos)?;
+            self.comprobar(dia, &ajenos)?;
+            self.apuntar(&suyos, dia, false)?;
+            self.apuntar(&ajenos, *donde, false)?;
+        }
+        Ok(())
+    }
+
+    /// Le quita trabajo a un día, también si es uno quitado que lo tiene guardado.
+    fn descontar(&mut self, dia: Dia, jornadas: i64) -> Resultado<()> {
+        let puesto = self.puesto(dia)?;
+        if !puesto.libre {
+            let quedan = self.marca(dia)?.jornadas() - jornadas;
+            return self.dejar_con(dia, quedan.max(0));
+        }
+        let quedan = puesto.jornadas.map(|tenia| tenia - jornadas);
+        self.poner(
+            dia,
+            Puesto {
+                libre: true,
+                jornadas: quedan.filter(|quedan| *quedan > 0),
+            },
+        )
     }
 
     fn hecho_en(&self, dia: Dia) -> Vec<Hecho> {
@@ -329,6 +494,13 @@ impl<'a> Dias<'a> {
         self.apuntar(&suyos, dia, true)
     }
 
+    fn devolver_lo_quitado(&mut self, dia: Dia) -> Resultado<()> {
+        let quitado = Some(Sitio { dia, quitado: true });
+        let suyos = self.hecho.iter().filter(|hecho| hecho.sitio == quitado);
+        let suyos: Vec<_> = suyos.copied().collect();
+        self.apuntar(&suyos, dia, false)
+    }
+
     /// Falla si lo hecho ese día no se puede cambiar de sitio: porque la sesión sigue abierta,
     /// y seguiría sumando, o porque cuenta en dos días a la vez.
     fn comprobar(&self, dia: Dia, suyos: &[Hecho]) -> Resultado<()> {
@@ -351,15 +523,33 @@ impl<'a> Dias<'a> {
             let nuevo = (quitado || trozo.dia != dia).then_some(Sitio { dia, quitado });
             self.antes.trozos.push((*trozo, *sitio));
             poner_sitio(self.conexion, self.id, *trozo, nuevo)?;
+            for hecho in &mut self.hecho {
+                if hecho.trozo == *trozo {
+                    hecho.sitio = nuevo;
+                }
+            }
         }
         Ok(())
     }
 
-    /// Añade a la vuelta lo que ha cambiado en este objetivo, si ha cambiado algo.
-    fn apuntar_en(self, vuelta: &mut Vuelta) {
-        if !self.antes.marcas.is_empty() || !self.antes.trozos.is_empty() {
+    /// Guarda de qué día es cada trabajo y añade a la vuelta lo que ha cambiado en este
+    /// objetivo, si ha cambiado algo.
+    fn apuntar_en(mut self, vuelta: &mut Vuelta) -> Resultado<()> {
+        let antes = Procedencia::leer(self.conexion, self.id)?;
+        if antes != self.procedencia {
+            self.procedencia.guardar(self.conexion, self.id)?;
+            self.antes.prestado = Some(antes.en_lista());
+        }
+        let DeAntes {
+            dias,
+            prestado,
+            trozos,
+            ..
+        } = &self.antes;
+        if !dias.is_empty() || !trozos.is_empty() || prestado.is_some() {
             vuelta.objetivos.push(self.antes);
         }
+        Ok(())
     }
 }
 
@@ -463,16 +653,40 @@ fn poner_sitio(
     Ok(())
 }
 
-/// Devuelve a un día lo que se había quitado de él.
-pub(crate) fn devolver_lo_quitado(conexion: &Connection, objetivo: i64, dia: Dia) -> Resultado<()> {
-    let suyos: Vec<_> = leer_sitios(conexion, Some(objetivo))?
-        .into_iter()
-        .filter(|(_, sitio)| sitio.quitado && sitio.dia == dia)
-        .collect();
-    for (trozo, sitio) in suyos {
-        let quitado = false;
-        let nuevo = (trozo.dia != dia).then_some(Sitio { quitado, ..sitio });
-        poner_sitio(conexion, objetivo, trozo, nuevo)?;
+// --- Lo puesto a mano en un día ---
+
+fn leer_puesto(conexion: &Connection, objetivo: i64, dia: Dia) -> Resultado<Puesto> {
+    Ok(conexion.query_row(
+        "SELECT EXISTS (SELECT 1 FROM dia_libre WHERE objetivo_id = ?1 AND dia = ?2),
+                (SELECT jornadas FROM dia_escritura WHERE objetivo_id = ?1 AND dia = ?2)",
+        params![objetivo, dia.to_string()],
+        |fila| {
+            Ok(Puesto {
+                libre: fila.get(0)?,
+                jornadas: fila.get(1)?,
+            })
+        },
+    )?)
+}
+
+/// Deja un día de un objetivo solo con eso.
+fn guardar_puesto(conexion: &Connection, objetivo: i64, dia: Dia, puesto: Puesto) -> Resultado<()> {
+    let dia = dia.to_string();
+    for tabla in ["dia_libre", "dia_escritura"] {
+        let borrar = format!("DELETE FROM {tabla} WHERE objetivo_id = ?1 AND dia = ?2");
+        conexion.execute(&borrar, params![objetivo, dia])?;
+    }
+    if puesto.libre {
+        conexion.execute(
+            "INSERT INTO dia_libre (objetivo_id, dia) VALUES (?1, ?2)",
+            params![objetivo, dia],
+        )?;
+    }
+    if let Some(jornadas) = puesto.jornadas {
+        conexion.execute(
+            "INSERT INTO dia_escritura (objetivo_id, dia, jornadas) VALUES (?1, ?2, ?3)",
+            params![objetivo, dia, jornadas],
+        )?;
     }
     Ok(())
 }
@@ -650,13 +864,87 @@ mod pruebas {
 
             base.marcar_libres(Some(id), dia(MIERCOLES), dia(MIERCOLES), false)
                 .unwrap();
-            assert_eq!(semana(&base, id, ahora)[..2], [(0.0, 0), (800.0, 1)]);
+            assert_eq!(semana(&base, id, ahora)[..2], [(0.0, 0), (800.0, 2)]);
 
             let vuelta = base.quitar_del_dia(otro, dia(MARTES)).unwrap();
             assert_eq!(semana(&base, otro, ahora)[0], (0.0, 0));
             base.deshacer_dias(&vuelta).unwrap();
             assert_eq!(semana(&base, otro, ahora), antes);
         }
+    }
+
+    #[test]
+    fn al_devolver_lo_que_se_llevo_a_otro_dia_se_le_quita_a_ese() {
+        for periodo in [Periodo::Unico, Periodo::Diario] {
+            let (mut base, _, ahora) = con_dos_sesiones();
+            let una = ficha(periodo, 1_000.0);
+            let id = base.guardar_objetivo(None, &una, ahora).unwrap();
+            let antes = semana(&base, id, ahora);
+            let (martes, miercoles) = (dia(MARTES), dia(MIERCOLES));
+            let (hoy, viernes) = (dia("2026-12-24"), dia(VIERNES));
+
+            // Hacia un día que no ha llegado, lo de hoy; y entre pasados, con lo hecho.
+            base.mover_objetivo(id, hoy, viernes, ahora).unwrap();
+            assert_eq!(semana(&base, id, ahora)[2..], [(0.0, 0), (0.0, 2)]);
+            base.devolver_al_dia(id, hoy).unwrap();
+            assert_eq!(semana(&base, id, ahora), antes);
+            base.mover_objetivo(id, martes, miercoles, ahora).unwrap();
+            let vuelta = base.devolver_al_dia(id, martes).unwrap();
+            assert_eq!(semana(&base, id, ahora), antes);
+            // Devolverlo también se deshace.
+            base.deshacer_dias(&vuelta).unwrap();
+            assert_eq!(semana(&base, id, ahora)[..2], [(0.0, 0), (800.0, 2)]);
+
+            // Quitado de donde se llevó, se deshace a dos, se devuelve a dos y se recupera.
+            let vuelta = base.quitar_del_dia(id, miercoles).unwrap();
+            base.deshacer_dias(&vuelta).unwrap();
+            assert_eq!(semana(&base, id, ahora)[..2], [(0.0, 0), (800.0, 2)]);
+            base.quitar_del_dia(id, miercoles).unwrap();
+            base.devolver_al_dia(id, martes).unwrap();
+            assert_eq!(semana(&base, id, ahora)[1], (0.0, 0));
+            base.devolver_al_dia(id, miercoles).unwrap();
+            assert_eq!(semana(&base, id, ahora), antes);
+        }
+    }
+
+    /// Lo que enseñó el fallo: hoy se cambia por ayer, que era libre, y se devuelve.
+    #[test]
+    fn al_devolver_un_dia_cambiado_por_uno_libre_quedan_como_estaban() {
+        let (mut base, _, ahora) = con_dos_sesiones();
+        let id = base
+            .guardar_objetivo(None, &ficha(Periodo::Diario, 500.0), ahora)
+            .unwrap();
+        let (miercoles, hoy) = (dia(MIERCOLES), dia("2026-12-24"));
+        base.marcar_libres(Some(id), miercoles, miercoles, true)
+            .unwrap();
+        let antes = semana(&base, id, ahora);
+        let tocaba = |base: &Base| {
+            let mes = base.calendario_de_objetivo(id, hoy, ahora).unwrap();
+            (mes[22].tocaba, mes[23].previsto)
+        };
+        assert_eq!(tocaba(&base), (None, Some(500.0)));
+
+        base.mover_dia(Some(id), hoy, miercoles, ahora).unwrap();
+        // No desaparece: ayer dice que tocaba.
+        assert_eq!(tocaba(&base), (Some(500.0), None));
+        base.marcar_libres(Some(id), hoy, hoy, false).unwrap();
+        assert_eq!(semana(&base, id, ahora), antes);
+        assert_eq!(tocaba(&base), (None, Some(500.0)));
+    }
+
+    #[test]
+    fn un_dia_libre_marcado_a_mano_vuelve_con_lo_suyo() {
+        let (mut base, _, ahora) = con_dos_sesiones();
+        let id = base
+            .guardar_objetivo(None, &ficha(Periodo::Unico, 1_000.0), ahora)
+            .unwrap();
+        let (hoy, viernes) = (dia("2026-12-24"), dia(VIERNES));
+        base.mover_objetivo(id, hoy, viernes, ahora).unwrap();
+        base.marcar_libres(Some(id), viernes, viernes, true)
+            .unwrap();
+        base.marcar_libres(Some(id), viernes, viernes, false)
+            .unwrap();
+        assert_eq!(semana(&base, id, ahora)[2..], [(0.0, 0), (0.0, 2)]);
     }
 
     #[test]

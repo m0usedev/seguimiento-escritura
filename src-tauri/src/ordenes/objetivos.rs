@@ -101,7 +101,17 @@ pub fn quitar_del_dia(
     estado.con_base(|base| base.quitar_del_dia(objetivo, dia))
 }
 
-/// Deshace uno de los tres cambios anteriores.
+/// Devuelve a un día lo que se había quitado de él o llevado a otro.
+#[tauri::command(async)]
+pub fn devolver_al_dia(
+    estado: State<'_, Estado>,
+    objetivo: i64,
+    dia: Dia,
+) -> Result<Vuelta, String> {
+    estado.con_base(|base| base.devolver_al_dia(objetivo, dia))
+}
+
+/// Deshace uno de los cambios anteriores.
 #[tauri::command(async)]
 pub fn deshacer_dias(estado: State<'_, Estado>, vuelta: Vuelta) -> Result<(), String> {
     estado.con_base(|base| base.deshacer_dias(&vuelta))

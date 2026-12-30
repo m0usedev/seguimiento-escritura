@@ -88,6 +88,7 @@ fn main() {
             ordenes::objetivos::mover_dia,
             ordenes::objetivos::mover_objetivo,
             ordenes::objetivos::quitar_del_dia,
+            ordenes::objetivos::devolver_al_dia,
             ordenes::objetivos::deshacer_dias,
             ordenes::objetivos::marcar_libres,
             ordenes::objetivos::listar_compartidas,

@@ -5,12 +5,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use nucleo::{Aporte, Dia, Historia, Marca, Medida, Objetivo, Pasado, Periodo, Plazo, Situacion};
+use nucleo::{Aporte, Dia, Historia, Medida, Objetivo, Pasado, Periodo, Plazo, Situacion};
 use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
 use crate::etiquetas::ETIQUETAS_DE_OBJETIVO;
-use crate::traslados::{devolver_lo_quitado, leer_sitios, recolocar};
+use crate::traslados::{devolver_al_dia, leer_sitios, recolocar};
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Cómo se enseña lo que se lleva.
@@ -85,6 +85,8 @@ pub struct DiaDeObjetivo {
     pub hecho: f64,
     /// Lo que toca hacer, de hoy en adelante. Vacío si no hay nada asignado.
     pub previsto: Option<f64>,
+    /// Lo que tocaba hacer, en los días que ya han pasado.
+    pub tocaba: Option<f64>,
     /// Si se llegó a la meta. Solo en los diarios.
     pub cumplido: Option<bool>,
 }
@@ -263,6 +265,7 @@ impl Base {
         let de_todos = leer_libres(&self.conexion, None)?;
         let (primero, ultimo) = (mes.primero_de_mes(), mes.ultimo_de_mes());
         let agenda = nucleo::agenda(&objetivo, &historia, hoy, (primero, ultimo));
+        let tocaba = nucleo::lo_que_tocaba(&objetivo, &historia, hoy, (primero, ultimo));
         Ok(primero
             .hasta(ultimo)
             .map(|dia| {
@@ -289,6 +292,7 @@ impl Base {
                         None => objetivo.sumar(de_ese_dia.map(|aporte| (dia, aporte))),
                     },
                     previsto: agenda.get(&dia).copied(),
+                    tocaba: tocaba.get(&dia).copied(),
                     cumplido: pasado.map(|pasado| pasado.cumplido),
                 }
             })
@@ -298,8 +302,8 @@ impl Base {
     /// Marca como libres, o deja de marcar, todos los días entre dos.
     ///
     /// `objetivo` es para cuál; vacío, para todos. Al quitarlos de uno se quitan solo los
-    /// suyos: los que son de todos siguen siéndolo. Si se había quitado de esos días lo que
-    /// ya estaba hecho, vuelve a contar.
+    /// suyos: los que son de todos siguen siéndolo. Lo que se hubiera quitado de esos días, o
+    /// llevado a otros, vuelve.
     pub fn marcar_libres(
         &mut self,
         objetivo: Option<i64>,
@@ -313,7 +317,8 @@ impl Base {
         let transaccion = self.conexion.transaction()?;
         for dia in desde.hasta(hasta) {
             if let (Some(objetivo), false) = (objetivo, libre) {
-                devolver_lo_quitado(&transaccion, objetivo, dia)?;
+                devolver_al_dia(&transaccion, objetivo, dia)?;
+                continue;
             }
             let dia = dia.to_string();
             let orden = if libre {
@@ -635,55 +640,6 @@ fn leer_dias_de_escritura(
             Ok((leer_dia(&dia)?, jornadas))
         })
         .collect()
-}
-
-/// Lo que se ha cambiado a mano en un día de un objetivo. Si es libre, eso es lo que manda.
-pub(crate) fn leer_marca(
-    conexion: &Connection,
-    objetivo: i64,
-    dia: Dia,
-) -> Resultado<Option<Marca>> {
-    let (libre, jornadas): (bool, Option<i64>) = conexion.query_row(
-        "SELECT EXISTS (SELECT 1 FROM dia_libre WHERE objetivo_id = ?1 AND dia = ?2),
-                (SELECT jornadas FROM dia_escritura WHERE objetivo_id = ?1 AND dia = ?2)",
-        params![objetivo, dia.to_string()],
-        |fila| Ok((fila.get(0)?, fila.get(1)?)),
-    )?;
-    Ok(if libre {
-        Some(Marca::Libre)
-    } else {
-        jornadas.map(Marca::Escritura)
-    })
-}
-
-/// Deja un día de un objetivo solo con esa marca, o sin ninguna.
-pub(crate) fn poner_marca(
-    conexion: &Connection,
-    objetivo: i64,
-    dia: Dia,
-    marca: Option<Marca>,
-) -> Resultado<()> {
-    let datos = params![objetivo, dia.to_string()];
-    for tabla in ["dia_libre", "dia_escritura"] {
-        let borrar = format!("DELETE FROM {tabla} WHERE objetivo_id = ?1 AND dia = ?2");
-        conexion.execute(&borrar, datos)?;
-    }
-    match marca {
-        None => {}
-        Some(Marca::Libre) => {
-            conexion.execute(
-                "INSERT INTO dia_libre (objetivo_id, dia) VALUES (?1, ?2)",
-                datos,
-            )?;
-        }
-        Some(Marca::Escritura(jornadas)) => {
-            conexion.execute(
-                "INSERT INTO dia_escritura (objetivo_id, dia, jornadas) VALUES (?1, ?2, ?3)",
-                params![objetivo, dia.to_string(), jornadas],
-            )?;
-        }
-    }
-    Ok(())
 }
 
 fn leer_metas(conexion: &Connection, objetivo: Option<i64>) -> Resultado<Vec<(Dia, f64)>> {

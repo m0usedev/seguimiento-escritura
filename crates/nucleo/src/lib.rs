@@ -32,7 +32,8 @@ pub use marca::{intercambiar, juntar, DiaMarcado, Marca};
 pub use metas::{Meta, Metas};
 pub use objetivo::{Aporte, Historia, Medida, Objetivo, Pasado, Periodo, Plazo};
 pub use plan::{
-    agenda, situacion, Cuota, EstadoObjetivo, EstadoPlazo, Habitual, Reparto, Situacion,
+    agenda, lo_que_tocaba, situacion, Cuota, EstadoObjetivo, EstadoPlazo, Habitual, Reparto,
+    Situacion,
 };
 pub use recompensas::{Recompensa, Recompensas};
 pub use reparto::{

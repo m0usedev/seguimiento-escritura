@@ -216,6 +216,27 @@ pub fn agenda(
     agenda
 }
 
+/// Lo que tocaba hacer en cada día ya pasado, entre dos: la cuota que tenía al empezar, con lo
+/// hecho hasta entonces y el plan de ahora. Solo salen los que tenían trabajo.
+pub fn lo_que_tocaba(
+    objetivo: &Objetivo,
+    historia: &Historia,
+    hoy: Dia,
+    (desde, hasta): (Dia, Dia),
+) -> BTreeMap<Dia, f64> {
+    desde
+        .max(objetivo.desde)
+        .hasta(hasta.min(hoy.mas(-1)))
+        .filter(|dia| objetivo.toca(*dia, historia))
+        .filter_map(|dia| {
+            let mut entonces = historia.clone();
+            entonces.aportes.retain(|aporte| aporte.dia < dia);
+            let suyo = agenda(objetivo, &entonces, dia, (dia, dia));
+            suyo.into_iter().find(|(_, cuanto)| *cuanto > 0.0)
+        })
+        .collect()
+}
+
 impl<'a> Cuentas<'a> {
     fn hacer(objetivo: &'a Objetivo, historia: &'a Historia, hoy: Dia) -> Self {
         let cuentan = objetivo.lo_que_cuenta(hoy, historia);
@@ -851,6 +872,28 @@ mod pruebas {
         // Pasada la fecha límite no toca nada.
         let julio = agenda_de(&objetivo, &historia, ("2027-06-30", "2027-07-31"));
         assert_eq!(julio.len(), 1);
+    }
+
+    #[test]
+    fn los_dias_pasados_dicen_lo_que_tocaba() {
+        let tramo = (dia("2026-12-01"), dia("2026-12-31"));
+        let diario = objetivo(Periodo::Diario, vec![]);
+        let hecho = historia(500.0, vec![aporte(1, dia("2026-12-22"), 800.0)]);
+        // Lunes, martes y miércoles, se cumpliera o no. Hoy ya lo dice la agenda.
+        let desde = diario.desde.max(dia("2026-12-21"));
+        let dias = lo_que_tocaba(&diario, &hecho, dia(HOY), (desde, tramo.1));
+        assert_eq!(dias.len() as i64, dia(HOY).desde(desde));
+        assert!(dias.values().all(|cuanto| *cuanto == 500.0));
+
+        // En uno semanal, lo que quedaba: 2.500 entre cinco días y, tras hacerlo todo, nada.
+        let semanal = objetivo(Periodo::Semanal, vec![]);
+        let hecho = historia(2_500.0, vec![aporte(1, dia("2026-12-22"), 2_500.0)]);
+        let dias = lo_que_tocaba(&semanal, &hecho, dia(HOY), (dia("2026-12-21"), tramo.1));
+        assert_eq!(dias.get(&dia("2026-12-22")), Some(&625.0));
+        assert_eq!(dias.get(&dia("2026-12-23")), None);
+        // Sin nada que repartir por días, tampoco tocaba nada.
+        let (sin_plazo, historia) = pepe(vec![]);
+        assert!(lo_que_tocaba(&sin_plazo, &historia, dia(HOY), tramo).is_empty());
     }
 
     #[test]
