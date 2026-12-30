@@ -41,7 +41,7 @@ import { ViajeConTeclas } from '../comun/viaje-con-teclas';
 import { Campo, DatosService } from '../datos.service';
 import { Compartidas } from './compartidas';
 import { DetalleDias, SobreObjetivo } from './detalle-dias';
-import { cantidad, queToca, sinReparto } from './frases';
+import { cantidad, queToca, queTocaba, sinReparto } from './frases';
 import { CasillaDeTodos, EnCalendario, Linea, diceAlgo, linea, trabajoDe } from './lineas';
 import { Libre, MesDeObjetivo, Vuelta } from './tipos';
 
@@ -215,10 +215,11 @@ export class CalendarioObjetivos {
   private describir(dia: string, lineas: readonly Linea[], deTodos: boolean): string {
     const { textos } = this;
     const titulo = deTodos ? `${fechaCorta(dia)}. ${textos.libreTodos}` : fechaCorta(dia);
-    const suyas = lineas.map(({ objetivo, unidad, dato, esLimite, cifra, tapado }) => {
+    const suyas = lineas.map(({ objetivo, unidad, dato, esLimite, cifra, sinHacer, tapado }) => {
       const partes = [
         cifra && !tapado ? cantidad(Math.floor(dato.hecho), unidad) : '',
         dato.previsto === null ? '' : queToca(dato.previsto, unidad),
+        sinHacer && dato.tocaba !== null ? queTocaba(dato.tocaba, unidad) : '',
         dato.cumplido ? textos.cumplido : '',
         dato.libre === 'este' ? textos.libreEste : '',
         dato.extra ? textos.extra : '',
@@ -286,12 +287,6 @@ export class CalendarioObjetivos {
     ];
   }
 
-  /** Se devuelve quitándole el día libre: así vuelve también lo que estuviera hecho. */
-  protected devolver(objetivo: number): void {
-    const { desde } = this.tramo();
-    this.cambiar(() => this.datos.marcarLibres(objetivo, desde, desde, false));
-  }
-
   // --- Llevar algo a otro día ---
 
   protected mover(uno: string, otro: string): void {
@@ -302,6 +297,11 @@ export class CalendarioObjetivos {
   protected quitar(objetivo: number): void {
     const { desde } = this.tramo();
     this.cambiarConVuelta(() => this.datos.quitarDelDia(objetivo, desde), this.textos.quitado);
+  }
+
+  protected devolver(objetivo: number): void {
+    const { desde } = this.tramo();
+    this.cambiarConVuelta(() => this.datos.devolverAlDia(objetivo, desde), this.textos.devuelto);
   }
 
   private llevar(objetivo: number, uno: string, otro: string): void {

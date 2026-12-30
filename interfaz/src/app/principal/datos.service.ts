@@ -329,6 +329,11 @@ export class DatosService {
     return invoke('quitar_del_dia', { objetivo, dia });
   }
 
+  /** Devuelve a un día lo que se había quitado de él o llevado a otro, que se queda sin ello. */
+  devolverAlDia(objetivo: number, dia: string): Promise<Vuelta> {
+    return invoke('devolver_al_dia', { objetivo, dia });
+  }
+
   deshacerDias(vuelta: Vuelta): Promise<void> {
     return invoke('deshacer_dias', { vuelta });
   }

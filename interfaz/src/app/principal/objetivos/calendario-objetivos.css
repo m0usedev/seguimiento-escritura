@@ -83,6 +83,20 @@ section {
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 
+/* Lo que tocaba un día que ya ha pasado y no se hizo: solo el contorno */
+.letra.sin-hacer,
+.tenido.sin-hacer {
+  border: 1px dashed var(--color, var(--muted-foreground));
+  background: none;
+  box-shadow: none;
+  color: var(--muted-foreground);
+}
+
+.previsto.sin-hacer,
+.previsto.sin-hacer ng-icon {
+  color: var(--muted-foreground);
+}
+
 /* Cómo se usa, plegado: solo se lee la primera vez */
 summary {
   padding-block: 8px;

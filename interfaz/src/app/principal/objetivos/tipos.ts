@@ -133,6 +133,8 @@ export interface DiaDeObjetivo {
   hecho: number;
   /** Lo que toca hacer, de hoy en adelante. */
   previsto: number | null;
+  /** Lo que tocaba hacer, en los días que ya han pasado. */
+  tocaba: number | null;
   /** Solo en los diarios. */
   cumplido: boolean | null;
 }

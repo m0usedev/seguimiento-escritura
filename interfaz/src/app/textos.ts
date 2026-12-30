@@ -504,6 +504,7 @@ export const TEXTOS = {
         'Si uno ha pasado y el otro no ha llegado, lo que toca se suma. Lo que ya has escrito se queda en su día.',
         'Para llevar un solo objetivo a otro día, elige el día y arrastra el objetivo desde su detalle. Con el teclado, mantén Ctrl, elige el día con las flechas y suéltalo. Si ya estaba en ese día, se suman.',
         'La ✕ quita un objetivo de ese día, con lo que hayas hecho en él. El historial no cambia.',
+        '«Devolver» lo trae otra vez. Si lo habías llevado a otro día, a ese se le resta.',
         'En un día libre no te toca nada, pero lo que escribas cuenta.',
       ],
       comoSeUsa: 'Cómo se usa el calendario',
@@ -526,6 +527,7 @@ export const TEXTOS = {
       cambiados: 'Días cambiados.',
       llevado: 'Llevado al {dia}.',
       quitado: 'Objetivo quitado de ese día.',
+      devuelto: 'Objetivo devuelto a ese día.',
       sinCambios: 'No hay nada que cambiar entre esos dos días.',
       unDia: {
         marcar: 'Marcar como día libre',
@@ -538,6 +540,8 @@ export const TEXTOS = {
         quitar: 'Quitar los días libres',
       },
       tocan: 'Tocan {cuanto}',
+      tocaban: 'Tocaban {cuanto}',
+      sinHacer: 'Tocaba y no se hizo',
       sinReparto:
         'Este objetivo no tiene nada asignado a cada día. Para verlo aquí, ponle una fecha límite, un máximo de días escritos o un ritmo fijo.',
       sinRepartoAlguno:

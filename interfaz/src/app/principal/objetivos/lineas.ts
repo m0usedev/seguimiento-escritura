@@ -1,5 +1,5 @@
 import { Casilla } from '../comun/mes';
-import { Unidad, arriba, cantidad, cifraCorta, conNumero, queToca } from './frases';
+import { Unidad, arriba, cantidad, cifraCorta, conNumero, queToca, queTocaba } from './frases';
 import { DiaDeObjetivo, Libre, Objetivo } from './tipos';
 import { rellenar } from '../../formato';
 import { TEXTOS } from '../../textos';
@@ -25,6 +25,8 @@ export interface Linea extends EnCalendario {
   cifra: string;
   /** Lo que toca. Vacío si nada. */
   previsto: string;
+  /** Lo que tocaba en un día pasado en el que no se hizo nada. Vacío si no es el caso. */
+  sinHacer: string;
   tapado: boolean;
 }
 
@@ -51,13 +53,17 @@ export interface Fila extends EnCalendario {
 /** Junta un objetivo con lo que se sabe de él en un día. */
 export function linea(uno: EnCalendario, dato: DiaDeObjetivo, hoy: string): Linea {
   const { objetivo } = uno;
+  const cifra = Math.floor(dato.hecho) ? cifraCorta(dato.hecho, objetivo.medida) : '';
+  const enCorto = (cuanto: number | null) =>
+    cuanto === null ? '' : cifraCorta(arriba(cuanto), objetivo.medida);
   return {
     ...uno,
     dato,
     toca: dato.de_escritura && !dato.libre,
     esLimite: objetivo.plazos.some(({ tipo, valor }) => tipo === 'fecha' && valor === dato.dia),
-    cifra: Math.floor(dato.hecho) ? cifraCorta(dato.hecho, objetivo.medida) : '',
-    previsto: dato.previsto === null ? '' : cifraCorta(arriba(dato.previsto), objetivo.medida),
+    cifra,
+    previsto: enCorto(dato.previsto),
+    sinHacer: cifra ? '' : enCorto(dato.tocaba),
     tapado: uno.ofuscado && dato.dia === hoy,
   };
 }
@@ -72,8 +78,8 @@ function estaQuitado({ cifra, dato }: Linea): boolean {
  * libre solo se dice viendo ese objetivo; entre todos, es que no está en ese día.
  */
 export function diceAlgo(linea: Linea, unoSolo: boolean): boolean {
-  const { cifra, previsto, esLimite, dato } = linea;
-  if (cifra || previsto || esLimite) return true;
+  const { cifra, previsto, sinHacer, esLimite, dato } = linea;
+  if (cifra || previsto || sinHacer || esLimite) return true;
   return estaQuitado(linea) ? unoSolo : dato.extra || dato.jornadas > 1;
 }
 
@@ -104,15 +110,22 @@ export function enFilas(casillas: readonly CasillaDeTodos[]): Fila[] {
     }));
 }
 
-/** «99 de 428 palabras» en un día; en varios, «822 palabras · Tocan 1.284 palabras». */
+/** «99 de 428 palabras» en un día, también si ya ha pasado; en varios, «822 palabras · Tocan 1.284 palabras». */
 function cifras(suyas: readonly Linea[], unSoloDia: boolean): string {
   const { unidad } = suyas[0];
   const hecho = suyas.reduce((suma, { dato }) => suma + Math.floor(dato.hecho), 0);
+  const { tocaba } = suyas[0].dato;
+  if (unSoloDia && tocaba !== null) {
+    if (!hecho) return queTocaba(tocaba, unidad);
+    return `${conNumero(hecho, unidad)} de ${cantidad(arriba(tocaba), unidad)}`;
+  }
   const toca = suyas.reduce((suma, { dato }) => suma + arriba(dato.previsto ?? 0), 0);
   if (unSoloDia && hecho && toca) return `${conNumero(hecho, unidad)} de ${cantidad(toca, unidad)}`;
-  return [hecho && cantidad(hecho, unidad), toca && queToca(toca, unidad)]
-    .filter(Boolean)
-    .join(' · ');
+  const partes = [hecho && cantidad(hecho, unidad), toca && queToca(toca, unidad)].filter(Boolean);
+  if (partes.length) return partes.join(' · ');
+  // Días pasados en los que no se hizo nada.
+  const tocaban = suyas.reduce((suma, { dato }) => suma + arriba(dato.tocaba ?? 0), 0);
+  return tocaban ? queTocaba(tocaban, unidad) : '';
 }
 
 /** «Libre · Fecha límite». En varios días solo se dice si alguno es la fecha límite. */

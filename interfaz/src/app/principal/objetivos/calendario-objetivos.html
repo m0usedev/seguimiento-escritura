@@ -33,6 +33,10 @@
             <span class="hecho" [class.ofuscado]="linea.tapado">{{ linea.cifra }}</span>
             @if (linea.previsto) {
               <span class="previsto"><ng-icon name="lucideTarget" />{{ linea.previsto }}</span>
+            } @else if (linea.sinHacer) {
+              <span class="previsto sin-hacer">
+                <ng-icon name="lucideTarget" />{{ linea.sinHacer }}
+              </span>
             }
           }
         } @else {
@@ -42,6 +46,7 @@
                desde el detalle de abajo. -->
               <span
                 class="letra"
+                [class.sin-hacer]="linea.sinHacer"
                 data-sonido="volver"
                 [style.--color]="linea.color"
                 [attr.data-objetivo]="linea.objetivo.id"
@@ -66,6 +71,7 @@
     <!-- Lo que significa cada cosa que sale en un día -->
     <p class="leyenda ayuda">
       <span><i class="tenido"></i>{{ textos.toca }}</span>
+      <span><i class="tenido sin-hacer"></i>{{ textos.sinHacer }}</span>
       <span><ng-icon class="cumplido" name="lucideCheck" />{{ textos.cumplido }}</span>
       <span><ng-icon class="limite" name="lucideFlag" />{{ textos.limite }}</span>
       <span>

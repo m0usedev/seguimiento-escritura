@@ -87,6 +87,7 @@ describe('Objetivos', () => {
       extra: false,
       jornadas: 1,
       previsto: i === 9 ? 499.2 : null,
+      tocaba: null,
       libre: i === 4 ? 'todos' : null,
       hecho: 0,
       cumplido: false,
@@ -183,6 +184,7 @@ describe('Objetivos', () => {
     datos.moverDia.mockResolvedValue(vuelta);
     datos.moverObjetivo.mockResolvedValue(vuelta);
     datos.quitarDelDia.mockResolvedValue(vuelta);
+    datos.devolverAlDia.mockResolvedValue(vuelta);
     toastState.reset();
     datos.probarObjetivo.mockResolvedValue(situacion);
     datos.calendarioObjetivo.mockImplementation((_, mes) => Promise.resolve(dias(mes)));
@@ -425,7 +427,28 @@ describe('Objetivos', () => {
       expect(detalle().textContent).toContain('Quitados de este día');
       boton('Devolver «Borrador» a este día').click();
       await esperar();
-      expect(datos.marcarLibres).toHaveBeenCalledWith(2, en(10), en(10), false);
+      expect(datos.devolverAlDia).toHaveBeenCalledWith(2, en(10));
+      expect(aviso().title).toBe('Objetivo devuelto a ese día.');
+    });
+
+    it('en un día pasado dice lo que tocaba, aunque no se hiciera', async () => {
+      const pasados = (mes: string) =>
+        dias(mes).map((uno, i): DiaDeObjetivo => {
+          if (i !== 1 && i !== 2) return uno;
+          return { ...uno, tocaba: 499.2, hecho: i === 2 ? 120 : 0 };
+        });
+      datos.calendarioDeTodos.mockImplementation((mes) =>
+        Promise.resolve([{ objetivo: 2, dias: pasados(mes) }]),
+      );
+      await ver('1');
+      await ver('');
+      expect(dia(1).querySelector('.letra')).toBeNull();
+      expect(dia(2).querySelector('.letra')!.classList).toContain('sin-hacer');
+      expect(dia(3).querySelector('.letra')!.classList).not.toContain('sin-hacer');
+      await pulsarDia(2);
+      expect(detalle().textContent).toContain('Tocaban 500 palabras');
+      await pulsarDia(3);
+      expect(detalle().textContent).toContain('120 de 500 palabras');
     });
 
     it('se arrastra a otro, y soltarlo no cuenta como pulsarlo', async () => {

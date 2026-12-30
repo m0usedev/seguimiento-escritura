@@ -184,6 +184,11 @@ export function queToca(previsto: number, unidad: Unidad): string {
   return decir(TEXTOS.objetivos.libres.tocan, { cuanto: cantidad(arriba(previsto), unidad) });
 }
 
+/** «Tocaban 600 palabras», en un día que ya ha pasado. */
+export function queTocaba(cuanto: number, unidad: Unidad): string {
+  return decir(TEXTOS.objetivos.libres.tocaban, { cuanto: cantidad(arriba(cuanto), unidad) });
+}
+
 /** Si no se puede decir qué toca cada día: es de una vez y ningún plazo va por días. */
 export function sinReparto({ periodo, plazos, situacion }: Objetivo): boolean {
   const porDias = plazos.some(({ tipo }) => tipo !== 'horas' && tipo !== 'sesiones');
