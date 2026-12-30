@@ -65,9 +65,9 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Sesiones | ¿Qué he hecho? Historial y plantillas |
 | Proyectos | ¿Qué estoy escribiendo? |
 | Papelera | ¿Puedo recuperar lo que he borrado? |
-| Ajustes | Aplicaciones, aspecto, widget, hitos y metas, sonido y movimiento, arranque, papelera y copias |
+| Ajustes | Aplicaciones, aspecto, widgets, hitos y metas, sonido y movimiento, arranque, papelera y copias |
 
-- Al pie de la barra lateral, separados de los apartados, un botón silencia todo y otro muestra u oculta el widget.
+- Al pie de la barra lateral, separados de los apartados, un botón silencia todo y otro muestra u oculta todos los widgets.
 - La ventana se abre a 1200 x 840, o a lo que quepa en la pantalla. Tamaño mínimo: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
 - Objetivos va en dos columnas: el calendario fijo a la izquierda y la lista a la derecha. Con menos de 840 px para el contenido, el calendario va encima.
 - Apartado vacío: una frase que explica qué aparecerá y el botón para empezar.
@@ -142,7 +142,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - Los colores de proyecto, objetivo y calendario los elige el usuario. Acompáñalos siempre del nombre y no escribas texto encima sin comprobar el contraste.
 - Un calendario con color propio calcula sus cinco niveles mezclando ese color con el de la tarjeta (`color-mix`).
 - Ningún significado depende solo del color: siempre va con icono o texto.
-- El tema se elige en Ajustes, por separado para la ventana principal y el widget: claro, oscuro o como Windows. De fábrica, la ventana sigue a Windows y el widget es oscuro.
+- El tema se elige en Ajustes, por separado para la ventana principal y los widgets: claro, oscuro o como Windows. De fábrica, la ventana sigue a Windows y los widgets son oscuros.
 
 ### Estados de un objetivo
 
@@ -288,6 +288,9 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - No toman el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlos sí lo reciben.
 - El sitio en el que aparecen se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px.
 - Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
+- La placa, la cabecera, la chincheta, la ✕ y la forma de aparecer y desaparecer son las mismas en todos. Están en `widget/marco.css` y `widget/marco.ts`.
+- El de objetivos apila barras: nombre y estado arriba, la barra, y debajo lo que se lleva y lo que queda hoy, con sus dos botones a la derecha. Crece con ellas.
+- Los que comparten cuadro se separan 12 px, y 40 del borde de la pantalla.
 - Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
 
 ## 9. Textos y accesibilidad

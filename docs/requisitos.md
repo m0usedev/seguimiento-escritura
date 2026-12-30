@@ -446,20 +446,23 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 
 | Widget | Qué muestra | Qué permite hacer |
 | --- | --- | --- |
-| Objetivos | Una o varias barras de progreso, a elegir, con la cuota de hoy y el estado si tienen plazo | Abrir el objetivo en la aplicación o empezar una sesión con la cuota |
+| Objetivos | Una o varias barras de progreso, a elegir, con la cuota de hoy y el estado si tienen plazo | Abrir el objetivo en la aplicación o empezar una sesión con lo que queda para hoy |
 | Sesión | Tiempo, palabras y metas de la sesión abierta | Iniciar desde plantilla, pausar, reanudar y finalizar |
 | Calendario | Uno o varios de los calendarios configurados | Abrir ese día en el panel |
 
-- Se pueden poner varios a la vez, cada uno con su configuración.
+- Se pueden poner varios a la vez, cada uno con su configuración. El de la sesión es uno solo y no se borra. Los de objetivos se crean, se cambian y se borran en los ajustes, tantos como se quiera.
+- Los de objetivos enseñan sus barras en el orden de la lista. Los objetivos archivados o borrados no salen; si no queda ninguno, un botón lleva a elegirlos. Borrar un widget no toca los objetivos ni pasa por la papelera.
 - Un widget está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
-- Un clic en el icono junto al reloj trae el widget delante o, si está quitado, abre la ventana principal. El menú sale con el botón derecho, y desde él se muestra u oculta el widget.
+- Un clic en el icono junto al reloj trae delante el widget de la sesión; si está quitado, otro que esté abierto; si no hay ninguno, abre la ventana principal. El menú sale con el botón derecho.
+- **Mostrar y ocultar:** el menú del icono y el botón de la ventana principal actúan sobre todos. Si hay alguno abierto, los quitan; si no, los muestran.
 - Un botón de silencio, en el widget y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
-- Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
-- Un botón ✕ lo quita sin cerrar la aplicación ni parar la sesión. Vuelve desde el menú del icono junto al reloj o al abrir de nuevo la aplicación. La ventana principal también tiene un botón para mostrarlo, que lo pone delante, y para ocultarlo.
+- Una chincheta lo deja siempre por encima. Cada widget tiene la suya, y se recuerda al cerrar la aplicación.
+- Un botón ✕ quita solo el suyo, sin cerrar la aplicación ni parar la sesión. Vuelve con «Mostrar widgets» o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
 - Se arrastran con el ratón. En los ajustes se pueden bloquear para no moverlos sin querer; los botones siguen funcionando.
-- Su tamaño se cambia solo con el zoom, no estirando los bordes. El de objetivos crece además con las barras que tenga.
+- Su tamaño se cambia solo con el zoom, no estirando los bordes. El de objetivos crece además con las barras que tenga y, si no caben en la pantalla, se desplazan por dentro. El zoom, el tema, la opacidad, el bloqueo y los sonidos son los mismos para todos.
 - **Dónde aparecen:** se elige en los ajustes sobre un dibujo de los monitores, colocados como en Windows, con nueve cuadros en cada uno: esquinas, bordes y centro. Al elegir uno, el widget va allí en el momento.
+- **Varios en el mismo cuadro** se apilan: desde arriba hacia abajo, desde abajo hacia arriba o centrados, con el de la sesión primero. Si no caben, siguen en otra columna. Los arrastrados y los de «Donde lo dejé» no entran en la pila.
 - **Al arrastrarlos,** se quedan donde se sueltan hasta que se vuelve a abrir la aplicación o se elige un cuadro. Entonces aparecen en el cuadro. Con «Donde lo dejé» vuelven siempre al último sitio.
 - Si el monitor elegido no está conectado, pasan al principal, y vuelven al conectarlo.
 - La opacidad va del 40 al 100 %. Se puede elegir otra distinta para cuando el ratón está encima, por ejemplo 50 % normalmente y 100 % al pasarlo. De fábrica no cambia.
@@ -468,6 +471,17 @@ Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocad
 - Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema.
 - **Arranque con Windows:** una opción en los ajustes, apagada de fábrica, abre la aplicación al iniciar sesión en Windows. Aparecen el widget y el icono junto al reloj, sin la ventana principal. Lo guarda Windows en el registro del usuario, y al desinstalar se quita. Si se desactiva desde el Administrador de tareas, los ajustes lo enseñan apagado.
 - Todo lo que hace un widget se puede hacer también desde la aplicación.
+
+**Empezar con un objetivo.** El botón está en cada barra del widget y en la tarjeta del objetivo. Con una sesión abierta, está desactivado.
+
+| El objetivo mide | La sesión empieza con |
+| --- | --- |
+| Palabras | Meta de palabras: lo que queda de la cuota de hoy |
+| Tiempo | Meta de tiempo: lo que queda de la cuota de hoy |
+| Sesiones, días escritos o un campo propio | Sin meta. Se cierra a mano y se mide al finalizar o al guardar el campo |
+
+- Si el plazo no va por días, se usa lo que toca por sesión. Sin plazo, con la cuota hecha o en un día sin escritura, empieza sin meta.
+- El proyecto es el del objetivo o, si no tiene, el elegido. Las demás opciones salen de la plantilla del objetivo o, sin ella, de las normales. Si el objetivo filtra por etiqueta o por aplicación, se añaden, para que la sesión cuente en él.
 
 Tener la aplicación en segundo plano o un widget visible no registra nada. Solo se cuenta desde que se inicia una sesión hasta que se pausa o finaliza.
 
@@ -582,6 +596,7 @@ Estos límites son una guía, no un tope: hay que tener presente la optimizació
 
 - **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
 - **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
+- **Con varios widgets** (v0.4.0, en reposo y a escala 100 %): uno gasta 66 MB y tres, 87. Cada uno de más añade unos 10. Antes de compartir proceso, uno solo gastaba 101 y tres, 159.
 - El widget gasta más cuantos más píxeles pinta: con el zoom al 150 % o con la pantalla de Windows a una escala alta se pasa unos megas. Se admite.
 - La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
@@ -589,7 +604,8 @@ Para cumplirlos:
 
 - **Nada pregunta en bucle.** El teclado y el foco llegan por avisos del sistema, y fuera de sesión están desconectados.
 - **Cerrar el panel lo destruye**, no lo esconde. Su memoria se libera y al reabrirlo tarda un instante más.
-- **Los widgets comparten proceso** y no cargan ni el panel ni la librería de gráficas. Solo se redibujan cuando cambia un dato, como mucho una vez por segundo.
+- **Todas las ventanas comparten proceso y dibujan sin la tarjeta gráfica.** Se le pide al motor web con los mismos argumentos en todas (`MOTOR`, en `widget.rs`). Las animaciones van igual de fluidas.
+- **Los widgets** no cargan ni el panel ni la librería de gráficas. Solo se redibujan cuando cambia un dato, como mucho una vez por segundo.
 - **Las palabras se acumulan en memoria** y se guardan juntas cada 10 segundos, y siempre al pausar o finalizar.
 - **Los cálculos se hacen en SQLite**, que devuelve a la interfaz solo el resultado.
 
@@ -689,7 +705,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
-| Entregas de la fase 3 | `v0.3.5`, `v0.3.6` y `v0.4.0` |
+| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0` y `v0.4.1` |
 
 ### Cómo se publica una versión
 
@@ -723,8 +739,7 @@ Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al
 - **Valoración de la sesión:** nota de energía o ánimo del 1 al 5, para cruzarla con el ritmo.
 - **Comparativas y récords:** esta semana frente a la anterior, mejor día y sesión más larga.
 - **Resumen semanal:** una notificación el domingo con lo escrito y lo que falta.
-- **Notificaciones de logros:** un aviso en un lado de la pantalla, como el logro de un juego, al cumplirse un hito o cualquiera de las metas, también la que no es la principal. Tiene que admitir las metas que se añadan en el futuro. Se activan y se configuran en la plantilla de la sesión.
-- **Papelitos fuera del widget:** que el premio salga del recuadro. Un widget no puede dibujar fuera de su ventana, así que necesita otra transparente encima, que deje pasar los clics. Es la misma pieza que las notificaciones de logros y conviene hacerlas juntas. Antes hace falta una prueba técnica: con otra ventana web se pasaría del límite de memoria, así que habría que dibujarla desde Rust.
+- **Papelitos fuera del widget:** que el premio salga del recuadro. Un widget no puede dibujar fuera de su ventana, así que necesita otra transparente encima, que deje pasar los clics. Antes hace falta una prueba técnica: con otra ventana web se pasaría del límite de memoria, así que habría que dibujarla desde Rust.
 - **Hitos:** metas intermedias dentro de un objetivo, cada una con su plazo, como «primer acto, 30.000 palabras, antes de marzo».
 
 ## Plan por fases para Claude Code
@@ -752,21 +767,32 @@ Una página HTML aparte, que no va dentro de la aplicación y sale de su mismo c
 
 Con lo elegido se hace una versión nueva.
 
-La fase 3 se hace en tres entregas. Cada una tiene su rama, su instalador y su visto bueno:
+La fase 3 se hace en cuatro entregas. Cada una tiene su rama, su instalador y su visto bueno:
 
 | Entrega | Qué trae |
 | --- | --- |
 | `v0.3.5` | Posición del widget, arranque con Windows y webs del navegador |
 | `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
-| `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo. Cada objetivo puede llevar un logro, que salta al cumplirse para que se sepa que se ha alcanzado |
+| `v0.4.0` | Widgets de objetivos, empezar una sesión con lo que toca hoy y lo que falta hoy en el resumen |
+| `v0.4.1` | Logros: avisos en un lado de la pantalla, que además se guardan. Cierra la fase 3 |
 
 Decidido para la `v0.4.0`:
 
-- **Widget de objetivos:** en cada uno se elige qué barras enseña. Puede haber varios a la vez, cada uno en su sitio; si dos coinciden en el mismo cuadro del monitor, se apilan.
-- **Mostrar y ocultar:** el botón de la ventana principal y el menú del icono actúan sobre todos los widgets. La ✕, solo sobre el suyo.
-- **Datos ofuscados:** tapan también las barras de los objetivos en los que cuenta la sesión.
-- **En el resumen de la sesión:** lo que falta hoy en sus objetivos, como «Quedan 120 para hoy».
+- **Widgets de objetivos y empezar con uno:** como se cuenta en «Widgets de escritorio».
+- **Datos ofuscados:** tapan también las barras y las cifras de los objetivos en los que cuenta la sesión. El estado y los botones siguen igual.
+- **En el resumen de la sesión:** una línea por cada objetivo en el que cuenta, como «Novela: quedan 120 palabras para hoy» o «Novela: cuota de hoy hecha». Sin cuota, nada.
+- **Al cumplir un objetivo**, su barra pasa al color de premio. No salta nada hasta la `v0.4.1`.
 - **Para otra fase:** la racha (6) y el sello (4).
+
+Decidido para la `v0.4.1`, los logros:
+
+- **Qué son:** un elemento independiente, como el logro de un juego, que aparece y desaparece en un lado de la pantalla. Sin papelitos y con sonido opcional. Se va solo, o antes si se pulsa.
+- **Cuándo saltan:** con los hitos, las metas de los objetivos y las metas de la sesión que no marcan su fin.
+- **Meta principal «ninguna»:** se podrán poner palabras y tiempo sin que ninguna dé la sesión por cumplida. Entonces saltan los dos logros.
+- **El widget de la sesión** sigue celebrando la meta principal como ahora. Los hitos pasan al logro.
+- **Se configuran** en cada plantilla o sesión a mano: si salen y si suenan. En los ajustes, cuánto duran en la pantalla.
+- **Se desactivan en dos sitios.** En los ajustes, para todas las sesiones, por encima de lo que diga la plantilla. En el widget de la sesión y en la barra de la ventana principal, con un botón que vale solo para la sesión abierta, también si se interrumpe y se continúa. No cambia ni la plantilla ni los ajustes.
+- **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día.
 - **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
 
 ### Cómo empezar
@@ -1121,8 +1147,17 @@ CREATE TABLE widget (
   monitor TEXT,                  -- el elegido. Vacío: el principal
   ultimo_monitor TEXT,           -- dónde se dejó, en píxeles desde su esquina
   ultimo_x INTEGER,
-  ultimo_y INTEGER
+  ultimo_y INTEGER,
+  fijado INTEGER NOT NULL DEFAULT 0 CHECK (fijado IN (0, 1)) -- la chincheta
 );
+
+-- Qué objetivos enseña cada widget. Salen en el orden de la lista de objetivos
+CREATE TABLE widget_objetivo (
+  widget_id INTEGER NOT NULL REFERENCES widget(id) ON DELETE CASCADE,
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  PRIMARY KEY (widget_id, objetivo_id)
+);
+CREATE INDEX i_widget_objetivo ON widget_objetivo (objetivo_id);
 
 -- Las palabras que cuentan. Los totales se suman con esta vista, nunca con la tabla
 CREATE VIEW v_registro AS
