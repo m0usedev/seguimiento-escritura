@@ -63,6 +63,9 @@ pub struct VistaObjetivo {
     pub anteriores: Vec<Pasado>,
     /// Si la sesión que hay abierta cuenta en él.
     pub en_la_sesion: bool,
+    /// Lo que hace falta para enseñarlo sin leer nada más.
+    pub color_proyecto: Option<String>,
+    pub nombre_campo: Option<String>,
 }
 
 /// Con qué empieza una sesión para un objetivo.
@@ -584,8 +587,24 @@ fn ver(
         situacion: nucleo::situacion(&objetivo, &historia, hoy),
         anteriores: objetivo.anteriores(&historia, hoy, ANTERIORES),
         en_la_sesion: sesion.is_some() && aportes.any(|aporte| aporte.sesion == sesion),
+        color_proyecto: leer_texto(
+            conexion,
+            "SELECT color FROM proyecto WHERE id = ?1",
+            guardado.ficha.proyecto,
+        )?,
+        nombre_campo: leer_texto(
+            conexion,
+            "SELECT nombre FROM campo WHERE id = ?1",
+            guardado.ficha.campo,
+        )?,
         ficha: guardado.ficha,
     })
+}
+
+/// Lee un texto de la fila con ese número. Vacío si no hay número o no hay fila.
+fn leer_texto(conexion: &Connection, orden: &str, id: Option<i64>) -> Resultado<Option<String>> {
+    let leido = conexion.query_row(orden, [id], |fila| fila.get(0));
+    Ok(leido.optional()?)
 }
 
 /// Añade a las opciones lo que pide el objetivo: sin su etiqueta o su aplicación, la sesión no

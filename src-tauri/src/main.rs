@@ -39,6 +39,7 @@ fn main() {
             sesion::consultar_sesion,
             sesion::iniciar_sesion,
             sesion::iniciar_a_mano,
+            sesion::iniciar_objetivo,
             sesion::pausar_sesion,
             sesion::seguir_sesion,
             sesion::ofuscar_sesion,
@@ -55,6 +56,12 @@ fn main() {
             sesion::abrir_inicio,
             sesion::editar,
             sesion::recoger_edicion,
+            ordenes::widget::listar_widgets,
+            ordenes::widget::crear_widget,
+            ordenes::widget::cambiar_widget,
+            ordenes::widget::borrar_widget,
+            ordenes::widget::objetivos_del_widget,
+            ordenes::widget::medir_widget,
             ordenes::widget::consultar_fijado,
             ordenes::widget::fijar_widget,
             ordenes::widget::consultar_widget,
@@ -79,6 +86,7 @@ fn main() {
             etiquetas::crear_etiqueta,
             etiquetas::editar_etiqueta,
             ordenes::objetivos::listar_objetivos,
+            ordenes::objetivos::objetivos_de_sesion,
             ordenes::objetivos::probar_objetivo,
             ordenes::objetivos::guardar_objetivo,
             ordenes::objetivos::archivar_objetivo,
@@ -122,7 +130,7 @@ fn main() {
         .setup(|aplicacion| {
             bandeja::crear(aplicacion)?;
             abrir_datos(aplicacion)?;
-            mostrar_widget(aplicacion.handle());
+            mostrar_widgets(aplicacion.handle());
 
             let copia = aplicacion.handle().clone();
             sistema::al_cambiar_el_escritorio(move |cambio| widget::atender_cambio(&copia, cambio));
@@ -165,22 +173,23 @@ fn abrir_datos(aplicacion: &App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Muestra el widget al arrancar.
+/// Muestra los widgets al arrancar.
 ///
 /// Tras un cierre brusco, el motor web anterior puede tardar un poco en soltar su carpeta
 /// y rechazar al nuevo, así que se intenta durante unos segundos.
-fn mostrar_widget(aplicacion: &AppHandle) {
-    let mut resultado = widget::crear(aplicacion);
+fn mostrar_widgets(aplicacion: &AppHandle) {
+    let mut resultado = widget::crear_el_de_la_sesion(aplicacion);
     for _ in 0..10 {
         if resultado.is_ok() {
-            return;
+            break;
         }
         thread::sleep(Duration::from_millis(300));
-        resultado = widget::crear(aplicacion);
+        resultado = widget::crear_el_de_la_sesion(aplicacion);
     }
     if let Err(error) = resultado {
         cerrar_con_error(textos::NO_SE_PUEDE_MOSTRAR, &error);
     }
+    widget::crear_los_demas(aplicacion);
 }
 
 /// Explica un error que impide usar la aplicación y la cierra. El «!» indica que no vuelve.

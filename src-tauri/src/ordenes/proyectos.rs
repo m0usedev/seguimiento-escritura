@@ -1,9 +1,10 @@
 //! Órdenes de los proyectos.
 
 use datos::proyectos::{FichaProyecto, Proyecto};
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::estado::{ahora, Estado};
+use crate::ordenes::objetivos::avisar;
 use crate::sesion_en_marcha::Encargo;
 
 /// Todos los proyectos, con sus totales.
@@ -36,11 +37,13 @@ pub fn crear_proyecto(
 /// Cambia el nombre, el color o las palabras iniciales.
 #[tauri::command(async)]
 pub fn editar_proyecto(
+    aplicacion: AppHandle,
     estado: State<'_, Estado>,
     id: i64,
     ficha: FichaProyecto,
 ) -> Result<(), String> {
     estado.con_base(|base| base.editar_proyecto(id, &ficha))?;
+    avisar(&aplicacion);
     actualizar(&estado)
 }
 
@@ -67,12 +70,15 @@ pub fn elegir_proyecto(estado: State<'_, Estado>, id: i64) -> Result<(), String>
 /// Suma o resta palabras a mano en un día.
 #[tauri::command(async)]
 pub fn anadir_a_mano(
+    aplicacion: AppHandle,
     estado: State<'_, Estado>,
     proyecto: i64,
     dia: String,
     palabras: i64,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.anadir_a_mano(proyecto, &dia, palabras, ahora()))
+    estado.con_base(|base| base.anadir_a_mano(proyecto, &dia, palabras, ahora()))?;
+    avisar(&aplicacion);
+    Ok(())
 }
 
 /// Lleva al widget los cambios del proyecto elegido.

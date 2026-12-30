@@ -2,10 +2,39 @@
 
 use datos::objetivos::{Compartida, DiaDeObjetivo, FichaObjetivo, MesDeObjetivo, VistaObjetivo};
 use datos::traslados::Vuelta;
+use datos::Base;
 use nucleo::{Dia, Situacion};
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::estado::{ahora, Estado};
+
+/// Nombre del aviso de que los objetivos pueden haber cambiado sin que se escriba nada.
+const AVISO_OBJETIVOS: &str = "objetivos";
+
+/// Avisa a los widgets de que vuelvan a leer sus objetivos.
+pub fn avisar(aplicacion: &AppHandle) {
+    // Falla si no hay ninguna ventana que lo oiga, que no es un problema.
+    let _ = aplicacion.emit(AVISO_OBJETIVOS, ());
+}
+
+/// Cambia algo de los objetivos en la base de datos y avisa.
+fn cambiar<T>(
+    aplicacion: &AppHandle,
+    accion: impl FnOnce(&mut Base) -> datos::Resultado<T>,
+) -> Result<T, String> {
+    let resultado = aplicacion.state::<Estado>().con_base(accion)?;
+    avisar(aplicacion);
+    Ok(resultado)
+}
+
+/// Los objetivos en los que cuenta una sesión, para el resumen.
+#[tauri::command(async)]
+pub fn objetivos_de_sesion(
+    estado: State<'_, Estado>,
+    sesion: i64,
+) -> Result<Vec<VistaObjetivo>, String> {
+    estado.con_base(|base| base.objetivos_de_sesion(sesion, ahora()))
+}
 
 /// Todos los objetivos, con su plan y cómo van hoy.
 #[tauri::command(async)]
@@ -26,27 +55,25 @@ pub fn probar_objetivo(
 /// Crea un objetivo o cambia el que se indique.
 #[tauri::command(async)]
 pub fn guardar_objetivo(
-    estado: State<'_, Estado>,
+    aplicacion: AppHandle,
     id: Option<i64>,
     ficha: FichaObjetivo,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.guardar_objetivo(id, &ficha, ahora()))?;
+    cambiar(&aplicacion, |base| {
+        base.guardar_objetivo(id, &ficha, ahora())
+    })?;
     Ok(())
 }
 
 #[tauri::command(async)]
-pub fn archivar_objetivo(
-    estado: State<'_, Estado>,
-    id: i64,
-    archivado: bool,
-) -> Result<(), String> {
-    estado.con_base(|base| base.archivar_objetivo(id, archivado))
+pub fn archivar_objetivo(aplicacion: AppHandle, id: i64, archivado: bool) -> Result<(), String> {
+    cambiar(&aplicacion, |base| base.archivar_objetivo(id, archivado))
 }
 
 /// Le quita los plazos, para seguir después de que se agoten.
 #[tauri::command(async)]
-pub fn quitar_plazos(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
-    estado.con_base(|base| base.quitar_plazos(id))
+pub fn quitar_plazos(aplicacion: AppHandle, id: i64) -> Result<(), String> {
+    cambiar(&aplicacion, |base| base.quitar_plazos(id))
 }
 
 /// Los días del mes de esa fecha, con lo hecho en cada uno y si es libre.
@@ -72,61 +99,59 @@ pub fn calendario_de_todos(
 /// para `deshacer_dias`.
 #[tauri::command(async)]
 pub fn mover_dia(
-    estado: State<'_, Estado>,
+    aplicacion: AppHandle,
     objetivo: Option<i64>,
     uno: Dia,
     otro: Dia,
 ) -> Result<Vuelta, String> {
-    estado.con_base(|base| base.mover_dia(objetivo, uno, otro, ahora()))
+    cambiar(&aplicacion, |base| {
+        base.mover_dia(objetivo, uno, otro, ahora())
+    })
 }
 
 /// Lleva un objetivo de un día a otro. Si ya estaba allí, se suman.
 #[tauri::command(async)]
 pub fn mover_objetivo(
-    estado: State<'_, Estado>,
+    aplicacion: AppHandle,
     objetivo: i64,
     uno: Dia,
     otro: Dia,
 ) -> Result<Vuelta, String> {
-    estado.con_base(|base| base.mover_objetivo(objetivo, uno, otro, ahora()))
+    cambiar(&aplicacion, |base| {
+        base.mover_objetivo(objetivo, uno, otro, ahora())
+    })
 }
 
 /// Quita un objetivo de un día, con lo que se haya hecho en él.
 #[tauri::command(async)]
-pub fn quitar_del_dia(
-    estado: State<'_, Estado>,
-    objetivo: i64,
-    dia: Dia,
-) -> Result<Vuelta, String> {
-    estado.con_base(|base| base.quitar_del_dia(objetivo, dia))
+pub fn quitar_del_dia(aplicacion: AppHandle, objetivo: i64, dia: Dia) -> Result<Vuelta, String> {
+    cambiar(&aplicacion, |base| base.quitar_del_dia(objetivo, dia))
 }
 
 /// Devuelve a un día lo que se había quitado de él o llevado a otro.
 #[tauri::command(async)]
-pub fn devolver_al_dia(
-    estado: State<'_, Estado>,
-    objetivo: i64,
-    dia: Dia,
-) -> Result<Vuelta, String> {
-    estado.con_base(|base| base.devolver_al_dia(objetivo, dia))
+pub fn devolver_al_dia(aplicacion: AppHandle, objetivo: i64, dia: Dia) -> Result<Vuelta, String> {
+    cambiar(&aplicacion, |base| base.devolver_al_dia(objetivo, dia))
 }
 
 /// Deshace uno de los cambios anteriores.
 #[tauri::command(async)]
-pub fn deshacer_dias(estado: State<'_, Estado>, vuelta: Vuelta) -> Result<(), String> {
-    estado.con_base(|base| base.deshacer_dias(&vuelta))
+pub fn deshacer_dias(aplicacion: AppHandle, vuelta: Vuelta) -> Result<(), String> {
+    cambiar(&aplicacion, |base| base.deshacer_dias(&vuelta))
 }
 
 /// Marca unos días como libres, o deja de marcarlos. Sin objetivo, para todos.
 #[tauri::command(async)]
 pub fn marcar_libres(
-    estado: State<'_, Estado>,
+    aplicacion: AppHandle,
     objetivo: Option<i64>,
     desde: Dia,
     hasta: Dia,
     libre: bool,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.marcar_libres(objetivo, desde, hasta, libre))
+    cambiar(&aplicacion, |base| {
+        base.marcar_libres(objetivo, desde, hasta, libre)
+    })
 }
 
 /// Las sesiones que pasan de un periodo a otro, de un objetivo o de todos.
@@ -142,11 +167,13 @@ pub fn listar_compartidas(
 /// Hace que una sesión de dos días cuente también en el segundo, o que deje de contar.
 #[tauri::command(async)]
 pub fn marcar_compartida(
-    estado: State<'_, Estado>,
+    aplicacion: AppHandle,
     objetivo: i64,
     sesion: i64,
     dia: Dia,
     cuenta: bool,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.marcar_compartida(objetivo, sesion, dia, cuenta))
+    cambiar(&aplicacion, |base| {
+        base.marcar_compartida(objetivo, sesion, dia, cuenta)
+    })
 }

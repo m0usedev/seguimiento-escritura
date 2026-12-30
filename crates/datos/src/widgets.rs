@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Base, ErrorDatos, Resultado};
 
+/// El número del widget de la sesión: la migración 009 lo crea el primero.
+pub const DE_SESION: i64 = 1;
+
 /// Un widget guardado. El de la sesión está siempre; los demás los crea el usuario.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Widget {
@@ -246,6 +249,7 @@ mod pruebas {
     fn el_de_la_sesion(base: &Base) -> i64 {
         let widgets = base.widgets().unwrap();
         assert!(widgets[0].de_sesion);
+        assert_eq!(widgets[0].id, DE_SESION);
         widgets[0].id
     }
 
