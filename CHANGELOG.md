@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.3.6 (28 de diciembre de 2026)
+## v0.3.6 (30 de diciembre de 2026)
 
 Objetivos.
 
