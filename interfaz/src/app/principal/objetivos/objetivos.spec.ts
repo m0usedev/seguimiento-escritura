@@ -219,7 +219,7 @@ describe('Objetivos', () => {
     expect(texto()).toContain('Hoy te quedan 380 palabras.');
     expect(texto()).toContain('Archivados (1)');
     const barra = elemento().querySelector('[role=progressbar]')!;
-    expect(barra.getAttribute('aria-valuetext')).toBe('120 de 500 palabras · 24 %');
+    expect(barra.getAttribute('aria-valuetext')).toBe('120 de 500 palabras · 24\u00a0%');
   });
 
   it('avanza sola cada vez que se guarda lo escrito', async () => {

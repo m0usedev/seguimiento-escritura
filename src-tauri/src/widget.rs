@@ -73,8 +73,8 @@ const DELANTE_SIN_FOCO: Duration = Duration::from_secs(10);
 /// Lo que miden al 100 %. Los de objetivos crecen cuando su página dice cuánto ocupa.
 const ANCHO: f64 = 280.0;
 const ALTO: f64 = 216.0;
-const CABECERA: f64 = 52.0;
-const BARRA: f64 = 88.0;
+const CABECERA: f64 = 44.0;
+const BARRA: f64 = 83.0;
 
 // --- Qué widgets hay ---
 

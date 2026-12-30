@@ -63,7 +63,7 @@ export function progreso(
   unidad: Unidad,
 ): string {
   // Hacia abajo: el 100 % solo sale cuando se ha llegado.
-  const porcentaje = `${conMillares(Math.floor((hecho / meta) * 100 + 1e-9))} %`;
+  const porcentaje = `${conMillares(Math.floor((hecho / meta) * 100 + 1e-9))}\u00a0%`;
   const llevado = Math.floor(hecho);
   const cantidades = `${conNumero(llevado, unidad)} ${de} ${cantidad(meta, unidad)}`;
   if (formato === 'porcentaje') return porcentaje;

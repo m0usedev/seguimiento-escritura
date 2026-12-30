@@ -63,9 +63,9 @@ describe('las frases de los objetivos', () => {
   });
 
   it('el progreso solo llega al 100 % al cumplirse, y enseña el exceso', () => {
-    expect(progreso(pepe, 'ambos', PALABRAS)).toBe('42.300 de 100.000 palabras · 42 %');
-    expect(progreso({ hecho: 999, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('99 %');
-    expect(progreso({ hecho: 1_040, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('104 %');
+    expect(progreso(pepe, 'ambos', PALABRAS)).toBe('42.300 de 100.000 palabras · 42\u00a0%');
+    expect(progreso({ hecho: 999, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('99\u00a0%');
+    expect(progreso({ hecho: 1_040, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('104\u00a0%');
     expect(progreso({ hecho: 90.5, meta: 600 }, 'cantidad', TIEMPO)).toBe('1 h 30 min de 10 h');
   });
 
