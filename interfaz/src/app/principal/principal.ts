@@ -31,12 +31,11 @@ import { EdicionService } from './edicion.service';
 import { Proyectos } from './proyectos/proyectos';
 import { Sesiones } from './sesiones/sesiones';
 
-/** En qué apartado se abre cada cosa que se pide desde un widget. */
+/** En qué apartado se abre cada cosa que se pide desde el widget. */
 const APARTADO_DE: Record<Edicion['tipo'], Apartado> = {
   plantilla: 'proyectos',
   proyecto: 'proyectos',
   objetivo: 'objetivos',
-  widget: 'ajustes',
 };
 
 /** Ventana principal: los apartados a la izquierda, la sesión arriba y uno visible cada vez. */

@@ -61,14 +61,26 @@ export const TEXTOS = {
     plantilla: 'Plantilla de la próxima sesión',
     fijar: 'Dejar siempre encima',
     soltar: 'Devolver al escritorio',
+    desbloquear: 'Desbloquear el widget',
+    ayudaDesbloquear: 'Está bloqueado. Pulsa para poder moverlo',
+    vistas: 'Qué enseña el widget',
+    sesion: 'Sesión',
   },
   widgetObjetivos: {
     titulo: 'Objetivos',
     abrir: 'Abrir «{nombre}» en la aplicación',
     empezar: 'Empezar «{nombre}» con lo que queda para hoy',
     haySesion: 'Hay una sesión sin finalizar',
-    vacio: 'Este widget no tiene ningún objetivo que enseñar.',
+    vacio: 'Aquí se ven los objetivos que elijas.',
     elegir: 'Elegir objetivos',
+    terminar: 'Terminar',
+  },
+  elegirObjetivos: {
+    lista: 'Objetivos que se pueden enseñar',
+    mover: 'Mover «{nombre}»',
+    ayudaMover: 'Arrástralo, o usa las flechas del teclado',
+    movido: '{nombre}: puesto {puesto} de {total}',
+    sinNinguno: 'No tienes ningún objetivo en marcha. Créalo en la aplicación, en Objetivos.',
   },
   principal: {
     apartados: 'Apartados',
@@ -81,8 +93,8 @@ export const TEXTOS = {
     ajustes: 'Ajustes',
     silenciar: 'Silenciar',
     quitarSilencio: 'Quitar silencio',
-    mostrarWidget: 'Mostrar widgets',
-    ocultarWidget: 'Ocultar widgets',
+    mostrarWidget: 'Mostrar widget',
+    ocultarWidget: 'Ocultar widget',
   },
   barraSesion: {
     sinProyecto: 'Sin proyecto',
@@ -675,37 +687,31 @@ export const TEXTOS = {
   aspecto: {
     titulo: 'Aspecto',
     tema_principal: 'Tema de la ventana',
-    tema_widget: 'Tema de los widgets',
+    tema_widget: 'Tema del widget',
     temas: { sistema: 'Como Windows', claro: 'Claro', oscuro: 'Oscuro' },
     zoom_principal: 'Zoom de la ventana',
-    zoom_widget: 'Zoom de los widgets',
+    zoom_widget: 'Zoom del widget',
     ayudaZoom: {
       zoom_principal: 'También con Ctrl y las teclas +, − y 0.',
-      zoom_widget: 'También con Ctrl y las teclas +, − y 0, después de pulsar en uno.',
+      zoom_widget: 'También con Ctrl y las teclas +, − y 0, después de pulsar en él.',
     },
   },
-  widgets: {
-    titulo: 'Widgets',
-    cual: 'Qué widget quieres cambiar',
-    deSesion: 'Sesión',
-    sinObjetivos: 'Sin objetivos',
-    nuevo: 'Nuevo widget de objetivos',
-    borrar: 'Borrar widget',
-    ayudaBorrar: 'Tus objetivos se quedan como están.',
-    objetivos: 'Qué objetivos enseña',
-    sinNinguno: 'Crea primero un objetivo, en su apartado.',
-    comunes: 'Para todos los widgets',
-    bloquear: 'Bloquear los widgets',
-    ayudaBloquear: 'No se pueden arrastrar. Sus botones funcionan igual.',
-    opacidad: 'Opacidad de los widgets',
+  ajustesWidget: {
+    titulo: 'Widget',
+    objetivos: 'Qué objetivos enseña y en qué orden',
+    ayudaObjetivos: 'También se eligen en el propio widget, con el lápiz.',
+    bloquear: 'Bloquear el widget',
+    ayudaBloquear:
+      'No se puede arrastrar. Sus botones funcionan igual, y lleva un candado para desbloquearlo.',
+    opacidad: 'Opacidad del widget',
     cambiarEncima: 'Cambiar la opacidad al pasar el ratón',
-    ayudaCambiarEncima: 'Mientras el ratón esté encima de uno, tiene la opacidad que elijas.',
+    ayudaCambiarEncima: 'Mientras el ratón esté encima del widget, tiene la opacidad que elijas.',
     opacidadEncima: 'Opacidad con el ratón encima',
   },
   lugarWidget: {
     donde: 'Dónde aparece',
     ayudaDonde:
-      'Pulsa un cuadro del dibujo. Puedes arrastrar el widget a otro sitio, pero al volver a abrir la aplicación aparece en el cuadro elegido. Si hay varios en el mismo, se apilan.',
+      'Pulsa un cuadro del dibujo. Puedes arrastrar el widget a otro sitio, pero al volver a abrir la aplicación aparece en el cuadro elegido.',
     falta:
       'El monitor elegido no está conectado. Mientras tanto, el widget aparece en el principal.',
     monitor: 'Monitor',
@@ -726,8 +732,7 @@ export const TEXTOS = {
   arranque: {
     titulo: 'Al encender el equipo',
     conWindows: 'Abrir con Windows',
-    ayuda:
-      'Al iniciar sesión aparecen los widgets y el icono junto al reloj, sin abrir la ventana.',
+    ayuda: 'Al iniciar sesión aparecen el widget y el icono junto al reloj, sin abrir la ventana.',
   },
   hitosYMetas: {
     titulo: 'Hitos y metas',
@@ -742,7 +747,7 @@ export const TEXTOS = {
   sonidoYMovimiento: {
     titulos: {
       principal: 'Sonido y movimiento de la ventana',
-      widget: 'Sonido y movimiento de los widgets',
+      widget: 'Sonido y movimiento del widget',
     },
     sonido: 'Sonido',
     silenciado: 'Ahora está todo silenciado con el botón de la barra lateral o del widget.',

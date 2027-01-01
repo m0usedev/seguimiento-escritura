@@ -1,5 +1,8 @@
-/* Lo común a todos los widgets: la placa, cómo aparecen y desaparecen, y la cabecera. */
-:host {
+/*
+ * La placa del widget, cómo aparece y desaparece, y los botones de la cabecera. Vale también
+ * para lo que tiene dentro cada vista: sus componentes no separan sus estilos.
+ */
+app-widget {
   display: block;
   height: 100vh;
 }
@@ -9,7 +12,6 @@ main {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   height: 100%;
   padding: 12px 16px;
   color: var(--foreground);
@@ -47,7 +49,7 @@ main.montando::before {
 }
 
 main:is(.montando, .fuera)
-  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo) {
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo, nav) {
   --x: 0;
   --y: 0;
   --giro-pieza: 0deg;
@@ -55,12 +57,12 @@ main:is(.montando, .fuera)
 }
 
 main.montando
-  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo) {
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo, nav) {
   animation: encaja 420ms calc(130ms + var(--orden) * 45ms) var(--muelle) backwards;
 }
 
 /* De dónde viene cada una */
-main:is(.montando, .fuera) .proyecto {
+main:is(.montando, .fuera) :is(.proyecto, .titulo) {
   --x: -56px;
 }
 
@@ -93,7 +95,7 @@ main:is(.montando, .fuera) .estado {
   --orden: 4;
 }
 
-main:is(.montando, .fuera) footer > * {
+main:is(.montando, .fuera) :is(footer > *, nav) {
   --y: 48px;
   --orden: 5;
 }
@@ -108,7 +110,8 @@ main.fuera {
   pointer-events: none;
 }
 
-main.fuera :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo) {
+main.fuera
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo, nav) {
   animation: suelta 130ms calc(var(--orden) * 10ms) ease-in forwards;
 }
 
@@ -116,7 +119,7 @@ main.fuera::before {
   animation: pliega 170ms 100ms ease-in forwards;
 }
 
-:host-context(.quieto) main.fuera {
+.quieto main.fuera {
   visibility: hidden;
 }
 

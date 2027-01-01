@@ -1,0 +1,77 @@
+<h2 class="subtitulo mb-2">{{ textos.titulo }}</h2>
+<app-fallo [texto]="peticion.fallo()" />
+
+<div class="grid gap-4">
+  <div class="tarjeta">
+    <p class="mb-3">
+      {{ textos.objetivos }}
+      <span class="ayuda block">{{ textos.ayudaObjetivos }}</span>
+    </p>
+    <app-elegir-objetivos />
+  </div>
+
+  <app-lugar-widget />
+
+  <div class="tarjeta py-2">
+    <label class="ajuste">
+      <span>
+        {{ textos.bloquear }}
+        <span class="ayuda block">{{ textos.ayudaBloquear }}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        class="interruptor"
+        name="bloquear_widget"
+        [checked]="preferencias().bloquear_widget"
+        (change)="marcar('bloquear_widget', $event)"
+      />
+    </label>
+    <label class="ajuste">
+      <span>
+        {{ textos.opacidad }}
+        <span class="ayuda block">{{ preferencias().opacidad_widget }} %</span>
+      </span>
+      <input
+        type="range"
+        name="opacidad_widget"
+        min="40"
+        max="100"
+        step="5"
+        [value]="preferencias().opacidad_widget"
+        (change)="cambiarOpacidad('opacidad_widget', $event)"
+      />
+    </label>
+    <label class="ajuste">
+      <span>
+        {{ textos.cambiarEncima }}
+        <span class="ayuda block">{{ textos.ayudaCambiarEncima }}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        class="interruptor"
+        name="cambiar_opacidad_encima"
+        [checked]="preferencias().cambiar_opacidad_encima"
+        (change)="marcar('cambiar_opacidad_encima', $event)"
+      />
+    </label>
+    @if (preferencias().cambiar_opacidad_encima) {
+      <label class="ajuste">
+        <span>
+          {{ textos.opacidadEncima }}
+          <span class="ayuda block">{{ preferencias().opacidad_widget_encima }} %</span>
+        </span>
+        <input
+          type="range"
+          name="opacidad_widget_encima"
+          min="40"
+          max="100"
+          step="5"
+          [value]="preferencias().opacidad_widget_encima"
+          (change)="cambiarOpacidad('opacidad_widget_encima', $event)"
+        />
+      </label>
+    }
+  </div>
+</div>

@@ -1,14 +1,13 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
-import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
-import { SonidoService } from '../sonido.service';
-import { NOMBRE_VENTANA } from '../ventana';
-import { WidgetObjetivos } from './widget-objetivos';
-import { WidgetObjetivosService } from './widget-objetivos.service';
+import { Peticion } from '../peticion';
+import { Marco } from './marco';
+import { VistaObjetivos } from './vista-objetivos';
 
-describe('WidgetObjetivos', () => {
+describe('VistaObjetivos', () => {
   const novela = {
     id: 4,
     nombre: 'Novela',
@@ -39,25 +38,17 @@ describe('WidgetObjetivos', () => {
   } as unknown as Objetivo;
 
   const sesion = signal<VistaSesion>(SIN_SESION);
-  const nucleo = {
-    sesion,
-    conectar: vi.fn(),
-    conWidget: signal<boolean | null>(null),
-    seguirWidget: vi.fn(),
-    quitarWidget: vi.fn(),
-    usarWidget: vi.fn<() => Promise<void>>(),
-    fijado: vi.fn(),
-    fijar: vi.fn(),
-    editar: vi.fn(),
-  };
+  const nucleo = { sesion, editar: vi.fn() };
+  const objetivos = signal<Objetivo[]>([]);
   const servicio = {
-    objetivos: vi.fn<() => Promise<Objetivo[]>>(),
+    objetivos,
+    leer: vi.fn<() => Promise<void>>(),
     iniciar: vi.fn(),
-    medir: vi.fn<(alto: number) => Promise<void>>(),
-    alCambiar: vi.fn<(accion: () => void) => Promise<void>>(),
+    alCambiar: vi.fn<(accion: () => void) => Promise<() => void>>(),
+    alGuardar: vi.fn<(accion: () => void) => Promise<() => void>>(),
   };
-  let alMedir: () => void;
-  let pantalla: ComponentFixture<WidgetObjetivos>;
+  const dejar = vi.fn();
+  let pantalla: ComponentFixture<VistaObjetivos>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
   const boton = (nombre: string) =>
@@ -71,34 +62,21 @@ describe('WidgetObjetivos', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe = vi.fn();
-        disconnect = vi.fn();
-        constructor(accion: () => void) {
-          alMedir = accion;
-        }
-      },
-    );
     sesion.set(SIN_SESION);
-    nucleo.conectar.mockResolvedValue(undefined);
-    servicio.objetivos.mockResolvedValue([novela, paginas]);
-    servicio.medir.mockResolvedValue(undefined);
+    objetivos.set([novela, paginas]);
+    servicio.leer.mockResolvedValue(undefined);
+    servicio.alCambiar.mockResolvedValue(dejar);
+    servicio.alGuardar.mockResolvedValue(dejar);
     document.documentElement.classList.add('quieto');
     TestBed.configureTestingModule({
       providers: [
         { provide: NucleoService, useValue: nucleo },
-        { provide: WidgetObjetivosService, useValue: servicio },
-        { provide: SonidoService, useValue: { tocar: vi.fn() } },
-        {
-          provide: PreferenciasService,
-          useValue: { actuales: signal(EN_SILENCIO), cambiar: vi.fn() },
-        },
-        { provide: NOMBRE_VENTANA, useValue: 'widget-3' },
+        { provide: ObjetivosDelWidget, useValue: servicio },
+        { provide: Marco, useValue: { peticion: new Peticion() } },
       ],
     });
-    pantalla = TestBed.createComponent(WidgetObjetivos);
+    pantalla = TestBed.createComponent(VistaObjetivos);
+    pantalla.componentRef.setInput('editando', false);
     await esperar();
   });
 
@@ -113,17 +91,24 @@ describe('WidgetObjetivos', () => {
   });
 
   it('se pone al día con lo guardado y cuando empieza una sesión', async () => {
-    const leidas = servicio.objetivos.mock.calls.length;
+    expect(servicio.leer).toHaveBeenCalledOnce();
     servicio.alCambiar.mock.calls[0][0]();
+    servicio.alGuardar.mock.calls[0][0]();
     await esperar();
-    expect(servicio.objetivos).toHaveBeenCalledTimes(leidas + 1);
+    expect(servicio.leer).toHaveBeenCalledTimes(3);
     sesion.set({ ...SIN_SESION, situacion: 'activa' });
     await esperar();
-    expect(servicio.objetivos).toHaveBeenCalledTimes(leidas + 2);
+    expect(servicio.leer).toHaveBeenCalledTimes(4);
     // Un segundo más de la misma sesión no cambia nada.
     sesion.set({ ...SIN_SESION, situacion: 'activa', trabajado_s: 1 });
     await esperar();
-    expect(servicio.objetivos).toHaveBeenCalledTimes(leidas + 2);
+    expect(servicio.leer).toHaveBeenCalledTimes(4);
+  });
+
+  it('deja de seguirlos cuando no se ven', async () => {
+    pantalla.destroy();
+    await new Promise((seguir) => setTimeout(seguir));
+    expect(dejar).toHaveBeenCalledTimes(2);
   });
 
   it('abre un objetivo y empieza con él, salvo con una sesión abierta', async () => {
@@ -148,20 +133,18 @@ describe('WidgetObjetivos', () => {
     expect(otro.querySelector('.tapada, .ofuscado')).toBeNull();
   });
 
-  it('sin objetivos lleva a sus ajustes', async () => {
-    servicio.objetivos.mockResolvedValue([]);
-    servicio.alCambiar.mock.calls[0][0]();
+  it('sin objetivos ofrece elegirlos', async () => {
+    const elegir = vi.fn();
+    pantalla.componentInstance.elegir.subscribe(elegir);
+    objetivos.set([]);
     await esperar();
     boton('Elegir objetivos').click();
-    await esperar();
-    expect(nucleo.editar).toHaveBeenCalledWith({ tipo: 'widget', id: 3 });
+    expect(elegir).toHaveBeenCalledOnce();
   });
 
-  it('dice cuánto ocupa y se quita con su botón', async () => {
-    alMedir();
-    expect(servicio.medir).toHaveBeenCalledOnce();
-    boton('Quitar el widget').click();
+  it('avisa si no se guarda lo que se escribe', async () => {
+    sesion.set({ ...SIN_SESION, situacion: 'activa', fallo_al_guardar: true });
     await esperar();
-    expect(nucleo.quitarWidget).toHaveBeenCalledOnce();
+    expect(elemento().querySelector('[role=alert]')!.textContent).toContain('No se ha podido');
   });
 });

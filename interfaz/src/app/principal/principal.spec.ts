@@ -14,6 +14,7 @@ import {
   Plantilla,
   Proyecto,
 } from './datos.service';
+import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
 import { opcionesNormales } from './formularios';
 import { Principal } from './principal';
@@ -111,7 +112,6 @@ describe('Principal', () => {
     nombre_campo: null,
     situacion: { estado: 'al_dia', hoy_toca: true, cuota: { cantidad: 500, hecho: 380 } },
   } as unknown as Objetivo;
-  const deSesion = { id: 1, de_sesion: true, fijado: false, objetivos: [] };
 
   const sesion = signal<VistaSesion>(SIN_SESION);
   const nucleo = {
@@ -132,6 +132,7 @@ describe('Principal', () => {
     abrirResumen: vi.fn(),
     ofuscar: vi.fn(),
   };
+  const delWidget = { paraElegir: vi.fn(), elegir: vi.fn(), alCambiar: vi.fn() };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
   const sonido = { tocar: vi.fn(), probar: vi.fn() };
   /** Un doble por cada función del servicio, para no repetir la lista. */
@@ -241,7 +242,8 @@ describe('Principal', () => {
     datos.detalle.mockResolvedValue(detalle);
     datos.papelera.mockResolvedValue([]);
     datos.compartidas.mockResolvedValue([]);
-    datos.widgets.mockResolvedValue([deSesion]);
+    delWidget.paraElegir.mockResolvedValue([]);
+    delWidget.alCambiar.mockResolvedValue(vi.fn());
     datos.objetivos.mockResolvedValue([]);
     datos.objetivosDeSesion.mockResolvedValue([]);
     nucleo.recogerEdicion.mockResolvedValue(null);
@@ -250,6 +252,7 @@ describe('Principal', () => {
       providers: [
         { provide: NucleoService, useValue: nucleo },
         { provide: DatosService, useValue: datos },
+        { provide: ObjetivosDelWidget, useValue: delWidget },
         { provide: PreferenciasService, useValue: preferencias },
         { provide: SonidoService, useValue: sonido },
       ],
@@ -845,11 +848,11 @@ describe('Principal', () => {
     expect(cuadro('Monitor 1, arriba a la izquierda').checked).toBe(true);
     expect(cuadro('Monitor 2, arriba a la izquierda').checked).toBe(false);
 
-    const antes = await datos.lugarWidget(1);
+    const antes = await datos.lugarWidget();
     datos.lugarWidget.mockResolvedValue({ ...antes, cuadro: 'abajo_derecha', monitor: 'B' });
     cuadro('Monitor 2, abajo a la derecha').click();
     await esperar();
-    expect(datos.elegirLugarWidget).toHaveBeenLastCalledWith(1, 'abajo_derecha', 'B');
+    expect(datos.elegirLugarWidget).toHaveBeenLastCalledWith('abajo_derecha', 'B');
     expect(cuadro('Monitor 2, abajo a la derecha').checked).toBe(true);
 
     // Se desconecta ese monitor: el widget pasa al principal y se avisa.
@@ -864,48 +867,16 @@ describe('Principal', () => {
     expect(elemento().textContent).toContain('El monitor elegido no está conectado');
   });
 
-  it('crea un widget de objetivos, elige cuáles enseña y lo borra', async () => {
-    datos.objetivos.mockResolvedValue([
-      diario,
-      { ...diario, id: 6, nombre: 'Viejo', archivado: true },
+  it('elige qué objetivos enseña el widget', async () => {
+    delWidget.paraElegir.mockResolvedValue([
+      { id: 4, nombre: 'Diario', elegido: true },
+      { id: 6, nombre: 'Novela', elegido: false },
     ]);
     await irA('ajustes');
-    expect(boton('Borrar widget')).toBeUndefined();
-
-    const nuevo = { id: 3, de_sesion: false, fijado: false, objetivos: [4] };
-    datos.crearWidget.mockResolvedValue(3);
-    datos.widgets.mockResolvedValue([deSesion, nuevo]);
-    await pulsar('Nuevo widget de objetivos');
-    expect(datos.crearWidget).toHaveBeenCalledWith([4]);
-    expect(boton('Diario').getAttribute('aria-pressed')).toBe('true');
-    expect(datos.lugarWidget).toHaveBeenLastCalledWith(3);
-
-    const casillas = elemento().querySelectorAll<HTMLInputElement>('[name=objetivo_de_widget]');
-    expect(casillas.length).toBe(1);
-    datos.widgets.mockResolvedValue([deSesion, { ...nuevo, objetivos: [] }]);
-    casillas[0].click();
+    const casillas = elemento().querySelectorAll<HTMLInputElement>('[name=objetivo_del_widget]');
+    casillas[1].click();
     await esperar();
-    expect(datos.cambiarWidget).toHaveBeenCalledWith(3, []);
-    expect(boton('Sin objetivos')).toBeDefined();
-
-    datos.widgets.mockResolvedValue([deSesion]);
-    await pulsar('Borrar widget');
-    expect(datos.borrarWidget).toHaveBeenCalledWith(3);
-    expect(boton('Sesión').getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('un widget abre sus propios ajustes', async () => {
-    Element.prototype.scrollIntoView = vi.fn();
-    datos.objetivos.mockResolvedValue([diario]);
-    datos.widgets.mockResolvedValue([
-      deSesion,
-      { id: 3, de_sesion: false, fijado: false, objetivos: [4] },
-    ]);
-    nucleo.recogerEdicion.mockResolvedValue({ tipo: 'widget', id: 3 });
-    nucleo.alPedirEdicion.mock.calls.at(-1)![0]();
-    await esperar();
-    await esperar();
-    expect(boton('Diario').getAttribute('aria-pressed')).toBe('true');
+    expect(delWidget.elegir).toHaveBeenCalledWith([4, 6]);
   });
 
   it('el resumen dice lo que falta hoy en sus objetivos', async () => {
@@ -968,12 +939,12 @@ describe('Principal', () => {
   });
 
   it('muestra y oculta el widget', async () => {
-    await pulsar('Mostrar widgets');
+    await pulsar('Mostrar widget');
     expect(nucleo.mostrarWidget).toHaveBeenCalledOnce();
     // Lo que diga el botón depende de si está abierto de verdad, no de lo que se pulsó.
     nucleo.conWidget.set(true);
     await esperar();
-    await pulsar('Ocultar widgets');
+    await pulsar('Ocultar widget');
     expect(nucleo.quitarWidget).toHaveBeenCalledOnce();
     nucleo.conWidget.set(false);
   });

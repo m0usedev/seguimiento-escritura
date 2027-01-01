@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+p {
+  margin: 0;
+}
+
+.aviso {
+  color: var(--destructive);
+  font-size: 12px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Todas miden lo mismo: así se sabe cuánto se apartan al arrastrar una */
+li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  border-radius: var(--radius);
+}
+
+li.sin-ninguno {
+  height: auto;
+}
+
+.moviendo li:not(.cogida) {
+  transition: transform 420ms var(--firme);
+}
+
+.moviendo li.cogida {
+  z-index: 1;
+  background: var(--heat-0);
+}
+
+.asa {
+  position: absolute;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted-foreground);
+  cursor: grab;
+  touch-action: none;
+}
+
+.asa:hover {
+  background: var(--heat-0);
+}
+
+.moviendo .asa {
+  cursor: grabbing;
+}
+
+.asa svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+/* Deja a la izquierda el sitio del asa, para que los nombres queden en columna */
+label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  margin-left: 32px;
+  cursor: pointer;
+}
+
+input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 4px;
+  accent-color: var(--primary);
+}
+
+label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

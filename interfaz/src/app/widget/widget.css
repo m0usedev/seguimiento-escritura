@@ -1,3 +1,42 @@
+main {
+  gap: 8px;
+}
+
+/* La noticia de que se ha cumplido la meta y el tiempo está parado */
+main.cumplida::before {
+  box-shadow: inset 0 0 0 3px var(--prize);
+}
+
+.titulo {
+  flex: 1;
+  overflow: hidden;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.editar-objetivos[aria-pressed='true'],
+.candado {
+  color: var(--primary);
+}
+
+/* El hueco de los lados es para el borde del foco, que si no se cortaría */
+.cuerpo {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -12px;
+  padding: 0 12px;
+  overflow: hidden auto;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+
+/* No cuenta con la barra de desplazamiento: si no, al salir ella cambiaría el alto que se mide */
+.contenido {
+  width: calc(100vw - 32px);
+}
+
 /* Sin sesión es un desplegable; con ella, un botón que abre la aplicación */
 .proyecto {
   flex: 1;
@@ -46,19 +85,6 @@ button.proyecto {
   text-decoration: underline;
 }
 
-/* La plantilla de la próxima sesión, a todo lo ancho */
-.plantilla {
-  width: 100%;
-  height: 36px;
-  padding: 0 8px;
-  border: 1px solid var(--muted-foreground);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: inherit;
-  font: inherit;
-  text-overflow: ellipsis;
-}
-
 /* Las opciones no pueden salirse de la ventana: ocupan lo que hay bajo la cabecera */
 .plantilla::picker(select),
 .proyecto::picker(select) {
@@ -70,161 +96,55 @@ button.proyecto {
   margin: 0;
 }
 
-.cifras p {
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-/* Mientras se escribe, la cifra rueda deprisa y sin llamar la atención */
-.cifras strong {
-  --giro: 220ms;
-
-  display: inline-block;
-  font-size: 24px;
-  font-weight: 600;
-}
-
-/* Lo que falta para la meta, a la derecha */
-.cifras p > span {
-  float: right;
-  margin-top: 9px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-
-.cifras .detalle {
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-
-.barra {
-  height: 8px;
-  margin-top: 6px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--heat-0);
-}
-
-.barra::before {
-  content: '';
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--primary);
-  transform: scaleX(var(--p));
-  transform-origin: 0 50%;
-  transition: transform 220ms var(--firme);
-}
-
-.barra.llena::before {
-  background: var(--prize);
-}
-
-/* Ir a editar lo elegido, con los dos botones iguales */
-.editar {
+/* Las pestañas. El fondo de la elegida lo mueve `indicador.ts` */
+nav {
+  position: relative;
   display: grid;
+  flex: none;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 4px;
 }
 
-footer {
+nav .luz {
+  position: absolute;
+  inset: 0;
+  background: var(--heat-0);
+  pointer-events: none;
+}
+
+nav button {
+  position: relative;
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 6px;
-  padding-bottom: 4px;
-}
-
-/* El punto indica si se está contando; el texto lo dice también sin color */
-.estado {
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  border-radius: var(--radius);
+  background: none;
   color: var(--muted-foreground);
   font-size: 12px;
-  text-overflow: ellipsis;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.estado::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: var(--muted-foreground);
+nav button:hover,
+nav button[aria-current] {
+  color: var(--foreground);
 }
 
-.estado.contando {
-  color: inherit;
+nav svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
 }
 
-.estado.contando::before {
-  background: var(--primary);
+nav .contando {
+  color: var(--primary);
 }
 
-/* La noticia de que se ha cumplido la meta y el tiempo está parado */
-.cumplida::before {
-  box-shadow: inset 0 0 0 3px var(--prize);
-}
-
-.cumplida .estado {
-  color: var(--prize);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.cumplida .estado::before {
-  background: var(--prize);
-}
-
-/* Botones con canto: al pulsar bajan sus 4 px y vuelven con rebote */
-footer button,
-.editar button {
-  min-height: 32px;
-  padding: 0 14px;
-  border-radius: var(--radius);
-  background: var(--heat-0);
-  box-shadow: 0 4px 0 var(--border);
-  color: inherit;
-  font-weight: 600;
-  transition:
-    transform 180ms var(--muelle),
-    box-shadow 180ms var(--muelle);
-}
-
-.editar button {
-  padding: 0;
-  font-size: 12px;
-}
-
-/* El silencio y el ojo, a la izquierda y sin canto: no cambian la sesión */
-footer .icono {
-  margin: 0 0 0 -8px;
-  padding: 7px;
-  background: none;
-  box-shadow: none;
-  color: var(--muted-foreground);
-}
-
-footer .icono + :not(.icono) {
-  margin-left: auto;
-}
-
-footer button.destacado {
-  background: var(--primary);
-  box-shadow: 0 4px 0 var(--primary-low);
-  color: var(--primary-foreground);
-}
-
-footer button:active:enabled,
-.editar button:active {
-  box-shadow: 0 0 0 transparent;
-  transform: translateY(4px);
-  transition-duration: 30ms;
-}
-
-footer button:disabled {
-  opacity: 0.6;
-  cursor: default;
+.lleva {
+  font-variant-numeric: tabular-nums;
 }

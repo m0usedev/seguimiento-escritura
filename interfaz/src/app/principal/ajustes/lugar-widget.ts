@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Aviso } from '../comun/aviso';
@@ -22,7 +22,7 @@ const CUADROS = [
 /** Lo que mide como poco un cuadro del dibujo, con sus bordes, para poder pulsarlo. */
 const LADO_MINIMO = 36;
 
-/** Dónde aparece un widget: en qué cuadro de qué monitor. */
+/** Dónde aparece el widget: en qué cuadro de qué monitor. */
 @Component({
   selector: 'app-lugar-widget',
   imports: [Aviso, Cargando, Fallo],
@@ -31,9 +31,6 @@ const LADO_MINIMO = 36;
 })
 export class LugarWidget {
   private readonly datos = inject(DatosService);
-
-  /** El número del widget. */
-  readonly widget = input.required<number>();
 
   protected readonly textos = TEXTOS.lugarWidget;
   protected readonly cuadros = CUADROS;
@@ -67,10 +64,7 @@ export class LugarWidget {
   });
 
   constructor() {
-    effect(() => {
-      this.widget();
-      void this.leer();
-    });
+    void this.leer();
     // Al conectar o quitar un monitor, el dibujo cambia.
     const escucha = this.datos.alCambiarMonitores(() => void this.leer());
     inject(DestroyRef).onDestroy(() => void escucha.then((dejar) => dejar()));
@@ -87,17 +81,12 @@ export class LugarWidget {
 
   protected elegir(cuadro: Cuadro, monitor: string | null): void {
     void this.peticion.ejecutar(async () => {
-      await this.datos.elegirLugarWidget(this.widget(), cuadro, monitor);
-      this.lugar.set(await this.datos.lugarWidget(this.widget()));
+      await this.datos.elegirLugarWidget(cuadro, monitor);
+      this.lugar.set(await this.datos.lugarWidget());
     });
   }
 
   private leer(): Promise<boolean> {
-    const widget = this.widget();
-    return this.peticion.ejecutar(async () => {
-      const lugar = await this.datos.lugarWidget(widget);
-      // Si entre medias se ha elegido otro, manda el nuevo.
-      if (widget === this.widget()) this.lugar.set(lugar);
-    });
+    return this.peticion.ejecutar(async () => this.lugar.set(await this.datos.lugarWidget()));
   }
 }

@@ -63,7 +63,7 @@ const ANCHO: f64 = 280.0;
 
 /// Lo que mide de alto al 100 %. Empieza con lo que ocupa la sesión, y después es lo que diga
 /// la página, que depende de la vista y de cuántos objetivos enseñe.
-static ALTO: Mutex<f64> = Mutex::new(264.0);
+static ALTO: Mutex<f64> = Mutex::new(260.0);
 
 /// Crea el widget oculto, lo ancla al escritorio y después lo muestra.
 pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {

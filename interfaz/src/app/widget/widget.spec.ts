@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
+import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
+import { Objetivo } from '../objetivos/tipos';
 import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
 import { SonidoService } from '../sonido.service';
 import { Widget } from './widget';
@@ -27,7 +29,16 @@ describe('Widget', () => {
     conWidget: signal<boolean | null>(null),
     seguirWidget: vi.fn(),
     editar: vi.fn(),
+    medirWidget: vi.fn<(alto: number) => Promise<void>>(),
   };
+  const objetivos = {
+    objetivos: signal<Objetivo[]>([]),
+    leer: vi.fn<() => Promise<void>>(),
+    paraElegir: vi.fn(),
+    alCambiar: vi.fn(),
+    alGuardar: vi.fn(),
+  };
+  let alMedir: () => void;
   const sonido = { tocar: vi.fn() };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
   let pantalla: ComponentFixture<Widget>;
@@ -39,28 +50,121 @@ describe('Widget', () => {
     boton(texto).click();
     await pantalla.whenStable();
   };
+  const pestana = (nombre: string) =>
+    [...elemento().querySelectorAll<HTMLElement>('nav button')].find((b) =>
+      b.textContent!.includes(nombre),
+    )!;
+  const elegida = () => texto('nav [aria-current=page]');
+  const verSesion = async () => {
+    pestana('Sesión').click();
+    await pantalla.whenStable();
+  };
+  const esperar = async () => {
+    await new Promise((seguir) => setTimeout(seguir));
+    await pantalla.whenStable();
+  };
   const texto = (selector: string) =>
     elemento().querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        constructor(accion: () => void) {
+          // El del widget es el último: las pestañas también ponen uno.
+          alMedir = accion;
+        }
+      },
+    );
     nucleo.conectar.mockResolvedValue(undefined);
+    nucleo.medirWidget.mockResolvedValue(undefined);
+    objetivos.leer.mockResolvedValue(undefined);
+    objetivos.paraElegir.mockResolvedValue([]);
+    objetivos.alCambiar.mockResolvedValue(vi.fn());
+    objetivos.alGuardar.mockResolvedValue(vi.fn());
     sesion.set(SIN_SESION);
     document.documentElement.classList.add('quieto');
     TestBed.configureTestingModule({
       providers: [
         { provide: NucleoService, useValue: nucleo },
+        { provide: ObjetivosDelWidget, useValue: objetivos },
         { provide: SonidoService, useValue: sonido },
         { provide: PreferenciasService, useValue: preferencias },
       ],
     });
     pantalla = TestBed.createComponent(Widget);
     // Deja terminar las peticiones encadenadas de la carga
-    await new Promise((seguir) => setTimeout(seguir));
+    await esperar();
+  });
+
+  it('se abre en los objetivos y pasa a la sesión al empezarla', async () => {
+    expect(elegida()).toBe('Objetivos');
+    expect(elemento().querySelector('app-vista-sesion')).toBeNull();
+    sesion.set({ ...SIN_SESION, situacion: 'activa', contando: true });
     await pantalla.whenStable();
+    expect(elegida()).toContain('Sesión');
+    // Mientras dura manda la pestaña, y cambiar no toca la sesión.
+    pestana('Objetivos').click();
+    await pantalla.whenStable();
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa', pausa: 'salida' });
+    await pantalla.whenStable();
+    expect(elegida()).toBe('Objetivos');
+    expect(nucleo.pausar).not.toHaveBeenCalled();
+    // La noticia de la meta sí lo lleva a la sesión, y al cerrar el resumen vuelve.
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa', cumplida: true });
+    await pantalla.whenStable();
+    expect(elegida()).toContain('Sesión');
+    sesion.set(SIN_SESION);
+    await pantalla.whenStable();
+    expect(elegida()).toBe('Objetivos');
+  });
+
+  it('la pestaña de la sesión dice cuánto se lleva, salvo ofuscada', async () => {
+    const abierta = { ...SIN_SESION, trabajado_s: 2560, meta_minutos: 30 };
+    sesion.set({ ...abierta, situacion: 'en_pausa' });
+    await pantalla.whenStable();
+    expect(texto('.lleva')).toBe('42:40');
+    expect(pestana('Sesión').textContent).toContain('En pausa');
+    sesion.set({ ...abierta, situacion: 'en_pausa', ofuscada: true });
+    await pantalla.whenStable();
+    expect(elemento().querySelector('.lleva')).toBeNull();
+  });
+
+  it('el lápiz deja elegir los objetivos, y se acaba al cambiar de vista', async () => {
+    const lapiz = () => elemento().querySelector<HTMLElement>('.editar-objetivos')!;
+    lapiz().click();
+    await pantalla.whenStable();
+    expect(elemento().querySelector('app-elegir-objetivos')).not.toBeNull();
+    await verSesion();
+    pestana('Objetivos').click();
+    await pantalla.whenStable();
+    expect(lapiz().getAttribute('aria-pressed')).toBe('false');
+    // Sin ninguno, lo ofrece también en medio.
+    await pulsar('Elegir objetivos');
+    expect(lapiz().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('bloqueado enseña un candado que lo desbloquea', async () => {
+    const candado = () => elemento().querySelector<HTMLElement>('.candado');
+    expect(candado()).toBeNull();
+    preferencias.actuales.set({ ...EN_SILENCIO, bloquear_widget: true });
+    await pantalla.whenStable();
+    candado()!.click();
+    await pantalla.whenStable();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ bloquear_widget: false });
+    preferencias.actuales.set(EN_SILENCIO);
+  });
+
+  it('dice cuánto ocupa', () => {
+    alMedir();
+    expect(nucleo.medirWidget).toHaveBeenCalledOnce();
   });
 
   it('sin sesión pone «No contando» y ofrece iniciar', async () => {
+    await verSesion();
     expect(texto('.estado')).toBe('No contando');
     await pulsar('Iniciar');
     expect(nucleo.iniciar).toHaveBeenCalledOnce();
@@ -68,6 +172,7 @@ describe('Widget', () => {
   });
 
   it('deja cambiar de proyecto, salvo durante una sesión', async () => {
+    await verSesion();
     const proyectos = [
       { id: 1, nombre: 'Novela', color: '#1f6f5c' },
       { id: 2, nombre: 'Relatos', color: '#ea580c' },
@@ -106,6 +211,7 @@ describe('Widget', () => {
   });
 
   it('el ojo esconde las cifras, pero no si se está contando', async () => {
+    await verSesion();
     const ojo = () => elemento().querySelector<HTMLButtonElement>('.ojo');
     expect(ojo()).toBeNull();
     sesion.set({
@@ -118,7 +224,7 @@ describe('Widget', () => {
     });
     await pantalla.whenStable();
     expect(elemento().querySelector('.cifras')!.classList.contains('ofuscado')).toBe(true);
-    expect(elemento().querySelector<HTMLElement>('.barra')!.style.getPropertyValue('--p')).toBe(
+    expect(elemento().querySelector<HTMLElement>('.progreso')!.style.getPropertyValue('--p')).toBe(
       '0',
     );
     expect(texto('.estado')).toBe('Contando');
@@ -129,6 +235,7 @@ describe('Widget', () => {
   });
 
   it('deja elegir la plantilla, y editar el proyecto y la plantilla elegidos', async () => {
+    await verSesion();
     expect(elemento().querySelector('.plantilla')).toBeNull();
     const plantillas = [
       { id: 7, nombre: 'Mañanas' },
@@ -207,6 +314,7 @@ describe('Widget', () => {
   });
 
   it('ofrece continuar o finalizar una sesión interrumpida', async () => {
+    await verSesion();
     sesion.set({ ...SIN_SESION, situacion: 'interrumpida', trabajado_s: 65 });
     await pantalla.whenStable();
     expect(texto('.estado')).toBe('Sesión interrumpida');
@@ -227,6 +335,7 @@ describe('Widget', () => {
   });
 
   it('sin proyecto ofrece elegirlo en la ventana principal', async () => {
+    await verSesion();
     expect(texto('.proyecto')).toBe('Elegir proyecto');
     elemento().querySelector<HTMLButtonElement>('button.proyecto')!.click();
     await pantalla.whenStable();
@@ -258,6 +367,7 @@ describe('Widget', () => {
   });
 
   it('silencia todo de una vez', async () => {
+    await verSesion();
     const boton = (nombre: string) =>
       elemento().querySelector<HTMLElement>(`[aria-label="${nombre}"]`)!;
     boton('Silenciar la aplicación y el widget').click();
@@ -304,6 +414,7 @@ describe('Widget', () => {
   });
 
   it('avisa si el núcleo falla y deja volver a intentarlo', async () => {
+    await verSesion();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     nucleo.iniciar.mockRejectedValueOnce('No se puede escuchar');
     await pulsar('Iniciar');

@@ -18,9 +18,8 @@ import { SonidoService } from '../sonido.service';
 import { zoomDeTeclas } from '../zoom';
 
 /**
- * Lo que hace igual cualquier widget: aparecer y desaparecer, la chincheta, la opacidad, los
- * sonidos y las teclas del zoom. Cada uno lo lleva con `hostDirectives`; su aspecto está en
- * `marco.css`.
+ * Lo que hace el widget enseñe lo que enseñe: aparecer y desaparecer, la chincheta, el candado,
+ * la opacidad, los sonidos y las teclas del zoom. Su aspecto está en `marco.css`.
  */
 @Directive({
   host: {
@@ -54,6 +53,8 @@ export class Marco {
     const { cambiar_opacidad_encima, opacidad_widget_encima } = this.preferencias.actuales();
     return cambiar_opacidad_encima ? opacidad_widget_encima / 100 : this.opacidad();
   });
+  /** Si no se puede arrastrar. */
+  readonly bloqueado = computed(() => this.preferencias.actuales().bloquear_widget);
   /** Si la chincheta está puesta. */
   readonly fijado = signal(false);
 
@@ -94,6 +95,11 @@ export class Marco {
     });
   }
 
+  /** Deja arrastrarlo otra vez. Se bloquea en los ajustes. */
+  desbloquear(): void {
+    void this.peticion.ejecutar(() => this.preferencias.cambiar({ bloquear_widget: false }));
+  }
+
   quitar(): void {
     void this.peticion.ejecutar(() => this.nucleo.quitarWidget());
   }
@@ -105,7 +111,7 @@ export class Marco {
 
   /** Bloqueado no se arrastra: quien lo mueve es Tauri, que escucha este aviso más arriba. */
   protected sujetar(suceso: Event): void {
-    if (this.preferencias.actuales().bloquear_widget) suceso.stopPropagation();
+    if (this.bloqueado()) suceso.stopPropagation();
   }
 
   protected sonar(suceso: Event): void {

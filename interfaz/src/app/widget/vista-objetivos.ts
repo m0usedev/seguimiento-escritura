@@ -1,92 +1,86 @@
 import {
   Component,
   DestroyRef,
-  ElementRef,
-  OnInit,
-  afterNextRender,
+  ViewEncapsulation,
   computed,
   effect,
   inject,
-  signal,
-  untracked,
-  viewChild,
+  input,
+  output,
 } from '@angular/core';
 import { rellenar } from '../formato';
 import { NucleoService } from '../nucleo.service';
 import { BarraObjetivo } from '../objetivos/barra-objetivo';
+import { ElegirObjetivos } from '../objetivos/elegir-objetivos';
 import { COLOR_DE_ESTADO } from '../objetivos/estados';
 import { Unidad, paraHoy, progreso } from '../objetivos/frases';
+import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
 import { Peticion } from '../peticion';
 import { TEXTOS } from '../textos';
-import { NOMBRE_VENTANA } from '../ventana';
-import { Marco } from '../widget/marco';
-import { WidgetObjetivosService } from './widget-objetivos.service';
+import { Marco } from './marco';
 
-/** Widget del escritorio con las barras de los objetivos que se le hayan elegido. */
+/**
+ * Los objetivos en el widget: sus barras o, al editar, la lista para elegirlos y ordenarlos.
+ * Solo los sigue mientras está a la vista.
+ */
 @Component({
-  selector: 'app-widget-objetivos',
-  imports: [BarraObjetivo],
-  templateUrl: './widget-objetivos.html',
-  styleUrls: ['../widget/marco.css', './widget-objetivos.css'],
-  hostDirectives: [Marco],
+  selector: 'app-vista-objetivos',
+  imports: [BarraObjetivo, ElegirObjetivos],
+  templateUrl: './vista-objetivos.html',
+  styleUrl: './vista-objetivos.css',
+  encapsulation: ViewEncapsulation.None,
   host: {
     // Por si el equipo ha estado suspendido al cambiar de día.
     '(window:focus)': 'refrescar()',
   },
 })
-export class WidgetObjetivos implements OnInit {
+export class VistaObjetivos {
   private readonly nucleo = inject(NucleoService);
-  private readonly servicio = inject(WidgetObjetivosService);
+  private readonly servicio = inject(ObjetivosDelWidget);
   private readonly destruccion = inject(DestroyRef);
-  private readonly numero = Number(inject(NOMBRE_VENTANA).split('-')[1]);
-  private readonly pagina = viewChild.required<ElementRef<HTMLElement>>('pagina');
-  private readonly lista = viewChild.required<ElementRef<HTMLElement>>('lista');
-  private readonly barras = viewChild.required<ElementRef<HTMLElement>>('barras');
 
-  protected readonly marco = inject(Marco);
-  protected readonly peticion = this.marco.peticion;
+  /** Si se está eligiendo cuáles se ven. */
+  readonly editando = input.required<boolean>();
+  /** No hay ninguno y se quiere elegir. */
+  readonly elegir = output();
+
+  protected readonly peticion = inject(Marco).peticion;
   /** La de leerlos otra vez sola: aparte, para no desactivar los botones mientras se escribe. */
   private readonly refresco = new Peticion();
-  protected readonly fallo = computed(() => this.peticion.fallo() ?? this.refresco.fallo());
+  protected readonly fallo = computed(() => {
+    const sinGuardar = this.nucleo.sesion().fallo_al_guardar ? TEXTOS.sesion.falloAlGuardar : null;
+    return this.peticion.fallo() ?? sinGuardar ?? this.refresco.fallo();
+  });
 
   protected readonly textos = TEXTOS.widgetObjetivos;
-  protected readonly deWidget = TEXTOS.widget;
   protected readonly estados = TEXTOS.objetivos.estados;
   protected readonly colores = COLOR_DE_ESTADO;
 
-  protected readonly objetivos = signal<Objetivo[] | null>(null);
+  protected readonly objetivos = this.servicio.objetivos;
   // Calculados aparte: la sesión avisa cada segundo, y así solo se redibuja si cambia algo de esto.
   private readonly situacion = computed(() => this.nucleo.sesion().situacion);
   protected readonly conSesion = computed(() => this.situacion() !== 'ninguna');
   private readonly ofuscada = computed(() => this.nucleo.sesion().ofuscada);
 
   constructor() {
-    // Al empezar o acabar una sesión. La primera vez la lee `ngOnInit`.
+    // Al ponerse a la vista y al empezar o acabar una sesión.
     effect(() => {
       this.situacion();
-      if (untracked(this.objetivos)) this.refrescar();
+      this.refrescar();
     });
-    afterNextRender(() => this.seguirMedida());
+    const refrescar = () => this.refrescar();
+    for (const escucha of [
+      this.servicio.alCambiar(refrescar),
+      this.servicio.alGuardar(refrescar),
+    ]) {
+      this.destruccion.onDestroy(() => void escucha.then((dejar) => dejar()));
+    }
     this.esperarMedianoche();
   }
 
-  ngOnInit(): void {
-    void this.peticion.ejecutar(async () => {
-      await this.servicio.alCambiar(() => this.refrescar());
-      await this.marco.aparecer(async () => {
-        await this.nucleo.conectar();
-        await this.leer();
-      });
-    });
-  }
-
-  private async leer(): Promise<void> {
-    this.objetivos.set(await this.servicio.objetivos());
-  }
-
   protected refrescar(): void {
-    void this.refresco.ejecutar(() => this.leer());
+    void this.refresco.ejecutar(() => this.servicio.leer());
   }
 
   /** Con el día cambia lo que toca. Un solo aviso, a las doce. */
@@ -98,22 +92,6 @@ export class WidgetObjetivos implements OnInit {
       this.esperarMedianoche();
     }, manana.getTime() - ahora.getTime());
     this.destruccion.onDestroy(() => clearTimeout(espera));
-  }
-
-  /** Cada vez que las barras ocupan otra cosa, la ventana cambia de alto. */
-  private seguirMedida(): void {
-    const barras = this.barras().nativeElement;
-    const vigia = new ResizeObserver(() => {
-      if (!this.objetivos()) return;
-      // Lo que no es la lista, más lo que mediría la lista entera.
-      const resto =
-        this.pagina().nativeElement.clientHeight - this.lista().nativeElement.clientHeight;
-      this.servicio
-        .medir(Math.ceil(resto + barras.offsetHeight))
-        .catch((error: unknown) => console.error(error));
-    });
-    vigia.observe(barras);
-    this.destruccion.onDestroy(() => vigia.disconnect());
   }
 
   // --- Lo que se enseña de cada uno ---
@@ -152,10 +130,5 @@ export class WidgetObjetivos implements OnInit {
 
   protected empezar({ id }: Objetivo): void {
     void this.peticion.ejecutar(() => this.servicio.iniciar(id));
-  }
-
-  /** Lleva a los ajustes de este widget. */
-  protected elegir(): void {
-    void this.peticion.ejecutar(() => this.nucleo.editar({ tipo: 'widget', id: this.numero }));
   }
 }
