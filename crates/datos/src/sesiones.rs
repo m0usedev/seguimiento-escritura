@@ -240,11 +240,16 @@ impl Base {
                 params![sesion, fin],
             )?;
         }
-        // Un objetivo completado después deja de estarlo. Los hitos se quedan: el final nunca es
-        // anterior a las últimas palabras, salvo por el segundo que explica `comprobar_fin`.
+        // Lo logrado después deja de estarlo, y el día que se ganó con ello también. Los hitos se
+        // quedan: el final nunca es anterior a las últimas palabras, salvo por el segundo que
+        // explica `comprobar_fin`.
         transaccion.execute(
             "DELETE FROM logro
              WHERE sesion_id = ?1 AND tipo <> 'hito' AND unixepoch(momento) > ?2 + 1",
+            params![sesion, fin],
+        )?;
+        transaccion.execute(
+            "DELETE FROM dia_cumplido WHERE sesion_id = ?1 AND unixepoch(momento) > ?2 + 1",
             params![sesion, fin],
         )?;
         let nota = cierre.nota.trim();

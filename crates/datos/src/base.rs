@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use nucleo::Marcas;
 use rusqlite::Connection;
 
 use crate::{copias, ErrorDatos, Resultado};
@@ -27,11 +28,14 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/016_calendario_en_el_widget.sql"),
     include_str!("../migraciones/017_datos_en_el_widget.sql"),
     include_str!("../migraciones/018_logros.sql"),
+    include_str!("../migraciones/019_logros_de_serie.sql"),
 ];
 
 /// La base de datos abierta.
 pub struct Base {
     pub(crate) conexion: Connection,
+    /// Las marcas que tiene que batir la sesión abierta, y cuál es. Solo las usa `series.rs`.
+    pub(crate) marcas: Option<(i64, Option<Marcas>)>,
 }
 
 impl Base {
@@ -79,7 +83,10 @@ impl Base {
             transaccion.commit()?;
         }
         conexion.pragma_update(None, "foreign_keys", true)?;
-        Ok(Self { conexion })
+        Ok(Self {
+            conexion,
+            marcas: None,
+        })
     }
 }
 
@@ -245,7 +252,10 @@ pub(crate) mod pruebas {
             conexion.execute_batch(migracion).unwrap();
         }
 
-        let base = Base { conexion };
+        let base = Base {
+            conexion,
+            marcas: None,
+        };
         let plantillas = base.plantillas().unwrap();
         let de = |proyecto: Option<i64>| -> Vec<&str> {
             plantillas
@@ -289,7 +299,10 @@ pub(crate) mod pruebas {
             .unwrap();
         conexion.execute_batch(MIGRACIONES[17]).unwrap();
 
-        let base = Base { conexion };
+        let base = Base {
+            conexion,
+            marcas: None,
+        };
         let plantillas = base.plantillas().unwrap();
         let de = |id: i64| {
             let suya = plantillas.iter().find(|una| una.id == id).unwrap();
@@ -299,6 +312,42 @@ pub(crate) mod pruebas {
         assert_eq!(de(2), MetaPrincipal::Tiempo);
         let abierta = base.sesion_abierta().unwrap().unwrap();
         assert_eq!(abierta.opciones.meta_principal, MetaPrincipal::Tiempo);
+    }
+
+    /// La 019 rehace la tabla de los logros para que admita los de serie.
+    #[test]
+    fn los_logros_que_habia_se_conservan() {
+        let conexion = Connection::open_in_memory().unwrap();
+        for migracion in &MIGRACIONES[..18] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO proyecto (id, nombre, color, creado_en) VALUES
+                   (1, 'Novela', '#1f6f5c', '2026-12-20T10:00:00Z');
+                 INSERT INTO objetivo (id, nombre, medida, periodo, desde, dias_semana,
+                     minutos_sesion, formato)
+                   VALUES (1, 'Acabar', 'avance', 'unico', '2026-12-01', '12345', 30, 'ambos');
+                 INSERT INTO sesion (id, proyecto_id, estado, inicio, dia_inicio, ultima_senal)
+                   VALUES (1, 1, 'activa', '2026-12-21T10:00:00Z', '2026-12-21',
+                     '2026-12-21T10:05:00Z');
+                 INSERT INTO logro (id, sesion_id, objetivo_id, tipo, valor, momento, periodo)
+                   VALUES (4, 1, NULL, 'hito', 500, '2026-12-21T10:03:00Z', ''),
+                          (7, 1, 1, 'objetivo_hoy', 400, '2026-12-21T10:04:00Z', '2026-12-21');",
+            )
+            .unwrap();
+        let leer = |conexion: &Connection| -> Vec<(Option<i64>, String, f64, String)> {
+            let orden = "SELECT objetivo_id, tipo, valor, momento FROM v_logro ORDER BY momento";
+            let mut consulta = conexion.prepare(orden).unwrap();
+            let filas = consulta.query_map([], |fila| {
+                Ok((fila.get(0)?, fila.get(1)?, fila.get(2)?, fila.get(3)?))
+            });
+            filas.unwrap().map(Result::unwrap).collect()
+        };
+        let antes = leer(&conexion);
+        assert_eq!(antes.len(), 2);
+        conexion.execute_batch(MIGRACIONES[18]).unwrap();
+        assert_eq!(leer(&conexion), antes);
     }
 
     /// La 012 deja los días de escritura que ya se habían puesto con el trabajo de uno solo.
@@ -508,7 +557,10 @@ pub(crate) mod pruebas {
         }
         conexion.pragma_update(None, "foreign_keys", true).unwrap();
 
-        let mut base = Base { conexion };
+        let mut base = Base {
+            conexion,
+            marcas: None,
+        };
         let etiquetas = base.etiquetas().unwrap();
         assert_eq!((etiquetas[0].id, etiquetas[0].proyecto_id), (4, None));
         base.recuperar(Tipo::Etiqueta, 9).unwrap();

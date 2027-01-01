@@ -71,6 +71,9 @@
       </div>
     }
 
+    @if (activos().length) {
+      <app-rachas [rachas]="rachas()" />
+    }
     <ul class="pila" appRecolocar>
       @for (objetivo of activos(); track objetivo.id) {
         <li

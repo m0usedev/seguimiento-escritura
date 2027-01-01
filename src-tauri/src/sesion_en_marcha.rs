@@ -14,7 +14,7 @@ use datos::logros::{Hito, Logro, TipoLogro};
 use datos::plantillas::Opciones;
 use datos::proyectos::Proyecto;
 use datos::sesiones::Cierre;
-use nucleo::{Foco, Lugar, Meta, OrigenPausa, Recompensas, Reglas, Sesion};
+use nucleo::{concentracion, Foco, Lugar, Meta, OrigenPausa, Recompensas, Reglas, Sesion};
 use sistema::{Aviso, Escucha};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -99,6 +99,8 @@ struct Abierta {
     recompensas: Recompensas,
     /// Los hitos a los que se ha llegado y aún no están guardados.
     hitos: Vec<Hito>,
+    /// El último rato seguido que se ha celebrado, en minutos. Evita volver a apuntarlo.
+    concentrado: i64,
     /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
     cumplida: bool,
     /// Los datos se ven desenfocados. Se acaba al cumplir la meta principal o al finalizar.
@@ -366,13 +368,15 @@ impl Hilo {
     /// suenan una sola vez, y ninguna si ya suena algo.
     fn ensenar_logros(&mut self, suena_algo: bool) {
         // `take` se los lleva y deja la lista vacía: se enseñen o no, no se vuelve a mirar.
-        let logros = std::mem::take(&mut self.logrados);
+        let mut logros = std::mem::take(&mut self.logrados);
+        if logros.is_empty() {
+            return;
+        }
+        let preferencias = self.estado().preferencias();
+        logros.retain(|logro| preferencias.ensena(logro.tipo));
         let Some(primero) = logros.first() else {
             return;
         };
-        if !self.estado().preferencias().logros {
-            return;
-        }
         let (salen, suenan) = match self
             .estado()
             .con_base(|base| base.avisos_de_logros(primero.sesion))
@@ -412,6 +416,20 @@ impl Hilo {
             hitos.clear();
             self.logrados.extend_from_slice(logrados);
             let _ = self.aplicacion.emit(AVISO_GUARDADO, ());
+
+            // Cuánto se lleva sin salir ni pausar. Se mira al guardar, para no necesitar un reloj.
+            let minutos = sesion.minutos_seguidos(ahora()).unwrap_or(0);
+            let celebra = concentracion(minutos).filter(|meta| *meta > abierta.concentrado);
+            if let Some(meta) = celebra {
+                match estado.con_base(|base| base.apuntar_concentracion(numero, meta, ahora())) {
+                    Ok(logro) => {
+                        abierta.concentrado = meta;
+                        self.logrados.extend(logro);
+                    }
+                    // Se volverá a intentar en el siguiente guardado.
+                    Err(error) => eprintln!("no se pudo apuntar la concentración: {error}"),
+                }
+            }
         }
         self.fallo_al_guardar = resultado.is_err();
         resultado.map(|_| ())
@@ -533,6 +551,7 @@ impl Hilo {
             escucha: Some(escucha),
             recompensas: Recompensas::desde(0),
             hitos: Vec::new(),
+            concentrado: 0,
             cumplida: false,
         }));
         self.ultimo_guardado = Instant::now();
@@ -603,6 +622,7 @@ impl Hilo {
             // Lo que ya llevaba no se celebra otra vez.
             recompensas: Recompensas::desde(continuada.anterior.cifras.avance()),
             hitos: Vec::new(),
+            concentrado: 0,
             cumplida: false,
             ofuscada: opciones.ofuscar && !continuada.metas.cumplida(),
             sesion: Sesion::continuar(
@@ -668,6 +688,14 @@ impl Hilo {
             })
         })?;
         self.logrados.extend(logrados);
+        // La sesión ya está finalizada: un fallo aquí no puede impedir que se vea su resumen.
+        match self
+            .estado()
+            .con_base(|base| base.rematar_logros(numero, fin))
+        {
+            Ok(ritmo) => self.logrados.extend(ritmo),
+            Err(error) => eprintln!("no se pudo mirar el ritmo de la sesión: {error}"),
+        }
         self.fase = Fase::Guardada { numero };
         self.estado().mantenimiento();
         Ok(())

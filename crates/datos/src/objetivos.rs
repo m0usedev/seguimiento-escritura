@@ -71,6 +71,13 @@ pub struct VistaObjetivo {
     pub datos_widget: Vec<DatoElegido>,
 }
 
+/// Las reglas de un objetivo y todo lo que ha pasado en él, para hacer cuentas.
+pub(crate) struct ConHistoria {
+    pub id: i64,
+    pub objetivo: Objetivo,
+    pub historia: Historia,
+}
+
 /// Con qué empieza una sesión para un objetivo.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Inicio {
@@ -219,17 +226,27 @@ impl Base {
     /// Cómo van ese día los objetivos en marcha, sin nada más: su número, cada cuánto se
     /// repiten y su situación.
     pub(crate) fn situaciones(&self, dia: Dia) -> Resultado<Vec<(i64, Periodo, Situacion)>> {
-        let mut todas = Vec::new();
-        for guardado in leer_todos(&self.conexion)? {
-            if guardado.archivado {
-                continue;
-            }
-            let ficha = &guardado.ficha;
-            let historia = leer_historia(&self.conexion, ficha, Some(guardado.id))?;
-            let situacion = nucleo::situacion(&objetivo_de(ficha), &historia, dia);
-            todas.push((guardado.id, ficha.periodo, situacion));
-        }
-        Ok(todas)
+        let todas = self.con_historia()?.into_iter().map(|uno| {
+            let situacion = nucleo::situacion(&uno.objetivo, &uno.historia, dia);
+            (uno.id, uno.objetivo.periodo, situacion)
+        });
+        Ok(todas.collect())
+    }
+
+    /// Los objetivos sin archivar, con todo lo que ha pasado en cada uno.
+    pub(crate) fn con_historia(&self) -> Resultado<Vec<ConHistoria>> {
+        leer_todos(&self.conexion)?
+            .into_iter()
+            .filter(|guardado| !guardado.archivado)
+            .map(|guardado| {
+                let historia = leer_historia(&self.conexion, &guardado.ficha, Some(guardado.id))?;
+                Ok(ConHistoria {
+                    id: guardado.id,
+                    objetivo: objetivo_de(&guardado.ficha),
+                    historia,
+                })
+            })
+            .collect()
     }
 
     /// Con qué empezar una sesión para un objetivo: su proyecto y su plantilla, lo que falta

@@ -73,6 +73,7 @@ fn main() {
             ordenes::arranque::consultar_arranque,
             ordenes::arranque::cambiar_arranque,
             ordenes::logros::listar_logros,
+            ordenes::logros::consultar_rachas,
             ordenes::logros::recoger_logros,
             ordenes::logros::medir_logros,
             ordenes::logros::cerrar_logros,

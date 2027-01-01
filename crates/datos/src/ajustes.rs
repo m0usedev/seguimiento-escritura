@@ -4,6 +4,7 @@ use nucleo::Lado;
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+use crate::logros::{Grupo, TipoLogro};
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Proyecto con el que empieza la próxima sesión.
@@ -104,6 +105,11 @@ pub struct Preferencias {
     pub palabras_por_hito: i64,
     /// Si los logros salen en la pantalla. Sin esto no salen, diga lo que diga la sesión.
     pub logros: bool,
+    /// Los grupos de logros de serie que salen en la pantalla. Los demás se guardan igual.
+    pub logros_rachas: bool,
+    pub logros_concentracion: bool,
+    pub logros_superarse: bool,
+    pub logros_progreso: bool,
     /// Los segundos que se queda cada uno, de 2 a 30.
     pub segundos_logro: i64,
     pub esquina_logros: Esquina,
@@ -127,6 +133,20 @@ pub struct Preferencias {
     pub dias_papelera: i64,
 }
 
+impl Preferencias {
+    /// Si un logro sale en la pantalla. Los que no son de serie no tienen grupo que apagar.
+    pub fn ensena(&self, tipo: TipoLogro) -> bool {
+        let su_grupo = match tipo.grupo() {
+            None => true,
+            Some(Grupo::Rachas) => self.logros_rachas,
+            Some(Grupo::Concentracion) => self.logros_concentracion,
+            Some(Grupo::Superarse) => self.logros_superarse,
+            Some(Grupo::Progreso) => self.logros_progreso,
+        };
+        self.logros && su_grupo
+    }
+}
+
 impl Default for Preferencias {
     fn default() -> Self {
         Self {
@@ -144,6 +164,10 @@ impl Default for Preferencias {
             reducir_movimiento_widget: false,
             palabras_por_hito: 100,
             logros: true,
+            logros_rachas: true,
+            logros_concentracion: true,
+            logros_superarse: true,
+            logros_progreso: true,
             segundos_logro: 5,
             esquina_logros: Esquina::AbajoDerecha,
             noticia_sin_widget: Ventana::Widget,
@@ -209,6 +233,11 @@ impl Base {
             volumen_widget: self.numero("volumen_widget", fabrica.volumen_widget)?,
             palabras_por_hito: self.numero("palabras_por_hito", fabrica.palabras_por_hito)?,
             logros: self.si_o_no("logros", fabrica.logros)?,
+            logros_rachas: self.si_o_no("logros_rachas", fabrica.logros_rachas)?,
+            logros_concentracion: self
+                .si_o_no("logros_concentracion", fabrica.logros_concentracion)?,
+            logros_superarse: self.si_o_no("logros_superarse", fabrica.logros_superarse)?,
+            logros_progreso: self.si_o_no("logros_progreso", fabrica.logros_progreso)?,
             segundos_logro: self.numero("segundos_logro", fabrica.segundos_logro)?,
             esquina_logros: match self.ajuste("esquina_logros")?.as_deref() {
                 Some("arriba_izquierda") => Esquina::ArribaIzquierda,
@@ -288,6 +317,13 @@ impl Base {
             ("volumen_widget", nuevas.volumen_widget),
             ("palabras_por_hito", nuevas.palabras_por_hito),
             ("logros", i64::from(nuevas.logros)),
+            ("logros_rachas", i64::from(nuevas.logros_rachas)),
+            (
+                "logros_concentracion",
+                i64::from(nuevas.logros_concentracion),
+            ),
+            ("logros_superarse", i64::from(nuevas.logros_superarse)),
+            ("logros_progreso", i64::from(nuevas.logros_progreso)),
             ("segundos_logro", nuevas.segundos_logro),
             ("zoom_principal", nuevas.zoom_principal),
             ("zoom_widget", nuevas.zoom_widget),
@@ -375,6 +411,8 @@ mod pruebas {
             reducir_movimiento_widget: true,
             palabras_por_hito: 250,
             logros: false,
+            logros_rachas: false,
+            logros_progreso: false,
             segundos_logro: 12,
             esquina_logros: Esquina::ArribaIzquierda,
             noticia_sin_widget: Ventana::Principal,
@@ -391,6 +429,22 @@ mod pruebas {
         };
         base.guardar_preferencias(&nuevas).unwrap();
         assert_eq!(base.preferencias().unwrap(), nuevas);
+    }
+
+    #[test]
+    fn un_grupo_apagado_calla_solo_los_suyos() {
+        let sin_rachas = Preferencias {
+            logros_rachas: false,
+            ..Preferencias::default()
+        };
+        assert!(!sin_rachas.ensena(TipoLogro::SemanaRedonda));
+        assert!(sin_rachas.ensena(TipoLogro::RecordDia));
+        assert!(sin_rachas.ensena(TipoLogro::Hito));
+        let ninguno = Preferencias {
+            logros: false,
+            ..Preferencias::default()
+        };
+        assert!(!ninguno.ensena(TipoLogro::RecordDia));
     }
 
     #[test]

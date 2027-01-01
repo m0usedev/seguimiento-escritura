@@ -1,5 +1,19 @@
 # Cambios
 
+## v0.4.3 (1 de enero de 2027)
+
+Logros de serie. Cierra la fase 3.
+
+- Hay logros que no tienes que configurar: rachas de días cumpliendo tus objetivos o escribiendo, semanas
+  redondas, ratos de concentración, sesiones con buen ritmo, récords, cifras redondas de un proyecto,
+  volver tras un descanso y recuperar un objetivo que iba con retraso.
+- Los días libres no rompen las rachas, y un día ganado se queda ganado aunque cambies el objetivo.
+- Encima de tus objetivos ves las rachas que llevas y las mejores. La de escritura sale también en el
+  recuento al finalizar.
+- En «Ajustes → Logros y metas» puedes apagar cada grupo. Se guardan igual.
+- Tu historial cuenta para las rachas y los récords, pero no crea logros atrasados.
+- Arreglado: al ir a un objetivo desde el widget, su tarjeta quedaba más abajo de su sitio.
+
 ## v0.4.2 (1 de enero de 2027)
 
 Logros.

@@ -14,7 +14,7 @@ import { SonidoService } from '../sonido.service';
 import { TEXTOS } from '../textos';
 import { contar } from './frases-logro';
 import { LogrosService } from './logros.service';
-import { Tarjeta } from './tipos';
+import { DIBUJOS, Tarjeta } from './tipos';
 
 /** Las que se ven a la vez. Las demás esperan a que quede un hueco. */
 const MAXIMO = 3;
@@ -48,7 +48,11 @@ export class Logros {
   /** De la más antigua, que es la que está junto a la esquina, a la más nueva. */
   private readonly tarjetas = signal<Tarjeta[]>([]);
   protected readonly visibles = computed(() =>
-    this.tarjetas().map((tarjeta) => ({ ...tarjeta, ...contar(tarjeta, tarjeta.sin_cifras) })),
+    this.tarjetas().map((tarjeta) => ({
+      ...tarjeta,
+      ...contar(tarjeta, tarjeta.sin_cifras),
+      dibujo: DIBUJOS[tarjeta.tipo],
+    })),
   );
 
   private enEspera: Tarjeta[] = [];

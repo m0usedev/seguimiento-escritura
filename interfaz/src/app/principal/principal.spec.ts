@@ -917,7 +917,7 @@ describe('Principal', () => {
       sesion.set({ ...terminada, logros: enSesion });
       await esperar();
       await esperar();
-      const listas = [...elemento().querySelectorAll('app-resumen app-lista-logros')];
+      const listas = [...elemento().querySelectorAll('app-resumen app-lista-logros:has(ul)')];
       expect(listas).toHaveLength(1);
       expect(listas[0].textContent).toContain('Hito: 500 palabras');
       return !listas[0].closest('details');

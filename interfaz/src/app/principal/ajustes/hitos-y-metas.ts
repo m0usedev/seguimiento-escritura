@@ -5,6 +5,9 @@ import { Esquina, Preferencias, PreferenciasService, Ventana } from '../../prefe
 import { TEXTOS } from '../../textos';
 import { Fallo } from '../comun/fallo';
 
+/** Los logros de serie que se pueden apagar por separado. */
+type Grupo = keyof typeof TEXTOS.hitosYMetas.grupos;
+
 /** Cada cuánto hay un hito, cómo salen los logros y qué ventana da la noticia de una meta si no hay widget. */
 @Component({
   selector: 'app-hitos-y-metas',
@@ -44,6 +47,22 @@ import { Fallo } from '../comun/fallo';
         />
       </label>
       @if (preferencias().logros) {
+        @for (grupo of grupos; track grupo) {
+          <label class="ajuste">
+            <span>
+              {{ textos.grupos[grupo].nombre }}
+              <span class="ayuda block">{{ textos.grupos[grupo].ayuda }}</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              class="interruptor"
+              [name]="grupo"
+              [checked]="preferencias()[grupo]"
+              (change)="cambiarGrupo(grupo, $event)"
+            />
+          </label>
+        }
         <label class="ajuste">
           <span>
             {{ textos.segundosLogro }}
@@ -108,6 +127,7 @@ export class HitosYMetas {
   protected readonly preferencias = this.servicio.actuales;
   protected readonly peticion = new Peticion();
   protected readonly ventanas = ['widget', 'principal'] as const;
+  protected readonly grupos = Object.keys(this.textos.grupos) as Grupo[];
   protected readonly esquinas: Esquina[] = [
     'arriba_izquierda',
     'arriba_derecha',
@@ -123,6 +143,10 @@ export class HitosYMetas {
 
   protected cambiarLogros(suceso: Event): void {
     this.cambiar({ logros: (suceso.target as HTMLInputElement).checked });
+  }
+
+  protected cambiarGrupo(grupo: Grupo, suceso: Event): void {
+    this.cambiar({ [grupo]: (suceso.target as HTMLInputElement).checked });
   }
 
   protected cambiarSegundos(suceso: Event): void {

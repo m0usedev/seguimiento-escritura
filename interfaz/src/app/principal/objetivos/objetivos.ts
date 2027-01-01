@@ -18,6 +18,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { fechaCorta } from '../../formato';
 import { animar, quieto } from '../../movimiento/animar';
 import { Recolocar } from '../../movimiento/recolocar';
+import { Rachas as DatosRachas } from '../../logros/tipos';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { PreferenciasService } from '../../preferencias.service';
@@ -39,6 +40,7 @@ import { Unidad, cifraCorta, explicar, progreso } from '../../objetivos/frases';
 import { fichaNueva } from './leer-objetivo';
 import { ESPERA_DEL_CALENDARIO, EnCalendario } from '../../objetivos/lineas';
 import { PlanObjetivo } from './plan-objetivo';
+import { Rachas } from './rachas';
 import { FichaObjetivo, Objetivo, Pasado } from '../../objetivos/tipos';
 
 /** Lo que se abre en una tarjeta. */
@@ -72,6 +74,7 @@ interface Opciones {
     NgIcon,
     NgTemplateOutlet,
     PlanObjetivo,
+    Rachas,
     Recolocar,
   ],
   viewProviders: [provideIcons({ lucideCheck })],
@@ -99,6 +102,7 @@ export class Objetivos {
   protected readonly refresco = new Peticion();
 
   protected readonly todos = signal<Objetivo[] | null>(null);
+  protected readonly rachas = signal<DatosRachas | null>(null);
   protected readonly opciones = signal<Opciones>({
     proyectos: [],
     campos: [],
@@ -269,7 +273,16 @@ export class Objetivos {
   }
 
   private bajarA(destino: HTMLElement): void {
-    destino.scrollIntoView({ block: 'start', behavior: quieto() ? 'auto' : 'smooth' });
+    const bajar = () =>
+      destino.scrollIntoView({ block: 'start', behavior: quieto() ? 'auto' : 'smooth' });
+    bajar();
+    // Lo que llega mientras tanto, como los logros del día, lo puede haber empujado. Se mira una
+    // vez al acabar, y solo durante un momento: después, quien mueve la página es el usuario.
+    document.addEventListener('scrollend', bajar, {
+      once: true,
+      capture: true,
+      signal: AbortSignal.timeout(1_500),
+    });
   }
 
   private senalar(tarjeta: HTMLElement): void {
@@ -389,7 +402,14 @@ export class Objetivos {
   }
 
   private async leerLista(): Promise<void> {
-    this.todos.set(await this.datos.objetivos());
+    // Van juntas: si las rachas llegaran después, empujarían las tarjetas.
+    const [todos, rachas] = await Promise.all([
+      this.datos.objetivos(),
+      // Son un añadido: si fallan, los objetivos se ven igual.
+      this.datos.rachas().catch((error: unknown) => (console.error(error), null)),
+    ]);
+    this.rachas.set(rachas);
+    this.todos.set(todos);
   }
 
   private async cargar(): Promise<void> {

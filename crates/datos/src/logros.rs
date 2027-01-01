@@ -3,11 +3,15 @@
 //! Solo nacen de una sesión. Las palabras añadidas a mano y las correcciones no los crean ni
 //! los quitan, porque se guardan sin pasar por `con_logros`.
 
-use nucleo::{completados, nuevos, Completado, Dia, Medida, Parcial};
+use nucleo::{
+    cifra_redonda, completados, concentracion, de_vuelta, es_escalon, juntar_pedidos, nuevos,
+    pedido, queda_esta_semana, racha, semanas_redondas, Completado, Dia, EstadoObjetivo, Llevado,
+    Medida, Parcial, Pedido, Periodo, Situacion, Superada,
+};
 use rusqlite::{params, Row, ToSql};
 use serde::{Deserialize, Serialize};
 
-use crate::objetivos::{leer_dia, una_medida};
+use crate::objetivos::una_medida;
 use crate::{Base, Resultado};
 
 /// Qué se ha conseguido.
@@ -21,6 +25,132 @@ pub enum TipoLogro {
     ObjetivoHoy,
     /// La meta de un objetivo, entera o la de su periodo.
     ObjetivoMeta,
+    // Los de serie, que no hay que configurar.
+    /// Días seguidos con todo hecho.
+    RachaObjetivos,
+    /// Días seguidos escribiendo.
+    RachaEscritura,
+    /// Una semana con todo hecho. El valor es cuántas van seguidas.
+    SemanaRedonda,
+    /// Minutos sin salir ni pausar.
+    Concentracion,
+    /// En palabras por hora.
+    BuenRitmo,
+    RecordDia,
+    RecordSesion,
+    /// En minutos.
+    RecordDuracion,
+    DiaGrande,
+    SemanaEnAlza,
+    /// El total de un proyecto.
+    CifraRedonda,
+    /// Los días que se ha estado sin escribir.
+    DeVuelta,
+    /// Un objetivo con retraso que vuelve a estar al día.
+    Remontada,
+}
+
+/// Cada tipo, con el nombre con el que se guarda.
+const TIPOS: [(TipoLogro, &str); 18] = [
+    (TipoLogro::Hito, "hito"),
+    (TipoLogro::MetaTiempo, "meta_tiempo"),
+    (TipoLogro::MetaPalabras, "meta_palabras"),
+    (TipoLogro::ObjetivoHoy, "objetivo_hoy"),
+    (TipoLogro::ObjetivoMeta, "objetivo_meta"),
+    (TipoLogro::RachaObjetivos, "racha_objetivos"),
+    (TipoLogro::RachaEscritura, "racha_escritura"),
+    (TipoLogro::SemanaRedonda, "semana_redonda"),
+    (TipoLogro::Concentracion, "concentracion"),
+    (TipoLogro::BuenRitmo, "buen_ritmo"),
+    (TipoLogro::RecordDia, "record_dia"),
+    (TipoLogro::RecordSesion, "record_sesion"),
+    (TipoLogro::RecordDuracion, "record_duracion"),
+    (TipoLogro::DiaGrande, "dia_grande"),
+    (TipoLogro::SemanaEnAlza, "semana_en_alza"),
+    (TipoLogro::CifraRedonda, "cifra_redonda"),
+    (TipoLogro::DeVuelta, "de_vuelta"),
+    (TipoLogro::Remontada, "remontada"),
+];
+
+/// Los grupos de logros de serie. Cada uno se puede apagar en los ajustes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grupo {
+    Rachas,
+    Concentracion,
+    Superarse,
+    Progreso,
+}
+
+impl TipoLogro {
+    /// El nombre con el que se guarda.
+    fn texto(self) -> &'static str {
+        TIPOS
+            .iter()
+            .find(|(tipo, _)| *tipo == self)
+            .map_or("hito", |(_, texto)| texto)
+    }
+
+    /// Su grupo, si es de serie.
+    pub fn grupo(self) -> Option<Grupo> {
+        match self {
+            Self::Hito
+            | Self::MetaTiempo
+            | Self::MetaPalabras
+            | Self::ObjetivoHoy
+            | Self::ObjetivoMeta => None,
+            Self::RachaObjetivos | Self::RachaEscritura | Self::SemanaRedonda => {
+                Some(Grupo::Rachas)
+            }
+            Self::Concentracion | Self::BuenRitmo => Some(Grupo::Concentracion),
+            Self::RecordDia
+            | Self::RecordSesion
+            | Self::RecordDuracion
+            | Self::DiaGrande
+            | Self::SemanaEnAlza => Some(Grupo::Superarse),
+            Self::CifraRedonda | Self::DeVuelta | Self::Remontada => Some(Grupo::Progreso),
+        }
+    }
+}
+
+/// Cómo estaba todo en un momento. Comparando dos sale lo que se ha logrado entre medias.
+struct Foto {
+    dia: Dia,
+    situaciones: Vec<(i64, Periodo, Situacion)>,
+    llevado: Llevado,
+}
+
+impl Foto {
+    fn completados(&self) -> Vec<Completado> {
+        self.situaciones
+            .iter()
+            .flat_map(|(id, periodo, situacion)| completados(*id, *periodo, situacion, self.dia))
+            .collect()
+    }
+
+    /// Si está hecho todo lo que tocaba en el día.
+    fn dia_hecho(&self) -> bool {
+        let pedidos = self
+            .situaciones
+            .iter()
+            .map(|(_, periodo, situacion)| pedido(*periodo, situacion));
+        juntar_pedidos(pedidos) == Pedido::Hecho
+    }
+
+    fn estado_de(&self, objetivo: i64) -> Option<EstadoObjetivo> {
+        self.situaciones
+            .iter()
+            .find(|(id, ..)| *id == objetivo)
+            .map(|(_, _, situacion)| situacion.estado)
+    }
+}
+
+/// Un logro que se va a guardar.
+struct Nuevo {
+    tipo: TipoLogro,
+    objetivo: Option<i64>,
+    valor: f64,
+    /// El día, o el primero del periodo.
+    periodo: Option<Dia>,
 }
 
 /// El objetivo de un logro, con lo que hace falta para decir su cantidad.
@@ -75,20 +205,21 @@ const LOGROS: &str = "SELECT l.tipo, l.valor, unixepoch(l.momento), l.sesion_id,
   WHERE o.borrado_en IS NULL AND po.borrado_en IS NULL";
 
 impl Base {
-    /// Guarda algo de una sesión y devuelve los objetivos que se han completado con ello.
+    /// Guarda algo de una sesión y devuelve los logros que hay que enseñar: los objetivos que se
+    /// han completado con ello y los de serie.
     ///
-    /// Un fallo al mirar los objetivos no impide guardar lo escrito: solo se pierde el logro.
+    /// Un fallo al mirar los logros no impide guardar lo escrito: solo se pierde el logro.
     pub fn con_logros(
         &mut self,
         sesion: i64,
         momento: i64,
         guardar: impl FnOnce(&mut Self) -> Resultado<()>,
     ) -> Resultado<Vec<Logro>> {
-        let antes = self.completados_en(sesion);
+        let antes = self.foto(sesion);
         guardar(self)?;
-        let logrados = antes.and_then(|antes| self.apuntar_objetivos(sesion, momento, &antes));
+        let logrados = antes.and_then(|antes| self.apuntar_logrado(sesion, momento, &antes));
         Ok(logrados.unwrap_or_else(|error| {
-            eprintln!("no se pudieron mirar los objetivos: {error}");
+            eprintln!("no se pudieron mirar los logros: {error}");
             Vec::new()
         }))
     }
@@ -141,52 +272,281 @@ impl Base {
         Ok(filas.collect::<Result<_, _>>()?)
     }
 
-    /// Lo que tienen completado los objetivos el día de una sesión, que es al que se apunta lo
-    /// que se hace en ella aunque pase de la medianoche.
-    fn completados_en(&self, sesion: i64) -> Resultado<Vec<Completado>> {
-        let dia: String = self.conexion.query_row(
-            "SELECT dia_inicio FROM sesion WHERE id = ?1",
-            [sesion],
-            |fila| fila.get(0),
-        )?;
-        let dia = leer_dia(&dia)?;
-        Ok(self
-            .situaciones(dia)?
-            .iter()
-            .flat_map(|(id, periodo, situacion)| completados(*id, *periodo, situacion, dia))
-            .collect())
+    /// Cómo está todo el día de una sesión, que es al que se apunta lo que se hace en ella aunque
+    /// pase de la medianoche.
+    fn foto(&self, sesion: i64) -> Resultado<Foto> {
+        let dia = self.dia_de_sesion(sesion)?;
+        Ok(Foto {
+            dia,
+            situaciones: self.situaciones(dia)?,
+            llevado: self.llevado(sesion)?,
+        })
     }
 
-    /// Guarda los objetivos que se han completado desde `antes` y devuelve los que no constaban.
-    fn apuntar_objetivos(
-        &self,
+    /// Guarda lo que se ha logrado desde `antes` y devuelve lo que no constaba.
+    fn apuntar_logrado(
+        &mut self,
         sesion: i64,
         momento: i64,
-        antes: &[Completado],
+        antes: &Foto,
     ) -> Resultado<Vec<Logro>> {
+        let ahora = self.foto(sesion)?;
         let mut logrados = Vec::new();
-        for uno in nuevos(antes, &self.completados_en(sesion)?) {
-            let tipo = match uno.parte {
-                Parcial::Hoy => "objetivo_hoy",
-                Parcial::Meta => "objetivo_meta",
-            };
-            let periodo = uno.periodo.map(|dia| dia.to_string()).unwrap_or_default();
-            let apuntados = self.conexion.execute(
-                "INSERT OR IGNORE INTO logro
-                   (sesion_id, objetivo_id, tipo, valor, momento, periodo)
-                 VALUES (?1, ?2, ?3, ?4, strftime('%Y-%m-%dT%H:%M:%SZ', ?5, 'unixepoch'), ?6)",
-                params![sesion, uno.objetivo, tipo, uno.valor, momento, periodo],
-            )?;
-            if apuntados > 0 {
-                logrados.extend(self.leer_logros(
-                    "AND l.objetivo_id = ?1 AND l.tipo = ?2 AND l.valor = ?3
-                     AND unixepoch(l.momento) = ?4",
-                    &[&uno.objetivo, &tipo, &uno.valor, &momento],
-                )?);
+        for nuevo in objetivos_nuevos(antes, &ahora) {
+            logrados.extend(self.apuntar(sesion, momento, &nuevo)?);
+        }
+        for nuevo in self.de_racha(sesion, momento, antes, &ahora)? {
+            logrados.extend(self.apuntar(sesion, momento, &nuevo)?);
+        }
+        for nuevo in self.de_progreso(sesion, antes, &ahora)? {
+            logrados.extend(self.apuntar(sesion, momento, &nuevo)?);
+        }
+
+        // De los récords y el día grande que coinciden se enseña solo el primero, que es el más
+        // importante. Los demás también se guardan.
+        let mut ya_hay_uno = false;
+        for superada in self.superadas(sesion, antes, &ahora)? {
+            let apuntado = self.apuntar(sesion, momento, &de_superada(superada, &ahora))?;
+            let es_semana = superada == Superada::SemanaEnAlza;
+            if es_semana || !ya_hay_uno {
+                ya_hay_uno |= apuntado.is_some() && !es_semana;
+                logrados.extend(apuntado);
             }
         }
         Ok(logrados)
     }
+
+    /// Guarda un logro. `None` si ya constaba.
+    fn apuntar(&self, sesion: i64, momento: i64, nuevo: &Nuevo) -> Resultado<Option<Logro>> {
+        let periodo = nuevo.periodo.map(|dia| dia.to_string()).unwrap_or_default();
+        let apuntados = self.conexion.execute(
+            "INSERT OR IGNORE INTO logro
+               (sesion_id, objetivo_id, tipo, valor, momento, periodo)
+             VALUES (?1, ?2, ?3, ?4, strftime('%Y-%m-%dT%H:%M:%SZ', ?5, 'unixepoch'), ?6)",
+            params![
+                sesion,
+                nuevo.objetivo,
+                nuevo.tipo.texto(),
+                nuevo.valor,
+                momento,
+                periodo
+            ],
+        )?;
+        if apuntados == 0 {
+            return Ok(None);
+        }
+        let id = self.conexion.last_insert_rowid();
+        Ok(self.leer_logros("AND l.id = ?1", &[&id])?.pop())
+    }
+
+    /// Lo que se logra al completar el día o al escribir en él por primera vez. Solo entonces se
+    /// recorre el historial.
+    fn de_racha(
+        &self,
+        sesion: i64,
+        momento: i64,
+        antes: &Foto,
+        ahora: &Foto,
+    ) -> Resultado<Vec<Nuevo>> {
+        let dia = ahora.dia;
+        let completa_el_dia =
+            !antes.dia_hecho() && ahora.dia_hecho() && self.ganar_dia(sesion, momento, dia)?;
+        let primeras_palabras = antes.llevado.dia == 0 && ahora.llevado.dia > 0;
+        if !completa_el_dia && !primeras_palabras {
+            return Ok(Vec::new());
+        }
+
+        let dias = self.dias_de_racha(dia)?;
+        let mut nuevos = Vec::new();
+        if completa_el_dia {
+            let seguidos = racha(&dias.objetivos).actual;
+            if es_escalon(seguidos) {
+                nuevos.push(Nuevo::de_serie(TipoLogro::RachaObjetivos, seguidos, dia));
+            }
+            let queda = self
+                .con_historia()?
+                .iter()
+                .any(|uno| queda_esta_semana(&uno.objetivo, &uno.historia, dia));
+            let semanas = semanas_redondas(&dias.objetivos, dia);
+            if !queda && semanas > 0 {
+                let lunes = dia.lunes();
+                nuevos.push(Nuevo::de_serie(TipoLogro::SemanaRedonda, semanas, lunes));
+            }
+        }
+        if primeras_palabras {
+            let seguidos = racha(&dias.escritura).actual;
+            if es_escalon(seguidos) {
+                nuevos.push(Nuevo::de_serie(TipoLogro::RachaEscritura, seguidos, dia));
+            }
+            let ultimo = self.ultimo_escrito_antes(dia)?;
+            if let Some(parado) = ultimo.and_then(|ultimo| de_vuelta(dia.desde(ultimo))) {
+                nuevos.push(Nuevo::de_serie(TipoLogro::DeVuelta, parado, dia));
+            }
+        }
+        Ok(nuevos)
+    }
+
+    /// Apunta que ese día se ha hecho todo lo que tocaba. Dice si no constaba.
+    fn ganar_dia(&self, sesion: i64, momento: i64, dia: Dia) -> Resultado<bool> {
+        let apuntados = self.conexion.execute(
+            "INSERT OR IGNORE INTO dia_cumplido (dia, sesion_id, momento)
+             VALUES (?1, ?2, strftime('%Y-%m-%dT%H:%M:%SZ', ?3, 'unixepoch'))",
+            params![dia.to_string(), sesion, momento],
+        )?;
+        Ok(apuntados > 0)
+    }
+
+    /// Las cifras redondas del proyecto y los objetivos que se recuperan.
+    fn de_progreso(&self, sesion: i64, antes: &Foto, ahora: &Foto) -> Resultado<Vec<Nuevo>> {
+        let mut nuevos = Vec::new();
+        if let Some(cifra) = cifra_redonda(antes.llevado.total, ahora.llevado.total) {
+            if !self.cifra_ya_celebrada(sesion, cifra)? {
+                nuevos.push(Nuevo::de_serie(TipoLogro::CifraRedonda, cifra, ahora.dia));
+            }
+        }
+        for (id, _, situacion) in &ahora.situaciones {
+            let iba_mal = matches!(
+                antes.estado_de(*id),
+                Some(EstadoObjetivo::ConRetraso | EstadoObjetivo::EnRiesgo)
+            );
+            // Si además se ha cumplido, ya lo dice su propio logro.
+            let va_bien = matches!(
+                situacion.estado,
+                EstadoObjetivo::AlDia | EstadoObjetivo::PorDelante
+            );
+            if iba_mal && va_bien {
+                nuevos.push(Nuevo {
+                    tipo: TipoLogro::Remontada,
+                    objetivo: Some(*id),
+                    valor: situacion.hecho,
+                    periodo: Some(ahora.dia),
+                });
+            }
+        }
+        Ok(nuevos)
+    }
+
+    /// Las marcas propias que se han batido, si ya hay historial para tenerlas.
+    fn superadas(&mut self, sesion: i64, antes: &Foto, ahora: &Foto) -> Resultado<Vec<Superada>> {
+        let marcas = self.marcas(sesion)?;
+        Ok(marcas
+            .map(|marcas| marcas.superadas(&antes.llevado, &ahora.llevado))
+            .unwrap_or_default())
+    }
+
+    /// Apunta los minutos que se llevan sin salir ni pausar, si llegan a algo que celebrar.
+    pub fn apuntar_concentracion(
+        &self,
+        sesion: i64,
+        minutos: i64,
+        momento: i64,
+    ) -> Resultado<Option<Logro>> {
+        let Some(meta) = concentracion(minutos) else {
+            return Ok(None);
+        };
+        let nuevo = Nuevo {
+            tipo: TipoLogro::Concentracion,
+            objetivo: None,
+            valor: meta as f64,
+            periodo: None,
+        };
+        self.apuntar(sesion, momento, &nuevo)
+    }
+
+    /// Lo que solo se sabe al finalizar: si se ha ido más rápido de lo habitual y en cuánto se
+    /// han quedado los récords, que saltan en cuanto se pasa la marca anterior.
+    pub fn rematar_logros(&mut self, sesion: i64, fin: i64) -> Resultado<Option<Logro>> {
+        let dia = self.dia_de_sesion(sesion)?;
+        let llevado = self.llevado(sesion)?;
+        for superada in [
+            Superada::RecordDia,
+            Superada::RecordSesion,
+            Superada::RecordDuracion,
+            Superada::DiaGrande,
+            Superada::SemanaEnAlza,
+        ] {
+            let suya = de_superada(
+                superada,
+                &Foto {
+                    dia,
+                    situaciones: Vec::new(),
+                    llevado,
+                },
+            );
+            // Los de una sesión son solo de ella. Los del día y la semana siguen creciendo.
+            let solo_suyo = matches!(superada, Superada::RecordSesion | Superada::RecordDuracion);
+            self.conexion.execute(
+                "UPDATE logro SET valor = ?1
+                 WHERE tipo = ?2 AND periodo = ?3 AND (sesion_id = ?4 OR NOT ?5)",
+                params![
+                    suya.valor,
+                    suya.tipo.texto(),
+                    suya.periodo.map(|dia| dia.to_string()),
+                    sesion,
+                    solo_suyo
+                ],
+            )?;
+        }
+
+        let jornada = self.jornada_de_sesion(sesion)?;
+        let ritmo = self
+            .marcas(sesion)?
+            .and_then(|marcas| marcas.buen_ritmo(jornada));
+        match ritmo {
+            Some(ritmo) => {
+                let nuevo = Nuevo::de_serie(TipoLogro::BuenRitmo, ritmo.round() as i64, dia);
+                self.apuntar(sesion, fin, &nuevo)
+            }
+            None => Ok(None),
+        }
+    }
+}
+
+impl Nuevo {
+    /// Uno de serie que no es de ningún objetivo.
+    fn de_serie(tipo: TipoLogro, valor: i64, periodo: Dia) -> Self {
+        Self {
+            tipo,
+            objetivo: None,
+            valor: valor as f64,
+            periodo: Some(periodo),
+        }
+    }
+}
+
+/// Los objetivos que están completados ahora y antes no.
+fn objetivos_nuevos(antes: &Foto, ahora: &Foto) -> Vec<Nuevo> {
+    nuevos(&antes.completados(), &ahora.completados())
+        .into_iter()
+        .map(|uno| Nuevo {
+            tipo: match uno.parte {
+                Parcial::Hoy => TipoLogro::ObjetivoHoy,
+                Parcial::Meta => TipoLogro::ObjetivoMeta,
+            },
+            objetivo: Some(uno.objetivo),
+            valor: uno.valor,
+            periodo: uno.periodo,
+        })
+        .collect()
+}
+
+/// Una marca batida, con lo que se lleva. La semana va con su lunes: así salta una vez.
+fn de_superada(superada: Superada, ahora: &Foto) -> Nuevo {
+    let Llevado {
+        dia,
+        semana,
+        sesion,
+        segundos,
+        ..
+    } = ahora.llevado;
+    let (tipo, valor, periodo) = match superada {
+        Superada::RecordDia => (TipoLogro::RecordDia, dia, ahora.dia),
+        Superada::RecordSesion => (TipoLogro::RecordSesion, sesion, ahora.dia),
+        Superada::RecordDuracion => (TipoLogro::RecordDuracion, segundos / 60, ahora.dia),
+        Superada::DiaGrande => (TipoLogro::DiaGrande, dia, ahora.dia),
+        Superada::SemanaEnAlza => (TipoLogro::SemanaEnAlza, semana, ahora.dia.lunes()),
+    };
+    Nuevo::de_serie(tipo, valor, periodo)
 }
 
 fn leer_logro(fila: &Row) -> rusqlite::Result<Logro> {
@@ -201,13 +561,10 @@ fn leer_logro(fila: &Row) -> rusqlite::Result<Logro> {
         None => None,
     };
     Ok(Logro {
-        tipo: match tipo.as_str() {
-            "meta_tiempo" => TipoLogro::MetaTiempo,
-            "meta_palabras" => TipoLogro::MetaPalabras,
-            "objetivo_hoy" => TipoLogro::ObjetivoHoy,
-            "objetivo_meta" => TipoLogro::ObjetivoMeta,
-            _ => TipoLogro::Hito,
-        },
+        tipo: TIPOS
+            .iter()
+            .find(|(_, texto)| *texto == tipo)
+            .map_or(TipoLogro::Hito, |(tipo, _)| *tipo),
         valor: fila.get(1)?,
         momento: fila.get(2)?,
         sesion: fila.get(3)?,

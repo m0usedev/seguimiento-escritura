@@ -31,6 +31,11 @@ export interface Preferencias {
   palabras_por_hito: number;
   /** Si los logros salen en la pantalla. Sin esto no salen, diga lo que diga la sesión. */
   logros: boolean;
+  /** Los grupos de logros de serie que salen. Los demás se guardan igual. */
+  logros_rachas: boolean;
+  logros_concentracion: boolean;
+  logros_superarse: boolean;
+  logros_progreso: boolean;
   /** Los segundos que se queda cada uno, de 2 a 30. */
   segundos_logro: number;
   esquina_logros: Esquina;
@@ -70,6 +75,10 @@ export const EN_SILENCIO: Preferencias = {
   reducir_movimiento_widget: false,
   palabras_por_hito: 100,
   logros: true,
+  logros_rachas: true,
+  logros_concentracion: true,
+  logros_superarse: true,
+  logros_progreso: true,
   segundos_logro: 5,
   esquina_logros: 'abajo_derecha',
   noticia_sin_widget: 'widget',

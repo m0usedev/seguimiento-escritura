@@ -1,28 +1,52 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideFlag, lucideStar } from '@ng-icons/lucide';
+import {
+  lucideCheck,
+  lucideFlag,
+  lucideFlame,
+  lucideStar,
+  lucideTarget,
+  lucideTrendingUp,
+  lucideTrophy,
+  lucideUndo2,
+} from '@ng-icons/lucide';
 import { fechaYHora, hora } from '../../formato';
-import { cuanto } from '../../logros/frases-logro';
-import { Logro } from '../../logros/tipos';
+import { cuanto, deQuien } from '../../logros/frases-logro';
+import { DIBUJOS, Dibujo, Logro, encendido } from '../../logros/tipos';
 import { NucleoService } from '../../nucleo.service';
+import { PreferenciasService } from '../../preferencias.service';
 import { TEXTOS } from '../../textos';
 import { DatosService, DeLogros } from '../datos.service';
 
 const textos = TEXTOS.logros;
 
-const ICONOS: Record<Logro['tipo'], string> = {
-  hito: 'lucideFlag',
-  meta_tiempo: 'lucideCheck',
-  meta_palabras: 'lucideCheck',
-  objetivo_hoy: 'lucideCheck',
-  objetivo_meta: 'lucideStar',
+const ICONOS: Record<Dibujo, string> = {
+  bandera: 'lucideFlag',
+  marca: 'lucideCheck',
+  estrella: 'lucideStar',
+  llama: 'lucideFlame',
+  diana: 'lucideTarget',
+  subida: 'lucideTrendingUp',
+  trofeo: 'lucideTrophy',
+  vuelta: 'lucideUndo2',
 };
 
 /** Los logros de una sesión, de un objetivo o de un día. Si no hay ninguno, no ocupa nada. */
 @Component({
   selector: 'app-lista-logros',
   imports: [NgIcon],
-  viewProviders: [provideIcons({ lucideCheck, lucideFlag, lucideStar })],
+  viewProviders: [
+    provideIcons({
+      lucideCheck,
+      lucideFlag,
+      lucideFlame,
+      lucideStar,
+      lucideTarget,
+      lucideTrendingUp,
+      lucideTrophy,
+      lucideUndo2,
+    }),
+  ],
   template: `
     @if (filas().length) {
       <h3 class="rotulo">{{ textos.titulo }}</h3>
@@ -75,6 +99,7 @@ const ICONOS: Record<Logro['tipo'], string> = {
 export class ListaLogros {
   private readonly datos = inject(DatosService);
   private readonly sesion = inject(NucleoService).sesion;
+  private readonly preferencias = inject(PreferenciasService).actuales;
 
   /** De qué son. */
   readonly tipo = input.required<DeLogros['tipo']>();
@@ -82,12 +107,19 @@ export class ListaLogros {
   /** Algo que cambia cuando puede haber nuevos, para volver a leerlos. */
   readonly version = input<unknown>();
 
+  /** Solo los de los grupos encendidos en los ajustes, o solo los de los apagados. */
+  readonly solo = input<'encendidos' | 'apagados'>();
+
   protected readonly textos = textos;
   private readonly logros = signal<Logro[]>([]);
   protected readonly filas = computed(() => {
     const { numero, ofuscada } = this.sesion();
-    return this.logros().map((logro) => ({
-      icono: ICONOS[logro.tipo],
+    const solo = this.solo();
+    const suyos = this.logros().filter(
+      ({ tipo }) => !solo || encendido(tipo, this.preferencias()) === (solo === 'encendidos'),
+    );
+    return suyos.map((logro) => ({
+      icono: ICONOS[DIBUJOS[logro.tipo]],
       que: this.decir(logro),
       cuando: this.tipo() === 'objetivo' ? fechaYHora(logro.momento) : hora(logro.momento),
       tapado: ofuscada && logro.sesion === numero,
@@ -112,7 +144,7 @@ export class ListaLogros {
   /** «Hito: 500 palabras» y de qué es, si no es lo que ya se está viendo. */
   private decir(logro: Logro): string {
     const que = `${textos.enLista[logro.tipo]}: ${cuanto(logro)}`;
-    const nombre = logro.objetivo?.nombre ?? (this.tipo() === 'dia' ? logro.proyecto : null);
+    const nombre = logro.objetivo || this.tipo() === 'dia' ? deQuien(logro) : null;
     return nombre && this.tipo() !== 'objetivo' ? `${que} · ${nombre}` : que;
   }
 }

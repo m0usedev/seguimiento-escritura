@@ -184,24 +184,30 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | --- | --- | --- | --- | --- |
 | Toque | Pulsar un botón | El botón baja y rebota | 180 ms | Pulsar |
 | Subida | Cambia el avance | La cifra rueda hasta el nuevo valor | 220 ms | Ninguno |
-| Logro | Un hito (cada 100 palabras, configurable), una meta que no es la principal, lo de hoy en un objetivo o su meta | Una tarjeta en una esquina de la pantalla, sin papelitos | 5 s, configurable | Logro, más agudo cada vez |
+| Logro | Un hito (cada 100 palabras, configurable), una meta que no es la principal, lo de hoy en un objetivo, su meta o uno de serie | Una tarjeta en una esquina de la pantalla, sin papelitos | 5 s, configurable | Logro, más agudo cada vez |
 | Premio | Se cumple la meta principal de una sesión | Bote mayor, barra en color de premio y papelitos | 2 s | Objetivo cumplido |
 | Recuento | Se finaliza una sesión | La secuencia de abajo | 3 a 4 s | Recuento y sello |
 
 - Un hito o un objetivo se premia una sola vez. Borrar palabras y volver a escribirlas no lo repite.
 - Si coinciden varios logros, se apilan hasta tres y suena solo el primero. Los demás esperan un hueco. Si coinciden con el premio, suena solo el premio.
 - Mientras se escribe, el widget solo celebra el premio. Lo demás son logros.
-- **Tarjeta de un logro:** 300 x 64 px y 8 px entre una y otra, a 40 px de los bordes. Un icono en color de premio (bandera en un hito, marca en una meta, estrella en la meta de un objetivo), qué se ha logrado y, debajo, cuánto y de qué. Cada línea se corta si no cabe. Con los datos ofuscados no lleva ninguna cifra.
+- **Tarjeta de un logro:** 300 x 64 px y 8 px entre una y otra, a 40 px de los bordes. Un icono en color de premio (bandera en un hito o una cifra redonda, marca en una meta, estrella en la meta de un objetivo, llama en una racha, diana en la concentración, trofeo en un récord, flecha que sube en lo que va mejor de lo normal y flecha de vuelta al regresar), qué se ha logrado y, debajo, cuánto y de qué. Cada línea se corta si no cabe. Con los datos ofuscados no lleva ninguna cifra.
 - Entra y sale por el borde que tiene al lado. La más antigua queda junto a la esquina y, al irse, las demás ocupan su sitio.
 - Lleva el tema, el tamaño y el movimiento reducido del widget.
 - Los papelitos son 24, de 10 x 14 px, sin esquinas redondeadas ni cambios de tamaño: cada detalle de esos cuesta varios megas en el widget.
 - Si la sesión se interrumpe al cumplir la meta, la ventana que da la noticia lleva un borde en color de premio hasta que se elige «Seguir» o «Finalizar». Es el widget o, si está quitado y así se ha elegido, la barra de sesión de la ventana principal.
 
+### La racha
+
+- Encima de la lista de «Objetivos», en una línea: una llama, los días que se llevan en negrita y, al lado, los mejores en texto de ayuda. Hay una de objetivos y otra de escritura.
+- La llama va en color de premio y, con la racha a cero, en gris. Al romperse no se dice nada.
+- El widget no la lleva.
+
 ### El recuento
 
 Es el resumen que ya piden los requisitos al finalizar, contado paso a paso, de lo pequeño a lo importante:
 
-1. Aparecen las líneas de una en una: escritas, borradas, minutos trabajados y, cuando exista, la racha. Cada cifra sube desde cero.
+1. Aparecen las líneas de una en una: escritas, borradas, minutos trabajados y, desde el segundo día, la racha de escritura. Cada cifra sube desde cero.
 2. Cada línea empieza en un tono un poco más agudo que la anterior.
 3. Pausa de unos 300 ms. Esa espera crea la expectación.
 4. Sube el avance, la cifra más grande, en color de premio, y termina con un bote.

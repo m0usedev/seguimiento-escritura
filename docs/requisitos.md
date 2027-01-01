@@ -184,6 +184,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
 - Lo escrito durante una pausa no se cuenta.
 - **Logros:** al llegar a un hito, a una meta de la sesión que no es la principal, a lo que tocaba hoy en un objetivo o a su meta, sale una tarjeta en una esquina de la pantalla. No quita el foco ni pausa nada, y se va sola o al pulsarla. Un botón con una bandera, junto al ojo, los calla en esa sesión. Se guardan siempre y se ven en la sesión, en el objetivo y en el día.
+- **Logros de serie:** no hay que configurarlos. Premian la constancia y superar las marcas propias: rachas, concentración, récords, cifras redondas... Cada grupo se puede apagar en los ajustes. Las reglas están en «Decidido para la `v0.4.3`».
 - Cada 100 palabras de avance hay un hito, y al cumplir la meta principal, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras se cambia en los ajustes, y cada plantilla o sesión a mano puede tener el suyo; con 0 no hay hitos. Los sonidos y el movimiento se eligen por separado para la ventana principal y para el widget. Cómo se ven y suenan está en `DESIGN.md`.
 - Solo puede haber una sesión abierta a la vez.
 
@@ -805,22 +806,20 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Publicada: `v0.4.1`, integrada en `main`, con su etiqueta y su instalador en GitHub.
-- En marcha: `v0.4.2`, los logros. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
+- Publicada: `v0.4.2`, los logros, integrada en `main`, con su etiqueta y su instalador en GitHub.
+- En marcha: `v0.4.3`, los logros de serie, que cierra la fase 3. Rama `fase-3-logros-de-serie`, creada desde `main`, todavía solo en el ordenador.
+- **Siguiente paso:** el primero sin marcar de esta lista. El plan está aprobado, y lo decidido, más abajo.
 - Orden de trabajo, con lo hecho marcado:
-  - [x] Meta principal «ninguna», de la base a la pantalla.
-  - [x] Guardar los logros y sus reglas, y las dos opciones de la plantilla.
-  - [x] Prototipo de la ventana y medida de memoria: 83 MB de media con tres logros a la vista. El límite es 120.
-  - [x] Ventana, tarjetas, sonido y ajustes.
-  - [x] Botón de la sesión.
-  - [x] Listas en la sesión, el objetivo y el día.
-  - [x] `docs/fase-3.md`.
-  - [x] Todas las pruebas de `pruebas-app`. Cuatro salieron mal por la propia prueba; corregidas y repetidas, van bien.
-  - [x] Los logros callados, a la vista en el resumen. Lo pidió el usuario antes de probar la entrega.
-  - [x] El instalador y la pull request, la n.º 12.
-  - [x] La prueba del usuario en Windows y su visto bueno, el 1 de enero de 2027. La versión ya es la `0.4.2` en todos los archivos.
-- **Siguiente paso:** integrar la pull request 12 en `main`, poner la etiqueta `v0.4.2`, comprobar GitHub Actions, publicar la versión y borrar la rama. Si la etiqueta ya está en GitHub y la versión publicada, esto está hecho y toca el plan de la `v0.4.3`.
-- Después: `v0.4.3`, los logros de serie. La lista está aprobada, más abajo. Falta proponer el plan.
+  - [x] Reglas en el núcleo, con pruebas: rachas, semanas, marcas, ritmo y concentración.
+  - [x] Migración 019 y lectura del historial.
+  - [x] Que salten en la sesión, al guardar y al finalizar.
+  - [x] Tarjetas, listas y los cuatro interruptores de los ajustes.
+  - [x] La racha a la vista.
+  - [x] `docs/fase-3.md`, `DESIGN.md`, medida de consumo y todas las pruebas de `pruebas-app`: las 21 pasan.
+  - [x] El instalador, generado desde la rama.
+  - [x] El visto bueno del usuario, el 1 de enero de 2027. Versión `0.4.3` puesta en todos los archivos.
+  - [ ] Que el usuario suba la rama: `git push -u origin fase-3-logros-de-serie`.
+  - [ ] La pull request, integrarla en `main`, la etiqueta `v0.4.3` (también la sube el usuario) y comprobar que GitHub publica la versión.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
@@ -869,7 +868,7 @@ Decidido para la `v0.4.2`, los logros:
 - **Las metas de las sesiones antiguas** también salen en las listas. Sus hitos no se guardaron y no se pueden recuperar.
 - **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
 
-Decidido para la `v0.4.3`, los logros de serie. Falta su plan, que se propone cuando esté publicada la `v0.4.2`:
+Decidido para la `v0.4.3`, los logros de serie:
 
 - **Qué son:** logros que no dependen de lo que se configura, sino de la constancia y del historial propio. Se pueden repetir.
 - **Rachas:** de objetivos (cumplir todo lo que tocaba) y de escritura (escribir ese día), a los 3, 5, 10, 20, 30, 50 y 100 días seguidos y después cada 50. Semana redonda: todos los días que tocaban en una semana, y cuántas van seguidas.
@@ -882,6 +881,31 @@ Decidido para la `v0.4.3`, los logros de serie. Falta su plan, que se propone cu
 - **Se descarta** premiar la hora a la que se escribe, abrir la aplicación o el número de sesiones: no miden avance.
 - **Para otra entrega:** logros creados por el usuario.
 - La racha estaba prevista para la fase 6 y se adelanta. Así lo aprobó el usuario el 1 de enero de 2027.
+
+Plan de la `v0.4.3`, aprobado por el usuario el 1 de enero de 2027. Concreta lo que la lista de arriba deja abierto:
+
+- **Qué palabras cuentan:** las escritas con el teclado en sesiones. Pegar un texto o añadir palabras a mano no da récords ni cambia lo habitual. La cifra redonda usa el total del proyecto.
+- **Día cumplido:** se hizo lo que pedían todos los objetivos que pedían algo. Si ninguno pedía nada, el día no suma ni rompe. Un día ganado se queda ganado, aunque después se cambie el objetivo; para eso se guarda.
+- **Día escrito:** se escribió algo. Un día sin escribir rompe la racha si algún objetivo pedía trabajo. Sin objetivos que repartan por días, la rompe cualquiera que no sea libre para todos. Escribir en un día libre suma.
+- **Lo añadido a mano** cuenta para que el día no rompa una racha, pero no hace saltar nada.
+- **Concentración:** el rato seguido empieza al arrancar el tiempo o al volver. Una salida más corta que el margen no lo corta. Hace falta haber escrito algo en él.
+- **Buen ritmo:** se mira solo al finalizar, con palabras por hora.
+- **Semana en alza:** una vez por semana. La media es la de las 4 anteriores, y las que están en blanco no cuentan.
+- **De vuelta:** al menos 7 días enteros sin escribir, también si eran libres. La primera sesión de todas no lo es.
+- **Lo que ya había al instalarla** cuenta para las rachas y las marcas, pero no crea logros atrasados.
+- **Consumo:** las marcas se leen al empezar la sesión. Las rachas solo se calculan al completar algo o con las primeras palabras del día. Ningún reloj nuevo.
+- **Base de datos:** la migración 019 rehace la tabla `logro` para admitir los tipos nuevos, sin perder los guardados, y añade los días cumplidos.
+- **Dónde se ve la racha:** en el recuento, como pide `DESIGN.md`, y encima de la lista de «Objetivos», con la mejor al lado. Fuera del widget.
+- **Si coinciden varios de «Superarse»** (récord de día, récord de sesión, día grande): sale solo el más importante y los demás se guardan.
+- **Un grupo apagado en los ajustes** no sale en la pantalla ni a la vista en el resumen, pero se guarda y está en las listas.
+- **Récords:** uno al día de cada clase (palabras en un día, palabras en una sesión y duración). Saltan al pasar la marca anterior, y al finalizar se guarda hasta dónde se llegó.
+
+Concretado al programarla, sin cambiar lo aprobado:
+
+- **En el recuento** va solo la racha de escritura, a partir de 2 días y si las rachas no están apagadas: es la que acaba de crecer. En «Objetivos» se ven las dos.
+- **Pueden tardar hasta 10 segundos,** como los objetivos: se miran al guardar.
+- **Arreglado de paso:** al ir a un objetivo desde el widget, su tarjeta quedaba más abajo de su sitio. Venía de la `v0.4.2`.
+- **Con los logros callados,** los de los grupos apagados no salen a la vista en el resumen, pero sí dentro de su detalle.
 
 ### Cómo empezar
 
@@ -1156,36 +1180,53 @@ CREATE TABLE objetivo_jornada (
   CHECK (de <> a)
 );
 
--- Los hitos de las sesiones y los objetivos completados en ellas. Las metas de la sesión no
--- están aquí: ya se guardan en ella.
+-- Los hitos, los objetivos completados y los logros de serie. Las metas de la sesión no están
+-- aquí: ya se guardan en ella. El día es el de la sesión, que es al que se apunta lo que se hace.
 CREATE TABLE logro (
   id INTEGER PRIMARY KEY,
   sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
-  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE, -- vacío: es un hito
-  tipo TEXT NOT NULL CHECK (tipo IN ('hito', 'objetivo_hoy', 'objetivo_meta')),
-  valor REAL NOT NULL,           -- las palabras del hito, o la meta en la unidad del objetivo
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE, -- solo los de un objetivo
+  tipo TEXT NOT NULL CHECK (tipo IN ('hito', 'objetivo_hoy', 'objetivo_meta',
+    'racha_objetivos', 'racha_escritura', 'semana_redonda',
+    'concentracion', 'buen_ritmo',
+    'record_dia', 'record_sesion', 'record_duracion', 'dia_grande', 'semana_en_alza',
+    'cifra_redonda', 'de_vuelta', 'remontada')),
+  valor REAL NOT NULL,           -- palabras, días, minutos... según el tipo
   momento TEXT NOT NULL,
   periodo TEXT NOT NULL DEFAULT '', -- el día, o el primero del periodo. Vacío: no tiene
-  CHECK ((tipo = 'hito') = (objetivo_id IS NULL))
+  CHECK ((tipo IN ('objetivo_hoy', 'objetivo_meta', 'remontada')) = (objetivo_id IS NOT NULL))
 );
 CREATE UNIQUE INDEX logro_hito ON logro (sesion_id, valor) WHERE tipo = 'hito';
--- Lo de un día se completa una vez, aunque cambie lo que tocaba
 CREATE UNIQUE INDEX logro_hoy ON logro (objetivo_id, periodo) WHERE tipo = 'objetivo_hoy';
--- Una meta que se aumenta se puede volver a alcanzar
 CREATE UNIQUE INDEX logro_meta ON logro (objetivo_id, periodo, valor)
   WHERE tipo = 'objetivo_meta';
 CREATE INDEX logro_por_sesion ON logro (sesion_id);
+-- La concentración va por sesión. De los demás de serie, uno de cada tipo al día, o a la semana
+-- si el periodo es su lunes
+CREATE UNIQUE INDEX logro_concentracion ON logro (sesion_id, valor) WHERE tipo = 'concentracion';
+CREATE UNIQUE INDEX logro_de_serie ON logro (tipo, periodo)
+  WHERE tipo NOT IN ('hito', 'objetivo_hoy', 'objetivo_meta', 'concentracion');
 
--- Todos los logros, también las metas de las sesiones. El día es el de la sesión, que es al
--- que se apunta lo que se hace en ella.
+-- Todos los logros, también las metas de las sesiones.
 CREATE VIEW v_logro AS
-SELECT l.sesion_id, l.objetivo_id, l.tipo, l.valor, l.momento FROM logro l
+SELECT l.id, l.sesion_id, l.objetivo_id, l.tipo, l.valor, l.momento FROM logro l
 UNION ALL
-SELECT id, NULL, 'meta_tiempo', meta_minutos, meta_tiempo_en FROM sesion
+SELECT NULL, id, NULL, 'meta_tiempo', meta_minutos, meta_tiempo_en FROM sesion
 WHERE meta_tiempo_en IS NOT NULL AND meta_minutos IS NOT NULL
 UNION ALL
-SELECT id, NULL, 'meta_palabras', meta_palabras, meta_palabras_en FROM sesion
+SELECT NULL, id, NULL, 'meta_palabras', meta_palabras, meta_palabras_en FROM sesion
 WHERE meta_palabras_en IS NOT NULL AND meta_palabras IS NOT NULL;
+
+-- Los días en los que se hizo todo lo que tocaba. Lo demás se calcula al consultar, pero esto se
+-- guarda para que cambiar después un objetivo no quite un día ya ganado
+CREATE TABLE dia_cumplido (
+  dia TEXT PRIMARY KEY,
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE, -- en la que se completó
+  momento TEXT NOT NULL
+);
+
+-- Lo escrito cada día se busca por el día en que empezó la sesión
+CREATE INDEX sesion_por_dia ON sesion (dia_inicio);
 
 -- Sesiones de dos días que también cuentan para el segundo
 CREATE TABLE objetivo_sesion (
