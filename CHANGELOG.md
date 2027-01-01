@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.4.1 (sin publicar)
+## v0.4.1 (1 de enero de 2027)
 
 Calendario y datos a elegir en el widget.
 
@@ -13,7 +13,8 @@ Calendario y datos a elegir en el widget.
 - El botón de silenciar del widget está arriba, también en los objetivos.
 - Tú eliges qué datos salen debajo de cada objetivo, en qué orden y de qué forma: cuándo acaba, el
   tiempo que queda, lo que falta, tu ritmo y seis más. El lápiz de cada objetivo, en el widget y en
-  «Ajustes → Widget», abre esa lista en la aplicación.
+  «Ajustes → Widget», abre esa lista en la aplicación. También «Editar widget», en su tarjeta.
+- Los botones de cada objetivo quedan junto a su barra, aunque tenga muchos datos debajo.
 
 ## v0.4.0 (1 de enero de 2027)
 

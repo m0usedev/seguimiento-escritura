@@ -813,8 +813,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - Última petición, ya programada: elegir qué datos enseña el widget de cada objetivo. Pasan las pruebas de Rust y de Angular, el estilo y las de `vista/`, con `datos-del-widget.mjs` nueva.
 - En la aplicación real pasan `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria`: 71,6 MB en Sesión, 75,4 en Objetivos y 75,7 con el calendario; la CPU no pasa del 0,12 %. El widget ocupa 257 kB al abrirse, antes 250.
 - Pedido después: el botón «Editar widget» en la tarjeta de cada objetivo, y los botones del widget arriba, junto a la barra, en vez de centrados con los datos. Pasan Angular, el estilo y las de `vista/`.
-- **Falta:** que el usuario suba la rama y pruebe el instalador, y actualizar la descripción de la pull request 11.
-- **Siguiente paso:** el usuario vuelve a subir la rama y prueba el instalador nuevo. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
+- El usuario la probó el 1 de enero de 2027 y dio el visto bueno. La versión ya es la `0.4.1` en todos los archivos.
+- **Siguiente paso:** integrar la pull request 11 en `main`, poner la etiqueta `v0.4.1`, comprobar GitHub Actions, publicar la versión y borrar la rama. Si la etiqueta ya está en GitHub y la versión publicada, esto está hecho y toca el plan de la `v0.4.2`.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
