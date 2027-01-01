@@ -800,7 +800,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 - Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
 - En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main` y sin subir. El plan está aprobado.
-- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo y `vista/calendario-del-widget.mjs`.
+- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo y `vista/calendario-del-widget.mjs`. El widget pasa de 236 a 249 kB.
+- `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - **Siguiente paso:** con el aviso del usuario, las pruebas reales `widget-objetivos` y `memoria`, con la aplicación de desarrollo. Después, la pull request y el instalador para que lo pruebe.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
