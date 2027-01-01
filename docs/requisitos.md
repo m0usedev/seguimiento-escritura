@@ -804,19 +804,18 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
-- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main`, con la pull request 11 abierta.
-- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 250 kB.
+- Publicada: `v0.4.1`, integrada en `main`, con su etiqueta y su instalador en GitHub.
+- En marcha: `v0.4.2`, los logros. Cierra la fase 3. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
+- Orden de trabajo, con lo hecho marcado:
+  - [ ] Meta principal «ninguna», de la base a la pantalla.
+  - [ ] Guardar los logros y sus reglas.
+  - [ ] Prototipo de la ventana y medida de memoria. Si la sesión con el widget y los logros se acerca a 120 MB, se para y se pregunta.
+  - [ ] Ventana, tarjetas, sonido y ajustes.
+  - [ ] Opciones de la plantilla y botón de la sesión.
+  - [ ] Listas en la sesión, el objetivo y el día.
+  - [ ] `docs/fase-3.md`, todas las pruebas de `pruebas-app`, el instalador y la pull request.
+- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
-- Añadido al probarla el usuario: el botón que abre un día en la aplicación y la leyenda de los iconos. Pasan las pruebas de Rust y de Angular, las de `vista/` y `widget-objetivos` en la aplicación real.
-- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`.
-- Última petición, ya programada: elegir qué datos enseña el widget de cada objetivo. Pasan las pruebas de Rust y de Angular, el estilo y las de `vista/`, con `datos-del-widget.mjs` nueva.
-- En la aplicación real pasan `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria`: 71,6 MB en Sesión, 75,4 en Objetivos y 75,7 con el calendario; la CPU no pasa del 0,12 %. El widget ocupa 257 kB al abrirse, antes 250.
-- Pedido después: el botón «Editar widget» en la tarjeta de cada objetivo, y los botones del widget arriba, junto a la barra, en vez de centrados con los datos. Pasan Angular, el estilo y las de `vista/`.
-- El usuario la probó el 1 de enero de 2027 y dio el visto bueno. La versión ya es la `0.4.1` en todos los archivos.
-- **Siguiente paso:** integrar la pull request 11 en `main`, poner la etiqueta `v0.4.1`, comprobar GitHub Actions, publicar la versión y borrar la rama. Si la etiqueta ya está en GitHub y la versión publicada, esto está hecho y toca el plan de la `v0.4.2`.
-- Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
-- Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
 - Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario probó el widget a mano y va bien.
@@ -849,6 +848,15 @@ Decidido para la `v0.4.2`, los logros:
 - **Se configuran** en cada plantilla o sesión a mano: si salen y si suenan. En los ajustes, cuánto duran en la pantalla.
 - **Se desactivan en dos sitios.** En los ajustes, para todas las sesiones, por encima de lo que diga la plantilla. En la vista Sesión del widget y en la barra de la ventana principal, con un botón que vale solo para la sesión abierta, también si se interrumpe y se continúa. No cambia ni la plantilla ni los ajustes.
 - **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día.
+- **Con los objetivos** salta al completar lo de hoy y al llegar a la meta, la total o la del periodo. Si son lo mismo, como en un diario, una sola vez. Una cuota de cero no cuenta.
+- **Solo por lo hecho en una sesión:** mientras se escribe, al finalizarla o al guardar su resumen. Las palabras añadidas a mano y las correcciones no crean logros ni quitan los que ya hay. Lo que ya estaba cumplido al empezar tampoco salta.
+- **Dónde salen:** en la esquina que se elija en los ajustes; de fábrica, abajo a la derecha. En el monitor en el que se está escribiendo.
+- **Si coinciden varios,** se apilan hasta tres y los demás esperan un hueco. Se descartó enseñarlos de uno en uno.
+- **Con los datos ofuscados** salen sin cifras. Se guardan con ellas.
+- **Duran** 5 segundos de fábrica, y se puede elegir de 2 a 30. De fábrica salen y suenan en todas las plantillas.
+- **Suenan** con el volumen del widget, y el ajuste «Hitos» de sus sonidos pasa a ser «Logros». Callan si suena a la vez una alarma. Varios juntos suenan una vez.
+- **Con la meta principal «ninguna»** no hay barra, la sesión no se interrumpe y lo ofuscado sigue así hasta enseñarlo a mano o finalizar.
+- **Las metas de las sesiones antiguas** también salen en las listas. Sus hitos no se guardaron y no se pueden recuperar.
 - **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
 
 ### Cómo empezar
