@@ -793,14 +793,13 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Publicada: `v0.3.6`. En marcha: `v0.4.0`, en la rama `fase-3-widgets-de-objetivos`, todavía sin subir a GitHub.
-- Hecho: todo lo de la `v0.4.0`. El usuario la ha probado y pidió dos cambios, ya hechos: que abrir un objetivo desde el widget baje hasta su tarjeta con la ventana recién abierta, y que el candado esté siempre.
-- Comprobado con esos cambios: Rust, Angular, estilo y `widget-objetivos` en la aplicación real. De tres pasadas, en la primera falló «se arrastra desde una barra» (se movió menos de lo esperado) y las otras dos salieron enteras. No se sabe la causa; puede que se tocara el ratón. Si vuelve a pasar, hay que mirarlo.
-- Instalador generado con todo: `target/release/bundle/nsis/Seguimiento de escritura_0.3.6_x64-setup.exe`. Sale con el número `0.3.6` porque la versión se sube al cerrar.
-- **Espera al usuario:** que lo pruebe y dé el visto bueno.
-- Falta después, por orden:
-  1. Que el usuario suba la rama, porque `git push` está denegado a Claude: `git push -u origin fase-3-widgets-de-objetivos`.
-  2. Cerrar la `v0.4.0` como dice «Cerrar una fase» en `CLAUDE.md`, empezando por la pull request.
+- Última publicada: `v0.3.6`. Cerrándose: `v0.4.0`, en la rama `fase-3-widgets-de-objetivos`. El usuario la probó y dio el visto bueno el 1 de enero. La versión ya está puesta en los archivos.
+- Falta para publicarla, por orden. Lo que es `git push` lo hace el usuario, porque está denegado a Claude:
+  1. El usuario sube la rama: `git push -u origin fase-3-widgets-de-objetivos`.
+  2. Pull request, e integrarla en `main` cuando GitHub Actions termine bien.
+  3. Crear la etiqueta `v0.4.0` en `main`. La sube el usuario: `git push origin v0.4.0`.
+  4. Comprobar el borrador que deja GitHub Actions, publicarlo y borrar la rama.
+- Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario lo probó a mano y va bien.
 - Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`.
 
 Decidido para la `v0.4.0`:

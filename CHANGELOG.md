@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.4.0 (sin publicar)
+## v0.4.0 (1 de enero de 2027)
 
 Objetivos en el widget.
 
