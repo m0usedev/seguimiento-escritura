@@ -3,7 +3,7 @@
 Aplicación de escritorio para Windows 11 que mide cuánto escribes y cuánto tiempo le
 dedicas. Funciona sin internet y guarda los datos solo en tu ordenador.
 
-**Estado:** fase 3, objetivos y widget. Cada sesión mide tiempo y palabras, se
+**Estado:** fase 3 terminada: objetivos, widget y logros. Cada sesión mide tiempo y palabras, se
 pausa sola al salir de la aplicación de escritura y puede tener metas con alarma. Un widget
 pegado al escritorio la maneja y enseña los objetivos, y una ventana reúne objetivos, sesiones,
 plantillas, proyectos, papelera y ajustes. Los objetivos dicen cuánto te toca cada día y si
