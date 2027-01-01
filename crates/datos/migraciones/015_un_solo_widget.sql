@@ -15,5 +15,6 @@ SELECT 1, id, row_number() OVER (ORDER BY id)
  WHERE archivado = 0 AND borrado_en IS NULL
    AND NOT EXISTS (SELECT 1 FROM widget_objetivo);
 
--- Al borrar un widget se borra también su lista
+-- Primero sus listas: al actualizar, SQLite no borra en cadena
+DELETE FROM widget_objetivo WHERE widget_id <> 1;
 DELETE FROM widget WHERE tipo <> 'sesion';

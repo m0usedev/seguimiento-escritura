@@ -368,7 +368,8 @@ pub(crate) mod pruebas {
         ];
         for (elegidos, esperado) in casos {
             let conexion = Connection::open_in_memory().unwrap();
-            conexion.execute_batch("PRAGMA foreign_keys = ON").unwrap();
+            // Como al actualizar de verdad: borrar un widget no borra solo su lista.
+            conexion.execute_batch("PRAGMA foreign_keys = OFF").unwrap();
             for migracion in &MIGRACIONES[..14] {
                 conexion.execute_batch(migracion).unwrap();
             }
@@ -396,6 +397,7 @@ pub(crate) mod pruebas {
             }
 
             conexion.execute_batch(MIGRACIONES[14]).unwrap();
+            comprobar_relaciones(&conexion).unwrap();
             let leer = |consulta: &str| -> Vec<i64> {
                 let mut consulta = conexion.prepare(consulta).unwrap();
                 let filas = consulta.query_map([], |fila| fila.get(0)).unwrap();
