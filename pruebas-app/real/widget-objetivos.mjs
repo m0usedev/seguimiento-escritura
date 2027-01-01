@@ -1,6 +1,7 @@
-// Widgets de objetivos: crearlos, apilarlos, arrastrarlos, quitarlos, empezar con la cuota, ofuscar, el resumen y volver a abrir.
+// El widget y sus dos vistas: elegir y ordenar objetivos, arrastrarlo, el candado, empezar con la cuota, ofuscar, el resumen y volver a abrir.
 import {
   bd,
+  fuera,
   dormir,
   abrir,
   conectar,
@@ -8,13 +9,12 @@ import {
   ordena,
   comprueba,
   limpia,
+  verVista,
   PREF,
   ejecutar,
   matar,
-  medir,
   proceso,
   pid,
-  di,
   aqui,
 } from './comun.mjs';
 import path from 'node:path';
@@ -45,16 +45,37 @@ const ficha = (x) => ({
   formato: 'ambos',
   ...x,
 });
-const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 await ejecutar(async () => {
-  let w, p, sesion;
-  /** Los widgets que se ven, de arriba abajo. */
-  const todas = async () =>
-    JSON.parse(await sitio.pedir('todas|' + pid())).sort((a, b) => a.x - b.x || a.y - b.y);
+  let w, p, sesion, antes;
+  const donde = async () => JSON.parse(await sitio.pedir('donde|' + pid()));
+  /** La vista que se ve, según la pestaña elegida. */
+  const vista = (c) =>
+    c.ev(
+      `document.querySelector('app-vista-objetivos')?'Objetivos':document.querySelector('app-vista-sesion')?'Sesión':''`,
+    );
+  const sesionAhora = () => ordena(w, 'consultar_sesion');
+  const pulsa = (nombre) =>
+    w.ev(
+      `(()=>{const b=document.querySelector('button[aria-label=${JSON.stringify(nombre)}]');if(!b||b.disabled)return b?'desactivado':'no está';b.click();return 'pulsado'})()`,
+    );
+  /** Arrastra el widget desde el centro de una de sus piezas. */
+  const arrastra = async (selector, x, y) => {
+    const a = await donde();
+    const punto = await w.ev(
+      `(r=>[(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio].map(Math.round).join('|'))(document.querySelector('${selector}').getBoundingClientRect())`,
+    );
+    const r = await sitio.pedir(`arrastra|${pid()}|${punto}|${x}|${y}`);
+    await dormir(500);
+    const b = await donde();
+    return [r, b.x - a.x, b.y - a.y];
+  };
+  const seMueve = ([r, x, y]) => r === 'ok' && Math.abs(x - 150) < 8 && Math.abs(y - 90) < 8;
+  const cabe = () =>
+    w.ev(
+      `(()=>{const c=document.querySelector('.cuerpo');return c.scrollHeight<=c.clientHeight})()`,
+    );
   const quitarLosDePrueba = async (c) => {
-    for (const x of (await ordena(c, 'listar_widgets')).filter((x) => !x.de_sesion))
-      await ordena(c, 'borrar_widget', { id: x.id });
     for (const o of (await ordena(c, 'listar_objetivos')).filter((o) => /^E2E/.test(o.nombre))) {
       await ordena(c, 'borrar', { tipo: 'objetivo', id: o.id });
       await ordena(c, 'eliminar', { tipo: 'objetivo', id: o.id });
@@ -66,6 +87,7 @@ await ejecutar(async () => {
     await dormir(1200);
     const { proyecto } = await limpia(w);
     await quitarLosDePrueba(w);
+    antes = (await ordena(w, 'objetivos_para_elegir')).filter((o) => o.elegido).map((o) => o.id);
     await ordena(w, 'guardar_preferencias', { preferencias: PREF });
     await ordena(w, 'elegir_proyecto', { id: proyecto });
     const h = (await ordena(w, 'listar_aplicaciones')).find((a) =>
@@ -83,159 +105,149 @@ await ejecutar(async () => {
       }),
     });
     await ordena(w, 'guardar_objetivo', { id: null, ficha: ficha({ nombre: 'E2E sin plazo' }) });
-    const deE2E = async () =>
-      (await ordena(w, 'listar_objetivos')).filter((o) => /^E2E/.test(o.nombre));
-    const novela = (await deE2E()).find((o) => o.nombre === 'E2E novela');
-    const suelto = (await deE2E()).find((o) => o.nombre === 'E2E sin plazo');
+    const deE2E = (await ordena(w, 'listar_objetivos')).filter((o) => /^E2E/.test(o.nombre));
+    const novela = deE2E.find((o) => o.nombre === 'E2E novela');
+    const suelto = deE2E.find((o) => o.nombre === 'E2E sin plazo');
     comprueba('la cuota de hoy es de 20', Math.round(novela.situacion.cuota?.cantidad) === 20, [
       novela.situacion.cuota,
     ]);
 
-    // Dos, apilados con el de la sesión
-    await ordena(w, 'elegir_lugar_widget', { id: 1, cuadro: 'arriba_izquierda', monitor: null });
-    const uno = await ordena(w, 'crear_widget', { objetivos: [novela.id, suelto.id] });
-    const dos = await ordena(w, 'crear_widget', { objetivos: [suelto.id] });
-    let a = await conectar(uno);
-    let b = await conectar(dos);
-    await dormir(1500);
-    const escala = await w.ev('devicePixelRatio');
-    const apilados = (ventanas) =>
-      ventanas.every(
-        (v, i) =>
-          v.x === ventanas[0].x &&
-          (!i || Math.abs(v.y - ventanas[i - 1].y - ventanas[i - 1].alto - 12 * escala) <= 1),
-      );
-    const alPrincipio = await todas();
-    comprueba(
-      'los tres se apilan',
-      alPrincipio.length === 3 && apilados(alPrincipio),
-      JSON.stringify(alPrincipio),
-    );
-    const cabe = (c) =>
-      c.ev(
-        `(()=>{const l=document.querySelector('.lista');return [l.scrollHeight-l.clientHeight,innerHeight]})()`,
-      );
-    const [ca, cb] = [await cabe(a), await cabe(b)];
-    comprueba('cada ventana mide lo que sus barras', ca[0] === 0 && cb[0] === 0 && ca[1] > cb[1], [
-      ca,
-      cb,
-    ]);
-    comprueba(
-      'cada uno enseña los suyos',
-      /E2E novela.*Hoy te quedan 20 palabras.*E2E sin plazo/.test(await a.texto()) &&
-        !/novela/.test(await b.texto()),
-      await a.texto(),
-    );
-    await a.foto('w40-dos.png');
-    await b.foto('w40-uno.png');
-
-    // Uno se arrastra: los demás siguen en su sitio
-    await ordena(b, 'fijar_widget', { fijado: true });
-    await dormir(300);
-    const ultimo = alPrincipio[2];
-    const r = await sitio.pedir(
-      `desde|${pid()}|${ultimo.x + Math.round(60 * escala)}|${ultimo.y + Math.round(22 * escala)}|400|60`,
-    );
+    // Elegir y ordenar
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'abajo_derecha', monitor: null });
+    await verVista(w, 'Objetivos');
+    comprueba('uno nuevo no aparece solo', !/E2E/.test(await w.texto()));
+    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [] });
     await dormir(500);
-    const trasArrastrar = await todas();
-    const movido = trasArrastrar.find((v) => Math.abs(v.x - ultimo.x - 400) < 8);
-    comprueba(
-      'se arrastra él solo',
-      r === 'ok' && !!movido && igual(trasArrastrar.slice(0, 2), alPrincipio.slice(0, 2)),
-      JSON.stringify([r, trasArrastrar]),
+    const vacio = await donde();
+    await w.foto('w40-vacio.png');
+    comprueba('sin objetivos, ofrece elegirlos', (await w.boton('Elegir objetivos')) === 'pulsado');
+    await dormir(500);
+    await w.ev(
+      `void [...document.querySelectorAll('app-elegir-objetivos li')].filter(l=>/E2E/.test(l.textContent)).forEach(l=>l.querySelector('input').click())`,
     );
-    comprueba(
-      'la chincheta es solo suya',
-      igual(
-        bd('select fijado from widget order by id').map((x) => x.fijado),
-        [0, 0, 1],
-      ),
+    await dormir(700);
+    const elegidos = () =>
+      bd('select objetivo_id from widget_objetivo order by orden').map((x) => x.objetivo_id);
+    comprueba('se guardan al marcarlos', elegidos().length === 2, elegidos());
+    const primero = elegidos()[0];
+    await w.ev(
+      `void document.querySelector('app-elegir-objetivos .asa').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))`,
     );
-    await ordena(b, 'fijar_widget', { fijado: false });
+    await dormir(700);
+    comprueba('y al ordenarlos', elegidos()[1] === primero, elegidos());
+    await w.foto('w40-elegir.png');
+    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [novela.id, suelto.id] });
+    await pulsa('Elegir objetivos');
+    await dormir(700);
+    comprueba(
+      'enseña los suyos en ese orden',
+      /E2E novela.*Hoy te quedan 20 palabras.*E2E sin plazo/.test(await w.texto()),
+      await w.texto(),
+    );
+    await w.foto('w40-objetivos.png');
+    const dos = await donde();
+    comprueba(
+      'la ventana crece con ellos sin separarse de su esquina',
+      dos.alto > vacio.alto &&
+        Math.abs(dos.y + dos.alto - vacio.y - vacio.alto) <= 2 &&
+        (await cabe()),
+      JSON.stringify([vacio, dos]),
+    );
 
-    // La ✕ de uno, y ocultar y mostrar todos
-    ordena(a, 'quitar_widget').catch(() => {});
-    a.cerrar();
-    await dormir(1200);
+    // Arrastrar desde una barra, y el candado
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'centro', monitor: null });
+    await ordena(w, 'fijar_widget', { fijado: true });
+    await dormir(400);
+    let m = await arrastra('app-barra-objetivo', 150, 90);
+    comprueba('se arrastra desde una barra', seMueve(m), m);
+    await ordena(w, 'guardar_preferencias', { preferencias: { ...PREF, bloquear_widget: true } });
+    await dormir(400);
+    m = await arrastra('app-barra-objetivo', 150, 90);
+    comprueba('bloqueado no se mueve', m[1] === 0 && m[2] === 0, m);
+    await w.foto('w40-bloqueado.png');
+    await w.ev(`document.querySelector('.candado').click()`);
+    await dormir(500);
+    m = await arrastra('app-barra-objetivo', 150, 90);
     comprueba(
-      'la ✕ quita solo el suyo',
-      igual(await ordena(w, 'consultar_widget'), ['widget', `widget-${dos}`]) &&
-        (await todas()).length === 2,
+      'el candado lo desbloquea y se va',
+      seMueve(m) && !(await w.ev(`!!document.querySelector('.candado')`)),
+      m,
     );
+    await ordena(w, 'fijar_widget', { fijado: false });
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'arriba_izquierda', monitor: null });
+
+    // Abrir lleva a la tarjeta
     await ordena(w, 'abrir_principal');
     p = await conectar(true);
     await dormir(1200);
-    w.cerrar();
-    b.cerrar();
-    await p.boton('Ocultar widgets');
-    await dormir(1200);
-    comprueba('el botón los oculta todos', !(await ordena(p, 'consultar_widget')).length);
-    await p.boton('Mostrar widgets');
-    w = await conectar(false);
-    a = await conectar(uno);
-    b = await conectar(dos);
-    await dormir(1800);
-    const otraVez = await todas();
-    comprueba(
-      'y los muestra todos, el arrastrado donde se dejó',
-      otraVez.length === 3 && !!otraVez.find((v) => v.x === movido?.x && v.y === movido?.y),
-      JSON.stringify(otraVez),
-    );
-
-    // Abrir y elegir llevan a su sitio
-    const pulsa = (c, nombre) =>
-      c.ev(
-        `(()=>{const b=document.querySelector('button[aria-label=${JSON.stringify(nombre)}]');if(!b||b.disabled)return b?'desactivado':'no está';b.click();return 'pulsado'})()`,
-      );
-    await pulsa(a, 'Abrir «E2E novela» en la aplicación');
+    await pulsa('Abrir «E2E novela» en la aplicación');
     await dormir(900);
     comprueba(
       'abrir lleva a su tarjeta',
       (await p.ev(`document.activeElement.getAttribute('data-tarjeta')`)) === String(novela.id),
     );
-    await p.foto('w40-tarjeta.png');
 
     // Empezar con la cuota
     await hoja.pedir('delante');
-    const pulsado = await pulsa(a, 'Empezar «E2E novela» con lo que queda para hoy');
+    const pulsado = await pulsa('Empezar «E2E novela» con lo que queda para hoy');
     await dormir(900);
-    let s = await ordena(w, 'consultar_sesion');
+    let s = await sesionAhora();
     sesion = s.numero;
-    comprueba('empieza una sesión', pulsado === 'pulsado' && s.situacion !== 'ninguna', [
-      pulsado,
-      s.situacion,
-    ]);
+    comprueba(
+      'empieza una sesión y pasa a su vista',
+      pulsado === 'pulsado' && s.situacion !== 'ninguna' && (await vista(w)) === 'Sesión',
+      [pulsado, s.situacion, await vista(w)],
+    );
     const meta = bd(`select * from sesion where id=${sesion}`)[0];
-    comprueba('con 20 palabras de meta', meta.meta_palabras === 20, [
-      meta.meta_palabras,
-      meta.meta_minutos,
+    comprueba('con 20 palabras de meta', meta.meta_palabras === 20, meta.meta_palabras);
+    await hoja.pedir('delante');
+    await dormir(400);
+    await verVista(w, 'Objetivos');
+    s = await sesionAhora();
+    comprueba('cambiar de vista no la pausa', s.contando && (await vista(w)) === 'Objetivos', [
+      s.situacion,
     ]);
     comprueba(
       'mientras, no se puede empezar otra',
-      (await pulsa(a, 'Empezar «E2E novela» con lo que queda para hoy')) === 'desactivado',
+      (await pulsa('Empezar «E2E novela» con lo que queda para hoy')) === 'desactivado',
     );
-    await hoja.pedir('delante');
     await hoja.pedir('teclas|8|aa ');
     await dormir(11500);
     comprueba(
       'la barra avanza sola al escribir',
-      /8 de 100 palabras.*Hoy te quedan 12 palabras/.test(await a.texto()),
-      await a.texto(),
+      /8 de 100 palabras.*Hoy te quedan 12 palabras/.test(await w.texto()),
+      await w.texto(),
     );
-
-    // Ofuscada: solo el objetivo en el que cuenta. En los dos cuenta, porque uno es de todo
+    comprueba(
+      'la pestaña dice cuánto se lleva',
+      /^\d+:\d\d$/.test(await w.ev(`document.querySelector('.lleva')?.textContent.trim()`)),
+    );
+    await w.foto('w40-con-sesion.png');
     await ordena(w, 'ofuscar_sesion', { ofuscar: true });
     await dormir(400);
     comprueba(
-      'ofuscada, tapa las barras y las cifras',
-      (await a.ev(`document.querySelectorAll('.tapada').length`)) === 2 &&
-        (await a.ev(`document.querySelectorAll('.datos.ofuscado').length`)) === 2,
+      'ofuscada, tapa las barras, las cifras y el tiempo',
+      (await w.ev(
+        `['.tapada','.datos.ofuscado','.lleva'].map(x=>document.querySelectorAll(x).length).join()`,
+      )) === '2,2,0',
     );
-    await a.foto('w40-ofuscado.png');
+    await w.foto('w40-ofuscado.png');
     await ordena(w, 'ofuscar_sesion', { ofuscar: false });
-    di('con tres widgets y sesión:', await medir('sesion', 15));
 
-    // El resumen dice lo que falta
+    // Estar en otra ventana más que el margen la pausa, mires la vista que mires
+    await verVista(w, 'Objetivos');
+    await fuera.pedir('delante');
+    await dormir(1000);
+    for (let i = 0; i < 40 && (await sesionAhora()).situacion === 'activa'; i++) await dormir(1000);
+    s = await sesionAhora();
+    comprueba(
+      'pasado el margen se pausa, sin cambiar de vista',
+      s.situacion === 'en_pausa' && (await vista(w)) === 'Objetivos',
+      [s.situacion, s.pausa],
+    );
+
+    // El resumen dice lo que falta, y al cerrarlo vuelve a los objetivos
+    await verVista(w);
     await ordena(w, 'abrir_resumen');
     await dormir(4500);
     comprueba(
@@ -243,40 +255,31 @@ await ejecutar(async () => {
       /E2E novela: quedan 12 palabras para hoy/.test(await p.texto()),
       (await p.texto()).slice(0, 300),
     );
-    await p.foto('w40-resumen.png');
     await ordena(w, 'cerrar_resumen', {
       cierre: { nota: '', etiquetas: [], total: null, campos: [] },
     });
+    await dormir(700);
+    comprueba('al cerrarlo vuelve a los objetivos', (await vista(w)) === 'Objetivos');
     await p.ev(`document.querySelector('[data-apartado=ajustes]').click()`);
     await dormir(900);
-    await p.ev(`document.querySelector('app-widgets').scrollIntoView()`);
+    await p.ev(`document.querySelector('app-ajustes-widget').scrollIntoView()`);
     await dormir(300);
     await p.foto('w40-ajustes.png');
 
-    // Al volver a abrir, todos en su cuadro
+    // Al volver a abrir
+    const alPrincipio = await donde();
     w.cerrar();
-    a.cerrar();
-    b.cerrar();
     p.cerrar();
-    p = null;
     await matar();
     abrir();
     w = await conectar(false);
-    await conectar(uno);
-    await conectar(dos);
     await dormir(1800);
-    const alVolver = await todas();
+    const alVolver = await donde();
     comprueba(
-      'al volver a abrir, cada uno en su cuadro',
-      igual(alVolver, alPrincipio),
-      JSON.stringify(alVolver),
+      'al volver a abrir, los objetivos y en el mismo cuadro',
+      JSON.stringify(alVolver) === JSON.stringify(alPrincipio) && (await vista(w)) === 'Objetivos',
+      JSON.stringify([alPrincipio, alVolver]),
     );
-    // Sin sus objetivos, el widget lleva a elegirlos
-    await ordena(w, 'cambiar_widget', { id: dos, objetivos: [] });
-    b = await conectar(dos);
-    await dormir(600);
-    comprueba('sin objetivos, ofrece elegirlos', /Elegir objetivos/.test(await b.texto()));
-    await b.foto('w40-vacio.png');
   } finally {
     if (w) {
       await limpia(w);
@@ -285,11 +288,7 @@ await ejecutar(async () => {
         await ordena(w, 'eliminar', { tipo: 'sesion', id: sesion });
       }
       await quitarLosDePrueba(w);
-      await dormir(900);
-      comprueba(
-        'al borrarlos queda solo el de la sesión',
-        igual(await ordena(w, 'consultar_widget'), ['widget']),
-      );
+      if (antes) await ordena(w, 'elegir_objetivos_del_widget', { objetivos: antes });
     }
     sitio.p.kill();
   }

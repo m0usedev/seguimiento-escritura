@@ -58,7 +58,7 @@ await ejecutar(async () => {
   await dormir(400);
   const n = await w.ev(`document.querySelector('select.plantilla').options.length`);
   comprueba('el desplegable trae todas', n === (await suyas()).length + 1, n);
-  di('clic', await z.pedir(`toca|${app.pid}|50|30`));
+  di('clic', await z.pedir(`toca|${app.pid}|50|22`));
   await dormir(700);
   await z.pedir(`captura|${app.pid}|c-abierto.png`);
   for (let i = 0; i < n - 1; i++) await z.pedir(`tecla|${app.pid}|40`);

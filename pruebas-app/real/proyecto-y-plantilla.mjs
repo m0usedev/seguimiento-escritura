@@ -64,7 +64,7 @@ await ejecutar(async () => {
   await p.foto('o-principal.png');
   await w.foto(`o-widget.png`);
   // con ratón, en el widget
-  await z(`toca|${app.pid}|20|11`);
+  await z(`toca|${app.pid}|20|8`);
   await dormir(600);
   comprueba(
     'el desplegable se abre y no se elige nada sin querer',

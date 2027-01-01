@@ -33,7 +33,7 @@ await ejecutar(async () => {
         await ordena(w, 'guardar_preferencias', { preferencias: { ...PREF, ...p } });
         await dormir(500);
       };
-    await ordena(w, 'elegir_lugar_widget', { id: 1, cuadro: 'centro', monitor: null });
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'centro', monitor: null });
     await ordena(w, 'fijar_widget', { fijado: true });
     await dormir(400);
     await raton(-60, -60);
@@ -62,8 +62,13 @@ await ejecutar(async () => {
     const s = await w.ev(
       `(()=>{const s=document.querySelector('select.proyecto');s.focus();s.showPicker?.();return s.matches(':open')})()`,
     );
-    await raton(90, 120);
-    comprueba('con el desplegable abierto no se apaga', (await op()) === '0.8', [s, await op()]);
+    const enLaLista = await raton(90, 120);
+    comprueba('con el desplegable abierto no se apaga', (await op()) === '0.8', [
+      s,
+      enLaLista,
+      await op(),
+      await w.ev(`[...document.querySelectorAll(':hover')].map(x=>x.tagName).join('>')`),
+    ]);
     await raton(-60, -60);
     await pon({});
     const e = [await op()];
@@ -80,7 +85,7 @@ await ejecutar(async () => {
     di((await medir('sesion', 10)).slice(0, 170));
     await pon({});
     await ordena(w, 'fijar_widget', { fijado: false });
-    await ordena(w, 'elegir_lugar_widget', { id: 1, cuadro: 'arriba_izquierda', monitor: null });
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'arriba_izquierda', monitor: null });
   } finally {
     sitio.p.kill();
   }

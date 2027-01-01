@@ -61,7 +61,7 @@ await ejecutar(async () => {
   for (let vez = 1; vez <= 5; vez++) {
     await ordena(w, 'elegir_plantilla', { id: null });
     await dormir(500);
-    await z.pedir(`toca|${app.pid}|50|30`);
+    await z.pedir(`toca|${app.pid}|50|22`);
     await dormir(250);
     const a = await w.ev(
       `[document.querySelector('select.plantilla').matches(':open'),document.hasFocus()]`,

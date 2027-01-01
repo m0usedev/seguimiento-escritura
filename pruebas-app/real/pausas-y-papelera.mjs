@@ -121,7 +121,7 @@ await ejecutar(async () => {
   const m1 = await medida(w);
   comprueba(
     'el widget crece con el zoom y todo cabe',
-    Math.abs(m1[0] - 280) <= 1 && Math.abs(m1[1] - 216) <= 1 && m1[4] > m0[4] * 1.4,
+    Math.abs(m1[0] - 280) <= 1 && Math.abs(m1[1] - m0[1]) <= 1 && m1[4] > m0[4] * 1.4,
     JSON.stringify([m0, m1]),
   );
   di('principal', await medida(p));

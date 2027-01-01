@@ -7,6 +7,7 @@ import {
   ordena,
   comprueba,
   limpia,
+  verVista,
   PREF,
   ejecutar,
   pid,
@@ -46,7 +47,7 @@ await ejecutar(async () => {
     );
     await limpia(w);
     await ordena(w, 'guardar_preferencias', { preferencias: PREF });
-    const v = await ordena(w, 'consultar_lugar_widget', { id: 1 });
+    const v = await ordena(w, 'consultar_lugar_widget');
     comprueba(
       've los mismos monitores que Windows',
       v.monitores.length === mons.length &&
@@ -68,10 +69,12 @@ await ejecutar(async () => {
       abajo: [1, 2],
       abajo_derecha: [2, 2],
     };
+    // El alto depende de lo que enseña el widget. En esta prueba no cambia
+    const alto = await w.ev('innerHeight');
     const espera = (m, c, z = 1) => {
       const e = m.dpi / 96,
         an = Math.round(280 * z * e),
-        al = Math.round(216 * z * e),
+        al = Math.round(alto * z * e),
         g = Math.round(40 * e),
         f = (p, l, t, k) =>
           k === 0 ? p + g : k === 1 ? p + Math.trunc((l - t) / 2) : p + l - t - g;
@@ -81,7 +84,7 @@ await ejecutar(async () => {
     const casi = (a, b) =>
       a && ['x', 'y', 'ancho', 'alto'].every((k) => Math.abs(a[k] - b[k]) <= 2);
     const elige = async (c, id) => {
-      const r = await ordena(w, 'elegir_lugar_widget', { id: 1, cuadro: c, monitor: id });
+      const r = await ordena(w, 'elegir_lugar_widget', { cuadro: c, monitor: id });
       if (r !== 'hecho') di(r);
       await dormir(350);
       return donde();
@@ -139,7 +142,7 @@ await ejecutar(async () => {
       Math.abs(m.movido[0] + 150) < 8 && Math.abs(m.movido[1] + 90) < 8,
       JSON.stringify([m.r, m.movido]),
     );
-    const fila = () => bd('select * from widget where id = 1')[0];
+    const fila = () => bd('select * from widget')[0];
     comprueba(
       'se apunta dónde, sin cambiar el cuadro',
       fila().cuadro === 'centro' &&
@@ -161,6 +164,7 @@ await ejecutar(async () => {
     await ordena2('mostrar');
     w = await conectar(false);
     await dormir(1200);
+    await verVista(w);
     comprueba(
       'al quitarlo y mostrarlo sigue donde se soltó',
       casi(await donde(), m.b),
@@ -183,6 +187,7 @@ await ejecutar(async () => {
     abrir();
     w = await conectar(false);
     await dormir(1200);
+    await verVista(w);
     comprueba(
       'al volver a abrir, en su cuadro',
       casi(await donde(), espera(ox, 'centro')),
@@ -197,6 +202,7 @@ await ejecutar(async () => {
     abrir();
     w = await conectar(false);
     await dormir(1200);
+    await verVista(w);
     comprueba(
       '«Donde lo dejé» vuelve al último sitio',
       casi(await donde(), q.b) && q.movido[0] < -150,

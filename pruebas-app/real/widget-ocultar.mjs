@@ -35,25 +35,25 @@ await ejecutar(async () => {
   const dice = () => p.ev(`document.querySelector('.al-pie + button').textContent.trim()`);
   comprueba(
     'con el widget puesto ofrece ocultarlo',
-    (await dice()) === 'Ocultar widgets',
+    (await dice()) === 'Ocultar widget',
     await dice(),
   );
   await p.foto('b-lateral.png');
   w.cerrar();
-  await p.boton('Ocultar widgets');
+  await p.boton('Ocultar widget');
   await dormir(700);
   comprueba(
     'lo oculta',
-    !(await ver()).widget && (await dice()) === 'Mostrar widgets',
+    !(await ver()).widget && (await dice()) === 'Mostrar widget',
     await dice(),
   );
-  await p.boton('Mostrar widgets');
+  await p.boton('Mostrar widget');
   w = await conectar(false);
   await dormir(1200);
   let s = await ver();
   comprueba(
     'lo muestra delante',
-    s.widget && s.abajo === 'WIDGET' && (await dice()) === 'Ocultar widgets',
+    s.widget && s.abajo === 'WIDGET' && (await dice()) === 'Ocultar widget',
     JSON.stringify([s.foco, s.abajo]),
   );
   await hoja.pedir('delante');
@@ -62,7 +62,7 @@ await ejecutar(async () => {
   di('al ir a otra ventana:', s.abajo);
   ordena(w, 'quitar_widget').catch(() => {});
   await dormir(700);
-  comprueba('si se quita con su ✕, el botón se entera', (await dice()) === 'Mostrar widgets');
+  comprueba('si se quita con su ✕, el botón se entera', (await dice()) === 'Mostrar widget');
   w.cerrar();
   p0.kill();
 });

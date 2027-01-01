@@ -49,7 +49,7 @@ await ejecutar(async () => {
   await dormir(400);
   await z(`captura|${app.pid}|${aqui}/s-widget.png`);
   await espia(w);
-  await z(`toca|${app.pid}|50|30`);
+  await z(`toca|${app.pid}|50|22`);
   await dormir(600);
   const a = await toma(w);
   comprueba(

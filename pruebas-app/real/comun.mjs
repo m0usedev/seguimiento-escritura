@@ -33,24 +33,23 @@ const paginas = async () => {
     return [];
   }
 };
-/** Con `true`, la principal; con `false`, el widget de la sesión; con un número, ese widget. */
-async function pagina(cual) {
-  const ventana = cual === true ? '#principal' : cual === false ? '#widget' : `#widget-${cual}`;
+async function pagina(principal) {
   for (let i = 0; i < 60; i++) {
-    const p = (await paginas()).find((p) => p.url.endsWith(ventana));
+    const p = (await paginas()).find((p) => p.url.includes('#principal') === principal);
     if (p) return p;
     await dormir(250);
   }
+  const { execFileSync } = await import('node:child_process');
   console.log(
     'sin página',
-    ventana,
+    principal,
     app.exitCode,
     JSON.stringify((await paginas()).map((p) => p.url)),
   );
-  throw Error('sin página ' + ventana);
+  throw Error('sin página ' + principal);
 }
-async function conectar(cual) {
-  const p = await pagina(cual);
+async function conectar(principal) {
+  const p = await pagina(principal);
   const c = new WebSocket(p.webSocketDebuggerUrl);
   await new Promise((o) => (c.onopen = o));
   let id = 0;
@@ -160,7 +159,14 @@ const medir = (sit, seg) =>
       ),
     );
   });
-/* Deja la base de desarrollo sin sesión abierta y devuelve proyecto y aplicación de prueba */
+/** Pone el widget en la vista con ese nombre, «Sesión» si no se dice. En la principal no hace nada. */
+export const verVista = async (c, nombre = 'Sesión') => {
+  await c.ev(
+    `void [...document.querySelectorAll('app-widget nav button')].find(b=>b.textContent.includes('${nombre}'))?.click()`,
+  );
+  await dormir(500);
+};
+/* Deja la base de desarrollo sin sesión abierta y el widget en la vista de la sesión, y devuelve proyecto y aplicación de prueba */
 async function limpia(c) {
   let v = await ordena(c, 'consultar_sesion');
   if (v.situacion === 'interrumpida' || (v.situacion === 'resumen' && v.fin_editable))
@@ -169,6 +175,8 @@ async function limpia(c) {
   await ordena(c, 'cerrar_resumen', {
     cierre: { nota: '', etiquetas: [], total: null, campos: [] },
   });
+  await dormir(200);
+  await verVista(c);
   let apps = await ordena(c, 'listar_aplicaciones');
   let h = apps.find((a) => a.ejecutable.toLowerCase() === 'hoja.exe');
   if (!h) {
