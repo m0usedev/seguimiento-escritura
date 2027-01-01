@@ -2,19 +2,22 @@
 
 ## v0.4.0 (sin publicar)
 
-Widgets de objetivos.
+Objetivos en el widget.
 
-- Pon en el escritorio los widgets de objetivos que quieras. En «Ajustes → Widgets» eliges qué
-  objetivos enseña cada uno y dónde aparece. Los que coinciden en el mismo sitio se apilan.
+- El widget tiene dos vistas, «Objetivos» y «Sesión», y dos pestañas abajo para cambiar. Se abre en
+  los objetivos, pasa solo a la sesión al empezarla y vuelve al cerrar el resumen. Cambiar de vista
+  no pausa nada.
 - Cada barra dice cómo vas y lo que te queda hoy, avanza sola mientras escribes y tiene un botón
   para ir al objetivo y otro para empezar.
+- Tú eliges qué objetivos salen y en qué orden, con el lápiz del widget o en «Ajustes → Widget».
 - «Empezar», en el widget y en la tarjeta del objetivo, abre una sesión con lo que te queda para
   hoy, en su proyecto y con su plantilla.
 - El resumen de la sesión dice lo que falta hoy en cada uno de sus objetivos.
-- Cada widget tiene su chincheta y su ✕. «Mostrar widgets» y «Ocultar widgets», en la aplicación y
-  en el icono junto al reloj, valen para todos.
 - Al ofuscar una sesión se tapan también las barras de los objetivos en los que cuenta.
-- Los widgets gastan bastante menos memoria: tres, menos que antes uno.
+- El widget se arrastra desde cualquier parte que no sea un botón. Si está bloqueado lo dice con un
+  candado, que lo desbloquea.
+- El widget recuerda la chincheta y gasta menos memoria: 74 MB, cuando antes eran 101.
+- Con la opacidad al pasar el ratón activada, el widget ya no se apaga al elegir en una lista.
 
 ## v0.3.6 (30 de diciembre de 2026)
 
