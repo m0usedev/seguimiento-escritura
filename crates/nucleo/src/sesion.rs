@@ -86,6 +86,14 @@ struct SalidaEnDuda {
     lugares: Vec<(i64, Lugar)>,
 }
 
+/// Un rato trabajando sin pausas ni salidas.
+#[derive(Debug, Clone, Copy)]
+struct Seguido {
+    desde: i64,
+    /// Si en él se ha escrito algo. Tener el documento abierto no es concentrarse.
+    escrito: bool,
+}
+
 /// Una sesión abierta. Nace corriendo.
 #[derive(Debug)]
 pub struct Sesion {
@@ -95,6 +103,8 @@ pub struct Sesion {
 
     lugar: Lugar,
     salida: Option<SalidaEnDuda>,
+    /// El rato que se lleva sin parar. Vacío en pausa o fuera.
+    seguido: Option<Seguido>,
     /// Se ha pulsado «Iniciar» o «Reanudar» y aún no se ha entrado en una aplicación de la
     /// sesión. Al entrar arranca sola, aunque esté configurada para esperar a un clic: ese
     /// clic ya se ha dado.
@@ -146,6 +156,10 @@ impl Sesion {
                 web: None,
             },
             salida: None,
+            seguido: Some(Seguido {
+                desde: ahora,
+                escrito: false,
+            }),
             por_entrar: true,
             tramo: None,
             base: anterior.cifras,
@@ -191,6 +205,9 @@ impl Sesion {
             Foco::Escritura(_) | Foco::Apoyo(_) => {
                 self.salida = None;
                 self.reanudar_si_procede(ahora);
+                if self.corre() {
+                    self.empezar_seguido(ahora);
+                }
                 self.por_entrar = false;
                 self.poner_tramo(Some(lugar), ahora);
             }
@@ -311,6 +328,14 @@ impl Sesion {
         self.cronometro.trabajado(ahora.max(self.visto))
     }
 
+    /// Los minutos que se llevan sin salir ni pausar, si en ellos se ha escrito algo. Dentro del
+    /// margen de una salida no se sabe, porque puede acabar cortándolos.
+    pub fn minutos_seguidos(&self, ahora: i64) -> Option<i64> {
+        let seguido = self.seguido.filter(|seguido| seguido.escrito)?;
+        let en_duda = self.salida.is_some();
+        (!en_duda).then_some((ahora.max(self.visto) - seguido.desde) / 60)
+    }
+
     /// La suma de todas las aplicaciones.
     pub fn cifras(&self) -> Cifras {
         let mut total = self.base;
@@ -380,6 +405,7 @@ impl Sesion {
         let Some(salida) = self.salida.take() else {
             return;
         };
+        self.seguido = None;
         for (momento, lugar) in salida.lugares {
             self.poner_tramo(Some(lugar), momento);
         }
@@ -426,6 +452,7 @@ impl Sesion {
         // Mientras está parada, el texto puede cambiar sin que se vea.
         self.contar(momento, Contador::perder_referencia);
         self.lotes.clear();
+        self.seguido = None;
         self.cronometro.pausar(origen, momento);
         self.hechos_pendientes
             .push(Hecho::PausaEmpieza { origen, momento });
@@ -434,8 +461,17 @@ impl Sesion {
     fn quitar_pausa(&mut self, momento: i64) {
         if !self.corre() {
             self.cronometro.reanudar(momento);
+            self.empezar_seguido(momento);
             self.hechos_pendientes.push(Hecho::PausaTermina { momento });
         }
+    }
+
+    /// Empieza a medir un rato sin parar, si no había ya uno.
+    fn empezar_seguido(&mut self, momento: i64) {
+        self.seguido.get_or_insert(Seguido {
+            desde: momento,
+            escrito: false,
+        });
     }
 
     /// Anota el programa que está delante, si es distinto del que había.
@@ -503,6 +539,9 @@ impl Sesion {
             return;
         }
         self.apuntar(aplicacion, cifras, momento);
+        if let Some(seguido) = &mut self.seguido {
+            seguido.escrito |= cifras.escritas > 0;
+        }
 
         let avance = self.cifras().avance();
         if let Some(momento) = self.metas.revisar_palabras(avance, momento) {
@@ -964,6 +1003,69 @@ mod pruebas {
         sesion.suspender(20);
         sesion.cambiar_lugar(lugar(OBSIDIAN), 500);
         assert!(!sesion.corre());
+    }
+
+    // --- Concentración ---
+
+    #[test]
+    fn la_concentracion_cuenta_desde_que_se_entra_y_pide_haber_escrito() {
+        let mut sesion = en_obsidian();
+        pasar(&mut sesion, 0, 1_500);
+        assert_eq!(sesion.minutos_seguidos(1_500), None);
+        escribir_palabra(&mut sesion, 1_500);
+        assert_eq!(sesion.minutos_seguidos(1_500), Some(25));
+    }
+
+    #[test]
+    fn una_salida_corta_no_corta_la_concentracion_y_una_larga_si() {
+        let mut sesion = en_obsidian();
+        escribir_palabra(&mut sesion, 10);
+        pasar(&mut sesion, 10, 60);
+        sesion.cambiar_lugar(fuera("Chrome"), 60);
+        assert_eq!(sesion.minutos_seguidos(62), None, "aún no se sabe");
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 63);
+        pasar(&mut sesion, 63, 120);
+        assert_eq!(sesion.minutos_seguidos(120), Some(2));
+
+        sesion.cambiar_lugar(fuera("Chrome"), 120);
+        sesion.avanzar(130);
+        assert_eq!(sesion.minutos_seguidos(130), None);
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 180);
+        escribir_palabra(&mut sesion, 181);
+        assert_eq!(sesion.minutos_seguidos(240), Some(1));
+    }
+
+    #[test]
+    fn pausar_corta_la_concentracion_y_consultar_una_de_apoyo_no() {
+        let mut sesion = en_obsidian();
+        escribir_palabra(&mut sesion, 1);
+        sesion.cambiar_lugar(lugar(DICCIONARIO), 30);
+        sesion.cambiar_lugar(lugar(WORD), 60);
+        assert_eq!(sesion.minutos_seguidos(60), Some(1));
+        sesion.pausar(60);
+        assert_eq!(sesion.minutos_seguidos(70), None);
+        sesion.reanudar(80);
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 80);
+        escribir_palabra(&mut sesion, 81);
+        assert_eq!(sesion.minutos_seguidos(140), Some(1));
+    }
+
+    #[test]
+    fn sin_pausar_al_salir_la_salida_tambien_corta_la_concentracion() {
+        let registrar = Condiciones {
+            al_salir: AlSalir::Registrar,
+            ..PAUSAR
+        };
+        let mut sesion = Sesion::iniciar(registrar, Metas::default(), 0);
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 0);
+        escribir_palabra(&mut sesion, 1);
+        sesion.cambiar_lugar(fuera("Chrome"), 60);
+        sesion.avanzar(70);
+        assert!(sesion.corre());
+        assert_eq!(sesion.minutos_seguidos(70), None);
+        sesion.cambiar_lugar(lugar(OBSIDIAN), 120);
+        escribir_palabra(&mut sesion, 121);
+        assert_eq!(sesion.minutos_seguidos(180), Some(1));
     }
 
     // --- Metas ---
