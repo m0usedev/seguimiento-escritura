@@ -18,6 +18,10 @@ de la instalada.
 Sin nombres, dice cuáles hay. Con `todas`, las lanza una detrás de otra. `npm run instalador` deja en
 el mismo sitio la aplicación normal: después hay que volver al paso 1.
 
+La ventana de los logros y la del widget se distinguen en que la primera no se puede activar, porque
+tienen el mismo título y casi el mismo tamaño. Si una prueba nueva busca el widget, tiene que hacer lo
+mismo: está en `DeLogros`, en `ventanas/widget.cs`.
+
 `webs` necesita Chrome y Edge. `memoria` no dice si va bien o mal: enseña las cifras.
 
 ## Solo la interfaz

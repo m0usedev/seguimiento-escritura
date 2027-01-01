@@ -33,9 +33,11 @@ const paginas = async () => {
     return [];
   }
 };
+/** La principal si se pide con `true`, el widget con `false` y la de los logros con «logros». */
 async function pagina(principal) {
+  const marca = principal === true ? '#principal' : principal ? '#' + principal : '';
   for (let i = 0; i < 60; i++) {
-    const p = (await paginas()).find((p) => p.url.includes('#principal') === principal);
+    const p = (await paginas()).find((p) => new URL(p.url).hash === marca);
     if (p) return p;
     await dormir(250);
   }
@@ -90,7 +92,9 @@ async function conectar(principal) {
   };
 }
 const bd = (sql) => {
-  const d = new DatabaseSync(path.join(carpeta, 'datos.sqlite'), { readOnly: true });
+  const d = new DatabaseSync(path.join(carpeta, 'datos.sqlite'), {
+    readOnly: true,
+  });
   try {
     return d.prepare(sql).all();
   } finally {
@@ -229,6 +233,9 @@ const PREF = {
   botones_widget: false,
   reducir_movimiento_widget: false,
   palabras_por_hito: 100,
+  logros: true,
+  segundos_logro: 5,
+  esquina_logros: 'abajo_derecha',
   noticia_sin_widget: 'widget',
   tema_principal: 'sistema',
   tema_widget: 'oscuro',
