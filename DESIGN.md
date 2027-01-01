@@ -15,14 +15,14 @@ La aplicación tiene dos ritmos y nunca los mezcla.
 
 | Momento | Ritmo | Qué se permite |
 | --- | --- | --- |
-| Escribiendo | Calma | La cifra sube y la barra avanza. Un toque breve en cada hito |
+| Escribiendo | Calma | La cifra sube y la barra avanza. Una tarjeta pequeña en cada logro |
 | Usando la aplicación | Tacto | Botones con peso, respuestas inmediatas, sonidos cortos |
 | Cumplir un objetivo | Premio | Un estallido de menos de un segundo |
 | Finalizar una sesión | Premio | El recuento: el momento más cuidado de la aplicación |
 
 Principios, por orden de importancia:
 
-1. **No romper la escritura.** Durante una sesión nada tapa otro programa, quita el foco ni pide respuesta. Excepciones: las alarmas que el usuario ha activado y el aviso de inactividad.
+1. **No romper la escritura.** Durante una sesión nada tapa otro programa, quita el foco ni pide respuesta. Excepciones: las alarmas que el usuario ha activado, el aviso de inactividad y los logros, que son pequeños, van a una esquina, no quitan el foco y se pueden apagar.
 2. **Todo responde al instante.** Cada pulsación se nota en menos de 100 ms, aunque el resultado tarde más.
 3. **El premio es proporcional.** Pequeño y frecuente en lo pequeño; grande y raro en lo importante. Si todo celebra, nada celebra.
 4. **Se premia el trabajo real:** avance, tiempo y constancia. Nunca pulsar teclas, abrir la aplicación ni pasar rato en ella.
@@ -65,7 +65,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | Sesiones | ¿Qué he hecho? Historial y plantillas |
 | Proyectos | ¿Qué estoy escribiendo? |
 | Papelera | ¿Puedo recuperar lo que he borrado? |
-| Ajustes | Aplicaciones, aspecto, widget, hitos y metas, sonido y movimiento, arranque, papelera y copias |
+| Ajustes | Aplicaciones, aspecto, widget, logros y metas, sonido y movimiento, arranque, papelera y copias |
 
 - Al pie de la barra lateral, separados de los apartados, un botón silencia todo y otro muestra u oculta el widget.
 - La ventana se abre a 1200 x 840, o a lo que quepa en la pantalla. Tamaño mínimo: 600 x 440. Por debajo de 760 px, la barra lateral se queda en iconos con su nombre al pasar el ratón.
@@ -138,7 +138,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 }
 ```
 
-- El color de premio aparece solo en algo conseguido: objetivo cumplido, total del recuento y sello. Por eso llama la atención.
+- El color de premio aparece solo en algo conseguido: logro, objetivo cumplido, total del recuento y sello. Por eso llama la atención.
 - Los colores de proyecto, objetivo y calendario los elige el usuario. Acompáñalos siempre del nombre y no escribas texto encima sin comprobar el contraste.
 - Un calendario con color propio calcula sus cinco niveles mezclando ese color con el de la tarjeta (`color-mix`).
 - Ningún significado depende solo del color: siempre va con icono o texto.
@@ -184,13 +184,16 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 | --- | --- | --- | --- | --- |
 | Toque | Pulsar un botón | El botón baja y rebota | 180 ms | Pulsar |
 | Subida | Cambia el avance | La cifra rueda hasta el nuevo valor | 220 ms | Ninguno |
-| Hito | Cada 100 palabras de avance, configurable | La cifra da un pequeño bote | 260 ms | Hito, más agudo cada vez |
-| Premio | Se cumple un objetivo o la meta principal de una sesión | Bote mayor, barra en color de premio y papelitos | 2 s | Objetivo cumplido |
+| Logro | Un hito (cada 100 palabras, configurable), una meta que no es la principal, lo de hoy en un objetivo o su meta | Una tarjeta en una esquina de la pantalla, sin papelitos | 5 s, configurable | Logro, más agudo cada vez |
+| Premio | Se cumple la meta principal de una sesión | Bote mayor, barra en color de premio y papelitos | 2 s | Objetivo cumplido |
 | Recuento | Se finaliza una sesión | La secuencia de abajo | 3 a 4 s | Recuento y sello |
 
 - Un hito o un objetivo se premia una sola vez. Borrar palabras y volver a escribirlas no lo repite.
-- Si coinciden varios premios, solo se muestra el mayor.
-- Mientras se escribe, el widget como mucho hace un hito o un premio.
+- Si coinciden varios logros, se apilan hasta tres y suena solo el primero. Los demás esperan un hueco. Si coinciden con el premio, suena solo el premio.
+- Mientras se escribe, el widget solo celebra el premio. Lo demás son logros.
+- **Tarjeta de un logro:** 300 x 64 px y 8 px entre una y otra, a 40 px de los bordes. Un icono en color de premio (bandera en un hito, marca en una meta, estrella en la meta de un objetivo), qué se ha logrado y, debajo, cuánto y de qué. Cada línea se corta si no cabe. Con los datos ofuscados no lleva ninguna cifra.
+- Entra y sale por el borde que tiene al lado. La más antigua queda junto a la esquina y, al irse, las demás ocupan su sitio.
+- Lleva el tema, el tamaño y el movimiento reducido del widget.
 - Los papelitos son 24, de 10 x 14 px, sin esquinas redondeadas ni cambios de tamaño: cada detalle de esos cuesta varios megas en el widget.
 - Si la sesión se interrumpe al cumplir la meta, la ventana que da la noticia lleva un borde en color de premio hasta que se elige «Seguir» o «Finalizar». Es el widget o, si está quitado y así se ha elegido, la barra de sesión de la ventana principal.
 
@@ -247,8 +250,8 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 
 ## 6. Sonido
 
-- Ajustes, por separado para la ventana principal y para el widget: sonido activado o no, volumen y los grupos de cada una. El widget tiene hitos, premios y botones; la ventana, premios y botones.
-- De fábrica, los hitos y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, casillas, desplegables, barras de nivel, arrastrar, seleccionar días y borrar.
+- Ajustes, por separado para la ventana principal y para el widget: sonido activado o no, volumen y los grupos de cada una. El widget tiene logros, premios y botones; la ventana, premios y botones.
+- De fábrica, los logros y los premios están activados y los botones desactivados. El grupo de botones incluye pestañas, casillas, desplegables, barras de nivel, arrastrar, seleccionar días y borrar.
 - Una casilla suena hacia arriba al marcarla y hacia abajo al desmarcarla. Un desplegable suena al abrirlo, al pasar por cada opción y al elegir. Una barra de nivel suena diez veces como mucho en todo su recorrido, cada vez más aguda.
 - Un número suena al cambiarlo con sus flechas o con la rueda: más agudo si sube. La rueda solo actúa en el campo en el que se está, para no cambiar nada sin querer al bajar por la página.
 - Al pasar el ratón por los días de un calendario suena una nota suave, más aguda cuanto más avanza la semana.
@@ -287,7 +290,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Se entiende en un segundo. Una cifra principal, su progreso y el estado.
 - No toma el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlo sí lo recibe.
 - **Dos vistas, Objetivos y Sesión.** La cabecera arriba y las pestañas abajo no se mueven: solo cambia lo de en medio, que entra 32 px desde el lado de su pestaña, en 340 ms. El fondo de la pestaña elegida se desliza, como en la barra lateral.
-- Con una sesión abierta, su pestaña lleva un triángulo si cuenta y dos barras si está parada, con el tiempo. Es donde bota un hito cuando se miran los objetivos.
+- Con una sesión abierta, su pestaña lleva un triángulo si cuenta y dos barras si está parada, con el tiempo. Es donde bota el premio cuando se miran los objetivos.
 - La vista de la sesión mide lo mismo antes, durante y después, para que la ventana no dé saltos. La de objetivos crece con sus barras: nombre y estado arriba, la barra, y debajo los datos elegidos, con sus dos botones a la derecha, siempre arriba, junto a la barra.
 - **Elegir y ordenar objetivos:** la misma lista en el widget y en los ajustes. Una casilla en cada uno y, en los elegidos, un asa de puntos para arrastrarlo o moverlo con las flechas. Los demás le hacen sitio. Con «Escape» vuelve a donde estaba.
 - A la derecha de cada objetivo, el lápiz abre en la ventana principal qué datos suyos se ven. El calendario no lo lleva.

@@ -38,6 +38,7 @@ instalada.
 - [Fase 0: cómo está hecha](docs/fase-0.md)
 - [Fase 1: conteo y datos](docs/fase-1.md)
 - [Fase 2: sesiones](docs/fase-2.md)
+- [Fase 3: objetivos, widget y logros](docs/fase-3.md)
 - [Diseño, recompensas y sonido](docs/diseno.md)
 - [Papelera, metas y aspecto](docs/papelera-metas-y-aspecto.md)
 - [Campos propios y ofuscación](docs/campos-y-ofuscacion.md)

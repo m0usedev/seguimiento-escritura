@@ -178,11 +178,12 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Durante la sesión
 
-- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y los hitos y el premio se celebran igual. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
+- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y el premio se celebra igual; los logros salen sin cifras. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
 - Se ven el tiempo trabajado, el avance de palabras y lo que falta para cada meta.
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
 - Lo escrito durante una pausa no se cuenta.
+- **Logros:** al llegar a un hito, a una meta de la sesión que no es la principal, a lo que tocaba hoy en un objetivo o a su meta, sale una tarjeta en una esquina de la pantalla. No quita el foco ni pausa nada, y se va sola o al pulsarla. Un botón con una bandera, junto al ojo, los calla en esa sesión. Se guardan siempre y se ven en la sesión, en el objetivo y en el día.
 - Cada 100 palabras de avance hay un hito, y al cumplir la meta principal, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras se cambia en los ajustes, y cada plantilla o sesión a mano puede tener el suyo; con 0 no hay hitos. Los sonidos y el movimiento se eligen por separado para la ventana principal y para el widget. Cómo se ven y suenan está en `DESIGN.md`.
 - Solo puede haber una sesión abierta a la vez.
 
@@ -458,7 +459,6 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 - Vuelve sola a Objetivos al guardar y cerrar el resumen.
 - El resto del tiempo manda la pestaña. Cambiar de vista no pausa la sesión ni la reanuda: estar en el widget sigue siendo una salida, con el margen de siempre.
 - Con una sesión abierta, su pestaña enseña el tiempo y si cuenta o está en pausa. Con los datos ofuscados, el tiempo no sale.
-- Un hito que llega mirando los objetivos suena igual y mueve la pestaña, sin cambiar de vista.
 
 **Los objetivos del widget**
 
@@ -809,12 +809,13 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - Orden de trabajo, con lo hecho marcado:
   - [x] Meta principal «ninguna», de la base a la pantalla.
   - [x] Guardar los logros y sus reglas, y las dos opciones de la plantilla.
-  - [ ] Prototipo de la ventana y medida de memoria. Si la sesión con el widget y los logros se acerca a 120 MB, se para y se pregunta.
-  - [ ] Ventana, tarjetas, sonido y ajustes.
-  - [ ] Botón de la sesión.
-  - [ ] Listas en la sesión, el objetivo y el día.
-  - [ ] `docs/fase-3.md`, todas las pruebas de `pruebas-app`, el instalador y la pull request.
-- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md` y `pruebas-app/README.md`.
+  - [x] Prototipo de la ventana y medida de memoria: 83 MB de media con tres logros a la vista. El límite es 120.
+  - [x] Ventana, tarjetas, sonido y ajustes.
+  - [x] Botón de la sesión.
+  - [x] Listas en la sesión, el objetivo y el día.
+  - [x] `docs/fase-3.md`.
+  - [ ] Todas las pruebas de `pruebas-app`, el instalador y la pull request.
+- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
