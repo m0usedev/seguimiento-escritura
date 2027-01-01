@@ -791,6 +791,13 @@ Una página HTML aparte, que no va dentro de la aplicación y sale de su mismo c
 - **Elementos:** uno de cada: botones, campos, casillas, desplegables, calendarios, avisos, tarjetas y barras, en todos sus estados.
 - **Sonidos:** una fila por sonido. En la primera columna, el actual; en las demás, alternativas. Se oyen al pulsarlas y también sobre un elemento de verdad, como un calendario por el que pasar el ratón. De cada fila se elige una.
 
+Referencias que pidió revisar el usuario antes de proponer nada (1 de enero de 2027):
+
+- **Paleta Jellybeans**, el tema de colores para terminal: como punto de partida para las variantes de color.
+- **[HabitKit](https://habitkit.app):** para el diseño de la interfaz.
+
+Son para inspirarse: lo que se tome de ellas se elige en el muestrario y se apunta en `DESIGN.md`.
+
 Con lo elegido se hace una versión nueva.
 
 La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su visto bueno:
