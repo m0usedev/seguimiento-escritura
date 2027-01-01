@@ -28,6 +28,9 @@
     <div class="grid gap-4">
       <app-recuento class="tarjeta block" [ficha]="leidos.ficha" />
       <app-para-hoy [sesion]="leidos.ficha.id" />
+      @if (callados()) {
+        <app-lista-logros class="tarjeta" tipo="sesion" [de]="leidos.ficha.id" />
+      }
 
       <form class="tarjeta formulario" #formulario (submit)="guardar($event, leidos.ficha)">
         <app-campos-cierre
@@ -60,7 +63,9 @@
         <summary class="subtitulo">{{ textos.detalle }}</summary>
         <div class="despliega">
           <app-cifras-sesion [ficha]="leidos.ficha" />
-          <app-lista-logros tipo="sesion" [de]="leidos.ficha.id" />
+          @if (!callados()) {
+            <app-lista-logros tipo="sesion" [de]="leidos.ficha.id" />
+          }
           <app-reparto [partes]="leidos.detalle.reparto" />
         </div>
       </details>

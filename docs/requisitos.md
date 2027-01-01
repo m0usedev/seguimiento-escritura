@@ -730,7 +730,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
-| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1` y `v0.4.2` |
+| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1`, `v0.4.2` y `v0.4.3` |
 
 ### Cómo se publica una versión
 
@@ -800,12 +800,13 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 | `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
 | `v0.4.0` | El widget con dos vistas, objetivos y sesión; empezar una sesión con lo que toca hoy y lo que falta hoy en el resumen |
 | `v0.4.1` | Calendario pequeño en la vista de objetivos del widget, y elegir qué datos enseña de cada uno |
-| `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan. Cierra la fase 3 |
+| `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan |
+| `v0.4.3` | Logros de serie: rachas, constancia, récords y progreso. Cierra la fase 3 |
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
 - Publicada: `v0.4.1`, integrada en `main`, con su etiqueta y su instalador en GitHub.
-- En marcha: `v0.4.2`, los logros. Cierra la fase 3. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
+- En marcha: `v0.4.2`, los logros. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
 - Orden de trabajo, con lo hecho marcado:
   - [x] Meta principal «ninguna», de la base a la pantalla.
   - [x] Guardar los logros y sus reglas, y las dos opciones de la plantilla.
@@ -815,7 +816,9 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
   - [x] Listas en la sesión, el objetivo y el día.
   - [x] `docs/fase-3.md`.
   - [x] Todas las pruebas de `pruebas-app`. Cuatro salieron mal por la propia prueba; corregidas y repetidas, van bien.
+  - [x] Los logros callados, a la vista en el resumen. Lo pidió el usuario antes de probar la entrega.
   - [ ] El instalador, la pull request y la prueba del usuario en Windows.
+- Después: `v0.4.3`, los logros de serie. La lista está aprobada, más abajo. Falta proponer el plan.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
@@ -850,6 +853,7 @@ Decidido para la `v0.4.2`, los logros:
 - **Se configuran** en cada plantilla o sesión a mano: si salen y si suenan. En los ajustes, cuánto duran en la pantalla.
 - **Se desactivan en dos sitios.** En los ajustes, para todas las sesiones, por encima de lo que diga la plantilla. En la vista Sesión del widget y en la barra de la ventana principal, con un botón que vale solo para la sesión abierta, también si se interrumpe y se continúa. No cambia ni la plantilla ni los ajustes.
 - **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día. El día es el de la sesión: lo logrado pasada la medianoche es del día en que empezó, como lo demás que se hace en ella.
+- **En el resumen,** si estaban desactivados en los ajustes o en la sesión, se ven nada más abrirlo, debajo de lo que falta para hoy. Si salieron en la pantalla, siguen dentro del detalle. Cuenta cómo estaban al finalizar.
 - **Si se corrige a qué hora acabó una sesión,** los objetivos logrados después de esa hora se quitan. Los hitos se quedan: las palabras también.
 - **Un objetivo** puede avisar con hasta 10 segundos de retraso: se mira al guardar lo escrito, para no añadir nada que gaste mientras se escribe.
 - **Con los objetivos** salta al completar lo de hoy y al llegar a la meta, la total o la del periodo. Si son lo mismo, como en un diario, una sola vez. Una cuota de cero no cuenta.
@@ -862,6 +866,20 @@ Decidido para la `v0.4.2`, los logros:
 - **Con la meta principal «ninguna»** no hay barra, la sesión no se interrumpe y lo ofuscado sigue así hasta enseñarlo a mano o finalizar.
 - **Las metas de las sesiones antiguas** también salen en las listas. Sus hitos no se guardaron y no se pueden recuperar.
 - **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
+
+Decidido para la `v0.4.3`, los logros de serie. Falta su plan, que se propone cuando esté publicada la `v0.4.2`:
+
+- **Qué son:** logros que no dependen de lo que se configura, sino de la constancia y del historial propio. Se pueden repetir.
+- **Rachas:** de objetivos (cumplir todo lo que tocaba) y de escritura (escribir ese día), a los 3, 5, 10, 20, 30, 50 y 100 días seguidos y después cada 50. Semana redonda: todos los días que tocaban en una semana, y cuántas van seguidas.
+- **Dentro de la sesión:** concentración, con 25, 50 o 90 minutos sin salir ni pausar. Buen ritmo, con una sesión de al menos 20 minutos un 25 % más rápida de lo habitual.
+- **Superarse:** récord (mejor día en palabras, sesión con más palabras o más larga), día grande (el doble de lo normal) y semana en alza (por encima de la media de las 4 anteriores).
+- **Progreso y regreso:** cifra redonda de un proyecto (10.000, 25.000, 50.000 palabras y después cada 50.000), de vuelta (escribir tras 7 días o más parado) y remontada (un objetivo con retraso vuelve a estar al día).
+- **Los días libres no rompen la racha,** ni los días en que no tocaba nada. Hoy no cuenta como fallo hasta que acaba. Al romperse vuelve a empezar, sin avisar; la mejor queda como marca a batir.
+- **Lo habitual** es la mediana de los últimos 30 días escritos. Los que comparan esperan a tener 10 días de historial.
+- **Como mucho uno de cada tipo al día,** salvo la concentración, que va por sesión. Cada grupo se puede apagar en los ajustes.
+- **Se descarta** premiar la hora a la que se escribe, abrir la aplicación o el número de sesiones: no miden avance.
+- **Para otra entrega:** logros creados por el usuario.
+- La racha estaba prevista para la fase 6 y se adelanta. Así lo aprobó el usuario el 1 de enero de 2027.
 
 ### Cómo empezar
 

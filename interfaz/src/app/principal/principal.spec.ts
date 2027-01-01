@@ -908,6 +908,26 @@ describe('Principal', () => {
     expect(lineas).toEqual(['Diario: quedan 120 palabras para hoy', 'Novela: cuota de hoy hecha']);
   });
 
+  it('el resumen enseña los logros sin abrir el detalle si estaban callados', async () => {
+    datos.logros.mockResolvedValue([
+      { tipo: 'hito', valor: 500, momento: 0, sesion: 9, proyecto: 'Novela', objetivo: null },
+    ]);
+    const aLaVista = async (enAjustes: boolean, enSesion: boolean) => {
+      preferencias.actuales.set({ ...EN_SILENCIO, logros: enAjustes });
+      sesion.set({ ...terminada, logros: enSesion });
+      await esperar();
+      await esperar();
+      const listas = [...elemento().querySelectorAll('app-resumen app-lista-logros')];
+      expect(listas).toHaveLength(1);
+      expect(listas[0].textContent).toContain('Hito: 500 palabras');
+      return !listas[0].closest('details');
+    };
+    expect(await aLaVista(true, true)).toBe(false);
+    expect(await aLaVista(true, false)).toBe(true);
+    expect(await aLaVista(false, true)).toBe(true);
+    preferencias.actuales.set(EN_SILENCIO);
+  });
+
   it('elige otra opacidad del widget para cuando se pasa el ratón', async () => {
     await irA('ajustes');
     const campo = (nombre: string) =>

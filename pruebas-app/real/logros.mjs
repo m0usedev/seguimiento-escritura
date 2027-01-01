@@ -167,9 +167,16 @@ await ejecutar(async () => {
   );
   l.cerrar();
 
-  // Guardados
+  // Guardados. Se callan antes de finalizar: el resumen los tiene que enseñar sin abrir el detalle
+  await ordena(w, 'mostrar_logros', { mostrar: false });
   await ordena(w, 'abrir_resumen');
-  await dormir(300);
+  const p = await conectar(true);
+  await dormir(1500);
+  const enResumen = await p.ev(
+    `(l=>l&&!l.closest('details')&&l.checkVisibility()?l.querySelectorAll('li').length:0)(document.querySelector('app-resumen app-lista-logros'))`,
+  );
+  await p.foto('logros-resumen.png');
+  p.cerrar();
   const guardados = bd(
     `select valor from logro where sesion_id=${sesion} and tipo='hito' order by valor`,
   ).map((uno) => uno.valor);
@@ -179,6 +186,11 @@ await ejecutar(async () => {
     avance,
     guardados.join(),
   ]);
+  comprueba(
+    'callados, se ven en el resumen',
+    enResumen > 0 && enResumen === guardados.length,
+    enResumen,
+  );
   await ordena(w, 'cerrar_resumen', {
     cierre: { nota: '', etiquetas: [], total: null, campos: [] },
   });

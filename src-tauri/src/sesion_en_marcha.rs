@@ -834,8 +834,13 @@ impl Hilo {
                 ..anterior
             };
         }
-        match self.estado().con_base(|base| base.ficha_sesion(numero)) {
-            Ok(ficha) => Vista {
+        // Con la ficha se lee si salían sus logros: si no, el resumen los enseña a la vista.
+        let leida = self.estado().con_base(|base| {
+            let (salen, _) = base.avisos_de_logros(numero)?;
+            Ok((base.ficha_sesion(numero)?, salen))
+        });
+        match leida {
+            Ok((ficha, logros)) => Vista {
                 numero: Some(numero),
                 trabajado_s: ficha.trabajado_s,
                 escritas: ficha.escritas as u32,
@@ -846,6 +851,7 @@ impl Hilo {
                 meta_principal: ficha.meta_principal,
                 fin: Some(ficha.fin),
                 fin_editable,
+                logros,
                 ..comun
             },
             Err(error) => {

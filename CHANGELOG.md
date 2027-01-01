@@ -12,6 +12,7 @@ Logros.
 - Un botón con una bandera, junto al ojo, los calla en la sesión que tienes abierta.
 - Quedan guardados, aunque estén callados. Los ves en el detalle de la sesión, en el plan del objetivo y
   al pulsar un día en el calendario.
+- Si los tenías callados, los ves en el resumen al finalizar la sesión.
 - Con la sesión ofuscada salen sin cifras.
 - La meta principal puede ser «Ninguna»: las metas avisan, pero no hay barra ni se interrumpe la sesión.
 
