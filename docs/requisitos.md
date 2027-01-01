@@ -814,7 +814,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
   - [x] Botón de la sesión.
   - [x] Listas en la sesión, el objetivo y el día.
   - [x] `docs/fase-3.md`.
-  - [ ] Todas las pruebas de `pruebas-app`, el instalador y la pull request.
+  - [x] Todas las pruebas de `pruebas-app`. Cuatro salieron mal por la propia prueba; corregidas y repetidas, van bien.
+  - [ ] El instalador, la pull request y la prueba del usuario en Windows.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.

@@ -25,7 +25,9 @@ function lanzar(nombre) {
   const texto = `${stdout}${stderr}`.replace(/^.*(ExperimentalWarning|--trace-warnings).*\n/gm, '');
   console.log(texto.trimEnd());
   if (error) console.log(`No ha terminado: ${error.message}`);
-  const haIdoMal = error || /\bMAL\b|^ERROR|FALLO |^PARO/m.test(texto);
+  // En una línea que ha ido bien, «FALLO» es el mensaje que se esperaba.
+  const resto = texto.replace(/^[\d.]+s BIEN .*$/gm, '');
+  const haIdoMal = error || /\bMAL\b|^ERROR|FALLO |^PARO/m.test(resto);
   return !haIdoMal && /\bBIEN\b|animaciones/.test(texto);
 }
 
