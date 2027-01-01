@@ -816,8 +816,10 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
   - [x] Tarjetas, listas y los cuatro interruptores de los ajustes.
   - [x] La racha a la vista.
   - [x] `docs/fase-3.md`, `DESIGN.md`, medida de consumo y todas las pruebas de `pruebas-app`: las 21 pasan.
-  - [ ] El instalador (generado desde la rama) y la pull request. Para abrirla, el usuario tiene que subir antes la rama: `git push -u origin fase-3-logros-de-serie`.
-  - [ ] La prueba del usuario en Windows y su visto bueno.
+  - [x] El instalador, generado desde la rama.
+  - [x] El visto bueno del usuario, el 1 de enero de 2027. Versión `0.4.3` puesta en todos los archivos.
+  - [ ] Que el usuario suba la rama: `git push -u origin fase-3-logros-de-serie`.
+  - [ ] La pull request, integrarla en `main`, la etiqueta `v0.4.3` (también la sube el usuario) y comprobar que GitHub publica la versión.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
