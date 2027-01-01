@@ -805,22 +805,18 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Publicada: `v0.4.1`, integrada en `main`, con su etiqueta y su instalador en GitHub.
-- En marcha: `v0.4.2`, los logros. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
-- Orden de trabajo, con lo hecho marcado:
-  - [x] Meta principal «ninguna», de la base a la pantalla.
-  - [x] Guardar los logros y sus reglas, y las dos opciones de la plantilla.
-  - [x] Prototipo de la ventana y medida de memoria: 83 MB de media con tres logros a la vista. El límite es 120.
-  - [x] Ventana, tarjetas, sonido y ajustes.
-  - [x] Botón de la sesión.
-  - [x] Listas en la sesión, el objetivo y el día.
-  - [x] `docs/fase-3.md`.
-  - [x] Todas las pruebas de `pruebas-app`. Cuatro salieron mal por la propia prueba; corregidas y repetidas, van bien.
-  - [x] Los logros callados, a la vista en el resumen. Lo pidió el usuario antes de probar la entrega.
-  - [x] El instalador y la pull request, la n.º 12.
-  - [x] La prueba del usuario en Windows y su visto bueno, el 1 de enero de 2027. La versión ya es la `0.4.2` en todos los archivos.
-- **Siguiente paso:** integrar la pull request 12 en `main`, poner la etiqueta `v0.4.2`, comprobar GitHub Actions, publicar la versión y borrar la rama. Si la etiqueta ya está en GitHub y la versión publicada, esto está hecho y toca el plan de la `v0.4.3`.
-- Después: `v0.4.3`, los logros de serie. La lista está aprobada, más abajo. Falta proponer el plan.
+- Publicada: `v0.4.2`, los logros, integrada en `main`, con su etiqueta y su instalador en GitHub.
+- En marcha: `v0.4.3`, los logros de serie, que cierra la fase 3. Rama `fase-3-logros-de-serie`, creada desde `main`, todavía solo en el ordenador.
+- **Siguiente paso:** que el usuario apruebe el plan, que está más abajo, y conteste a sus cuatro preguntas. Hasta entonces no se programa nada.
+- Orden de trabajo, cuando esté aprobado:
+  - [ ] Reglas en el núcleo, con pruebas: rachas, semanas, marcas, ritmo y concentración.
+  - [ ] Migración 019 y lectura del historial.
+  - [ ] Que salten en la sesión, al guardar y al finalizar.
+  - [ ] Tarjetas, listas y los cuatro interruptores de los ajustes.
+  - [ ] La racha a la vista.
+  - [ ] `docs/fase-3.md`, `DESIGN.md`, medida de consumo y todas las pruebas de `pruebas-app`.
+  - [ ] El instalador y la pull request.
+  - [ ] La prueba del usuario en Windows y su visto bueno.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
@@ -869,7 +865,7 @@ Decidido para la `v0.4.2`, los logros:
 - **Las metas de las sesiones antiguas** también salen en las listas. Sus hitos no se guardaron y no se pueden recuperar.
 - **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
 
-Decidido para la `v0.4.3`, los logros de serie. Falta su plan, que se propone cuando esté publicada la `v0.4.2`:
+Decidido para la `v0.4.3`, los logros de serie:
 
 - **Qué son:** logros que no dependen de lo que se configura, sino de la constancia y del historial propio. Se pueden repetir.
 - **Rachas:** de objetivos (cumplir todo lo que tocaba) y de escritura (escribir ese día), a los 3, 5, 10, 20, 30, 50 y 100 días seguidos y después cada 50. Semana redonda: todos los días que tocaban en una semana, y cuántas van seguidas.
@@ -882,6 +878,27 @@ Decidido para la `v0.4.3`, los logros de serie. Falta su plan, que se propone cu
 - **Se descarta** premiar la hora a la que se escribe, abrir la aplicación o el número de sesiones: no miden avance.
 - **Para otra entrega:** logros creados por el usuario.
 - La racha estaba prevista para la fase 6 y se adelanta. Así lo aprobó el usuario el 1 de enero de 2027.
+
+Plan propuesto para la `v0.4.3`. **Sin aprobar.** Concreta lo que la lista de arriba deja abierto:
+
+- **Qué palabras cuentan:** las escritas con el teclado en sesiones. Pegar un texto o añadir palabras a mano no da récords ni cambia lo habitual. La cifra redonda usa el total del proyecto.
+- **Día cumplido:** se hizo lo que pedían todos los objetivos que pedían algo. Si ninguno pedía nada, el día no suma ni rompe. Un día ganado se queda ganado, aunque después se cambie el objetivo; para eso se guarda.
+- **Día escrito:** se escribió algo. Un día sin escribir rompe la racha si algún objetivo pedía trabajo. Sin objetivos que repartan por días, la rompe cualquiera que no sea libre para todos. Escribir en un día libre suma.
+- **Lo añadido a mano** cuenta para que el día no rompa una racha, pero no hace saltar nada.
+- **Concentración:** el rato seguido empieza al arrancar el tiempo o al volver. Una salida más corta que el margen no lo corta. Hace falta haber escrito algo en él.
+- **Buen ritmo:** se mira solo al finalizar, con palabras por hora.
+- **Semana en alza:** una vez por semana. La media es la de las 4 anteriores, y las que están en blanco no cuentan.
+- **De vuelta:** al menos 7 días enteros sin escribir, también si eran libres. La primera sesión de todas no lo es.
+- **Lo que ya había al instalarla** cuenta para las rachas y las marcas, pero no crea logros atrasados.
+- **Consumo:** las marcas se leen al empezar la sesión. Las rachas solo se calculan al completar algo o con las primeras palabras del día. Ningún reloj nuevo.
+- **Base de datos:** la migración 019 rehace la tabla `logro` para admitir los tipos nuevos, sin perder los guardados, y añade los días cumplidos.
+
+Preguntas sin contestar, con lo que se recomienda:
+
+1. **Dónde se ve la racha.** En el recuento, como ya pide `DESIGN.md`, y encima de la lista de «Objetivos», con la mejor al lado. Fuera del widget.
+2. **Si coinciden varios de «Superarse»** (récord de día, récord de sesión, día grande): sale solo el más importante y los demás se guardan.
+3. **Un grupo apagado en los ajustes:** no sale en la pantalla ni a la vista en el resumen, pero se guarda y está en las listas.
+4. **Repetir récord:** uno al día de cada clase (palabras en un día, palabras en una sesión y duración).
 
 ### Cómo empezar
 
