@@ -1,7 +1,7 @@
 # Fase 3: objetivos, widget y logros
 
 La fase se ha entregado por partes. Cada una tiene su documento, y aquí se cuentan los logros
-(`v0.4.2`). Falta la última, la `v0.4.3`, con los logros de serie. Las reglas están en [`requisitos.md`](requisitos.md).
+(`v0.4.2`) y los de serie (`v0.4.3`). Las reglas están en [`requisitos.md`](requisitos.md).
 
 | Parte | Documento |
 | --- | --- |
@@ -28,6 +28,32 @@ de 500.
    esquina. A los 5 segundos la tarjeta se va; con la última se cierra la ventana.
 
 Por eso un objetivo puede tardar unos segundos en avisar: no se mira nada más mientras escribes.
+
+## Los logros de serie
+
+No hay que configurarlos: salen de la constancia y de las marcas propias. Ejemplo: llevas dos días
+cumpliendo tu objetivo de 500 palabras y hoy llegas a ellas.
+
+1. `guardar` llama a `con_logros`, que hace una **foto** antes y otra después de guardar: cómo van los
+   objetivos y cuánto se lleva en la sesión, el día, la semana y el proyecto.
+2. `de_racha` ve que antes el día no estaba hecho y ahora sí. Lo apunta en `dia_cumplido`, para que siga
+   ganado aunque después cambies el objetivo.
+3. Solo entonces se recorre el historial. `dias_de_racha`, en `series.rs`, dice de cada día si suma, si no
+   cuenta o si rompe. `racha`, en el núcleo, cuenta hacia atrás: tres.
+4. Tres es uno de los números que se celebran (`es_escalon`), así que se guarda y vuelve al hilo.
+5. `ensenar_logros` quita los de los grupos apagados. El resto del camino es el de cualquier logro.
+
+| Cuándo se mira | Qué puede saltar |
+| --- | --- |
+| Al guardar, cada 10 segundos | Récords, día grande, semana en alza, cifra redonda, remontada y concentración |
+| Al guardar las primeras palabras del día | Racha de escritura y de vuelta |
+| Al completar todo lo de hoy | Racha de objetivos y semana redonda |
+| Al finalizar | Buen ritmo |
+
+**Las marcas** (lo habitual, los récords y las semanas anteriores) se leen una vez por sesión y se quedan
+en la memoria, en `Base`: no cambian mientras escribes.
+
+**La concentración** la lleva la propia `Sesion`, con la hora en que empezó el rato. No hay ningún reloj.
 
 ## La ventana
 
@@ -61,11 +87,17 @@ Unos índices únicos impiden apuntar dos veces lo mismo, aunque se reintente o 
 | `crates/nucleo/src/recompensas.rs` | A qué hito se acaba de llegar |
 | `crates/datos/migraciones/018_logros.sql` | La tabla, la vista, las dos opciones y la meta principal «ninguna» |
 | `crates/datos/src/logros.rs` | Los guarda y los lee |
+| `crates/nucleo/src/rachas.rs` | Qué hace cada día con las rachas y cuántos van seguidos |
+| `crates/nucleo/src/superarse.rs` | Las marcas propias y cuándo se baten |
+| `crates/datos/migraciones/019_logros_de_serie.sql` | Los tipos nuevos y los días cumplidos |
+| `crates/datos/src/series.rs` | Lee del historial las rachas, las marcas y lo que se lleva |
 | `src-tauri/src/ventana_logros.rs` | La cola y la ventana: abrirla, colocarla y cerrarla |
 | `src-tauri/src/ordenes/logros.rs` | Lo que puede pedir la interfaz |
 | `src-tauri/capabilities/logros.json` | El único permiso de la ventana: recibir avisos |
 | `interfaz/src/app/logros/logros.ts` | Las tarjetas: cuáles se ven, cuánto duran y cuándo suenan |
 | `interfaz/src/app/logros/frases-logro.ts` | Qué dice cada una, con cifras o sin ellas |
+| `interfaz/src/app/logros/tipos.ts` | Qué icono y qué grupo de ajustes tiene cada tipo |
+| `interfaz/src/app/principal/objetivos/rachas.ts` | Las rachas, encima de los objetivos |
 | `interfaz/src/app/principal/comun/lista-logros.ts` | La lista de la sesión, del objetivo y del día |
 
 ## Por qué se ha hecho así
@@ -79,6 +111,10 @@ Unos índices únicos impiden apuntar dos veces lo mismo, aunque se reintente o 
 - **El botón de la sesión se guarda en la copia de las opciones que tiene cada sesión.** Por eso sigue
   igual si se interrumpe y se continúa, y no cambia la plantilla.
 
+- **Las rachas se calculan y no se guardan.** Así, borrar una sesión o recuperarla las corrige solas. Lo
+  único que se guarda son los días cumplidos. Con dos años de sesiones y seis objetivos, 41 ms.
+- **Lo habitual es la mediana,** el valor de en medio. Un día suelto muy bueno no la mueve.
+
 ## Conceptos de Rust que aparecen
 
 | Concepto | Qué es | Dónde verlo |
@@ -88,6 +124,8 @@ Unos índices únicos impiden apuntar dos veces lo mismo, aunque se reintente o 
 | `#[serde(flatten)]` | Poner los campos de una pieza al nivel de la que la contiene | `Tarjeta` |
 | `#[serde(tag, content)]` | Leer `{ "tipo": "dia", "id": "2026-12-24" }` como una variante | `DeLogros` |
 | Iterador con `chain` | Recorrer dos listas seguidas como si fueran una | `poner_al_dia` |
+| `BTreeSet` | Un conjunto ordenado: `range(..dia).next_back()` da el último día anterior a otro | `series.rs` |
+| `retain` | Dejar en una lista solo lo que cumple algo | `ensenar_logros` |
 | `static` y `Mutex` | Un dato único para todo el programa, que se usa por turnos | `COLA` |
 
 ## Consumo
