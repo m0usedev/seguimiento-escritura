@@ -807,8 +807,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 - Publicada: `v0.4.2`, los logros, integrada en `main`, con su etiqueta y su instalador en GitHub.
 - En marcha: `v0.4.3`, los logros de serie, que cierra la fase 3. Rama `fase-3-logros-de-serie`, creada desde `main`, todavía solo en el ordenador.
-- **Siguiente paso:** que el usuario apruebe el plan, que está más abajo, y conteste a sus cuatro preguntas. Hasta entonces no se programa nada.
-- Orden de trabajo, cuando esté aprobado:
+- **Siguiente paso:** el primero sin marcar de esta lista. El plan está aprobado, y lo decidido, más abajo.
+- Orden de trabajo, con lo hecho marcado:
   - [ ] Reglas en el núcleo, con pruebas: rachas, semanas, marcas, ritmo y concentración.
   - [ ] Migración 019 y lectura del historial.
   - [ ] Que salten en la sesión, al guardar y al finalizar.
@@ -879,7 +879,7 @@ Decidido para la `v0.4.3`, los logros de serie:
 - **Para otra entrega:** logros creados por el usuario.
 - La racha estaba prevista para la fase 6 y se adelanta. Así lo aprobó el usuario el 1 de enero de 2027.
 
-Plan propuesto para la `v0.4.3`. **Sin aprobar.** Concreta lo que la lista de arriba deja abierto:
+Plan de la `v0.4.3`, aprobado por el usuario el 1 de enero de 2027. Concreta lo que la lista de arriba deja abierto:
 
 - **Qué palabras cuentan:** las escritas con el teclado en sesiones. Pegar un texto o añadir palabras a mano no da récords ni cambia lo habitual. La cifra redonda usa el total del proyecto.
 - **Día cumplido:** se hizo lo que pedían todos los objetivos que pedían algo. Si ninguno pedía nada, el día no suma ni rompe. Un día ganado se queda ganado, aunque después se cambie el objetivo; para eso se guarda.
@@ -892,13 +892,10 @@ Plan propuesto para la `v0.4.3`. **Sin aprobar.** Concreta lo que la lista de ar
 - **Lo que ya había al instalarla** cuenta para las rachas y las marcas, pero no crea logros atrasados.
 - **Consumo:** las marcas se leen al empezar la sesión. Las rachas solo se calculan al completar algo o con las primeras palabras del día. Ningún reloj nuevo.
 - **Base de datos:** la migración 019 rehace la tabla `logro` para admitir los tipos nuevos, sin perder los guardados, y añade los días cumplidos.
-
-Preguntas sin contestar, con lo que se recomienda:
-
-1. **Dónde se ve la racha.** En el recuento, como ya pide `DESIGN.md`, y encima de la lista de «Objetivos», con la mejor al lado. Fuera del widget.
-2. **Si coinciden varios de «Superarse»** (récord de día, récord de sesión, día grande): sale solo el más importante y los demás se guardan.
-3. **Un grupo apagado en los ajustes:** no sale en la pantalla ni a la vista en el resumen, pero se guarda y está en las listas.
-4. **Repetir récord:** uno al día de cada clase (palabras en un día, palabras en una sesión y duración).
+- **Dónde se ve la racha:** en el recuento, como pide `DESIGN.md`, y encima de la lista de «Objetivos», con la mejor al lado. Fuera del widget.
+- **Si coinciden varios de «Superarse»** (récord de día, récord de sesión, día grande): sale solo el más importante y los demás se guardan.
+- **Un grupo apagado en los ajustes** no sale en la pantalla ni a la vista en el resumen, pero se guarda y está en las listas.
+- **Récords:** uno al día de cada clase (palabras en un día, palabras en una sesión y duración).
 
 ### Cómo empezar
 
