@@ -791,9 +791,16 @@ Una página HTML aparte, que no va dentro de la aplicación y sale de su mismo c
 - **Elementos:** uno de cada: botones, campos, casillas, desplegables, calendarios, avisos, tarjetas y barras, en todos sus estados.
 - **Sonidos:** una fila por sonido. En la primera columna, el actual; en las demás, alternativas. Se oyen al pulsarlas y también sobre un elemento de verdad, como un calendario por el que pasar el ratón. De cada fila se elige una.
 
+Referencias que pidió revisar el usuario antes de proponer nada (1 de enero de 2027):
+
+- **Paleta Jellybeans**, el tema de colores para terminal: como punto de partida para las variantes de color.
+- **[HabitKit](https://habitkit.app):** para el diseño de la interfaz.
+
+Son para inspirarse: lo que se tome de ellas se elige en el muestrario y se apunta en `DESIGN.md`.
+
 Con lo elegido se hace una versión nueva.
 
-La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su visto bueno:
+La fase 3 se hizo en seis entregas. Cada una tuvo su rama, su instalador y su visto bueno:
 
 | Entrega | Qué trae |
 | --- | --- |
@@ -806,20 +813,10 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Publicada: `v0.4.2`, los logros, integrada en `main`, con su etiqueta y su instalador en GitHub.
-- En marcha: `v0.4.3`, los logros de serie, que cierra la fase 3. Rama `fase-3-logros-de-serie`, creada desde `main`, todavía solo en el ordenador.
-- **Siguiente paso:** el primero sin marcar de esta lista. El plan está aprobado, y lo decidido, más abajo.
-- Orden de trabajo, con lo hecho marcado:
-  - [x] Reglas en el núcleo, con pruebas: rachas, semanas, marcas, ritmo y concentración.
-  - [x] Migración 019 y lectura del historial.
-  - [x] Que salten en la sesión, al guardar y al finalizar.
-  - [x] Tarjetas, listas y los cuatro interruptores de los ajustes.
-  - [x] La racha a la vista.
-  - [x] `docs/fase-3.md`, `DESIGN.md`, medida de consumo y todas las pruebas de `pruebas-app`: las 21 pasan.
-  - [x] El instalador, generado desde la rama.
-  - [x] El visto bueno del usuario, el 1 de enero de 2027. Versión `0.4.3` puesta en todos los archivos.
-  - [ ] Que el usuario suba la rama: `git push -u origin fase-3-logros-de-serie`.
-  - [ ] La pull request, integrarla en `main`, la etiqueta `v0.4.3` (también la sube el usuario) y comprobar que GitHub publica la versión.
+- Publicada: `v0.4.3`, los logros de serie, integrada en `main`, con su etiqueta y su instalador en GitHub. **La fase 3 está terminada.**
+- En marcha: nada.
+- **Siguiente paso:** la fase 4, el panel. No se empieza hasta que el usuario lo diga. Lo primero es proponerle un plan, con sus entregas, y esperar a que lo apruebe.
+- Falta borrar en GitHub la rama ya integrada, si sigue ahí: `git push origin --delete fase-3-logros-de-serie`. Lo hace el usuario.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
