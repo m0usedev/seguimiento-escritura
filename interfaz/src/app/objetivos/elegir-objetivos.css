@@ -40,9 +40,9 @@ li.sin-ninguno {
   background: var(--heat-0);
 }
 
-.asa {
-  position: absolute;
-  left: 0;
+.asa,
+.lapiz {
+  flex: none;
   width: 32px;
   height: 32px;
   padding: 6px;
@@ -50,11 +50,21 @@ li.sin-ninguno {
   border-radius: var(--radius);
   background: none;
   color: var(--muted-foreground);
+}
+
+.asa {
+  position: absolute;
+  left: 0;
   cursor: grab;
   touch-action: none;
 }
 
-.asa:hover {
+.lapiz {
+  cursor: pointer;
+}
+
+.asa:hover,
+.lapiz:hover {
   background: var(--heat-0);
 }
 
@@ -62,11 +72,17 @@ li.sin-ninguno {
   cursor: grabbing;
 }
 
-.asa svg {
+.asa svg,
+.lapiz svg {
   display: block;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.asa svg {
   stroke-width: 3;
 }
 
@@ -90,7 +106,10 @@ input {
   accent-color: var(--primary);
 }
 
+/* Con ancho cero y creciendo, un nombre largo se recorta en vez de ensanchar la tarjeta */
 label span {
+  flex: 1;
+  width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

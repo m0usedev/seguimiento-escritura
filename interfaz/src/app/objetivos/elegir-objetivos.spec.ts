@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NucleoService } from '../nucleo.service';
 import { SonidoService } from '../sonido.service';
 import { ElegirObjetivos } from './elegir-objetivos';
 import { Elegible, Elemento, ObjetivosDelWidget } from './objetivos-del-widget.service';
@@ -11,6 +12,7 @@ describe('ElegirObjetivos', () => {
     elegir: vi.fn<(elementos: Elemento[]) => Promise<void>>(),
     alCambiar: vi.fn<(accion: () => void) => Promise<() => void>>(),
   };
+  const nucleo = { editar: vi.fn() };
   let pantalla: ComponentFixture<ElegirObjetivos>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
@@ -43,6 +45,7 @@ describe('ElegirObjetivos', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ObjetivosDelWidget, useValue: servicio },
+        { provide: NucleoService, useValue: nucleo },
         { provide: SonidoService, useValue: { tocar: vi.fn() } },
       ],
     });
@@ -110,6 +113,20 @@ describe('ElegirObjetivos', () => {
     await tecla('Calendario', 'ArrowUp');
     expect(servicio.elegir).toHaveBeenLastCalledWith([1, null, 2]);
     expect(elemento().querySelector('.sin-ninguno')).toBeNull();
+  });
+
+  it('el lápiz de cada objetivo pide sus datos a la ventana principal', async () => {
+    const calendario = { id: null, nombre: 'Calendario', elegido: true };
+    servicio.paraElegir.mockResolvedValue([calendario, ...lista(1)]);
+    servicio.alCambiar.mock.calls[0][0]();
+    await esperar();
+    // También los que no se ven. El calendario no tiene datos que elegir.
+    const lapices = elemento().querySelectorAll<HTMLButtonElement>('.lapiz');
+    expect(lapices.length).toBe(4);
+    expect(lapices[1].getAttribute('aria-label')).toBe('Elegir qué datos de «O2» se ven');
+    lapices[1].click();
+    await esperar();
+    expect(nucleo.editar).toHaveBeenCalledWith({ tipo: 'objetivo_en_widget', id: 2 });
   });
 
   it('sin objetivos lo dice, y el calendario se puede elegir', async () => {

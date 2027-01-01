@@ -258,6 +258,20 @@
               </button>
             </div>
 
+            @if (esta('widget', objetivo.id)) {
+              <div class="crece" animate.leave="recoge">
+                <div class="panel">
+                  <app-datos-del-widget
+                    [objetivo]="objetivo"
+                    [unidad]="unidad(objetivo)"
+                    [ofuscado]="ofuscado(objetivo)"
+                    (guardado)="releer()"
+                    (cerrar)="alternar('widget', objetivo.id)"
+                  />
+                </div>
+              </div>
+            }
+
             @if (esta('plan', objetivo.id)) {
               <div class="crece" animate.leave="recoge">
                 <div class="panel" [class.ofuscado]="ofuscado(objetivo)">

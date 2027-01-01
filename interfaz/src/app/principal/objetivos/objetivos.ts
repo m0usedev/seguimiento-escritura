@@ -32,6 +32,7 @@ import { BarraObjetivo } from '../../objetivos/barra-objetivo';
 import { CalendarioObjetivos } from './calendario-objetivos';
 import { ConfiguracionObjetivo, Nombres } from './configuracion-objetivo';
 import { EstadoObjetivo } from './estado-objetivo';
+import { DatosDelWidget } from './datos-del-widget';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
 import { Unidad, cifraCorta, explicar, progreso } from '../../objetivos/frases';
 import { fichaNueva } from './leer-objetivo';
@@ -40,7 +41,7 @@ import { PlanObjetivo } from './plan-objetivo';
 import { FichaObjetivo, Objetivo, Pasado } from '../../objetivos/tipos';
 
 /** Lo que se abre en una tarjeta. */
-type Panel = 'plan' | 'editar';
+type Panel = 'plan' | 'editar' | 'widget';
 
 /** Qué está abierto: el formulario de crear o algo de un objetivo concreto. */
 type Abierto = { tipo: 'nuevo' } | { tipo: Panel; id: number; enfocar?: Enfocado };
@@ -61,6 +62,7 @@ interface Opciones {
     CalendarioObjetivos,
     Cargando,
     ConfiguracionObjetivo,
+    DatosDelWidget,
     EstadoObjetivo,
     Fallo,
     FormularioObjetivo,
@@ -122,9 +124,13 @@ export class Objetivos {
     // estrecha el calendario va encima: si llegara después, empujaría la tarjeta hacia abajo.
     effect(() => {
       const pedida = this.edicion.pedida();
-      if (pedida?.tipo !== 'objetivo' || !this.todos()) return;
+      if (pedida?.tipo !== 'objetivo' && pedida?.tipo !== 'objetivo_en_widget') return;
+      if (!this.todos()) return;
       if (this.conCalendario() && !this.calendarioLeido()) return;
       this.edicion.pedida.set(null);
+      if (pedida.tipo === 'objetivo_en_widget') {
+        this.abierto.set({ tipo: 'widget', id: pedida.id });
+      }
       afterNextRender(() => this.irA(pedida.id), { injector: this.inyector });
     });
     // Lo mismo con un día, que se ve en el calendario.
@@ -157,6 +163,11 @@ export class Objetivos {
   protected readonly refrescar = (): void => {
     void this.refresco.ejecutar(() => this.leer());
   };
+
+  /** Ha cambiado lo que enseña el widget de uno. Las cuentas siguen igual. */
+  protected releer(): void {
+    void this.refresco.ejecutar(() => this.leerLista());
+  }
 
   // --- Lo que se enseña de cada uno ---
 

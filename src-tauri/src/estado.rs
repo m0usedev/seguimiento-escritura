@@ -37,6 +37,8 @@ pub enum Edicion {
     Proyecto(i64),
     /// Para verlo: se abre en su tarjeta.
     Objetivo(i64),
+    /// Para elegir qué datos suyos enseña el widget: se abre ese panel en su tarjeta.
+    ObjetivoEnWidget(i64),
     /// Para verlo: se abre en el calendario de los objetivos.
     Dia(Dia),
 }

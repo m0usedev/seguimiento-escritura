@@ -199,7 +199,7 @@ export function enElResumen(
 }
 
 /** Cuándo se acabaría al ritmo habitual y, si hay fecha límite, si se llega. */
-function laPrevision({ prevision, plazos }: Situacion): string | null {
+export function laPrevision({ prevision, plazos }: Situacion): string | null {
   if (!prevision) return null;
   const dia = fechaCorta(prevision);
   const limite = plazos.find(({ plazo }) => plazo.tipo === 'fecha')?.acaba;

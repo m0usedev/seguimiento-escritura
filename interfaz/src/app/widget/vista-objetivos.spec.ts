@@ -20,6 +20,10 @@ describe('VistaObjetivos', () => {
     formato: 'cantidad',
     desde: '2026-12-01',
     en_la_sesion: true,
+    datos_widget: [
+      { dato: 'progreso', formato: 'como_el_objetivo' },
+      { dato: 'hoy', formato: 'frase' },
+    ],
     situacion: {
       estado: 'al_dia',
       hecho: 1_200,
@@ -94,10 +98,29 @@ describe('VistaObjetivos', () => {
     const [uno, otro] = elemento().querySelectorAll('.objetivo');
     expect(uno.textContent).toContain('Al día');
     expect(uno.textContent).toContain('1.200 de 5.000 palabras');
-    expect(uno.textContent).toContain('Hoy te quedan 308 palabras.');
+    expect(uno.textContent).toContain('Hoy te quedan 308 palabras');
     // Sin plazo no hay estado ni cuota.
     expect(otro.querySelector('.como-va, .hoy')).toBeNull();
     expect(otro.textContent).toContain('1.200 de 5.000 páginas');
+  });
+
+  it('enseña los datos elegidos en su orden, y se salta los que no dicen nada', async () => {
+    const datos_widget = [
+      { dato: 'falta', formato: 'cantidad' },
+      { dato: 'fin', formato: 'corta' },
+      { dato: 'progreso', formato: 'porcentaje' },
+    ];
+    objetivos.set([
+      { ...novela, datos_widget },
+      { ...paginas, datos_widget: [] },
+    ]);
+    await esperar();
+    const [uno, otro] = [...elemento().querySelectorAll('.datos')].map((datos) =>
+      [...datos.children].map((p) => p.textContent),
+    );
+    // No tiene plazo: no hay fecha que enseñar.
+    expect(uno).toEqual(['Faltan 3.800 palabras', '24\u00a0%']);
+    expect(otro).toEqual([]);
   });
 
   it('se pone al día con lo guardado y cuando empieza una sesión', async () => {

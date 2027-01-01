@@ -9,12 +9,13 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { rellenar } from '../formato';
+import { hoy, rellenar } from '../formato';
 import { NucleoService } from '../nucleo.service';
 import { BarraObjetivo } from '../objetivos/barra-objetivo';
+import { escribirDato } from '../objetivos/datos-widget';
 import { ElegirObjetivos } from '../objetivos/elegir-objetivos';
 import { COLOR_DE_ESTADO, colorDe } from '../objetivos/estados';
-import { paraHoy, progreso, unidadDe } from '../objetivos/frases';
+import { unidadDe } from '../objetivos/frases';
 import { ESPERA_DEL_CALENDARIO } from '../objetivos/lineas';
 import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
@@ -131,12 +132,12 @@ export class VistaObjetivos {
   protected readonly unidad = unidadDe;
   protected readonly color = colorDe;
 
-  protected progreso(objetivo: Objetivo): string {
-    return progreso(objetivo.situacion, objetivo.formato, this.unidad(objetivo));
-  }
-
-  protected paraHoy(objetivo: Objetivo): string | null {
-    return paraHoy(objetivo.situacion, objetivo, this.unidad(objetivo));
+  /** Los datos que se han elegido para él, sin los que ahora no tienen nada que decir. */
+  protected datos(objetivo: Objetivo): { dato: string; texto: string }[] {
+    return objetivo.datos_widget.flatMap((elegido) => {
+      const texto = escribirDato(elegido, objetivo, this.unidad(objetivo), hoy());
+      return texto ? [{ dato: elegido.dato, texto }] : [];
+    });
   }
 
   /** Si la sesión abierta cuenta en él y se ha pedido no ver sus datos. */

@@ -1,4 +1,4 @@
-# El widget con objetivos y sesión (v0.4.0) y su calendario (v0.4.1)
+# El widget con objetivos y sesión (v0.4.0) con su calendario y sus datos (v0.4.1)
 
 Tercera y cuarta entregas de la fase 3. Aquí se explica cómo está hecho; las reglas están en
 [`requisitos.md`](requisitos.md).
@@ -9,6 +9,8 @@ Tercera y cuarta entregas de la fase 3. Aquí se explica cómo está hecho; las 
 | --- | --- |
 | `crates/datos/migraciones/014_…` y `015_…` | La chincheta, y qué objetivos enseña el widget y en qué orden |
 | `crates/datos/migraciones/016_…` | El puesto del calendario entre los objetivos |
+| `crates/datos/migraciones/017_…` | Qué datos enseña de cada objetivo |
+| `crates/datos/src/datos_widget.rs` | Lee y guarda esos datos, y cuáles existen |
 | `crates/datos/src/widgets.rs` | Lee y guarda su sitio, su chincheta y su lista de elementos: objetivos y calendario |
 | `crates/datos/src/objetivos.rs` | Los objetivos del widget, los de una sesión y con qué empezar uno |
 | `crates/nucleo/src/plan.rs` | `para_una_sesion`: cuánto pedir a la sesión que empieza |
@@ -22,6 +24,9 @@ Tercera y cuarta entregas de la fase 3. Aquí se explica cómo está hecho; las 
 | `interfaz/src/app/objetivos/lineas.ts` | Qué se dice de un objetivo en un día. Lo comparten los dos calendarios |
 | `interfaz/src/app/widget/marco.ts` y `marco.css` | Aparecer, desaparecer, chincheta, candado, opacidad y zoom |
 | `interfaz/src/app/objetivos/elegir-objetivos.ts` | La lista para elegirlos y ordenarlos, en el widget y en los ajustes |
+| `interfaz/src/app/objetivos/orden-de-lista.ts` | Ordenar una lista arrastrando o con las flechas. Lo usan esa y la de los datos |
+| `interfaz/src/app/objetivos/datos-widget.ts` | Qué datos hay, sus formas y cómo se escribe cada uno |
+| `interfaz/src/app/principal/objetivos/datos-del-widget.ts` | El panel para elegirlos, en la tarjeta del objetivo |
 | `interfaz/src/app/objetivos/objetivos-del-widget.service.ts` | Pide y guarda los objetivos del widget |
 | `interfaz/src/app/principal/ajustes/ajustes-widget.ts` | El widget en los ajustes |
 | `interfaz/src/app/principal/resumen/para-hoy.ts` | Lo que falta hoy, en el resumen |
@@ -61,7 +66,7 @@ WebView2 no abre la ventana.
 1. La sesión guarda las palabras cada 10 segundos, como hasta ahora, y envía el aviso `guardado`.
 2. El widget lo oye y pide `objetivos_del_widget`.
 3. `datos` lee sus objetivos y `nucleo` calcula la situación de cada uno.
-4. `frases.ts` lo escribe y la barra crece hasta su sitio.
+4. `datos-widget.ts` escribe los datos elegidos y la barra crece hasta su sitio.
 
 También se relee con el aviso `objetivos` (cuando cambia algo que no es escribir), al empezar o acabar
 una sesión, al recibir el foco y una sola vez a medianoche. Nada pregunta en bucle.
@@ -97,6 +102,28 @@ componente.
 El mes ocupa solo las semanas que tiene, así que el widget cambia de alto al pasar a uno más largo o más
 corto. Se probó a reservar siempre seis, para que las flechas no se movieran debajo del ratón, y se
 descartó: dejaba un hueco vacío casi todos los meses.
+
+## Los datos de cada objetivo
+
+**Cómo se guardan.** `objetivo_dato_widget` tiene una fila por dato elegido, con su forma y su orden. Va
+aparte de `widget_objetivo`, que se borra y se vuelve a escribir al cambiar la lista: así lo elegido no
+se pierde al quitar el objetivo del widget. Sin filas, solo se ve la barra. Uno nuevo empieza con lo que
+lleva y lo de hoy, que es lo que se enseñaba antes; por eso la 017 se lo pone también a los que ya había.
+
+**Del lápiz al widget:**
+
+1. El lápiz manda `editar` con `Edicion::ObjetivoEnWidget`, igual que al abrir un objetivo. En los
+   ajustes hace lo mismo, aunque ya se esté en la ventana.
+2. `objetivos.ts` abre el panel `widget` en su tarjeta y baja hasta ella.
+3. Cada cambio se guarda al momento con `elegir_datos_del_widget`, de uno en uno.
+4. El núcleo emite `objetivos`, y el widget vuelve a leer y a escribir.
+
+**Las frases** salen de lo que `nucleo` ya calculaba: no se lee nada más. Las escribe `escribirDato`, que
+devuelve vacío si ahora no hay nada que decir, como la fecha de un objetivo sin plazo. El panel usa la
+misma función para el ejemplo de cada fila.
+
+**Para añadir un dato** hay que ponerlo en `DATOS` (Rust) y en `FORMAS`, `escribirDato` y los textos de
+`datosDelWidget` (TypeScript). Rust no acepta uno que no esté en su lista.
 
 ## Empezar con un objetivo
 

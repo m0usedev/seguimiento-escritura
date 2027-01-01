@@ -25,9 +25,8 @@
             [class.ofuscado]="ofuscado(objetivo)"
             [attr.aria-hidden]="ofuscado(objetivo)"
           >
-            <p>{{ progreso(objetivo) }}</p>
-            @if (paraHoy(objetivo); as hoy) {
-              <p class="hoy">{{ hoy }}</p>
+            @for (uno of datos(objetivo); track uno.dato) {
+              <p [class.hoy]="uno.dato === 'hoy'">{{ uno.texto }}</p>
             }
           </div>
           <div class="botones">

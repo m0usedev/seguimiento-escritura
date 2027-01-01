@@ -24,9 +24,9 @@ el mismo sitio la aplicación normal: después hay que volver al paso 1.
 
 Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira. No molestan.
 
-1. `npm --prefix interfaz run build`
+1. `npm --prefix interfaz run build`. Con `ng build` a secas falta la ventana principal
 2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`,
-   `ir-al-objetivo.mjs` o `calendario-del-widget.mjs`
+   `ir-al-objetivo.mjs`, `calendario-del-widget.mjs` o `datos-del-widget.mjs`
 
 No las lances mientras se compila: leen la misma carpeta que se está rehaciendo.
 

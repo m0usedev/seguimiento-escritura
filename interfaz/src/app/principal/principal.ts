@@ -36,6 +36,7 @@ const APARTADO_DE: Record<Edicion['tipo'], Apartado> = {
   plantilla: 'proyectos',
   proyecto: 'proyectos',
   objetivo: 'objetivos',
+  objetivo_en_widget: 'objetivos',
   dia: 'objetivos',
 };
 

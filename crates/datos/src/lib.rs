@@ -10,6 +10,7 @@ pub mod aplicaciones;
 mod base;
 pub mod campos;
 pub mod copias;
+pub mod datos_widget;
 mod error;
 pub mod etiquetas;
 pub mod historial;

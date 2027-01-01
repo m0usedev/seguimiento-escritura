@@ -88,6 +88,7 @@ fn main() {
             ordenes::objetivos::probar_objetivo,
             ordenes::objetivos::guardar_objetivo,
             ordenes::objetivos::archivar_objetivo,
+            ordenes::objetivos::elegir_datos_del_widget,
             ordenes::objetivos::quitar_plazos,
             ordenes::objetivos::calendario_objetivo,
             ordenes::objetivos::calendario_de_todos,

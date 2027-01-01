@@ -85,7 +85,7 @@ export const SIN_SESION: VistaSesion = {
 
 /** Algo que se quiere editar o ver. Coincide con `Edicion` en `src-tauri/src/estado.rs`. */
 export type Edicion =
-  | { tipo: 'plantilla' | 'proyecto' | 'objetivo'; id: number }
+  | { tipo: 'plantilla' | 'proyecto' | 'objetivo' | 'objetivo_en_widget'; id: number }
   /** Un día no tiene número: se pide con su fecha, como «2026-12-24». */
   | { tipo: 'dia'; id: string };
 
@@ -204,7 +204,7 @@ export class NucleoService {
 
   /**
    * Abre la ventana principal con el formulario de un proyecto o de una plantilla, o con la
-   * tarjeta de un objetivo.
+   * tarjeta de un objetivo o lo que enseña de él el widget.
    */
   editar(edicion: Edicion): Promise<void> {
     return invoke('editar', { edicion });

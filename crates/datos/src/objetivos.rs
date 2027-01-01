@@ -9,6 +9,7 @@ use nucleo::{Aporte, Dia, Historia, Medida, Objetivo, Pasado, Periodo, Plazo, Si
 use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
+use crate::datos_widget::{leer_datos, poner_los_de_fabrica, DatoElegido};
 use crate::etiquetas::ETIQUETAS_DE_OBJETIVO;
 use crate::plantillas::{MetaPrincipal, Opciones};
 use crate::traslados::{devolver_al_dia, leer_sitios, recolocar};
@@ -66,6 +67,8 @@ pub struct VistaObjetivo {
     /// Lo que hace falta para enseñarlo sin leer nada más.
     pub color_proyecto: Option<String>,
     pub nombre_campo: Option<String>,
+    /// Los datos que enseña el widget debajo de su barra, en su orden.
+    pub datos_widget: Vec<DatoElegido>,
 }
 
 /// Con qué empieza una sesión para un objetivo.
@@ -308,6 +311,7 @@ impl Base {
             None => {
                 let id = escribir(&transaccion, None, &ficha)?;
                 poner_unica_meta(&transaccion, id, ficha.meta)?;
+                poner_los_de_fabrica(&transaccion, id)?;
                 id
             }
         };
@@ -621,6 +625,7 @@ fn ver(
             "SELECT nombre FROM campo WHERE id = ?1",
             guardado.ficha.campo,
         )?,
+        datos_widget: leer_datos(conexion, guardado.id)?,
         ficha: guardado.ficha,
     })
 }

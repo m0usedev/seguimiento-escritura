@@ -240,6 +240,28 @@ await ejecutar(async () => {
       llegada,
     );
 
+    // Qué datos suyos enseña: se pide desde el widget y se elige en la aplicación
+    await pulsa('Elegir objetivos');
+    await dormir(500);
+    await pulsa('Elegir qué datos de «E2E novela» se ven');
+    await dormir(2500);
+    await p.ev(
+      `void document.querySelector('[data-tarjeta="${novela.id}"] [data-dato=tiempo] input')?.click()`,
+    );
+    await dormir(800);
+    const datos = bd(
+      `select dato from objetivo_dato_widget where objetivo_id=${novela.id} order by orden`,
+    ).map((x) => x.dato);
+    comprueba(
+      'el lápiz abre sus datos en la aplicación, y marcar uno lo guarda',
+      datos.join() === 'progreso,hoy,tiempo',
+      datos,
+    );
+    await p.foto('w41-datos.png');
+    await pulsa('Elegir objetivos');
+    await dormir(700);
+    comprueba('y el widget lo enseña', /Quedan 4 días/.test(await w.texto()), await w.texto());
+
     // Un día del calendario, con la ventana ya abierta. Recién abierta, en vista/ir-al-objetivo.mjs
     await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, null, suelto.id] });
     await dormir(900);

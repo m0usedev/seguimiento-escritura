@@ -464,6 +464,11 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 
 - Se elige cuáles se ven y en qué orden, arrastrándolos o con las flechas del teclado. Se hace con el lápiz del widget o en los ajustes, y se guarda al momento.
 - Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
+- **Datos de cada objetivo** (`v0.4.1`): debajo de su barra salen los que se elijan, en el orden y de la forma que se quiera. Cada objetivo tiene los suyos.
+  - Se eligen en la ventana principal, en un panel de su tarjeta. Lo abre el lápiz que lleva cada objetivo en la lista del widget y en la de los ajustes. Se guardan al momento, y se conservan aunque el objetivo se quite del widget.
+  - Hay diez: lo que llevas, lo que queda para hoy, lo que falta para la meta, cuándo acaba, el tiempo que queda, el máximo de horas, sesiones o días, cuándo acabarás a tu ritmo, la ventaja o el retraso, el ritmo que necesitas y el de ahora.
+  - Cada uno tiene sus formas: cantidad o porcentaje, fecha corta o con su nombre, días, semanas o días de escritura, al día o por hora…
+  - De fábrica salen los dos primeros. Se pueden quitar todos. Uno que ahora no dice nada, como la fecha de un objetivo sin plazo, no ocupa sitio.
 - **Calendario pequeño** (`v0.4.1`): otro elemento de esta vista, que se pone, se quita y se ordena con las barras. De fábrica no sale.
   - Es de todos los objetivos en marcha, tengan o no barra en el widget.
   - Cada día enseña lo que toca: si hay trabajo previsto, si es libre y si es una fecha límite. De los días pasados solo sale el número. Debajo del mes, una leyenda dice qué es cada icono.
@@ -794,7 +799,7 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 | `v0.3.5` | Posición del widget, arranque con Windows y webs del navegador |
 | `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
 | `v0.4.0` | El widget con dos vistas, objetivos y sesión; empezar una sesión con lo que toca hoy y lo que falta hoy en el resumen |
-| `v0.4.1` | Calendario pequeño en la vista de objetivos del widget |
+| `v0.4.1` | Calendario pequeño en la vista de objetivos del widget, y elegir qué datos enseña de cada uno |
 | `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan. Cierra la fase 3 |
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
@@ -804,7 +809,9 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 250 kB.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - Añadido al probarla el usuario: el botón que abre un día en la aplicación y la leyenda de los iconos. Pasan las pruebas de Rust y de Angular, las de `vista/` y `widget-objetivos` en la aplicación real.
-- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`. Falta pasar `widget-objetivos` y `sonido-e-icono` en la aplicación real, con su aviso, y hacer otro instalador.
+- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`. Falta lo de la aplicación real.
+- Última petición, ya programada: elegir qué datos enseña el widget de cada objetivo. Pasan las pruebas de Rust y de Angular, el estilo y las de `vista/`, con `datos-del-widget.mjs` nueva.
+- **Falta:** pasar `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria` en la aplicación real, con su aviso; hacer otro instalador y actualizar la descripción de la pull request 11.
 - **Siguiente paso:** el usuario vuelve a subir la rama y prueba el instalador nuevo. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
@@ -828,6 +835,7 @@ Decidido para la `v0.4.1`, el calendario:
 - **El silencio, en la cabecera:** antes solo estaba en la vista de la sesión. Para que quepa, la vista Objetivos ya no lleva título: lo dice su pestaña.
 - **Leyenda de los iconos:** también la pidió al probarlo. Va siempre a la vista, sin plegar.
 - **Abrir un día en la aplicación:** lo pidió el usuario al probar la primera versión. Lleva al calendario de «Objetivos», que es donde se cambian los días.
+- **Qué datos se ven de cada objetivo:** lo pidió al probarlo. Cada uno tiene los suyos, y se eligen en la aplicación. Se descartaron un panel dentro del widget y unos datos comunes a todos.
 - **Sin herramienta de diseño:** se programa directamente con `DESIGN.md`.
 
 Decidido para la `v0.4.2`, los logros:
@@ -1206,6 +1214,15 @@ CREATE TABLE widget_objetivo (
   PRIMARY KEY (widget_id, objetivo_id)
 );
 CREATE INDEX i_widget_objetivo ON widget_objetivo (objetivo_id);
+
+-- Qué datos enseña el widget de cada objetivo. Va aparte para no perderlos al quitarlo de él
+CREATE TABLE objetivo_dato_widget (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  dato TEXT NOT NULL,            -- como 'progreso', 'hoy' o 'fin'
+  formato TEXT NOT NULL,         -- la forma elegida, de las que tiene ese dato
+  orden INTEGER NOT NULL,
+  PRIMARY KEY (objetivo_id, dato)
+);
 
 -- Las palabras que cuentan. Los totales se suman con esta vista, nunca con la tabla
 CREATE VIEW v_registro AS
