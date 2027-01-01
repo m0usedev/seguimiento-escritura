@@ -809,8 +809,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - En marcha: `v0.4.3`, los logros de serie, que cierra la fase 3. Rama `fase-3-logros-de-serie`, creada desde `main`, todavía solo en el ordenador.
 - **Siguiente paso:** el primero sin marcar de esta lista. El plan está aprobado, y lo decidido, más abajo.
 - Orden de trabajo, con lo hecho marcado:
-  - [ ] Reglas en el núcleo, con pruebas: rachas, semanas, marcas, ritmo y concentración.
-  - [ ] Migración 019 y lectura del historial.
+  - [x] Reglas en el núcleo, con pruebas: rachas, semanas, marcas, ritmo y concentración.
+  - [x] Migración 019 y lectura del historial.
   - [ ] Que salten en la sesión, al guardar y al finalizar.
   - [ ] Tarjetas, listas y los cuatro interruptores de los ajustes.
   - [ ] La racha a la vista.

@@ -21,6 +21,7 @@ pub mod plantillas;
 pub mod procedencia;
 pub mod proyectos;
 pub mod registros;
+pub mod series;
 pub mod sesiones;
 pub mod traslados;
 pub mod widgets;
