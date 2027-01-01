@@ -147,12 +147,16 @@ describe('Widget', () => {
     expect(lapiz().getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('bloqueado enseña un candado que lo desbloquea', async () => {
-    const candado = () => elemento().querySelector<HTMLElement>('.candado');
-    expect(candado()).toBeNull();
+  it('el candado está siempre, y bloquea y desbloquea', async () => {
+    const candado = () => elemento().querySelector<HTMLElement>('.candado')!;
+    expect(candado().getAttribute('aria-pressed')).toBe('false');
+    candado().click();
+    await pantalla.whenStable();
+    expect(preferencias.cambiar).toHaveBeenLastCalledWith({ bloquear_widget: true });
     preferencias.actuales.set({ ...EN_SILENCIO, bloquear_widget: true });
     await pantalla.whenStable();
-    candado()!.click();
+    expect(candado().getAttribute('aria-pressed')).toBe('true');
+    candado().click();
     await pantalla.whenStable();
     expect(preferencias.cambiar).toHaveBeenLastCalledWith({ bloquear_widget: false });
     preferencias.actuales.set(EN_SILENCIO);

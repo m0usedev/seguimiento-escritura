@@ -95,9 +95,10 @@ export class Marco {
     });
   }
 
-  /** Deja arrastrarlo otra vez. Se bloquea en los ajustes. */
-  desbloquear(): void {
-    void this.peticion.ejecutar(() => this.preferencias.cambiar({ bloquear_widget: false }));
+  /** Deja de poder arrastrarse, o vuelve a poderse. Es el mismo bloqueo de los ajustes. */
+  cambiarBloqueo(): void {
+    const bloquear_widget = !this.bloqueado();
+    void this.peticion.ejecutar(() => this.preferencias.cambiar({ bloquear_widget }));
   }
 
   quitar(): void {

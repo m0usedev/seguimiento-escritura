@@ -77,19 +77,25 @@
         <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
       </svg>
     </button>
-    @if (marco.bloqueado()) {
-      <button
-        type="button"
-        class="icono candado"
-        [attr.aria-label]="textos.desbloquear"
-        [title]="textos.ayudaDesbloquear"
-        (click)="marco.desbloquear()"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" />
-        </svg>
-      </button>
-    }
+    <button
+      type="button"
+      class="icono candado"
+      [attr.aria-pressed]="marco.bloqueado()"
+      [attr.aria-label]="textos.bloquear"
+      [title]="marco.bloqueado() ? textos.desbloquear : textos.bloquear"
+      (click)="marco.cambiarBloqueo()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <!-- Abierto, el arco se suelta por un lado -->
+        <path
+          [attr.d]="
+            marco.bloqueado()
+              ? 'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11'
+              : 'M6 11h12v9H6zM8.5 11V6.5a3.5 3.5 0 0 1 6.8-1.2'
+          "
+        />
+      </svg>
+    </button>
     <button
       type="button"
       class="icono chincheta"

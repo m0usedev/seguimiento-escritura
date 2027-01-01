@@ -474,7 +474,7 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
 - Un botón ✕ lo quita, sin cerrar la aplicación ni parar la sesión. Vuelve con «Mostrar widget» o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
-- Se arrastra con el ratón desde cualquier parte que no sea un botón, también desde las barras. En los ajustes se puede bloquear para no moverlo sin querer. Bloqueado lleva un candado en la cabecera, que al pulsarlo lo desbloquea; los demás botones siguen funcionando.
+- Se arrastra con el ratón desde cualquier parte que no sea un botón, también desde las barras. Un candado, siempre en la cabecera, lo bloquea para no moverlo sin querer y lo desbloquea; también se cambia en los ajustes. Bloqueado, los botones siguen funcionando.
 - Su tamaño se cambia solo con el zoom, no estirando los bordes. El alto es el de la vista que enseña y, si no cabe en la pantalla, se desplaza por dentro. Al crecer no se separa de su cuadro.
 - **Dónde aparece:** se elige en los ajustes sobre un dibujo de los monitores, colocados como en Windows, con nueve cuadros en cada uno: esquinas, bordes y centro. Al elegir uno, va allí en el momento.
 - **Al arrastrarlo,** se queda donde se suelta hasta que se vuelve a abrir la aplicación o se elige un cuadro. Entonces aparece en el cuadro. Con «Donde lo dejé» vuelve siempre al último sitio.

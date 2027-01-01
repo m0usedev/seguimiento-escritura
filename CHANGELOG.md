@@ -14,8 +14,8 @@ Objetivos en el widget.
   hoy, en su proyecto y con su plantilla.
 - El resumen de la sesión dice lo que falta hoy en cada uno de sus objetivos.
 - Al ofuscar una sesión se tapan también las barras de los objetivos en los que cuenta.
-- El widget se arrastra desde cualquier parte que no sea un botón. Si está bloqueado lo dice con un
-  candado, que lo desbloquea.
+- El widget se arrastra desde cualquier parte que no sea un botón. Un candado en su cabecera lo
+  bloquea y lo desbloquea.
 - El widget recuerda la chincheta y gasta menos memoria: 74 MB, cuando antes eran 101.
 - Con la opacidad al pasar el ratón activada, el widget ya no se apaga al elegir en una lista.
 

@@ -169,22 +169,26 @@ await ejecutar(async () => {
     await dormir(500);
     m = await arrastra('app-barra-objetivo', 150, 90);
     comprueba(
-      'el candado lo desbloquea y se va',
-      seMueve(m) && !(await w.ev(`!!document.querySelector('.candado')`)),
+      'el candado lo desbloquea y sigue ahí',
+      seMueve(m) &&
+        (await w.ev(`document.querySelector('.candado').getAttribute('aria-pressed')`)) === 'false',
       m,
     );
     await ordena(w, 'fijar_widget', { fijado: false });
     await ordena(w, 'elegir_lugar_widget', { cuadro: 'arriba_izquierda', monitor: null });
 
-    // Abrir lleva a la tarjeta
-    await ordena(w, 'abrir_principal');
-    p = await conectar(true);
-    await dormir(1200);
+    // Abrir lleva a la tarjeta, también sin haber abierto antes la ventana
     await pulsa('Abrir «E2E novela» en la aplicación');
-    await dormir(900);
+    p = await conectar(true);
+    await dormir(3000);
+    const llegada = await p.ev(
+      `(()=>{const t=document.activeElement,m=document.querySelector('main'),a=t.getBoundingClientRect(),b=m.getBoundingClientRect();return [t.getAttribute('data-tarjeta'),Math.round(a.top-b.top),Math.round(m.scrollHeight-m.clientHeight-m.scrollTop)]})()`,
+    );
+    // Arriba del todo o, si es de las últimas, con la página bajada hasta el final
     comprueba(
-      'abrir lleva a su tarjeta',
-      (await p.ev(`document.activeElement.getAttribute('data-tarjeta')`)) === String(novela.id),
+      'con la aplicación cerrada, abrir lleva a su tarjeta',
+      llegada[0] === String(novela.id) && (Math.abs(llegada[1] - 16) <= 2 || llegada[2] <= 1),
+      llegada,
     );
 
     // Empezar con la cuota

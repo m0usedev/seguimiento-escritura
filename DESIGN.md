@@ -290,7 +290,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Con una sesión abierta, su pestaña lleva un triángulo si cuenta y dos barras si está parada, con el tiempo. Es donde bota un hito cuando se miran los objetivos.
 - La vista de la sesión mide lo mismo antes, durante y después, para que la ventana no dé saltos. La de objetivos crece con sus barras: nombre y estado arriba, la barra, y debajo lo que se lleva y lo que queda hoy, con sus dos botones a la derecha.
 - **Elegir y ordenar objetivos:** la misma lista en el widget y en los ajustes. Una casilla en cada uno y, en los elegidos, un asa de puntos para arrastrarlo o moverlo con las flechas. Los demás le hacen sitio. Con «Escape» vuelve a donde estaba.
-- El candado solo sale si está bloqueado, en color de acción, porque pulsarlo lo arregla.
+- El candado está siempre en la cabecera, junto a la chincheta: cerrado y en color de acción si está bloqueado; abierto y en gris si no.
 - El sitio en el que aparece se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px. Queda a 40 px del borde de la pantalla.
 - Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
 - Al crear una recompensa para el widget, mide memoria y CPU con `docs/medir-consumo.ps1`, en las dos vistas.
