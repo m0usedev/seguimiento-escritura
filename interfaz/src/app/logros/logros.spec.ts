@@ -5,7 +5,7 @@ import { SonidoService } from '../sonido.service';
 import { contar } from './frases-logro';
 import { Logros } from './logros';
 import { LogrosService } from './logros.service';
-import { Logro, Tarjeta } from './tipos';
+import { DIBUJOS, Logro, Tarjeta, TipoLogro } from './tipos';
 
 const HITO: Logro = {
   tipo: 'hito',
@@ -31,8 +31,22 @@ describe('contar', () => {
     });
   });
 
+  it('los de serie dicen lo suyo, y el proyecto solo si es de él', () => {
+    const de = (tipo: TipoLogro, valor: number) => contar({ ...HITO, tipo, valor }).detalle;
+    expect(de('racha_objetivos', 10)).toBe('10 días con todo hecho');
+    expect(de('semana_redonda', 1)).toBe('1 semana con todo hecho');
+    expect(de('concentracion', 90)).toBe('1 h 30 min sin parar · Novela');
+    expect(de('buen_ritmo', 1250)).toBe('1.250 palabras por hora · Novela');
+    expect(de('record_dia', 2000)).toBe('2.000 palabras');
+    expect(de('de_vuelta', 8)).toBe('Tras 8 días de descanso');
+    expect(contar({ ...HITO, tipo: 'cifra_redonda', valor: 50000 })).toEqual({
+      titulo: 'Cifra redonda',
+      detalle: '50.000 palabras · Novela',
+    });
+  });
+
   it('ofuscado no dice ninguna cifra', () => {
-    for (const tipo of ['hito', 'meta_tiempo', 'meta_palabras'] as const) {
+    for (const tipo of Object.keys(DIBUJOS) as TipoLogro[]) {
       const { titulo, detalle } = contar({ ...HITO, tipo }, true);
       expect(titulo + detalle).not.toMatch(/\d/);
     }

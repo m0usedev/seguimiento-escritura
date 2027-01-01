@@ -38,16 +38,22 @@ export class Recuento {
   private readonly cifraTotal = viewChild<ElementRef<HTMLElement>>('cifra');
 
   readonly ficha = input.required<FichaSesion>();
+  /** Los días seguidos escribiendo. Sin ellos no hay línea. */
+  readonly racha = input<number | null>(null);
 
   protected readonly textos = textos;
   protected readonly conMillares = conMillares;
 
   /** Las cifras pequeñas, en el orden en que salen. */
-  protected readonly lineas = computed(() => [
-    { nombre: textos.escritas, valor: this.ficha().escritas, signo: '' },
-    { nombre: textos.borradas, valor: this.ficha().borradas, signo: '−' },
-    { nombre: textos.minutos, valor: Math.round(this.ficha().trabajado_s / 60), signo: '' },
-  ]);
+  protected readonly lineas = computed(() => {
+    const racha = this.racha();
+    return [
+      { nombre: textos.escritas, valor: this.ficha().escritas, signo: '' },
+      { nombre: textos.borradas, valor: this.ficha().borradas, signo: '−' },
+      { nombre: textos.minutos, valor: Math.round(this.ficha().trabajado_s / 60), signo: '' },
+      ...(racha ? [{ nombre: textos.racha, valor: racha, signo: '' }] : []),
+    ];
+  });
 
   /** Por dónde va: cuántas líneas se ven, lo que marca la última y lo que marca el total. */
   protected readonly visibles = signal(0);

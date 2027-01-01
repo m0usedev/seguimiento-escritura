@@ -33,7 +33,7 @@ Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira.
 
 1. `npm --prefix interfaz run build`. Con `ng build` a secas falta la ventana principal
 2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`,
-   `ir-al-objetivo.mjs`, `calendario-del-widget.mjs` o `datos-del-widget.mjs`
+   `ir-al-objetivo.mjs`, `calendario-del-widget.mjs`, `datos-del-widget.mjs` o `logros-de-serie.mjs`
 
 No las lances mientras se compila: leen la misma carpeta que se está rehaciendo.
 Lánzalas de una en una: cada una abre varios navegadores y, todas juntas, se cuelgan o fallan sin motivo.

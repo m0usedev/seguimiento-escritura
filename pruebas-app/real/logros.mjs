@@ -1,4 +1,4 @@
-// Los logros: dónde salen, que no quitan el foco ni pausan, que se van, se apilan, se callan y se guardan.
+// Los logros: dónde salen, que no quitan el foco ni pausan, que se van, se apilan, se callan y se guardan. Y uno de serie.
 import path from 'node:path';
 import {
   aqui,
@@ -196,7 +196,63 @@ await ejecutar(async () => {
   });
   await ordena(w, 'borrar', { tipo: 'sesion', id: sesion });
   await ordena(w, 'eliminar', { tipo: 'sesion', id: sesion });
-  await ordena(w, 'elegir_lugar_widget', { cuadro: lugar.cuadro, monitor: lugar.monitor });
+
+  // De serie: un proyecto al que le faltan cinco palabras para una cifra redonda
+  const NOMBRE = 'E2E serie';
+  const quita = async () => {
+    for (const uno of (await ordena(w, 'listar_proyectos')).filter((p) => p.nombre === NOMBRE)) {
+      await ordena(w, 'borrar', { tipo: 'proyecto', id: uno.id });
+      await ordena(w, 'eliminar', { tipo: 'proyecto', id: uno.id });
+    }
+  };
+  await quita();
+  await ordena(w, 'crear_proyecto', {
+    ficha: {
+      nombre: NOMBRE,
+      color: '#ea580c',
+      palabras_iniciales: 9995,
+      etiquetas: [],
+    },
+    plantillas: [],
+  });
+  const deSerie = (await ordena(w, 'listar_proyectos')).find((p) => p.nombre === NOMBRE).id;
+  await pon({
+    palabras_por_hito: 0,
+    segundos_logro: 30,
+    logros_progreso: true,
+  });
+  await hoja.pedir('delante');
+  await ordena(w, 'iniciar_a_mano', {
+    proyecto: deSerie,
+    opciones: opciones([h]),
+  });
+  await dormir(400);
+  await palabras(8);
+  // Salta al guardar, que es cada diez segundos.
+  await dormir(11500);
+  l = await conectar('logros');
+  await dormir(900);
+  const redondas = await tarjetas(l);
+  comprueba(
+    'la cifra redonda sale al guardar',
+    redondas.some((una) => /Cifra redonda\s+10\.000 palabras/.test(una)),
+    redondas.join(' / '),
+  );
+  await l.foto('logros-serie.png');
+  l.cerrar();
+  const rachas = await ordena(w, 'consultar_rachas', { sesion: null });
+  comprueba('hoy ya cuenta en la racha', rachas.escritura.actual >= 1, JSON.stringify(rachas));
+  await ordena(w, 'abrir_resumen');
+  await ordena(w, 'cerrar_resumen', {
+    cierre: { nota: '', etiquetas: [], total: null, campos: [] },
+  });
+  await quita();
+  await ordena(w, 'elegir_proyecto', { id: proyecto });
+
+  await ordena(w, 'elegir_lugar_widget', {
+    cuadro: lugar.cuadro,
+    monitor: lugar.monitor,
+  });
   await ordena(w, 'guardar_preferencias', { preferencias: PREF });
   di('fin');
   sitio.p.kill();

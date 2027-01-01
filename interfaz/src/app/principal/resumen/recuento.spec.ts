@@ -43,6 +43,14 @@ describe('Recuento', () => {
     expect(total()).toBe('600');
   });
 
+  it('con racha, es una línea más', async () => {
+    pantalla.componentRef.setInput('racha', 12);
+    document.body.click();
+    await pantalla.whenStable();
+    expect(visibles()).toBe(5);
+    expect(elemento().querySelector('.lineas')!.textContent).toContain('Días seguidos escribiendo');
+  });
+
   it('completado, ya no suena nada más', async () => {
     document.body.click();
     await new Promise((seguir) => setTimeout(seguir, 400));

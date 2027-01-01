@@ -234,6 +234,11 @@ const PREF = {
   reducir_movimiento_widget: false,
   palabras_por_hito: 100,
   logros: true,
+  // Los de serie dependen de lo que haya en la base: solo los enciende la prueba que los mira.
+  logros_rachas: false,
+  logros_concentracion: false,
+  logros_superarse: false,
+  logros_progreso: false,
   segundos_logro: 5,
   esquina_logros: 'abajo_derecha',
   noticia_sin_widget: 'widget',

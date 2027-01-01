@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Logro } from '../logros/tipos';
+import { Logro, Rachas } from '../logros/tipos';
 import { open } from '@tauri-apps/plugin-dialog';
 import { MetaPrincipal } from '../nucleo.service';
 import {
@@ -418,6 +418,11 @@ export class DatosService {
   /** Los logros de una sesión, de un objetivo o de un día, del primero al último. */
   logros(de: DeLogros): Promise<Logro[]> {
     return invoke('listar_logros', { de });
+  }
+
+  /** Las rachas de hoy o, con una sesión, las de su día. */
+  rachas(sesion: number | null = null): Promise<Rachas> {
+    return invoke('consultar_rachas', { sesion });
   }
 
   historial(): Promise<FichaSesion[]> {

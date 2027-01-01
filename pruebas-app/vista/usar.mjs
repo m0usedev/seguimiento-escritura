@@ -88,7 +88,7 @@ async function movimiento() {
   await dormir(60);
   ok(
     'Escape completa el recuento',
-    (await v.ev(`document.querySelectorAll('.linea.visible').length`)) === 4,
+    (await v.ev(`document.querySelectorAll('.linea.visible').length`)) === 5,
   );
   await dormir(400);
   await v.foto('m-recuento');
@@ -216,7 +216,7 @@ async function medidas(oscuro, escala) {
   ok(
     n + ', movimiento reducido: nada se anima',
     (await v.ev(`document.getAnimations().length`)) === 0 &&
-      (await v.ev(`document.querySelectorAll('.linea.visible').length`)) === 4,
+      (await v.ev(`document.querySelectorAll('.linea.visible').length`)) === 5,
   );
   await v.cerrar();
 }

@@ -173,6 +173,10 @@ describe('Objetivos', () => {
     document.documentElement.classList.add('quieto');
     sesion.set({ ...SIN_SESION, proyecto: { id: 1, nombre: 'Novela', color: '#7c3aed' } });
     datos.logros.mockResolvedValue([]);
+    datos.rachas.mockResolvedValue({
+      objetivos: { actual: 1, mejor: 12 },
+      escritura: { actual: 0, mejor: 0 },
+    });
     datos.objetivos.mockResolvedValue([diario, agotado, { ...diario, id: 3, archivado: true }]);
     datos.proyectos.mockResolvedValue([
       {
@@ -216,6 +220,13 @@ describe('Objetivos', () => {
     });
     pantalla = TestBed.createComponent(Objetivos);
     await esperar();
+  });
+
+  it('encima enseña las rachas que haya habido, con la mejor', () => {
+    const rachas = (pantalla.nativeElement as HTMLElement).querySelector('app-rachas')!;
+    expect(rachas.textContent.replace(/\s+/g, ' ').trim()).toBe(
+      'Racha de objetivos1 día · mejor: 12 días',
+    );
   });
 
   it('enseña cada uno con lo que lleva, su estado y lo que queda hoy', () => {

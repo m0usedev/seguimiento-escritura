@@ -25,6 +25,8 @@ interface Datos {
   ficha: FichaSesion;
   detalle: DetalleSesion;
   campos: Campo[];
+  /** Los días seguidos escribiendo, si son al menos dos y las rachas no están apagadas. */
+  racha: number | null;
 }
 
 /**
@@ -84,14 +86,27 @@ export class Resumen {
   }
 
   private async cargar(numero: number): Promise<void> {
-    const [ficha, detalle, todos] = await Promise.all([
+    const [ficha, detalle, todos, racha] = await Promise.all([
       this.datos.ficha(numero),
       this.datos.detalle(numero),
       this.datos.campos(),
+      this.leerRacha(numero),
       this.etiquetas.cargar(),
     ]);
     const campos = todos.filter(({ proyecto_id }) => proyecto_id === ficha.proyecto_id);
-    this.leidos.set({ ficha, detalle, campos });
+    this.leidos.set({ ficha, detalle, campos, racha });
+  }
+
+  private async leerRacha(numero: number): Promise<number | null> {
+    if (!this.preferencias().logros_rachas) return null;
+    try {
+      const { actual } = (await this.datos.rachas(numero)).escritura;
+      return actual > 1 ? actual : null;
+    } catch (error) {
+      // Es un añadido: si falla, el resumen se ve igual.
+      console.error(error);
+      return null;
+    }
   }
 
   protected confirmarHora(suceso: SubmitEvent): void {
