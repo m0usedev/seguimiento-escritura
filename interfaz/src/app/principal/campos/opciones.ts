@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares } from '../../formato';
@@ -39,6 +39,11 @@ export class CamposOpciones implements OnInit {
     this.textos.deAjustes.replace('{palabras}', conMillares(this.preferencias().palabras_por_hito)),
   );
 
+  /** Sin una meta que dé la sesión por cumplida no hay nada que la interrumpa. */
+  protected readonly sinPrincipal = linkedSignal(
+    () => this.opciones().meta_principal === 'ninguna',
+  );
+
   /** Las aplicaciones con su papel a la vista, si son de apoyo. */
   protected readonly conPapel = computed(() =>
     this.aplicaciones().map(({ id, nombre, papel }) => ({
@@ -65,6 +70,10 @@ export class CamposOpciones implements OnInit {
 
   ngOnInit(): void {
     void this.peticion.ejecutar(async () => this.sonidos.set(await this.datos.sonidos()));
+  }
+
+  protected elegirPrincipal(suceso: Event): void {
+    this.sinPrincipal.set((suceso.target as HTMLSelectElement).value === 'ninguna');
   }
 
   protected probar(sonido: string, volumen: string): void {

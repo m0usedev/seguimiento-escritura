@@ -2,7 +2,6 @@
 
 use datos::ajustes::Ventana;
 use datos::plantillas::MetaPrincipal;
-use nucleo::Recompensa;
 use serde::Serialize;
 
 /// En qué punto está la sesión.
@@ -59,6 +58,8 @@ pub struct Vista {
     pub cumplida: bool,
     /// El tiempo y las palabras se enseñan desenfocados, en las dos ventanas.
     pub ofuscada: bool,
+    /// Si en esta sesión se enseñan los logros.
+    pub logros: bool,
 
     /// Por qué está en pausa: «manual», «salida» o «suspension».
     pub pausa: Option<&'static str>,
@@ -79,30 +80,11 @@ pub struct Vista {
     pub fallo_al_guardar: bool,
 }
 
-/// Un hito o una meta que hay que celebrar.
+/// El aviso de que se ha cumplido la meta principal. Lo demás son logros.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct VistaRecompensa {
-    /// «hito» o «meta».
-    tipo: &'static str,
-    /// Qué hito es: 1, 2, 3... En una meta vale 0.
-    hito: i64,
     /// Si ya ha sonado una alarma. Entonces la recompensa no hace ruido.
-    en_silencio: bool,
+    pub en_silencio: bool,
     /// La que la celebra. La otra no hace nada.
     pub ventana: Ventana,
-}
-
-impl VistaRecompensa {
-    pub fn nueva(recompensa: Recompensa, ha_sonado: bool, ventana: Ventana) -> Self {
-        let (tipo, hito) = match recompensa {
-            Recompensa::Hito(numero) => ("hito", numero),
-            Recompensa::Meta => ("meta", 0),
-        };
-        Self {
-            tipo,
-            hito,
-            en_silencio: ha_sonado,
-            ventana,
-        }
-    }
 }

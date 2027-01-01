@@ -15,7 +15,7 @@ use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 use crate::estado::Estado;
 
 /// Lo que se separa del borde de la pantalla, al 100 %.
-const MARGEN: f64 = 40.0;
+pub const MARGEN: f64 = 40.0;
 
 /// Cómo está colocado desde que se abrió la aplicación.
 struct Colocado {

@@ -2,10 +2,19 @@ import { InjectionToken, Signal, effect } from '@angular/core';
 import { FIRME, MUELLE } from './movimiento/muelles';
 import { Preferencias, Ventana } from './preferencias.service';
 
-/** En qué ventana se está. Rust lo indica con «#principal» en la dirección. */
+/**
+ * En qué ventana se está. Rust lo indica con «#principal» en la dirección. Los logros cuentan
+ * como el widget: tienen su tema, su movimiento y su volumen.
+ */
 export const VENTANA = new InjectionToken<Ventana>('ventana', {
   providedIn: 'root',
   factory: () => (location.hash === '#principal' ? 'principal' : 'widget'),
+});
+
+/** Si es la ventana de los logros, que Rust abre con «#logros». */
+export const SON_LOGROS = new InjectionToken<boolean>('logros', {
+  providedIn: 'root',
+  factory: () => location.hash === '#logros',
 });
 
 /**

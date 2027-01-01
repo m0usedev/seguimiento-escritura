@@ -49,11 +49,12 @@ impl Base {
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
                alarma_palabras, sonido, volumen, sonido_palabras, estado, inicio, dia_inicio,
                ultima_senal, meta_principal, interrumpir, palabras_por_hito,
-               ofuscar)
+               ofuscar, logros, sonido_logros)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'activa',
                strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'),
                date(?13, 'unixepoch', 'localtime'),
-               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'), ?14, ?15, ?16, ?17)",
+               strftime('%Y-%m-%dT%H:%M:%SZ', ?13, 'unixepoch'), ?14, ?15, ?16, ?17,
+               ?18, ?19)",
             params![
                 proyecto,
                 plantilla,
@@ -71,7 +72,9 @@ impl Base {
                 opciones.meta_principal.texto(),
                 opciones.interrumpir,
                 opciones.palabras_por_hito,
-                opciones.ofuscar
+                opciones.ofuscar,
+                opciones.logros,
+                opciones.sonido_logros
             ],
         )?;
         let sesion = transaccion.last_insert_rowid();
@@ -237,6 +240,13 @@ impl Base {
                 params![sesion, fin],
             )?;
         }
+        // Un objetivo completado después deja de estarlo. Los hitos se quedan: el final nunca es
+        // anterior a las últimas palabras, salvo por el segundo que explica `comprobar_fin`.
+        transaccion.execute(
+            "DELETE FROM logro
+             WHERE sesion_id = ?1 AND tipo <> 'hito' AND unixepoch(momento) > ?2 + 1",
+            params![sesion, fin],
+        )?;
         let nota = cierre.nota.trim();
         transaccion.execute(
             "UPDATE sesion SET estado = 'finalizada',

@@ -10,6 +10,7 @@ mod colocar;
 mod conteo;
 mod cronometro;
 mod fecha;
+mod logros;
 mod lugar;
 mod marca;
 mod metas;
@@ -27,6 +28,7 @@ pub use colocar::{Lado, Rectangulo};
 pub use conteo::Contador;
 pub use cronometro::{Cronometro, OrigenPausa, Pausa};
 pub use fecha::Dia;
+pub use logros::{completados, nuevos, Completado, Parcial};
 pub use lugar::{Foco, Lugar, Papel, Reglas};
 pub use marca::{intercambiar, juntar, DiaMarcado, Marca};
 pub use metas::{Meta, Metas};
@@ -35,7 +37,7 @@ pub use plan::{
     agenda, lo_que_tocaba, situacion, Cuota, EstadoObjetivo, EstadoPlazo, Habitual, Reparto,
     Situacion,
 };
-pub use recompensas::{Recompensa, Recompensas};
+pub use recompensas::Recompensas;
 pub use reparto::{
     bloques, partes, Bloque, Parte, PausaPasada, Tramo, BLOQUEO, ESTA_APLICACION, SUSPENSION,
 };

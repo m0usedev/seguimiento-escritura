@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { Logro } from '../logros/tipos';
 import { open } from '@tauri-apps/plugin-dialog';
 import { MetaPrincipal } from '../nucleo.service';
 import {
@@ -49,7 +50,7 @@ export interface Opciones {
   reanudar_al_volver: boolean;
   meta_minutos: number | null;
   meta_palabras: number | null;
-  /** La que da la sesión por cumplida. Si está sin rellenar, manda la otra. */
+  /** La que da la sesión por cumplida. Si está sin rellenar, manda la otra, salvo con «ninguna». */
   meta_principal: MetaPrincipal;
   /** Si al cumplirla se para el tiempo y el widget pasa delante. */
   interrumpir: boolean;
@@ -57,6 +58,9 @@ export interface Opciones {
   palabras_por_hito: number | null;
   /** Si empieza con los datos de la sesión desenfocados. */
   ofuscar: boolean;
+  /** Si los hitos, los objetivos y las otras metas salen en pantalla. Se guardan siempre. */
+  logros: boolean;
+  sonido_logros: boolean;
   alarma_tiempo: boolean;
   alarma_palabras: boolean;
   /** El de la meta de tiempo. */
@@ -169,6 +173,9 @@ export interface DetalleSesion {
   /** Lo que llevaba el proyecto al acabar la sesión. */
   total: number;
 }
+
+/** De qué se quieren los logros. Coincide con `DeLogros` en `crates/datos/src/logros.rs`. */
+export type DeLogros = { tipo: 'sesion' | 'objetivo'; id: number } | { tipo: 'dia'; id: string };
 
 export type Papel = 'escritura' | 'apoyo';
 
@@ -406,6 +413,11 @@ export class DatosService {
 
   detalle(id: number): Promise<DetalleSesion> {
     return invoke('consultar_detalle', { id });
+  }
+
+  /** Los logros de una sesión, de un objetivo o de un día, del primero al último. */
+  logros(de: DeLogros): Promise<Logro[]> {
+    return invoke('listar_logros', { de });
   }
 
   historial(): Promise<FichaSesion[]> {

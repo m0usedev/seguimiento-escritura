@@ -152,16 +152,15 @@ await ejecutar(async () => {
   );
   // Hito propio de la plantilla
   await hoja.pedir('delante');
-  await w.ev(
-    `window.__n=0;new MutationObserver(()=>{}).observe(document.body,{childList:true});const a=Element.prototype.animate;Element.prototype.animate=function(k,o){if(JSON.stringify(k).includes('rotate(-1.5deg)'))window.__n++;return a.call(this,k,o)}`,
-  );
   await ordena(w, 'iniciar_sesion');
   await dormir(300);
   const tk = await hoja.pedir('teclas|24|aa ');
   await dormir(1500);
-  const n = await w.ev('window.__n');
+  const l = await conectar('logros');
+  const n = await l.ev(`document.querySelectorAll('.puesto').length`);
+  l.cerrar();
   comprueba('hitos de la plantilla, cada 10', n >= 1 && (await vista(w)).avance === 24, [
-    n + ' botes',
+    n + ' logros',
     tk,
     (await vista(w)).avance,
   ]);

@@ -169,7 +169,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 - Se elige una plantilla del proyecto o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
 - Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
-- **Meta principal:** con las dos metas puestas se elige cuál da la sesión por cumplida, las palabras o el tiempo. La barra y el premio siguen esa; la otra solo avisa con su alarma. Si solo hay una, es esa.
+- **Meta principal:** con las dos metas puestas se elige cuál da la sesión por cumplida, las palabras o el tiempo. La barra y el premio siguen esa; la otra solo avisa. Si solo hay una, es esa. También se puede elegir «ninguna»: las metas puestas avisan al alcanzarse, pero no hay barra, la sesión no se da por cumplida y no se puede interrumpir al cumplirla.
 - **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Se queda por encima hasta que se va a otra ventana; si Windows no le da el foco, unos 10 segundos.
 - **Con el widget quitado**, se elige en los ajustes qué pasa delante al interrumpir: el widget, que vuelve, o la ventana principal. La que sea da la noticia y celebra el premio, aunque haya que abrirla en ese momento. Si es el widget, se quita otra vez al pulsar «Seguir» o «Finalizar», salvo que se le haya puesto la chincheta.
 - Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
@@ -178,11 +178,12 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Durante la sesión
 
-- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y los hitos y el premio se celebran igual. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
+- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y el premio se celebra igual; los logros salen sin cifras. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
 - Se ven el tiempo trabajado, el avance de palabras y lo que falta para cada meta.
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
 - Lo escrito durante una pausa no se cuenta.
+- **Logros:** al llegar a un hito, a una meta de la sesión que no es la principal, a lo que tocaba hoy en un objetivo o a su meta, sale una tarjeta en una esquina de la pantalla. No quita el foco ni pausa nada, y se va sola o al pulsarla. Un botón con una bandera, junto al ojo, los calla en esa sesión. Se guardan siempre y se ven en la sesión, en el objetivo y en el día.
 - Cada 100 palabras de avance hay un hito, y al cumplir la meta principal, un premio. Cada uno se da una sola vez, aunque se borre y se vuelva a escribir. El número de palabras se cambia en los ajustes, y cada plantilla o sesión a mano puede tener el suyo; con 0 no hay hitos. Los sonidos y el movimiento se eligen por separado para la ventana principal y para el widget. Cómo se ven y suenan está en `DESIGN.md`.
 - Solo puede haber una sesión abierta a la vez.
 
@@ -458,7 +459,6 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 - Vuelve sola a Objetivos al guardar y cerrar el resumen.
 - El resto del tiempo manda la pestaña. Cambiar de vista no pausa la sesión ni la reanuda: estar en el widget sigue siendo una salida, con el margen de siempre.
 - Con una sesión abierta, su pestaña enseña el tiempo y si cuenta o está en pausa. Con los datos ofuscados, el tiempo no sale.
-- Un hito que llega mirando los objetivos suena igual y mueve la pestaña, sin cambiar de vista.
 
 **Los objetivos del widget**
 
@@ -730,7 +730,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
-| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1` y `v0.4.2` |
+| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1`, `v0.4.2` y `v0.4.3` |
 
 ### Cómo se publica una versión
 
@@ -800,23 +800,29 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 | `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
 | `v0.4.0` | El widget con dos vistas, objetivos y sesión; empezar una sesión con lo que toca hoy y lo que falta hoy en el resumen |
 | `v0.4.1` | Calendario pequeño en la vista de objetivos del widget, y elegir qué datos enseña de cada uno |
-| `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan. Cierra la fase 3 |
+| `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan |
+| `v0.4.3` | Logros de serie: rachas, constancia, récords y progreso. Cierra la fase 3 |
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
-- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main`, con la pull request 11 abierta.
-- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 250 kB.
+- Publicada: `v0.4.1`, integrada en `main`, con su etiqueta y su instalador en GitHub.
+- En marcha: `v0.4.2`, los logros. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
+- Orden de trabajo, con lo hecho marcado:
+  - [x] Meta principal «ninguna», de la base a la pantalla.
+  - [x] Guardar los logros y sus reglas, y las dos opciones de la plantilla.
+  - [x] Prototipo de la ventana y medida de memoria: 83 MB de media con tres logros a la vista. El límite es 120.
+  - [x] Ventana, tarjetas, sonido y ajustes.
+  - [x] Botón de la sesión.
+  - [x] Listas en la sesión, el objetivo y el día.
+  - [x] `docs/fase-3.md`.
+  - [x] Todas las pruebas de `pruebas-app`. Cuatro salieron mal por la propia prueba; corregidas y repetidas, van bien.
+  - [x] Los logros callados, a la vista en el resumen. Lo pidió el usuario antes de probar la entrega.
+  - [x] El instalador y la pull request, la n.º 12.
+  - [x] La prueba del usuario en Windows y su visto bueno, el 1 de enero de 2027. La versión ya es la `0.4.2` en todos los archivos.
+- **Siguiente paso:** integrar la pull request 12 en `main`, poner la etiqueta `v0.4.2`, comprobar GitHub Actions, publicar la versión y borrar la rama. Si la etiqueta ya está en GitHub y la versión publicada, esto está hecho y toca el plan de la `v0.4.3`.
+- Después: `v0.4.3`, los logros de serie. La lista está aprobada, más abajo. Falta proponer el plan.
+- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
-- Añadido al probarla el usuario: el botón que abre un día en la aplicación y la leyenda de los iconos. Pasan las pruebas de Rust y de Angular, las de `vista/` y `widget-objetivos` en la aplicación real.
-- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`.
-- Última petición, ya programada: elegir qué datos enseña el widget de cada objetivo. Pasan las pruebas de Rust y de Angular, el estilo y las de `vista/`, con `datos-del-widget.mjs` nueva.
-- En la aplicación real pasan `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria`: 71,6 MB en Sesión, 75,4 en Objetivos y 75,7 con el calendario; la CPU no pasa del 0,12 %. El widget ocupa 257 kB al abrirse, antes 250.
-- Pedido después: el botón «Editar widget» en la tarjeta de cada objetivo, y los botones del widget arriba, junto a la barra, en vez de centrados con los datos. Pasan Angular, el estilo y las de `vista/`.
-- El usuario la probó el 1 de enero de 2027 y dio el visto bueno. La versión ya es la `0.4.1` en todos los archivos.
-- **Siguiente paso:** integrar la pull request 11 en `main`, poner la etiqueta `v0.4.1`, comprobar GitHub Actions, publicar la versión y borrar la rama. Si la etiqueta ya está en GitHub y la versión publicada, esto está hecho y toca el plan de la `v0.4.2`.
-- Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
-- Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
 - Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario probó el widget a mano y va bien.
@@ -848,8 +854,34 @@ Decidido para la `v0.4.2`, los logros:
 - **El widget** sigue celebrando la meta principal como ahora. Los hitos pasan al logro.
 - **Se configuran** en cada plantilla o sesión a mano: si salen y si suenan. En los ajustes, cuánto duran en la pantalla.
 - **Se desactivan en dos sitios.** En los ajustes, para todas las sesiones, por encima de lo que diga la plantilla. En la vista Sesión del widget y en la barra de la ventana principal, con un botón que vale solo para la sesión abierta, también si se interrumpe y se continúa. No cambia ni la plantilla ni los ajustes.
-- **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día.
+- **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día. El día es el de la sesión: lo logrado pasada la medianoche es del día en que empezó, como lo demás que se hace en ella.
+- **En el resumen,** si estaban desactivados en los ajustes o en la sesión, se ven nada más abrirlo, debajo de lo que falta para hoy. Si salieron en la pantalla, siguen dentro del detalle. Cuenta cómo estaban al finalizar.
+- **Si se corrige a qué hora acabó una sesión,** los objetivos logrados después de esa hora se quitan. Los hitos se quedan: las palabras también.
+- **Un objetivo** puede avisar con hasta 10 segundos de retraso: se mira al guardar lo escrito, para no añadir nada que gaste mientras se escribe.
+- **Con los objetivos** salta al completar lo de hoy y al llegar a la meta, la total o la del periodo. Si son lo mismo, como en un diario, una sola vez. Una cuota de cero no cuenta.
+- **Solo por lo hecho en una sesión:** mientras se escribe, al finalizarla o al guardar su resumen. Las palabras añadidas a mano y las correcciones no crean logros ni quitan los que ya hay. Lo que ya estaba cumplido al empezar tampoco salta.
+- **Dónde salen:** en la esquina que se elija en los ajustes; de fábrica, abajo a la derecha. En el monitor en el que se está escribiendo.
+- **Si coinciden varios,** se apilan hasta tres y los demás esperan un hueco. Se descartó enseñarlos de uno en uno.
+- **Con los datos ofuscados** salen sin cifras. Se guardan con ellas.
+- **Duran** 5 segundos de fábrica, y se puede elegir de 2 a 30. De fábrica salen y suenan en todas las plantillas.
+- **Suenan** con el volumen del widget, y el ajuste «Hitos» de sus sonidos pasa a ser «Logros». Callan si suena a la vez una alarma. Varios juntos suenan una vez.
+- **Con la meta principal «ninguna»** no hay barra, la sesión no se interrumpe y lo ofuscado sigue así hasta enseñarlo a mano o finalizar.
+- **Las metas de las sesiones antiguas** también salen en las listas. Sus hitos no se guardaron y no se pueden recuperar.
 - **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
+
+Decidido para la `v0.4.3`, los logros de serie. Falta su plan, que se propone cuando esté publicada la `v0.4.2`:
+
+- **Qué son:** logros que no dependen de lo que se configura, sino de la constancia y del historial propio. Se pueden repetir.
+- **Rachas:** de objetivos (cumplir todo lo que tocaba) y de escritura (escribir ese día), a los 3, 5, 10, 20, 30, 50 y 100 días seguidos y después cada 50. Semana redonda: todos los días que tocaban en una semana, y cuántas van seguidas.
+- **Dentro de la sesión:** concentración, con 25, 50 o 90 minutos sin salir ni pausar. Buen ritmo, con una sesión de al menos 20 minutos un 25 % más rápida de lo habitual.
+- **Superarse:** récord (mejor día en palabras, sesión con más palabras o más larga), día grande (el doble de lo normal) y semana en alza (por encima de la media de las 4 anteriores).
+- **Progreso y regreso:** cifra redonda de un proyecto (10.000, 25.000, 50.000 palabras y después cada 50.000), de vuelta (escribir tras 7 días o más parado) y remontada (un objetivo con retraso vuelve a estar al día).
+- **Los días libres no rompen la racha,** ni los días en que no tocaba nada. Hoy no cuenta como fallo hasta que acaba. Al romperse vuelve a empezar, sin avisar; la mejor queda como marca a batir.
+- **Lo habitual** es la mediana de los últimos 30 días escritos. Los que comparan esperan a tener 10 días de historial.
+- **Como mucho uno de cada tipo al día,** salvo la concentración, que va por sesión. Cada grupo se puede apagar en los ajustes.
+- **Se descarta** premiar la hora a la que se escribe, abrir la aplicación o el número de sesiones: no miden avance.
+- **Para otra entrega:** logros creados por el usuario.
+- La racha estaba prevista para la fase 6 y se adelanta. Así lo aprobó el usuario el 1 de enero de 2027.
 
 ### Cómo empezar
 
@@ -943,10 +975,12 @@ CREATE TABLE plantilla (
   sonido_palabras TEXT,
   borrado_en TEXT,
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
-    CHECK (meta_principal IN ('palabras', 'tiempo')),
+    CHECK (meta_principal IN ('palabras', 'tiempo', 'ninguna')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
   palabras_por_hito INTEGER,     -- vacío: el de los ajustes
   ofuscar INTEGER NOT NULL DEFAULT 0, -- empezar con los datos desenfocados
+  logros INTEGER NOT NULL DEFAULT 1, -- si salen en la pantalla; se guardan siempre
+  sonido_logros INTEGER NOT NULL DEFAULT 1,
   origen_id INTEGER REFERENCES plantilla(id) ON DELETE SET NULL -- la general de la que es copia
 );
 
@@ -979,10 +1013,12 @@ CREATE TABLE sesion (
   sonido_palabras TEXT,
   borrado_en TEXT,
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
-    CHECK (meta_principal IN ('palabras', 'tiempo')),
+    CHECK (meta_principal IN ('palabras', 'tiempo', 'ninguna')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
   palabras_por_hito INTEGER,     -- vacío: el de los ajustes
-  ofuscar INTEGER NOT NULL DEFAULT 0 -- empezar con los datos desenfocados
+  ofuscar INTEGER NOT NULL DEFAULT 0, -- empezar con los datos desenfocados
+  logros INTEGER NOT NULL DEFAULT 1, -- lo cambia el botón de la sesión
+  sonido_logros INTEGER NOT NULL DEFAULT 1
 );
 
 -- Solo puede haber una sesión sin finalizar
@@ -1119,6 +1155,37 @@ CREATE TABLE objetivo_jornada (
   PRIMARY KEY (objetivo_id, de, a),
   CHECK (de <> a)
 );
+
+-- Los hitos de las sesiones y los objetivos completados en ellas. Las metas de la sesión no
+-- están aquí: ya se guardan en ella.
+CREATE TABLE logro (
+  id INTEGER PRIMARY KEY,
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE, -- vacío: es un hito
+  tipo TEXT NOT NULL CHECK (tipo IN ('hito', 'objetivo_hoy', 'objetivo_meta')),
+  valor REAL NOT NULL,           -- las palabras del hito, o la meta en la unidad del objetivo
+  momento TEXT NOT NULL,
+  periodo TEXT NOT NULL DEFAULT '', -- el día, o el primero del periodo. Vacío: no tiene
+  CHECK ((tipo = 'hito') = (objetivo_id IS NULL))
+);
+CREATE UNIQUE INDEX logro_hito ON logro (sesion_id, valor) WHERE tipo = 'hito';
+-- Lo de un día se completa una vez, aunque cambie lo que tocaba
+CREATE UNIQUE INDEX logro_hoy ON logro (objetivo_id, periodo) WHERE tipo = 'objetivo_hoy';
+-- Una meta que se aumenta se puede volver a alcanzar
+CREATE UNIQUE INDEX logro_meta ON logro (objetivo_id, periodo, valor)
+  WHERE tipo = 'objetivo_meta';
+CREATE INDEX logro_por_sesion ON logro (sesion_id);
+
+-- Todos los logros, también las metas de las sesiones. El día es el de la sesión, que es al
+-- que se apunta lo que se hace en ella.
+CREATE VIEW v_logro AS
+SELECT l.sesion_id, l.objetivo_id, l.tipo, l.valor, l.momento FROM logro l
+UNION ALL
+SELECT id, NULL, 'meta_tiempo', meta_minutos, meta_tiempo_en FROM sesion
+WHERE meta_tiempo_en IS NOT NULL AND meta_minutos IS NOT NULL
+UNION ALL
+SELECT id, NULL, 'meta_palabras', meta_palabras, meta_palabras_en FROM sesion
+WHERE meta_palabras_en IS NOT NULL AND meta_palabras IS NOT NULL;
 
 -- Sesiones de dos días que también cuentan para el segundo
 CREATE TABLE objetivo_sesion (

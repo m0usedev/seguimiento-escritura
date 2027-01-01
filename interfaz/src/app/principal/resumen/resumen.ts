@@ -4,6 +4,7 @@ import { conMillares, desdeCampo, paraCampo } from '../../formato';
 import { volar } from '../../movimiento/volar';
 import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
+import { PreferenciasService } from '../../preferencias.service';
 import { TEXTOS } from '../../textos';
 import { CamposCierre } from '../campos/cierre';
 import { CifrasSesion } from '../campos/cifras-sesion';
@@ -11,6 +12,7 @@ import { Reparto } from '../campos/reparto';
 import { Cargando } from '../comun/cargando';
 import { CampoFecha } from '../comun/campo-fecha';
 import { Fallo } from '../comun/fallo';
+import { ListaLogros } from '../comun/lista-logros';
 import { Campo, DatosService, DetalleSesion, FichaSesion } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { leerCierre, leerFormulario } from '../formularios';
@@ -39,6 +41,7 @@ interface Datos {
     Compartidas,
     Fallo,
     HlmButtonImports,
+    ListaLogros,
     ParaHoy,
     Recuento,
     Reparto,
@@ -49,6 +52,7 @@ export class Resumen {
   private readonly datos = inject(DatosService);
   private readonly nucleo = inject(NucleoService);
   private readonly etiquetas = inject(EtiquetasService);
+  private readonly preferencias = inject(PreferenciasService).actuales;
   private readonly recuento = viewChild(Recuento);
 
   protected readonly textos = TEXTOS.resumen;
@@ -59,6 +63,11 @@ export class Resumen {
   /** Si todavía hay que elegir a qué hora terminó. */
   protected readonly faltaHora = computed(() => this.nucleo.sesion().fin_editable);
   private readonly numero = computed(() => this.nucleo.sesion().numero);
+
+  /** Si sus logros no han salido en la pantalla. Entonces se ven aquí sin abrir el detalle. */
+  protected readonly callados = computed(
+    () => !this.preferencias().logros || !this.nucleo.sesion().logros,
+  );
 
   protected readonly ayudaTotal = computed(() =>
     this.textos.ayudaTotal.replace('{total}', conMillares(this.leidos()?.detalle.total ?? 0)),

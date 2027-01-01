@@ -20,6 +20,8 @@ pub enum MetaPrincipal {
     #[default]
     Palabras,
     Tiempo,
+    /// Las dos avisan al alcanzarse, pero ninguna da la sesión por cumplida.
+    Ninguna,
 }
 
 impl MetaPrincipal {
@@ -28,16 +30,17 @@ impl MetaPrincipal {
         match self {
             Self::Palabras => "palabras",
             Self::Tiempo => "tiempo",
+            Self::Ninguna => "ninguna",
         }
     }
 
-    /// La que está en la columna `meta_principal`, que solo admite esos dos valores.
+    /// La que está en la columna `meta_principal`, que solo admite esos tres valores.
     pub(crate) fn de_fila(fila: &Row) -> rusqlite::Result<Self> {
         let guardada: String = fila.get("meta_principal")?;
-        Ok(if guardada == "tiempo" {
-            Self::Tiempo
-        } else {
-            Self::Palabras
+        Ok(match guardada.as_str() {
+            "tiempo" => Self::Tiempo,
+            "ninguna" => Self::Ninguna,
+            _ => Self::Palabras,
         })
     }
 }
@@ -62,6 +65,10 @@ pub struct Opciones {
     pub palabras_por_hito: Option<i64>,
     /// Si empieza con los datos de la sesión desenfocados, para que no distraigan.
     pub ofuscar: bool,
+    /// Si los logros salen en la pantalla. Se guardan siempre.
+    pub logros: bool,
+    /// Si además suenan.
+    pub sonido_logros: bool,
     pub alarma_tiempo: bool,
     pub alarma_palabras: bool,
     /// El de la meta de tiempo: nombre de uno de los sonidos de Windows.
@@ -87,6 +94,8 @@ impl Opciones {
             interrumpir: false,
             palabras_por_hito: None,
             ofuscar: false,
+            logros: true,
+            sonido_logros: true,
             alarma_tiempo: true,
             alarma_palabras: true,
             sonido: None,
@@ -114,8 +123,9 @@ impl Opciones {
             segundos: self.meta_minutos.map(|minutos| minutos * 60),
             palabras: self.meta_palabras,
             elegida: match self.meta_principal {
-                MetaPrincipal::Palabras => Meta::Palabras,
-                MetaPrincipal::Tiempo => Meta::Tiempo,
+                MetaPrincipal::Palabras => Some(Meta::Palabras),
+                MetaPrincipal::Tiempo => Some(Meta::Tiempo),
+                MetaPrincipal::Ninguna => None,
             },
             ..Metas::default()
         }
@@ -158,6 +168,8 @@ impl Opciones {
             interrumpir: fila.get("interrumpir")?,
             palabras_por_hito: fila.get("palabras_por_hito")?,
             ofuscar: fila.get("ofuscar")?,
+            logros: fila.get("logros")?,
+            sonido_logros: fila.get("sonido_logros")?,
             alarma_tiempo: fila.get("alarma_tiempo")?,
             alarma_palabras: fila.get("alarma_palabras")?,
             sonido: fila.get("sonido")?,
@@ -383,8 +395,9 @@ fn escribir(conexion: &Connection, id: Option<i64>, ficha: &FichaPlantilla) -> R
         "INSERT INTO plantilla (id, nombre, proyecto_id, al_salir, margen_salida_s,
                reanudar_al_volver, meta_minutos, meta_palabras, alarma_tiempo,
                alarma_palabras, sonido, volumen, sonido_palabras, meta_principal,
-               interrumpir, palabras_por_hito, ofuscar)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+               interrumpir, palabras_por_hito, ofuscar, logros, sonido_logros)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
+               ?18, ?19)
              ON CONFLICT (id) DO UPDATE SET nombre = excluded.nombre,
                proyecto_id = excluded.proyecto_id, al_salir = excluded.al_salir,
                margen_salida_s = excluded.margen_salida_s,
@@ -398,7 +411,8 @@ fn escribir(conexion: &Connection, id: Option<i64>, ficha: &FichaPlantilla) -> R
                meta_principal = excluded.meta_principal,
                interrumpir = excluded.interrumpir,
                palabras_por_hito = excluded.palabras_por_hito,
-               ofuscar = excluded.ofuscar
+               ofuscar = excluded.ofuscar,
+               logros = excluded.logros, sonido_logros = excluded.sonido_logros
              RETURNING id",
         params![
             id,
@@ -417,7 +431,9 @@ fn escribir(conexion: &Connection, id: Option<i64>, ficha: &FichaPlantilla) -> R
             opciones.meta_principal.texto(),
             opciones.interrumpir,
             opciones.palabras_por_hito,
-            opciones.ofuscar
+            opciones.ofuscar,
+            opciones.logros,
+            opciones.sonido_logros
         ],
         |fila| fila.get(0),
     )?;
@@ -474,6 +490,8 @@ fn llevar_cambios(suya: &mut FichaPlantilla, antes: &FichaPlantilla, despues: &F
         interrumpir,
         palabras_por_hito,
         ofuscar,
+        logros,
+        sonido_logros,
         alarma_tiempo,
         alarma_palabras,
         sonido,
@@ -511,6 +529,8 @@ fn llevar_cambios(suya: &mut FichaPlantilla, antes: &FichaPlantilla, despues: &F
         &despues.palabras_por_hito,
     );
     llevar(ofuscar, &antes.ofuscar, &despues.ofuscar);
+    llevar(logros, &antes.logros, &despues.logros);
+    llevar(sonido_logros, &antes.sonido_logros, &despues.sonido_logros);
     llevar(alarma_tiempo, &antes.alarma_tiempo, &despues.alarma_tiempo);
     llevar(
         alarma_palabras,
@@ -742,6 +762,8 @@ pub(crate) mod pruebas {
         assert_eq!(base.plantillas().unwrap()[0].ficha, ficha);
 
         ficha.opciones.pausar_al_salir = false;
+        ficha.opciones.meta_principal = MetaPrincipal::Ninguna;
+        ficha.opciones.sonido_logros = false;
         ficha.opciones.aplicaciones.clear();
         assert_eq!(
             base.guardar_plantilla(Some(numero), &ficha).unwrap(),

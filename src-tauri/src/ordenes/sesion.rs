@@ -74,6 +74,13 @@ pub fn ofuscar_sesion(estado: State<'_, Estado>, ofuscar: bool) -> Result<(), St
     Ok(())
 }
 
+/// Enseña o no los logros de la sesión abierta. Se guardan igual.
+#[tauri::command(async)]
+pub fn mostrar_logros(estado: State<'_, Estado>, mostrar: bool) -> Result<(), String> {
+    estado.encargar(Encargo::MostrarLogros(mostrar))?;
+    Ok(())
+}
+
 /// Finaliza la sesión y abre su resumen en la ventana principal.
 #[tauri::command(async)]
 pub fn abrir_resumen(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {

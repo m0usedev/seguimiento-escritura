@@ -18,6 +18,7 @@ describe('Widget', () => {
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
     ofuscar: vi.fn(),
+    mostrarLogros: vi.fn(),
     elegirProyecto: vi.fn(),
     elegirPlantilla: vi.fn(),
     abrirPrincipal: vi.fn(),
@@ -213,6 +214,21 @@ describe('Widget', () => {
     await new Promise((seguir) => setTimeout(seguir));
     await pantalla.whenStable();
     expect(montando()).toBe(false);
+  });
+
+  it('la bandera calla los logros de la sesión, si no lo están ya en los ajustes', async () => {
+    await verSesion();
+    const bandera = () => elemento().querySelector<HTMLButtonElement>('footer .logros')!;
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
+    await pantalla.whenStable();
+    bandera().click();
+    expect(nucleo.mostrarLogros).toHaveBeenCalledExactlyOnceWith(false);
+
+    preferencias.actuales.set({ ...EN_SILENCIO, logros: false });
+    await pantalla.whenStable();
+    expect(bandera().title).toBe('Los logros están apagados en los ajustes');
+    bandera().click();
+    expect(nucleo.mostrarLogros).toHaveBeenCalledOnce();
   });
 
   it('el ojo esconde las cifras, pero no si se está contando', async () => {
@@ -438,16 +454,12 @@ describe('Widget', () => {
     expect(texto('[role=alert]')).toContain('No se ha podido guardar');
   });
 
-  it('hace sonar los hitos y las metas, salvo si ya ha sonado una alarma', async () => {
+  it('hace sonar la meta cumplida, salvo si ya ha sonado una alarma', async () => {
     const [celebrar] = nucleo.alPremiar.mock.calls[0];
-    celebrar({ tipo: 'hito', hito: 3, en_silencio: false, ventana: 'widget' });
-    celebrar({ tipo: 'meta', hito: 0, en_silencio: true, ventana: 'widget' });
-    celebrar({ tipo: 'meta', hito: 0, en_silencio: false, ventana: 'widget' });
+    celebrar({ en_silencio: true, ventana: 'widget' });
+    celebrar({ en_silencio: false, ventana: 'widget' });
     await pantalla.whenStable();
-    expect(sonido.tocar.mock.calls).toEqual([
-      ['hito', 3],
-      ['premio', 0],
-    ]);
+    expect(sonido.tocar.mock.calls).toEqual([['premio']]);
   });
 
   it('bloqueado no se puede arrastrar, y con opacidad deja ver lo de detrás', async () => {

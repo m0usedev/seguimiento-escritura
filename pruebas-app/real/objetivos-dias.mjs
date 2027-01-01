@@ -74,11 +74,26 @@ await ejecutar(async () => {
     const id = (await ordena(w, 'listar_objetivos')).find((o) => o.nombre === 'E2E Uno').id,
       [ayer, hoy, man] = [dia(-1), dia(0), dia(1)];
     comprueba('migra a la última', bd('pragma user_version')[0].user_version === VERSION);
-    const letra = (n) =>
-      p.ev(
+    /** Lleva el calendario al mes de un día: el 1, «ayer» es de otro mes, y el último, «mañana». */
+    const aSuMes = async (n) => {
+      const visto = await p.ev(
+        `document.querySelector('app-calendario-objetivos [data-dia]').dataset.dia`,
+      );
+      if (visto.slice(0, 7) === n.slice(0, 7)) return;
+      const hacia = n < visto ? 'Mes anterior' : 'Mes siguiente';
+      await p.ev(
+        `document.querySelector('app-calendario-objetivos button[aria-label="${hacia}"]').click()`,
+      );
+      await dormir(900);
+    };
+    const letra = async (n) => {
+      await aSuMes(n);
+      return p.ev(
         `(()=>{const c=document.querySelector('app-calendario-objetivos [data-dia="${n}"]');if(!c)return 'otro mes';const l=c.querySelector('.letra');return l?(l.classList.contains('sin-hacer')?'sin hacer':'toca')+(l.querySelector('ng-icon')?'+':''):''})()`,
       );
+    };
     const elige = async (n) => {
+      await aSuMes(n);
       await p.ev(`document.querySelector('app-calendario-objetivos [data-dia="${n}"]').click()`);
       await dormir(600);
     };

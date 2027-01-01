@@ -1,4 +1,4 @@
-// Memoria y CPU en sesión, mirando cada vista del widget y los objetivos con el calendario. Con OFUSCAR=1, con los datos ofuscados.
+// Memoria y CPU en sesión, mirando cada vista del widget, los objetivos con el calendario y, a la vez, tres logros. Con OFUSCAR=1, con los datos ofuscados.
 import {
   dormir,
   conectar,
@@ -18,12 +18,17 @@ await ejecutar(async () => {
   const w = await conectar(false);
   await dormir(1500);
   const { hoja: h, proyecto } = await limpia(w);
-  await ordena(w, 'guardar_preferencias', { preferencias: { ...PREF, volumen_widget: 2 } });
+  await ordena(w, 'guardar_preferencias', {
+    preferencias: { ...PREF, volumen_widget: 2 },
+  });
   await dormir(1500);
   await hoja.pedir('delante');
   await ordena(w, 'iniciar_a_mano', {
     proyecto,
-    opciones: opciones([h], { meta_palabras: 150, ofuscar: !!process.env.OFUSCAR }),
+    opciones: opciones([h], {
+      meta_palabras: 150,
+      ofuscar: !!process.env.OFUSCAR,
+    }),
   });
   await dormir(400);
   const puestos = (await ordena(w, 'elementos_para_elegir'))
@@ -31,9 +36,20 @@ await ejecutar(async () => {
     .map((uno) => uno.id);
   const sinCalendario = puestos.filter((id) => id !== null);
   await ordena(w, 'elegir_elementos_del_widget', { elementos: sinCalendario });
-  for (const vista of ['Sesión', 'Objetivos', 'Calendario']) {
+  for (const vista of ['Sesión', 'Objetivos', 'Calendario', 'Logros']) {
     if (vista === 'Calendario') {
-      await ordena(w, 'elegir_elementos_del_widget', { elementos: [...sinCalendario, null] });
+      await ordena(w, 'elegir_elementos_del_widget', {
+        elementos: [...sinCalendario, null],
+      });
+    } else if (vista === 'Logros') {
+      await ordena(w, 'guardar_preferencias', {
+        preferencias: {
+          ...PREF,
+          volumen_widget: 2,
+          palabras_por_hito: 10,
+          segundos_logro: 30,
+        },
+      });
     } else await verVista(w, vista);
     await hoja.pedir('teclas|' + (process.env.OFUSCAR ? 50 : 70) + '|aa ');
     await dormir(4000);

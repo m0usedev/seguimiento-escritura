@@ -28,6 +28,12 @@ describe('marcadorDe', () => {
     expect(marcador({ meta_minutos: null, meta_palabras: null }).progreso).toBeNull();
   });
 
+  it('sin una meta que mande no hay barra, pero se ve lo que falta', () => {
+    const ninguna = marcador({ meta_principal: 'ninguna' });
+    expect(ninguna.progreso).toBeNull();
+    expect(ninguna.faltaPalabras).toContain('300');
+  });
+
   it('dice que se ha cumplido cuando la sesión se para sola', () => {
     expect(marcador({ cumplida: true }).estado).toContain('Meta cumplida');
     expect(marcador({}).estado).toBe('En pausa');

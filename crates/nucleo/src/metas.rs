@@ -1,17 +1,16 @@
 //! Las metas de una sesión. Alcanzarlas no detiene el cronómetro: solo se anota cuándo ha
-//! sido. Una de las dos manda: con ella se da la sesión por cumplida.
+//! sido. Una de las dos manda, salvo que se elija que no: con ella se da la sesión por
+//! cumplida.
 
 /// Las dos metas posibles.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Meta {
     Tiempo,
-    // La que manda si no se elige.
-    #[default]
     Palabras,
 }
 
 /// Lo que se quiere conseguir y en qué momento se consiguió.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Metas {
     /// Segundos trabajados.
     pub segundos: Option<i64>,
@@ -19,14 +18,29 @@ pub struct Metas {
     pub palabras: Option<i64>,
     pub tiempo_en: Option<i64>,
     pub palabras_en: Option<i64>,
-    /// La que se ha elegido para que mande. Ver `principal`.
-    pub elegida: Meta,
+    /// La que se ha elegido para que mande. Vacía: ninguna. Ver `principal`.
+    pub elegida: Option<Meta>,
+}
+
+/// Sin metas. Si se pone alguna sin decir cuál manda, mandan las palabras.
+impl Default for Metas {
+    fn default() -> Self {
+        Self {
+            segundos: None,
+            palabras: None,
+            tiempo_en: None,
+            palabras_en: None,
+            elegida: Some(Meta::Palabras),
+        }
+    }
 }
 
 impl Metas {
     /// La meta que da la sesión por cumplida. Si la elegida está sin rellenar, manda la otra.
+    /// Vacía si no hay metas o se ha elegido que no mande ninguna.
     pub fn principal(&self) -> Option<Meta> {
-        match (self.elegida, self.segundos, self.palabras) {
+        // El «?» acaba aquí y devuelve `None` si no se ha elegido ninguna.
+        match (self.elegida?, self.segundos, self.palabras) {
             (_, None, None) => None,
             (Meta::Tiempo, Some(_), _) | (_, Some(_), None) => Some(Meta::Tiempo),
             _ => Some(Meta::Palabras),
@@ -115,7 +129,7 @@ mod pruebas {
         let con = |elegida, segundos, palabras| Metas {
             segundos,
             palabras,
-            elegida,
+            elegida: Some(elegida),
             ..Metas::default()
         };
         let (tiempo, palabras) = (Some(Meta::Tiempo), Some(Meta::Palabras));
@@ -127,6 +141,20 @@ mod pruebas {
         assert_eq!(con(Meta::Tiempo, None, Some(20)).principal(), palabras);
         assert_eq!(con(Meta::Palabras, Some(60), None).principal(), tiempo);
         assert_eq!(con(Meta::Tiempo, None, None).principal(), None);
+    }
+
+    #[test]
+    fn con_ninguna_se_alcanzan_las_dos_y_no_se_da_por_cumplida() {
+        let mut metas = Metas {
+            segundos: Some(60),
+            palabras: Some(20),
+            elegida: None,
+            ..Metas::default()
+        };
+        assert_eq!(metas.principal(), None);
+        assert_eq!(metas.revisar_tiempo(60, 1_060), Some(1_060));
+        assert_eq!(metas.revisar_palabras(20, 1_070), Some(1_070));
+        assert!(!metas.cumplida());
     }
 
     #[test]

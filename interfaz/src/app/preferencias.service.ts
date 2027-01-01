@@ -8,6 +8,9 @@ export type Tema = 'sistema' | 'claro' | 'oscuro';
 /** Las dos ventanas de la aplicación. Cada una tiene sus sonidos, su tema y su zoom. */
 export type Ventana = 'principal' | 'widget';
 
+/** La esquina de la pantalla en la que salen los logros. */
+export type Esquina = 'arriba_izquierda' | 'arriba_derecha' | 'abajo_izquierda' | 'abajo_derecha';
+
 /** Coincide con `Preferencias` en `crates/datos/src/ajustes.rs`. */
 export interface Preferencias {
   /** Calla las dos ventanas y las alarmas, sin tocar lo elegido para cada una. */
@@ -26,6 +29,11 @@ export interface Preferencias {
   reducir_movimiento_widget: boolean;
   /** Cada cuántas palabras hay un hito, si la plantilla no dice otra cosa. Con 0 no hay. */
   palabras_por_hito: number;
+  /** Si los logros salen en la pantalla. Sin esto no salen, diga lo que diga la sesión. */
+  logros: boolean;
+  /** Los segundos que se queda cada uno, de 2 a 30. */
+  segundos_logro: number;
+  esquina_logros: Esquina;
   /** La que pasa delante al interrumpir una sesión, si el widget está quitado. */
   noticia_sin_widget: Ventana;
   tema_principal: Tema;
@@ -61,6 +69,9 @@ export const EN_SILENCIO: Preferencias = {
   botones_widget: false,
   reducir_movimiento_widget: false,
   palabras_por_hito: 100,
+  logros: true,
+  segundos_logro: 5,
+  esquina_logros: 'abajo_derecha',
   noticia_sin_widget: 'widget',
   tema_principal: 'sistema',
   tema_widget: 'oscuro',

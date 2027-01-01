@@ -26,6 +26,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/015_un_solo_widget.sql"),
     include_str!("../migraciones/016_calendario_en_el_widget.sql"),
     include_str!("../migraciones/017_datos_en_el_widget.sql"),
+    include_str!("../migraciones/018_logros.sql"),
 ];
 
 /// La base de datos abierta.
@@ -101,6 +102,7 @@ pub(crate) mod pruebas {
     use super::*;
     use crate::ajustes::Preferencias;
     use crate::papelera::Tipo;
+    use crate::plantillas::MetaPrincipal;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -238,7 +240,10 @@ pub(crate) mod pruebas {
                  INSERT INTO ajuste VALUES ('proyecto_actual', '2'), ('plantilla_actual', '1');",
             )
             .unwrap();
-        conexion.execute_batch(MIGRACIONES[7]).unwrap();
+        // Con las que vienen después, porque las plantillas se leen con todas sus columnas.
+        for migracion in &MIGRACIONES[7..] {
+            conexion.execute_batch(migracion).unwrap();
+        }
 
         let base = Base { conexion };
         let plantillas = base.plantillas().unwrap();
@@ -261,6 +266,39 @@ pub(crate) mod pruebas {
         assert_eq!(copia.ficha.opciones.meta_palabras, Some(500));
         assert_eq!(copia.ficha.opciones.aplicaciones, [1]);
         assert_eq!(copia.ficha.opciones.etiquetas, [1]);
+    }
+
+    /// La 018 rehace la columna de la meta principal para que admita «ninguna».
+    #[test]
+    fn la_meta_principal_que_habia_se_conserva() {
+        let conexion = Connection::open_in_memory().unwrap();
+        for migracion in &MIGRACIONES[..17] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO proyecto (id, nombre, color, creado_en) VALUES
+                   (1, 'Novela', '#1f6f5c', '2026-12-20T10:00:00Z');
+                 INSERT INTO plantilla (id, nombre, meta_principal) VALUES
+                   (1, 'Por palabras', 'palabras'), (2, 'Por tiempo', 'tiempo');
+                 INSERT INTO sesion (id, proyecto_id, estado, inicio, dia_inicio, ultima_senal,
+                   meta_principal) VALUES
+                   (1, 1, 'activa', '2026-12-21T10:00:00Z', '2026-12-21', '2026-12-21T10:05:00Z',
+                    'tiempo');",
+            )
+            .unwrap();
+        conexion.execute_batch(MIGRACIONES[17]).unwrap();
+
+        let base = Base { conexion };
+        let plantillas = base.plantillas().unwrap();
+        let de = |id: i64| {
+            let suya = plantillas.iter().find(|una| una.id == id).unwrap();
+            suya.ficha.opciones.meta_principal
+        };
+        assert_eq!(de(1), MetaPrincipal::Palabras);
+        assert_eq!(de(2), MetaPrincipal::Tiempo);
+        let abierta = base.sesion_abierta().unwrap().unwrap();
+        assert_eq!(abierta.opciones.meta_principal, MetaPrincipal::Tiempo);
     }
 
     /// La 012 deja los días de escritura que ya se habían puesto con el trabajo de uno solo.

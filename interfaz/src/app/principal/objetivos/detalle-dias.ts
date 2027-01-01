@@ -5,6 +5,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { diaConNombre, diaYMes, primeroDe, rellenar } from '../../formato';
 import { Libre } from '../../objetivos/tipos';
 import { TEXTOS } from '../../textos';
+import { ListaLogros } from '../comun/lista-logros';
 import { Casilla } from '../comun/mes';
 import { DiaConLineas, enFilas, quitados } from '../../objetivos/lineas';
 
@@ -31,7 +32,7 @@ export interface SobreObjetivo<S extends Event> {
  */
 @Component({
   selector: 'app-detalle-dias',
-  imports: [HlmButtonImports, NgIcon],
+  imports: [HlmButtonImports, ListaLogros, NgIcon],
   viewProviders: [provideIcons({ lucideX })],
   template: `
     <h3 class="subtitulo">{{ titulo() }}</h3>
@@ -104,6 +105,10 @@ export interface SobreObjetivo<S extends Event> {
           </div>
         }
       }
+      <!-- Viendo un solo objetivo, los suyos están en su tarjeta -->
+      @if (unDia() && !unoSolo() && desde() <= hoy()) {
+        <app-lista-logros class="logros" tipo="dia" [de]="desde()" [version]="casillas()" />
+      }
       <button
         type="button"
         class="libre"
@@ -173,6 +178,9 @@ export interface SobreObjetivo<S extends Event> {
       gap: 8px;
       padding-left: 8px;
       color: var(--muted-foreground);
+    }
+    .logros {
+      margin-top: 8px;
     }
     .libre {
       margin-top: 8px;

@@ -11,6 +11,7 @@ import { conMillares } from '../formato';
 import { Marcador } from '../marcador';
 import { Cifra } from '../movimiento/cifra';
 import { NucleoService } from '../nucleo.service';
+import { PreferenciasService } from '../preferencias.service';
 import { TEXTOS } from '../textos';
 import { Marco } from './marco';
 
@@ -27,6 +28,7 @@ type Orden = 'abrirResumen' | 'iniciar' | 'pausar' | 'seguir';
 })
 export class VistaSesion {
   private readonly nucleo = inject(NucleoService);
+  private readonly preferencias = inject(PreferenciasService);
 
   /** Lo que se escribe de la sesión. Viene de fuera porque la pestaña usa el mismo. */
   readonly marcador = input.required<Marcador>();
@@ -41,6 +43,14 @@ export class VistaSesion {
   protected readonly sesion = this.nucleo.sesion;
   /** La sesión se ha parado sola al cumplir la meta: hay que decidir si seguir. */
   protected readonly cumplida = computed(() => this.sesion().cumplida);
+  /** Los logros pueden estar apagados en los ajustes: entonces da igual lo que diga la sesión. */
+  protected readonly conLogros = computed(() => this.preferencias.actuales().logros);
+  /** Si salen en la pantalla los de esta sesión. */
+  protected readonly salenLogros = computed(() => this.conLogros() && this.sesion().logros);
+  protected readonly textoLogros = computed(() => {
+    if (!this.conLogros()) return TEXTOS.sesion.logrosApagados;
+    return this.sesion().logros ? TEXTOS.sesion.callarLogros : TEXTOS.sesion.mostrarLogros;
+  });
 
   protected pedir(orden: Orden): void {
     void this.peticion.ejecutar(() => this.nucleo[orden]());
@@ -48,6 +58,11 @@ export class VistaSesion {
 
   protected ofuscar(): void {
     void this.peticion.ejecutar(() => this.nucleo.ofuscar(!this.sesion().ofuscada));
+  }
+
+  protected cambiarLogros(): void {
+    if (!this.conLogros()) return;
+    void this.peticion.ejecutar(() => this.nucleo.mostrarLogros(!this.sesion().logros));
   }
 
   protected editar(tipo: 'plantilla' | 'proyecto', id: number): void {

@@ -297,6 +297,11 @@
                     [unidad]="unidad(objetivo)"
                     [nombres]="nombres(objetivo)"
                   />
+                  <app-lista-logros
+                    tipo="objetivo"
+                    [de]="objetivo.id"
+                    [version]="objetivo.situacion.hecho"
+                  />
                   @if (objetivo.anteriores.length) {
                     <section>
                       <h3 class="subtitulo">{{ textos.anteriores[objetivo.periodo] }}</h3>

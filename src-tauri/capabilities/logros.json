@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "logros",
+  "description": "Lo único que puede hacer la ventana de los logros: recibir avisos",
+  "windows": ["logros"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

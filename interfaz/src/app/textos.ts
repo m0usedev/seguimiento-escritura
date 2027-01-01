@@ -39,6 +39,9 @@ export const TEXTOS = {
     finalizar: 'Finalizar',
     ofuscar: 'Ofuscar los datos de la sesión',
     ensenar: 'Enseñar los datos de la sesión',
+    callarLogros: 'No enseñar los logros de esta sesión',
+    mostrarLogros: 'Enseñar los logros de esta sesión',
+    logrosApagados: 'Los logros están apagados en los ajustes',
     verResumen: 'Ver resumen',
     faltan: 'faltan',
     metaCumplida: 'meta cumplida',
@@ -48,6 +51,24 @@ export const TEXTOS = {
     editarPlantilla: 'Editar plantilla',
     sinPlantilla: 'Sin plantilla',
     falloAlGuardar: 'No se ha podido guardar. Se volverá a intentar.',
+  },
+  logros: {
+    titulo: 'Logros',
+    quitar: 'Quitar',
+    enLista: {
+      hito: 'Hito',
+      meta_tiempo: 'Meta de tiempo',
+      meta_palabras: 'Meta de palabras',
+      objetivo_hoy: 'Lo del día',
+      objetivo_meta: 'Meta del objetivo',
+    },
+    titulos: {
+      hito: 'Un hito más',
+      meta_tiempo: 'Meta de tiempo cumplida',
+      meta_palabras: 'Meta de palabras cumplida',
+      objetivo_hoy: 'Hecho lo de hoy',
+      objetivo_meta: 'Objetivo cumplido',
+    },
   },
   widget: {
     sinProyecto: 'Elegir proyecto',
@@ -316,6 +337,8 @@ export const TEXTOS = {
       interrumpir: 'interrumpir al cumplir la meta',
       palabras_por_hito: 'palabras por hito',
       ofuscar: 'empezar con los datos ofuscados',
+      logros: 'enseñar los logros',
+      sonido_logros: 'sonido de los logros',
       pausar_al_salir: 'qué hacer al salir',
       margen_salida_s: 'margen al salir',
       reanudar_al_volver: 'reanudar al volver',
@@ -351,14 +374,19 @@ export const TEXTOS = {
     metaPrincipal: 'Meta principal',
     lasPalabras: 'Las palabras',
     elTiempo: 'El tiempo',
+    ningunaMeta: 'Ninguna',
     ayudaPrincipal:
-      'Con la principal se da la sesión por cumplida: es la de la barra y la del premio. La otra solo avisa con su alarma. Si rellenas una sola meta, es esa.',
+      'Con la principal se da la sesión por cumplida: es la de la barra y la del premio. La otra solo avisa con su alarma. Si rellenas una sola meta, es esa. Con «Ninguna», las dos avisan, pero la sesión no se da por cumplida.',
     interrumpir: 'Interrumpir al cumplir la meta principal',
     ayudaInterrumpir:
       'El tiempo se para y el widget pasa delante para que elijas si seguir o finalizar. Si lo has quitado, en Ajustes se elige si vuelve él o se abre la aplicación.',
     ofuscar: 'Empezar con los datos ofuscados',
     ayudaOfuscar:
       'El tiempo y las palabras se ven desenfocados para no distraer. Los enseñas con el botón del ojo, y vuelven solos al cumplir la meta principal o al finalizar.',
+    logros: 'Enseñar los logros mientras escribes',
+    ayudaLogros:
+      'Cada hito, cada objetivo que completas y la meta que no es la principal salen unos segundos en un lado de la pantalla. Aunque no salgan, quedan guardados.',
+    sonidoLogros: 'Que suenen',
     alSalir: 'Al salir de la aplicación',
     pausar: 'Pausar',
     registrar: 'Solo anotarlo',
@@ -815,10 +843,23 @@ export const TEXTOS = {
     ayuda: 'Al iniciar sesión aparecen el widget y el icono junto al reloj, sin abrir la ventana.',
   },
   hitosYMetas: {
-    titulo: 'Hitos y metas',
+    titulo: 'Logros y metas',
     palabrasPorHito: 'Palabras por hito',
     ayudaHitos:
-      'Cada cuántas palabras de avance hay un toque. Con 0 no hay ninguno. Cada plantilla puede tener el suyo.',
+      'Cada cuántas palabras de avance hay un logro. Con 0 no hay ninguno. Cada plantilla puede tener el suyo.',
+    logros: 'Enseñar los logros en la pantalla',
+    ayudaLogros:
+      'Los hitos, los objetivos y las metas que no son la principal. Se guardan aunque no se enseñen.',
+    segundosLogro: 'Segundos que se queda cada uno',
+    ayudaSegundosLogro: 'De 2 a 30. También se quita al pulsarlo.',
+    esquinaLogros: 'Dónde salen',
+    ayudaEsquinaLogros: 'En el monitor en el que estés escribiendo.',
+    esquinas: {
+      arriba_izquierda: 'Arriba a la izquierda',
+      arriba_derecha: 'Arriba a la derecha',
+      abajo_izquierda: 'Abajo a la izquierda',
+      abajo_derecha: 'Abajo a la derecha',
+    },
     sinWidget: 'Al cumplir la meta, si el widget está quitado, pasa delante',
     ayudaSinWidget:
       'Solo en las sesiones que se interrumpen. Si es el widget, se quita otra vez al elegir si seguir o finalizar.',
@@ -838,7 +879,7 @@ export const TEXTOS = {
         nombre: 'Botones y controles',
         ayuda: 'Al pulsar botones, marcar casillas, elegir opciones y mover barras de nivel.',
       },
-      hitos_widget: { nombre: 'Hitos', ayuda: 'Un toque breve mientras escribes.' },
+      hitos_widget: { nombre: 'Logros', ayuda: 'Un toque breve cuando sale alguno.' },
       premios_widget: { nombre: 'Premios', ayuda: 'Al cumplir la meta principal.' },
       botones_widget: {
         nombre: 'Botones y controles',

@@ -254,7 +254,9 @@ await ejecutar(async () => {
       det.reparto?.some((r) => r.nombre === 'Google Chrome · uno.test'),
       JSON.stringify(det.reparto ?? det),
     );
-    await ordena(w, 'cerrar_resumen', { cierre: null });
+    await ordena(w, 'cerrar_resumen', {
+      cierre: { nota: '', etiquetas: [], total: null, campos: [] },
+    });
     await webs(false);
   } finally {
     navs.forEach((n) => n.cierra());

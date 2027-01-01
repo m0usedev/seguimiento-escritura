@@ -12,6 +12,7 @@ import { Reparto, nombrePrograma } from '../campos/reparto';
 import { BorradoService } from '../borrado.service';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
+import { ListaLogros } from '../comun/lista-logros';
 import { Aviso } from '../comun/aviso';
 import {
   Campo,
@@ -28,6 +29,7 @@ import { leerCierre, leerFormulario } from '../formularios';
 @Component({
   selector: 'app-historial',
   imports: [
+    ListaLogros,
     Aviso,
     CamposCierre,
     Cargando,

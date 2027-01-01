@@ -1,5 +1,21 @@
 # Cambios
 
+## v0.4.2 (1 de enero de 2027)
+
+Logros.
+
+- Al llegar a un hito, a lo que te tocaba hoy en un objetivo, a su meta o a una meta de la sesión que
+  no es la principal, sale una tarjeta en una esquina de la pantalla. No te quita el foco ni pausa la
+  sesión. Se va sola, o al pulsarla.
+- En «Ajustes → Logros y metas» eliges si salen, cuántos segundos se quedan y en qué esquina. Cada
+  plantilla puede decir si salen y si suenan.
+- Un botón con una bandera, junto al ojo, los calla en la sesión que tienes abierta.
+- Quedan guardados, aunque estén callados. Los ves en el detalle de la sesión, en el plan del objetivo y
+  al pulsar un día en el calendario.
+- Si los tenías callados, los ves en el resumen al finalizar la sesión.
+- Con la sesión ofuscada salen sin cifras.
+- La meta principal puede ser «Ninguna»: las metas avisan, pero no hay barra ni se interrumpe la sesión.
+
 ## v0.4.1 (1 de enero de 2027)
 
 Calendario y datos a elegir en el widget.

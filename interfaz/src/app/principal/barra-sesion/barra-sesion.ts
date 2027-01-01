@@ -9,7 +9,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff, lucidePencil, lucideSettings2 } from '@ng-icons/lucide';
+import {
+  lucideEye,
+  lucideEyeOff,
+  lucideFlag,
+  lucideFlagOff,
+  lucidePencil,
+  lucideSettings2,
+} from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, fechaYHora } from '../../formato';
@@ -17,6 +24,7 @@ import { marcadorDe } from '../../marcador';
 import { Cifra } from '../../movimiento/cifra';
 import { Edicion, NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
+import { PreferenciasService } from '../../preferencias.service';
 import { TEXTOS } from '../../textos';
 import { Apartado } from '../barra-lateral/barra-lateral';
 import { Aviso } from '../comun/aviso';
@@ -28,7 +36,16 @@ import { leerFormulario } from '../formularios';
 @Component({
   selector: 'app-barra-sesion',
   imports: [Aviso, Cifra, Fallo, HlmButtonImports, HlmInputImports, NgIcon],
-  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucidePencil, lucideSettings2 })],
+  viewProviders: [
+    provideIcons({
+      lucideEye,
+      lucideEyeOff,
+      lucideFlag,
+      lucideFlagOff,
+      lucidePencil,
+      lucideSettings2,
+    }),
+  ],
   templateUrl: './barra-sesion.html',
   styleUrl: './barra-sesion.css',
   host: { '[class.cumplida]': 'sesion().cumplida' },
@@ -36,6 +53,7 @@ import { leerFormulario } from '../formularios';
 export class BarraSesion {
   private readonly datos = inject(DatosService);
   private readonly nucleo = inject(NucleoService);
+  private readonly preferencias = inject(PreferenciasService);
   /** La cifra del avance, que es la que bota al cumplir la meta. */
   readonly avance = viewChild<ElementRef<HTMLElement>>('avance');
 
@@ -56,6 +74,14 @@ export class BarraSesion {
   protected readonly marcador = marcadorDe(this.sesion);
   protected readonly peticion = new Peticion();
   protected readonly motivoGuardado = signal(false);
+  /** Los logros pueden estar apagados en los ajustes: entonces da igual lo que diga la sesión. */
+  protected readonly conLogros = computed(() => this.preferencias.actuales().logros);
+  /** Si salen en la pantalla los de esta sesión. */
+  protected readonly salenLogros = computed(() => this.conLogros() && this.sesion().logros);
+  protected readonly textoLogros = computed(() => {
+    if (!this.conLogros()) return TEXTOS.sesion.logrosApagados;
+    return this.sesion().logros ? TEXTOS.sesion.callarLogros : TEXTOS.sesion.mostrarLogros;
+  });
 
   private readonly situacion = computed(() => this.sesion().situacion);
 
@@ -91,6 +117,11 @@ export class BarraSesion {
 
   protected ofuscar(): void {
     void this.peticion.ejecutar(() => this.nucleo.ofuscar(!this.sesion().ofuscada));
+  }
+
+  protected cambiarLogros(): void {
+    if (!this.conLogros()) return;
+    void this.peticion.ejecutar(() => this.nucleo.mostrarLogros(!this.sesion().logros));
   }
 
   protected finalizar(): void {

@@ -25,6 +25,7 @@ import { TEXTOS } from '../../textos';
 import { BorradoService } from '../borrado.service';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
+import { ListaLogros } from '../comun/lista-logros';
 import { Aplicacion, Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
 import { EdicionService } from '../edicion.service';
 import { EtiquetasService } from '../etiquetas.service';
@@ -58,6 +59,7 @@ interface Opciones {
 @Component({
   selector: 'app-objetivos',
   imports: [
+    ListaLogros,
     BarraObjetivo,
     CalendarioObjetivos,
     Cargando,

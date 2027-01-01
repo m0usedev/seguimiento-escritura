@@ -5,6 +5,7 @@
 //! coloca siempre una ventana por encima de su dueña, así que, si la dueña del widget
 //! es la ventana del escritorio, el widget sube con ella. No hace falta escuchar nada.
 
+use nucleo::Rectangulo;
 use windows::core::w;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -49,6 +50,24 @@ pub fn enviar_al_fondo(ventana: isize) -> Result<(), String> {
 /// El escritorio, que es su dueño, se queda donde estaba.
 pub fn traer_delante(ventana: isize) -> Result<(), String> {
     cambiar_orden(ventana, HWND_TOPMOST)
+}
+
+/// Pone la ventana por encima de todas y en ese sitio, de una sola vez para que no dé tirones.
+/// No le quita el foco a la que lo tenga.
+pub fn poner_delante_en(ventana: isize, zona: Rectangulo) -> Result<(), String> {
+    // SAFETY: solo mueve una ventana. Si ya no existe, Windows devuelve un error.
+    unsafe {
+        SetWindowPos(
+            HWND(ventana as *mut _),
+            Some(HWND_TOPMOST),
+            zona.x,
+            zona.y,
+            zona.ancho,
+            zona.alto,
+            SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+        )
+    }
+    .map_err(|error| format!("no se pudo colocar la ventana: {error}"))
 }
 
 /// Si la ventana es la que se está usando.
