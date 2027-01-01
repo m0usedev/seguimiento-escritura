@@ -49,7 +49,7 @@ export interface Opciones {
   reanudar_al_volver: boolean;
   meta_minutos: number | null;
   meta_palabras: number | null;
-  /** La que da la sesión por cumplida. Si está sin rellenar, manda la otra. */
+  /** La que da la sesión por cumplida. Si está sin rellenar, manda la otra, salvo con «ninguna». */
   meta_principal: MetaPrincipal;
   /** Si al cumplirla se para el tiempo y el widget pasa delante. */
   interrumpir: boolean;

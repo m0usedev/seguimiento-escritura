@@ -39,6 +39,7 @@ export function marcadorDe(sesion: Signal<VistaSesion>): Signal<Marcador> {
 }
 
 function progresoDe(vista: VistaSesion, segundos: number): number | null {
+  if (vista.meta_principal === 'ninguna') return null;
   const [hecho, meta] = mandaElTiempo(vista)
     ? [segundos, (vista.meta_minutos ?? 0) * 60]
     : [vista.avance, vista.meta_palabras ?? 0];
@@ -48,11 +49,12 @@ function progresoDe(vista: VistaSesion, segundos: number): number | null {
 /**
  * Si la meta que da la sesión por cumplida es la de tiempo. Es la misma regla que
  * `Metas::principal` en `crates/nucleo/src/metas.rs`: si falta la elegida, manda la otra.
+ * Con «ninguna» no manda ninguna de las dos.
  */
 export function mandaElTiempo(
   metas: Pick<VistaSesion, 'meta_minutos' | 'meta_palabras' | 'meta_principal'>,
 ): boolean {
-  if (!metas.meta_minutos) return false;
+  if (!metas.meta_minutos || metas.meta_principal === 'ninguna') return false;
   return metas.meta_principal === 'tiempo' || !metas.meta_palabras;
 }
 

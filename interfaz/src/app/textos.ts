@@ -351,8 +351,9 @@ export const TEXTOS = {
     metaPrincipal: 'Meta principal',
     lasPalabras: 'Las palabras',
     elTiempo: 'El tiempo',
+    ningunaMeta: 'Ninguna',
     ayudaPrincipal:
-      'Con la principal se da la sesión por cumplida: es la de la barra y la del premio. La otra solo avisa con su alarma. Si rellenas una sola meta, es esa.',
+      'Con la principal se da la sesión por cumplida: es la de la barra y la del premio. La otra solo avisa con su alarma. Si rellenas una sola meta, es esa. Con «Ninguna», las dos avisan, pero la sesión no se da por cumplida.',
     interrumpir: 'Interrumpir al cumplir la meta principal',
     ayudaInterrumpir:
       'El tiempo se para y el widget pasa delante para que elijas si seguir o finalizar. Si lo has quitado, en Ajustes se elige si vuelve él o se abre la aplicación.',

@@ -11,7 +11,7 @@ export interface ProyectoElegido {
   color: string;
 }
 
-export type MetaPrincipal = 'palabras' | 'tiempo';
+export type MetaPrincipal = 'palabras' | 'tiempo' | 'ninguna';
 
 export type Situacion = 'ninguna' | 'activa' | 'en_pausa' | 'resumen' | 'interrumpida';
 
@@ -28,7 +28,7 @@ export interface VistaSesion {
   avance: number;
   meta_minutos: number | null;
   meta_palabras: number | null;
-  /** La de la barra y el premio. Si está sin rellenar, manda la otra. */
+  /** La de la barra y el premio. Si está sin rellenar, manda la otra, salvo con «ninguna». */
   meta_principal: MetaPrincipal;
   /** Se ha parado sola al cumplir la meta y espera a que se decida si seguir. */
   cumplida: boolean;

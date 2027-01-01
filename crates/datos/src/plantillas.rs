@@ -20,6 +20,8 @@ pub enum MetaPrincipal {
     #[default]
     Palabras,
     Tiempo,
+    /// Las dos avisan al alcanzarse, pero ninguna da la sesión por cumplida.
+    Ninguna,
 }
 
 impl MetaPrincipal {
@@ -28,16 +30,17 @@ impl MetaPrincipal {
         match self {
             Self::Palabras => "palabras",
             Self::Tiempo => "tiempo",
+            Self::Ninguna => "ninguna",
         }
     }
 
-    /// La que está en la columna `meta_principal`, que solo admite esos dos valores.
+    /// La que está en la columna `meta_principal`, que solo admite esos tres valores.
     pub(crate) fn de_fila(fila: &Row) -> rusqlite::Result<Self> {
         let guardada: String = fila.get("meta_principal")?;
-        Ok(if guardada == "tiempo" {
-            Self::Tiempo
-        } else {
-            Self::Palabras
+        Ok(match guardada.as_str() {
+            "tiempo" => Self::Tiempo,
+            "ninguna" => Self::Ninguna,
+            _ => Self::Palabras,
         })
     }
 }
@@ -114,8 +117,9 @@ impl Opciones {
             segundos: self.meta_minutos.map(|minutos| minutos * 60),
             palabras: self.meta_palabras,
             elegida: match self.meta_principal {
-                MetaPrincipal::Palabras => Meta::Palabras,
-                MetaPrincipal::Tiempo => Meta::Tiempo,
+                MetaPrincipal::Palabras => Some(Meta::Palabras),
+                MetaPrincipal::Tiempo => Some(Meta::Tiempo),
+                MetaPrincipal::Ninguna => None,
             },
             ..Metas::default()
         }
@@ -742,6 +746,7 @@ pub(crate) mod pruebas {
         assert_eq!(base.plantillas().unwrap()[0].ficha, ficha);
 
         ficha.opciones.pausar_al_salir = false;
+        ficha.opciones.meta_principal = MetaPrincipal::Ninguna;
         ficha.opciones.aplicaciones.clear();
         assert_eq!(
             base.guardar_plantilla(Some(numero), &ficha).unwrap(),

@@ -26,12 +26,15 @@
 </label>
 <label class="campo">
   {{ textos.metaPrincipal }}
-  <select hlmInput name="meta_principal">
+  <select hlmInput name="meta_principal" (change)="elegirPrincipal($event)">
     <option value="palabras" [selected]="opciones().meta_principal === 'palabras'">
       {{ textos.lasPalabras }}
     </option>
     <option value="tiempo" [selected]="opciones().meta_principal === 'tiempo'">
       {{ textos.elTiempo }}
+    </option>
+    <option value="ninguna" [selected]="opciones().meta_principal === 'ninguna'">
+      {{ textos.ningunaMeta }}
     </option>
   </select>
 </label>
@@ -50,7 +53,12 @@
 </label>
 <p class="ayuda">{{ textos.ayudaPrincipal }}</p>
 <label class="casilla interrumpir">
-  <input name="interrumpir" type="checkbox" [checked]="opciones().interrumpir" />
+  <input
+    name="interrumpir"
+    type="checkbox"
+    [checked]="opciones().interrumpir"
+    [disabled]="sinPrincipal()"
+  />
   <span>
     {{ textos.interrumpir }}
     <span class="ayuda block">{{ textos.ayudaInterrumpir }}</span>

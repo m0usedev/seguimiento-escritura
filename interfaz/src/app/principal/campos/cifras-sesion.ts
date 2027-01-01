@@ -65,7 +65,7 @@ export class CifrasSesion {
       datos.push({ nombre: textos.ritmo, valor: `${conMillares(ritmo)} ${textos.porHora}` });
     }
     // Con dos metas, se dice cuál es la que daba la sesión por cumplida.
-    const dos = ficha.meta_minutos && ficha.meta_palabras;
+    const dos = ficha.meta_minutos && ficha.meta_palabras && ficha.meta_principal !== 'ninguna';
     const manda = dos ? ` ${textos.principal}` : '';
     const porTiempo = mandaElTiempo(ficha);
     if (ficha.meta_minutos) {

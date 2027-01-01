@@ -1,3 +1,4 @@
+import { MetaPrincipal } from '../nucleo.service';
 import { Cierre, Opciones, Valor } from './datos.service';
 
 /** El color que se propone para algo nuevo. */
@@ -57,7 +58,7 @@ export function leerOpciones(campos: FormData): Opciones {
     reanudar_al_volver: campos.has('reanudar'),
     meta_minutos: numeroOpcional(campos, 'meta_minutos'),
     meta_palabras: numeroOpcional(campos, 'meta_palabras'),
-    meta_principal: campos.get('meta_principal') === 'tiempo' ? 'tiempo' : 'palabras',
+    meta_principal: (campos.get('meta_principal') ?? 'palabras') as MetaPrincipal,
     interrumpir: campos.has('interrumpir'),
     palabras_por_hito: numeroOpcional(campos, 'palabras_por_hito'),
     ofuscar: campos.has('ofuscar'),

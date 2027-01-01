@@ -169,7 +169,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 - Se elige una plantilla del proyecto o se configura a mano: proyecto, aplicaciones, etiquetas, meta de tiempo, meta de palabras y alarmas.
 - Las dos metas son opcionales e independientes: solo tiempo, solo palabras, ambas o ninguna.
-- **Meta principal:** con las dos metas puestas se elige cuál da la sesión por cumplida, las palabras o el tiempo. La barra y el premio siguen esa; la otra solo avisa con su alarma. Si solo hay una, es esa.
+- **Meta principal:** con las dos metas puestas se elige cuál da la sesión por cumplida, las palabras o el tiempo. La barra y el premio siguen esa; la otra solo avisa. Si solo hay una, es esa. También se puede elegir «ninguna»: las metas puestas avisan al alcanzarse, pero no hay barra, la sesión no se da por cumplida y no se puede interrumpir al cumplirla.
 - **Interrumpir al cumplir la meta:** desactivado de fábrica. Al cumplir la principal, el tiempo se para como en una pausa a mano y el widget pasa delante con la noticia y los botones «Seguir» y «Finalizar». Ignora el teclado un momento, para que lo que se estaba tecleando no pulse un botón. Se queda por encima hasta que se va a otra ventana; si Windows no le da el foco, unos 10 segundos.
 - **Con el widget quitado**, se elige en los ajustes qué pasa delante al interrumpir: el widget, que vuelve, o la ventana principal. La que sea da la noticia y celebra el premio, aunque haya que abrirla en ese momento. Si es el widget, se quita otra vez al pulsar «Seguir» o «Finalizar», salvo que se le haya puesto la chincheta.
 - Cada meta tiene su propia alarma, que se puede activar o silenciar. Cada una suena distinto: se elige un sonido para el tiempo y otro para las palabras, de los que trae Windows, y un volumen para los dos. Al probar un sonido se corta el que estuviera sonando.
@@ -807,7 +807,7 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - Publicada: `v0.4.1`, integrada en `main`, con su etiqueta y su instalador en GitHub.
 - En marcha: `v0.4.2`, los logros. Cierra la fase 3. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
 - Orden de trabajo, con lo hecho marcado:
-  - [ ] Meta principal «ninguna», de la base a la pantalla.
+  - [x] Meta principal «ninguna», de la base a la pantalla.
   - [ ] Guardar los logros y sus reglas.
   - [ ] Prototipo de la ventana y medida de memoria. Si la sesión con el widget y los logros se acerca a 120 MB, se para y se pregunta.
   - [ ] Ventana, tarjetas, sonido y ajustes.
@@ -951,7 +951,7 @@ CREATE TABLE plantilla (
   sonido_palabras TEXT,
   borrado_en TEXT,
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
-    CHECK (meta_principal IN ('palabras', 'tiempo')),
+    CHECK (meta_principal IN ('palabras', 'tiempo', 'ninguna')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
   palabras_por_hito INTEGER,     -- vacío: el de los ajustes
   ofuscar INTEGER NOT NULL DEFAULT 0, -- empezar con los datos desenfocados
@@ -987,7 +987,7 @@ CREATE TABLE sesion (
   sonido_palabras TEXT,
   borrado_en TEXT,
   meta_principal TEXT NOT NULL DEFAULT 'palabras'
-    CHECK (meta_principal IN ('palabras', 'tiempo')),
+    CHECK (meta_principal IN ('palabras', 'tiempo', 'ninguna')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
   palabras_por_hito INTEGER,     -- vacío: el de los ajustes
   ofuscar INTEGER NOT NULL DEFAULT 0 -- empezar con los datos desenfocados
