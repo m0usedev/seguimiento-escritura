@@ -100,6 +100,8 @@ export class CalendarioObjetivos {
   readonly cambio = output();
   /** Se ha pulsado un objetivo: hay que ir a él. */
   readonly ir = output<number>();
+  /** Ha terminado de leer, bien o mal: ya ocupa su sitio. */
+  readonly leidoYa = output();
 
   protected readonly textos = TEXTOS.objetivos.libres;
   protected readonly peticion = new Peticion();
@@ -179,7 +181,7 @@ export class CalendarioObjetivos {
     effect(() => {
       this.version();
       this.elegido();
-      void this.peticion.ejecutar(() => this.cargar());
+      void this.peticion.ejecutar(() => this.cargar()).then(() => this.leidoYa.emit());
     });
   }
 

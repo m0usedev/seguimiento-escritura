@@ -107,6 +107,8 @@ export class Objetivos {
   protected readonly abierto = signal<Abierto | null>(null);
   /** Sube cada vez que el calendario tiene que volver a leerse. */
   protected readonly version = signal(0);
+  /** Si el calendario ya ha terminado de leerse alguna vez. */
+  protected readonly calendarioLeido = signal(false);
   private espera?: ReturnType<typeof setTimeout>;
   private readonly situacion = computed(() => this.sesion().situacion);
   protected readonly conSesion = computed(() => this.situacion() !== 'ninguna');
@@ -117,10 +119,12 @@ export class Objetivos {
       this.situacion();
       void this.peticion.ejecutar(() => this.cargar());
     });
-    // Enseña el que se ha pedido en un widget, en cuanto se han leído.
+    // Enseña el que se ha pedido en el widget, en cuanto todo ocupa su sitio. En una ventana
+    // estrecha el calendario va encima: si llegara después, empujaría la tarjeta hacia abajo.
     effect(() => {
       const pedida = this.edicion.pedida();
       if (pedida?.tipo !== 'objetivo' || !this.todos()) return;
+      if (this.conCalendario() && !this.calendarioLeido()) return;
       this.edicion.pedida.set(null);
       afterNextRender(() => this.irA(pedida.id), { injector: this.inyector });
     });
@@ -238,6 +242,8 @@ export class Objetivos {
   protected irA(id: number): void {
     const tarjeta = this.elemento.querySelector<HTMLElement>(`[data-tarjeta="${id}"]`);
     if (!tarjeta) return;
+    // Si todavía está entrando, no se sabría dónde va a quedar.
+    if (!quieto()) tarjeta.getAnimations().forEach((entrada) => entrada.finish());
     tarjeta.focus({ preventScroll: true });
     this.bajarA(tarjeta);
     this.senalar(tarjeta);

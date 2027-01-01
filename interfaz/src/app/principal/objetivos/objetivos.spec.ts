@@ -652,6 +652,22 @@ describe('Objetivos', () => {
     expect(empezar().title).toContain('Elige antes un proyecto');
   });
 
+  it('recién abierto, espera al calendario para bajar al objetivo pedido', async () => {
+    let llegar!: (meses: []) => void;
+    datos.calendarioDeTodos.mockReturnValue(new Promise((seguir) => (llegar = seguir)));
+    bajar.mockClear();
+    TestBed.inject(EdicionService).pedida.set({ tipo: 'objetivo', id: 2 });
+    pantalla.destroy();
+    pantalla = TestBed.createComponent(Objetivos);
+    document.body.append(elemento());
+    await esperar();
+    expect(bajar).not.toHaveBeenCalled();
+    llegar([]);
+    await esperar();
+    expect(bajar).toHaveBeenCalledOnce();
+    expect(document.activeElement?.getAttribute('data-tarjeta')).toBe('2');
+  });
+
   it('baja hasta el que se ha pedido en un widget', async () => {
     const edicion = TestBed.inject(EdicionService);
     edicion.pedida.set({ tipo: 'objetivo', id: 2 });
