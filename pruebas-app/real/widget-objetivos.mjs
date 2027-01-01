@@ -240,6 +240,20 @@ await ejecutar(async () => {
       llegada,
     );
 
+    // Un día del calendario, con la ventana ya abierta. Recién abierta, en vista/ir-al-objetivo.mjs
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, null, suelto.id] });
+    await dormir(900);
+    await w.ev(`void document.querySelector('.dia[aria-current]').click()`);
+    await dormir(500);
+    const elegido = `[document.activeElement.dataset.dia,document.activeElement.getAttribute('aria-pressed')].join()`;
+    await w.ev(`void document.querySelector('.detalle .icono').click()`);
+    await dormir(1800);
+    const enDia = await p.ev(elegido);
+    comprueba('abrir un día lo elige en la aplicación', enDia === dia(0) + ',true', enDia);
+    await p.foto('p41-dia.png');
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, suelto.id] });
+    await dormir(700);
+
     // Empezar con la cuota
     await hoja.pedir('delante');
     const pulsado = await pulsa('Empezar «E2E novela» con lo que queda para hoy');

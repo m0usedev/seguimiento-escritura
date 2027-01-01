@@ -10,7 +10,7 @@ import {
 import { conMillares } from '../formato';
 import { Marcador } from '../marcador';
 import { Cifra } from '../movimiento/cifra';
-import { Edicion, NucleoService } from '../nucleo.service';
+import { NucleoService } from '../nucleo.service';
 import { PreferenciasService } from '../preferencias.service';
 import { TEXTOS } from '../textos';
 import { Marco } from './marco';
@@ -58,7 +58,7 @@ export class VistaSesion {
     void this.peticion.ejecutar(() => this.nucleo.ofuscar(!this.sesion().ofuscada));
   }
 
-  protected editar(tipo: Edicion['tipo'], id: number): void {
+  protected editar(tipo: 'plantilla' | 'proyecto', id: number): void {
     void this.peticion.ejecutar(() => this.nucleo.editar({ tipo, id }));
   }
 

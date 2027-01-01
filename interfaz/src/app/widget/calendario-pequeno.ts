@@ -14,12 +14,14 @@ import {
 import {
   diaConNombre,
   diaDeLaSemana,
+  diaYMes,
   diasDelMes,
   fechaCorta,
   hoy,
   masDias,
   nombreDelMes,
   primeroDe,
+  rellenar,
 } from '../formato';
 import { animar } from '../movimiento/animar';
 import { FLECHAS } from '../movimiento/flechas';
@@ -79,6 +81,11 @@ export class CalendarioPequeno {
   protected readonly textos = TEXTOS.mes;
   protected readonly deDias = TEXTOS.objetivos.libres;
   protected readonly dibujos = DIBUJOS;
+  /** Qué significa cada icono, en el orden en el que se lee. */
+  protected readonly leyenda = (['toca', 'limite', 'este', 'todos'] as const).map((marca) => ({
+    marca,
+    texto: TEXTOS.widgetObjetivos.leyenda[marca],
+  }));
   protected readonly peticion = new Peticion();
 
   /** Se vuelve a mirar con cada versión: el widget sigue abierto de un día para otro. */
@@ -191,6 +198,11 @@ export class CalendarioPequeno {
     return diaConNombre(dia);
   }
 
+  /** El nombre del botón que lo abre en la aplicación. */
+  protected paraAbrir(dia: string): string {
+    return rellenar(TEXTOS.widgetObjetivos.abrirDia, { dia: diaYMes(dia) });
+  }
+
   /** En qué columna va un día: 1 si es lunes. */
   protected columna(dia: string): number {
     return diaDeLaSemana(dia) + 1;
@@ -223,6 +235,11 @@ export class CalendarioPequeno {
   protected pulsar(dia: string): void {
     this.visitado.set(dia);
     this.elegido.update((elegido) => (elegido === dia ? null : dia));
+  }
+
+  /** Abre la ventana principal en el calendario, con ese día elegido. */
+  protected abrir(dia: string): void {
+    void this.peticion.ejecutar(() => this.nucleo.editar({ tipo: 'dia', id: dia }));
   }
 
   /** Pasar el ratón por los días suena, más agudo cuanto más avanza la semana. */

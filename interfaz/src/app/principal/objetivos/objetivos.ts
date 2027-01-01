@@ -9,6 +9,8 @@ import {
   effect,
   inject,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck } from '@ng-icons/lucide';
@@ -124,6 +126,13 @@ export class Objetivos {
       if (this.conCalendario() && !this.calendarioLeido()) return;
       this.edicion.pedida.set(null);
       afterNextRender(() => this.irA(pedida.id), { injector: this.inyector });
+    });
+    // Lo mismo con un día, que se ve en el calendario.
+    effect(() => {
+      const pedida = this.edicion.pedida();
+      if (pedida?.tipo !== 'dia' || !this.todos()) return;
+      this.edicion.pedida.set(null);
+      void untracked(() => this.verDia(pedida.id));
     });
     const escucha = this.datos.alGuardar(() => this.avanzar());
     inject(DestroyRef).onDestroy(() => {
@@ -257,6 +266,7 @@ export class Objetivos {
 
   // --- El calendario ---
 
+  private readonly calendario = viewChild(CalendarioObjetivos);
   /** El que se ha pedido ver solo. Puede haberse archivado o borrado después. */
   protected readonly pedido = signal<number | null>(null);
   protected readonly soloUno = computed(() => {
@@ -285,6 +295,18 @@ export class Objetivos {
     if (quitar) return;
     if (!this.conCalendario() && !(await this.mostrarCalendario(true))) return;
     afterNextRender(() => this.ensenarCalendario(), { injector: this.inyector });
+  }
+
+  /** Enseña un día con todos los objetivos, como en el widget. Si no se ve el calendario, lo pone. */
+  private async verDia(dia: string): Promise<void> {
+    if (!this.activos().length) return;
+    this.pedido.set(null);
+    if (!this.conCalendario()) {
+      if (!(await this.mostrarCalendario(true))) return;
+      // En su sitio desde el principio: creciendo, no se sabría hasta dónde bajar.
+      this.alternado.set(false);
+    }
+    afterNextRender(() => void this.calendario()?.verDia(dia), { injector: this.inyector });
   }
 
   private ensenarCalendario(): void {

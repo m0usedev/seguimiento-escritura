@@ -69,6 +69,14 @@ export const TEXTOS = {
   widgetObjetivos: {
     titulo: 'Objetivos',
     abrir: 'Abrir «{nombre}» en la aplicación',
+    abrirDia: 'Abrir el {dia} en la aplicación',
+    /** Cortos, para que quepan dos en cada línea. */
+    leyenda: {
+      toca: 'Toca escribir',
+      limite: 'Fecha límite',
+      este: 'Libre en alguno',
+      todos: 'Libre en todos',
+    },
     empezar: 'Empezar «{nombre}» con lo que queda para hoy',
     haySesion: 'Hay una sesión sin finalizar',
     vacio: 'Aquí se ven los objetivos que elijas.',

@@ -84,10 +84,10 @@ export const SIN_SESION: VistaSesion = {
 };
 
 /** Algo que se quiere editar o ver. Coincide con `Edicion` en `src-tauri/src/estado.rs`. */
-export interface Edicion {
-  tipo: 'plantilla' | 'proyecto' | 'objetivo';
-  id: number;
-}
+export type Edicion =
+  | { tipo: 'plantilla' | 'proyecto' | 'objetivo'; id: number }
+  /** Un día no tiene número: se pide con su fecha, como «2026-12-24». */
+  | { tipo: 'dia'; id: string };
 
 /** La sesión: la sigue en directo y permite manejarla. Los cambios llegan como avisos. */
 @Injectable({ providedIn: 'root' })

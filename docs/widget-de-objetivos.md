@@ -86,6 +86,10 @@ que se ven, así que una archivada no lo descoloca.
 Los números del mes se pintan sin esperar a los datos. Si se pasa de mes antes de que lleguen, los del
 anterior se descartan. Sin el calendario puesto, el componente no existe y no se lee nada.
 
+**Abrir un día.** Usa el mismo encargo que abrir un objetivo: `editar` guarda un `Edicion::Dia` con la
+fecha, abre la ventana y esta lo recoge, también recién abierta. `objetivos.ts` quita el filtro, pone el
+calendario si estaba oculto y llama a su `verDia`, que lee el mes, elige el día y baja hasta su detalle.
+
 **Por qué no es `app-mes`.** Aquel lleva botones e iconos de spartan, que el widget no carga para no
 gastar memoria. Se comparten los cálculos (`lineas.ts`, `formato.ts` y `movimiento/flechas.ts`), no el
 componente.

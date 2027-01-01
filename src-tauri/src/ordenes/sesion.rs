@@ -163,7 +163,7 @@ pub fn abrir_inicio(aplicacion: AppHandle) {
     principal::abrir_por_el_inicio(&aplicacion);
 }
 
-/// Abre la ventana principal para editar un proyecto o una plantilla, o para ver un objetivo. Lo pide el widget.
+/// Abre la ventana principal para editar un proyecto o una plantilla, o para ver un objetivo o un día. Lo pide el widget.
 #[tauri::command(async)]
 pub fn editar(aplicacion: AppHandle, estado: State<'_, Estado>, edicion: Edicion) {
     estado.pedir_edicion(edicion);

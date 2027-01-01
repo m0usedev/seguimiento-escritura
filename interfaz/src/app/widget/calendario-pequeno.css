@@ -54,7 +54,8 @@ h3 {
   line-height: 14px;
 }
 
-.dia svg {
+.dia svg,
+.leyenda svg {
   width: 12px;
   height: 12px;
   fill: none;
@@ -93,6 +94,24 @@ h3 {
   font-weight: 600;
 }
 
+.leyenda {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  list-style: none;
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
 /* Entra con un fundido, sin crecer: la ventana ya cambia de alto de una vez */
 .detalle {
   display: grid;
@@ -100,6 +119,12 @@ h3 {
   margin-top: 8px;
   font-size: 12px;
   animation: aparece 240ms ease-out;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .detalle p {

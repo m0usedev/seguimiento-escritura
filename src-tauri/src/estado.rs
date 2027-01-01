@@ -12,6 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use datos::ajustes::Preferencias;
 use datos::Base;
+use nucleo::Dia;
 use serde::{Deserialize, Serialize};
 
 use crate::sesion_en_marcha::{Encargo, Mensaje, Respuesta};
@@ -28,7 +29,7 @@ const GUARDAR_PROGRAMAS: &str = "guardar_programas";
 const GUARDAR_WEBS: &str = "guardar_webs";
 
 /// Algo que se ha pedido editar, con su número. A la interfaz le llega como
-/// `{ tipo: 'proyecto', id: 3 }`.
+/// `{ tipo: 'proyecto', id: 3 }`. Un día no tiene número, así que su `id` es la fecha.
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "tipo", content = "id", rename_all = "snake_case")]
 pub enum Edicion {
@@ -36,6 +37,8 @@ pub enum Edicion {
     Proyecto(i64),
     /// Para verlo: se abre en su tarjeta.
     Objetivo(i64),
+    /// Para verlo: se abre en el calendario de los objetivos.
+    Dia(Dia),
 }
 
 /// Estado común de la aplicación. Tauri guarda uno solo y lo presta a quien lo pide.

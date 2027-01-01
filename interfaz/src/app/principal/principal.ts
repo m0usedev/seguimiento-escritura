@@ -36,6 +36,7 @@ const APARTADO_DE: Record<Edicion['tipo'], Apartado> = {
   plantilla: 'proyectos',
   proyecto: 'proyectos',
   objetivo: 'objetivos',
+  dia: 'objetivos',
 };
 
 /** Ventana principal: los apartados a la izquierda, la sesión arriba y uno visible cada vez. */

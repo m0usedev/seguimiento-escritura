@@ -40,6 +40,10 @@ async function probar(nombre, oscuro, escala) {
     antes,
   );
   await v.foto(`calendario-${nombre}`);
+  const cortadas = await v.ev(
+    `[...document.querySelectorAll('.leyenda li')].filter((x) => x.scrollWidth > x.clientWidth).length`,
+  );
+  comprueba(`${nombre}: la leyenda cabe`, cortadas === 0, cortadas);
   await v.ev(`void document.querySelector('.dia[aria-current]').click()`);
   await dormir(500);
   comprueba(

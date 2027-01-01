@@ -57,9 +57,32 @@
   }
 </div>
 
+<ul class="leyenda">
+  @for (una of leyenda; track una.marca) {
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="dibujos[una.marca]" /></svg>
+      {{ una.texto }}
+    </li>
+  }
+</ul>
+
 @if (elegida(); as elegida) {
   <section class="detalle">
-    <h3>{{ conNombre(elegida.dia) }}</h3>
+    <div class="titulo">
+      <h3>{{ conNombre(elegida.dia) }}</h3>
+      <button
+        type="button"
+        class="icono"
+        data-sonido="abrir"
+        [attr.aria-label]="paraAbrir(elegida.dia)"
+        [title]="paraAbrir(elegida.dia)"
+        (click)="abrir(elegida.dia)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" />
+        </svg>
+      </button>
+    </div>
     @if (elegida.deTodos) {
       <p>{{ deDias.libreTodos }}</p>
     }

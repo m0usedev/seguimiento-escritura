@@ -675,4 +675,38 @@ describe('Objetivos', () => {
     expect(edicion.pedida()).toBeNull();
     expect(document.activeElement!.getAttribute('data-tarjeta')).toBe('2');
   });
+
+  it('lleva al día que se ha pedido en el widget, aunque el calendario esté oculto', async () => {
+    datos.calendarioDeTodos.mockImplementation((mes) =>
+      Promise.resolve([{ objetivo: 1, dias: dias(mes) }]),
+    );
+    actuales.set({ ...EN_SILENCIO, calendario_objetivos: false });
+    await esperar();
+    expect(elemento().querySelector('app-calendario-objetivos')).toBeNull();
+
+    const otro = masDias(MES, 40);
+    const edicion = TestBed.inject(EdicionService);
+    edicion.pedida.set({ tipo: 'dia', id: otro });
+    await esperar();
+    await esperar();
+    expect(edicion.pedida()).toBeNull();
+    expect(actuales().calendario_objetivos).toBe(true);
+    expect(document.activeElement!.getAttribute('data-dia')).toBe(otro);
+    expect(document.activeElement!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('un día del widget se ve con todos los objetivos', async () => {
+    datos.calendarioDeTodos.mockImplementation((mes) =>
+      Promise.resolve([{ objetivo: 1, dias: dias(mes) }]),
+    );
+    const alcance = () => elemento().querySelector<HTMLSelectElement>('#alcance')!;
+    alcance().value = '1';
+    alcance().dispatchEvent(new Event('change'));
+    await esperar();
+    TestBed.inject(EdicionService).pedida.set({ tipo: 'dia', id: masDias(MES, 2) });
+    await esperar();
+    await esperar();
+    expect(alcance().value).toBe('');
+    expect(document.activeElement!.getAttribute('data-dia')).toBe(masDias(MES, 2));
+  });
 });

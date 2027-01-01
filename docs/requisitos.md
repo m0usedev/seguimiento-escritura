@@ -466,8 +466,9 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 - Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
 - **Calendario pequeño** (`v0.4.1`): otro elemento de esta vista, que se pone, se quita y se ordena con las barras. De fábrica no sale.
   - Es de todos los objetivos en marcha, tengan o no barra en el widget.
-  - Cada día enseña lo que toca: si hay trabajo previsto, si es libre y si es una fecha límite. De los días pasados solo sale el número.
+  - Cada día enseña lo que toca: si hay trabajo previsto, si es libre y si es una fecha límite. De los días pasados solo sale el número. Debajo del mes, una leyenda dice qué es cada icono.
   - Al pulsar un día sale debajo, para leer, lo hecho y lo que toca en cada objetivo. Al pulsarlo otra vez se cierra.
+  - El detalle lleva el mismo botón de abrir que las barras. Abre la ventana principal en «Objetivos», con ese día elegido en el calendario y todos los objetivos a la vista. Si el calendario estaba oculto, lo muestra.
   - Se abre en el mes actual y se puede pasar a otros. No recuerda ni el mes ni el día.
   - Desde aquí no se cambia nada: los días se marcan y se mueven en la ventana principal.
 
@@ -799,10 +800,11 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
 - Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
-- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main` y sin subir. El plan está aprobado.
-- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 249 kB.
+- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main`, con la pull request 11 abierta.
+- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 250 kB.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
-- **Siguiente paso:** el usuario sube la rama, se abre la pull request y prueba el instalador. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
+- Añadido al probarla el usuario: el botón que abre un día en la aplicación y la leyenda de los iconos. Pasan las pruebas de Rust y de Angular, las de `vista/` y `widget-objetivos` en la aplicación real.
+- **Siguiente paso:** el usuario vuelve a subir la rama y prueba el instalador nuevo. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
@@ -821,6 +823,8 @@ Decidido para la `v0.4.1`, el calendario:
 
 - **Un elemento más de la vista Objetivos:** se pone, se quita y se ordena como una barra, desde el lápiz o los ajustes.
 - **Qué enseña y qué pasa al pulsar un día:** como se cuenta en «Los objetivos del widget». Se descartó pintar lo escrito, que es cosa de los calendarios del panel (fase 4).
+- **Leyenda de los iconos:** también la pidió al probarlo. Va siempre a la vista, sin plegar.
+- **Abrir un día en la aplicación:** lo pidió el usuario al probar la primera versión. Lleva al calendario de «Objetivos», que es donde se cambian los días.
 - **Sin herramienta de diseño:** se programa directamente con `DESIGN.md`.
 
 Decidido para la `v0.4.2`, los logros:

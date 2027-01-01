@@ -48,6 +48,7 @@ describe('CalendarioPequeno', () => {
   let cambios: Record<string, Partial<DiaDeObjetivo>>;
 
   const sesion = signal<VistaSesion>(SIN_SESION);
+  const editar = vi.fn<NucleoService['editar']>();
   const leerMes = vi.fn<(primero: string) => Promise<MesLeido>>();
   let pantalla: ComponentFixture<CalendarioPequeno>;
 
@@ -80,7 +81,7 @@ describe('CalendarioPequeno', () => {
     leerMes.mockImplementation((primero) => Promise.resolve(mes(primero)));
     TestBed.configureTestingModule({
       providers: [
-        { provide: NucleoService, useValue: { sesion } },
+        { provide: NucleoService, useValue: { sesion, editar } },
         { provide: ObjetivosDelWidget, useValue: { leerMes } },
         { provide: SonidoService, useValue: { tocar: vi.fn() } },
       ],
@@ -108,6 +109,17 @@ describe('CalendarioPequeno', () => {
     expect(dia('2026-12-10').getAttribute('aria-label')).toContain('Novela: Tocan 428 palabras');
   });
 
+  it('la leyenda explica cada icono con su mismo dibujo', () => {
+    const filas = [...elemento().querySelectorAll('.leyenda li')];
+    const textos = filas.map((fila) => fila.textContent!.trim());
+    expect(textos).toEqual(['Toca escribir', 'Fecha límite', 'Libre en alguno', 'Libre en todos']);
+    const dibujo = (donde: Element) => donde.querySelector('path')!.getAttribute('d');
+    expect(dibujo(filas[0])).toBe(dibujo(dia('2026-12-10')));
+    expect(dibujo(filas[1])).toBe(dibujo(dia('2026-12-30')));
+    expect(dibujo(filas[2])).toBe(dibujo(dia('2026-12-13')));
+    expect(dibujo(filas[3])).toBe(dibujo(dia('2026-12-12')));
+  });
+
   it('al pulsar un día sale su detalle, y al repetir se cierra', async () => {
     expect(detalle()).toBeNull();
     await pulsar(dia('2026-12-09'));
@@ -117,6 +129,14 @@ describe('CalendarioPequeno', () => {
     expect(detalle()!.textContent).toContain('Libre en todos los objetivos');
     await pulsar(dia('2026-12-12'));
     expect(detalle()).toBeNull();
+  });
+
+  it('el detalle lleva a ese día en la aplicación', async () => {
+    await pulsar(dia('2026-12-09'));
+    await pasar('Abrir el 9 de diciembre en la aplicación');
+    expect(editar).toHaveBeenCalledWith({ tipo: 'dia', id: '2026-12-09' });
+    // Sigue abierto: abrir la aplicación no cambia nada en el widget.
+    expect(detalle()).not.toBeNull();
   });
 
   it('pasa de mes, lo lee y cierra el detalle', async () => {

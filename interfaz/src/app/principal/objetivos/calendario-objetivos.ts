@@ -254,6 +254,22 @@ export class CalendarioObjetivos {
     }
   }
 
+  /** Enseña un día que se ha pedido en el widget, sea del mes que sea. */
+  async verDia(dia: string): Promise<void> {
+    this.pedido = primeroDe(dia);
+    this.eleccion.set({ uno: dia, otro: dia });
+    const leido = await this.peticion.ejecutar(() => this.cargar());
+    // Mientras se leía se ha podido pasar de mes o salir del apartado.
+    if (!leido || this.pedido !== primeroDe(dia) || this.alDestruir.destroyed) return;
+    afterNextRender(
+      () => {
+        this.cuadricula()?.enfocar(dia);
+        this.ensenarDetalle(dia);
+      },
+      { injector: this.inyector },
+    );
+  }
+
   /** Con muchos objetivos el detalle no cabe: baja hasta él, sin perder de vista el día. */
   private ensenarDetalle(dia: string): void {
     const casilla = this.elemento.querySelector<HTMLElement>(`[data-dia="${dia}"]`);
