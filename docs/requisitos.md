@@ -817,7 +817,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
   - [x] `docs/fase-3.md`.
   - [x] Todas las pruebas de `pruebas-app`. Cuatro salieron mal por la propia prueba; corregidas y repetidas, van bien.
   - [x] Los logros callados, a la vista en el resumen. Lo pidió el usuario antes de probar la entrega.
-  - [ ] El instalador, la pull request y la prueba del usuario en Windows.
+  - [x] El instalador y la pull request, la n.º 12.
+  - [ ] La prueba del usuario en Windows y su visto bueno. Después, integrar y publicar.
 - Después: `v0.4.3`, los logros de serie. La lista está aprobada, más abajo. Falta proponer el plan.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
