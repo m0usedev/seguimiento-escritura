@@ -1,5 +1,21 @@
 # Cambios
 
+## v0.4.1 (1 de enero de 2027)
+
+Calendario y datos a elegir en el widget.
+
+- Los objetivos del widget pueden llevar un calendario pequeño. Se pone, se quita y se ordena como una
+  barra, con el lápiz o en «Ajustes → Widget».
+- Cada día dice si te toca algo, si es libre y si es una fecha límite, de todos tus objetivos.
+  Una leyenda explica los iconos.
+- Al pulsar un día ves debajo qué has hecho y qué te toca en cada uno. Un botón lo abre en el
+  calendario de la aplicación.
+- El botón de silenciar del widget está arriba, también en los objetivos.
+- Tú eliges qué datos salen debajo de cada objetivo, en qué orden y de qué forma: cuándo acaba, el
+  tiempo que queda, lo que falta, tu ritmo y seis más. El lápiz de cada objetivo, en el widget y en
+  «Ajustes → Widget», abre esa lista en la aplicación. También «Editar widget», en su tarjeta.
+- Los botones de cada objetivo quedan junto a su barra, aunque tenga muchos datos debajo.
+
 ## v0.4.0 (1 de enero de 2027)
 
 Objetivos en el widget.

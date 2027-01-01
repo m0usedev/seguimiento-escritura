@@ -1,4 +1,4 @@
-// El widget y sus dos vistas: elegir y ordenar objetivos, arrastrarlo, el candado, empezar con la cuota, ofuscar, el resumen y volver a abrir.
+// El widget y sus dos vistas: elegir y ordenar objetivos, el calendario, arrastrarlo, el candado, empezar con la cuota, ofuscar, el resumen y volver a abrir.
 import {
   bd,
   fuera,
@@ -87,7 +87,7 @@ await ejecutar(async () => {
     await dormir(1200);
     const { proyecto } = await limpia(w);
     await quitarLosDePrueba(w);
-    antes = (await ordena(w, 'objetivos_para_elegir')).filter((o) => o.elegido).map((o) => o.id);
+    antes = (await ordena(w, 'elementos_para_elegir')).filter((o) => o.elegido).map((o) => o.id);
     await ordena(w, 'guardar_preferencias', { preferencias: PREF });
     await ordena(w, 'elegir_proyecto', { id: proyecto });
     const h = (await ordena(w, 'listar_aplicaciones')).find((a) =>
@@ -116,7 +116,7 @@ await ejecutar(async () => {
     await ordena(w, 'elegir_lugar_widget', { cuadro: 'abajo_derecha', monitor: null });
     await verVista(w, 'Objetivos');
     comprueba('uno nuevo no aparece solo', !/E2E/.test(await w.texto()));
-    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [] });
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [] });
     await dormir(500);
     const vacio = await donde();
     await w.foto('w40-vacio.png');
@@ -136,7 +136,7 @@ await ejecutar(async () => {
     await dormir(700);
     comprueba('y al ordenarlos', elegidos()[1] === primero, elegidos());
     await w.foto('w40-elegir.png');
-    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [novela.id, suelto.id] });
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, suelto.id] });
     await pulsa('Elegir objetivos');
     await dormir(700);
     comprueba(
@@ -153,6 +153,55 @@ await ejecutar(async () => {
         (await cabe()),
       JSON.stringify([vacio, dos]),
     );
+
+    // El calendario, entre las dos barras
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, null, suelto.id] });
+    await dormir(1000);
+    const piezas = await w.ev(
+      `[...document.querySelectorAll('.pieza')].map((x) => x.localName).join()`,
+    );
+    comprueba(
+      'el calendario sale en su puesto',
+      piezas === 'section,app-calendario-pequeno,section',
+      piezas,
+    );
+    const marcaDe = (fecha) =>
+      w.ev(`document.querySelector('[data-dia="${fecha}"]')?.dataset.marca ?? null`);
+    comprueba('hoy lleva lo que toca', (await marcaDe(dia(0))) === 'toca', await marcaDe(dia(0)));
+    const conMes = await donde();
+    await w.ev(`void document.querySelector('.dia[aria-current]').click()`);
+    await dormir(700);
+    const detalle = await w.ev(`document.querySelector('.detalle')?.textContent ?? ''`);
+    comprueba('el detalle dice lo de hoy', /E2E novela.*20 palabras/.test(detalle), detalle);
+    const conDetalle = await donde();
+    comprueba(
+      'la ventana crece con él sin separarse de su esquina',
+      conMes.alto > dos.alto &&
+        conDetalle.alto > conMes.alto &&
+        Math.abs(conDetalle.y + conDetalle.alto - vacio.y - vacio.alto) <= 2,
+      JSON.stringify([dos, conMes, conDetalle]),
+    );
+    await w.foto('w41-calendario.png');
+    await ordena(w, 'marcar_libres', {
+      objetivo: novela.id,
+      desde: dia(0),
+      hasta: dia(0),
+      libre: true,
+    });
+    await dormir(700);
+    comprueba(
+      'se entera de un día libre',
+      (await marcaDe(dia(0))) !== 'toca',
+      await marcaDe(dia(0)),
+    );
+    await ordena(w, 'marcar_libres', {
+      objetivo: novela.id,
+      desde: dia(0),
+      hasta: dia(0),
+      libre: false,
+    });
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, suelto.id] });
+    await dormir(700);
 
     // Arrastrar desde una barra, y el candado
     await ordena(w, 'elegir_lugar_widget', { cuadro: 'centro', monitor: null });
@@ -190,6 +239,42 @@ await ejecutar(async () => {
       llegada[0] === String(novela.id) && (Math.abs(llegada[1] - 16) <= 2 || llegada[2] <= 1),
       llegada,
     );
+
+    // Qué datos suyos enseña: se pide desde el widget y se elige en la aplicación
+    await pulsa('Elegir objetivos');
+    await dormir(500);
+    await pulsa('Elegir qué datos de «E2E novela» se ven');
+    await dormir(2500);
+    await p.ev(
+      `void document.querySelector('[data-tarjeta="${novela.id}"] [data-dato=tiempo] input')?.click()`,
+    );
+    await dormir(800);
+    const datos = bd(
+      `select dato from objetivo_dato_widget where objetivo_id=${novela.id} order by orden`,
+    ).map((x) => x.dato);
+    comprueba(
+      'el lápiz abre sus datos en la aplicación, y marcar uno lo guarda',
+      datos.join() === 'progreso,hoy,tiempo',
+      datos,
+    );
+    await p.foto('w41-datos.png');
+    await pulsa('Elegir objetivos');
+    await dormir(700);
+    comprueba('y el widget lo enseña', /Quedan 4 días/.test(await w.texto()), await w.texto());
+
+    // Un día del calendario, con la ventana ya abierta. Recién abierta, en vista/ir-al-objetivo.mjs
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, null, suelto.id] });
+    await dormir(900);
+    await w.ev(`void document.querySelector('.dia[aria-current]').click()`);
+    await dormir(500);
+    const elegido = `[document.activeElement.dataset.dia,document.activeElement.getAttribute('aria-pressed')].join()`;
+    await w.ev(`void document.querySelector('.detalle .icono').click()`);
+    await dormir(1800);
+    const enDia = await p.ev(elegido);
+    comprueba('abrir un día lo elige en la aplicación', enDia === dia(0) + ',true', enDia);
+    await p.foto('p41-dia.png');
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, suelto.id] });
+    await dormir(700);
 
     // Empezar con la cuota
     await hoja.pedir('delante');
@@ -292,7 +377,7 @@ await ejecutar(async () => {
         await ordena(w, 'eliminar', { tipo: 'sesion', id: sesion });
       }
       await quitarLosDePrueba(w);
-      if (antes) await ordena(w, 'elegir_objetivos_del_widget', { objetivos: antes });
+      if (antes) await ordena(w, 'elegir_elementos_del_widget', { elementos: antes });
     }
     sitio.p.kill();
   }

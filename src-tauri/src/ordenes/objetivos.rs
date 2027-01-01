@@ -1,5 +1,6 @@
 //! Órdenes de los objetivos, sus días libres y sus sesiones de dos días.
 
+use datos::datos_widget::DatoElegido;
 use datos::objetivos::{Compartida, DiaDeObjetivo, FichaObjetivo, MesDeObjetivo, VistaObjetivo};
 use datos::traslados::Vuelta;
 use datos::Base;
@@ -68,6 +69,16 @@ pub fn guardar_objetivo(
 #[tauri::command(async)]
 pub fn archivar_objetivo(aplicacion: AppHandle, id: i64, archivado: bool) -> Result<(), String> {
     cambiar(&aplicacion, |base| base.archivar_objetivo(id, archivado))
+}
+
+/// Elige qué datos suyos enseña el widget, en qué orden y de qué forma.
+#[tauri::command(async)]
+pub fn elegir_datos_del_widget(
+    aplicacion: AppHandle,
+    id: i64,
+    datos: Vec<DatoElegido>,
+) -> Result<(), String> {
+    cambiar(&aplicacion, |base| base.elegir_datos_del_widget(id, &datos))
 }
 
 /// Le quita los plazos, para seguir después de que se agoten.

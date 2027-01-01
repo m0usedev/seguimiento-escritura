@@ -9,6 +9,8 @@ import {
   effect,
   inject,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck } from '@ng-icons/lucide';
@@ -30,21 +32,19 @@ import { BarraObjetivo } from '../../objetivos/barra-objetivo';
 import { CalendarioObjetivos } from './calendario-objetivos';
 import { ConfiguracionObjetivo, Nombres } from './configuracion-objetivo';
 import { EstadoObjetivo } from './estado-objetivo';
+import { DatosDelWidget } from './datos-del-widget';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
 import { Unidad, cifraCorta, explicar, progreso } from '../../objetivos/frases';
 import { fichaNueva } from './leer-objetivo';
-import { EnCalendario } from './lineas';
+import { ESPERA_DEL_CALENDARIO, EnCalendario } from '../../objetivos/lineas';
 import { PlanObjetivo } from './plan-objetivo';
 import { FichaObjetivo, Objetivo, Pasado } from '../../objetivos/tipos';
 
 /** Lo que se abre en una tarjeta. */
-type Panel = 'plan' | 'editar';
+type Panel = 'plan' | 'editar' | 'widget';
 
 /** Qué está abierto: el formulario de crear o algo de un objetivo concreto. */
 type Abierto = { tipo: 'nuevo' } | { tipo: Panel; id: number; enfocar?: Enfocado };
-
-/** Cada cuánto se pone al día el calendario mientras se escribe. Leerlo es lo que más cuesta. */
-const ESPERA_DEL_CALENDARIO = 15_000;
 
 /** Lo que hace falta para rellenar un objetivo. */
 interface Opciones {
@@ -62,6 +62,7 @@ interface Opciones {
     CalendarioObjetivos,
     Cargando,
     ConfiguracionObjetivo,
+    DatosDelWidget,
     EstadoObjetivo,
     Fallo,
     FormularioObjetivo,
@@ -123,10 +124,21 @@ export class Objetivos {
     // estrecha el calendario va encima: si llegara después, empujaría la tarjeta hacia abajo.
     effect(() => {
       const pedida = this.edicion.pedida();
-      if (pedida?.tipo !== 'objetivo' || !this.todos()) return;
+      if (pedida?.tipo !== 'objetivo' && pedida?.tipo !== 'objetivo_en_widget') return;
+      if (!this.todos()) return;
       if (this.conCalendario() && !this.calendarioLeido()) return;
       this.edicion.pedida.set(null);
+      if (pedida.tipo === 'objetivo_en_widget') {
+        this.abierto.set({ tipo: 'widget', id: pedida.id });
+      }
       afterNextRender(() => this.irA(pedida.id), { injector: this.inyector });
+    });
+    // Lo mismo con un día, que se ve en el calendario.
+    effect(() => {
+      const pedida = this.edicion.pedida();
+      if (pedida?.tipo !== 'dia' || !this.todos()) return;
+      this.edicion.pedida.set(null);
+      void untracked(() => this.verDia(pedida.id));
     });
     const escucha = this.datos.alGuardar(() => this.avanzar());
     inject(DestroyRef).onDestroy(() => {
@@ -151,6 +163,11 @@ export class Objetivos {
   protected readonly refrescar = (): void => {
     void this.refresco.ejecutar(() => this.leer());
   };
+
+  /** Ha cambiado lo que enseña el widget de uno. Las cuentas siguen igual. */
+  protected releer(): void {
+    void this.refresco.ejecutar(() => this.leerLista());
+  }
 
   // --- Lo que se enseña de cada uno ---
 
@@ -260,6 +277,7 @@ export class Objetivos {
 
   // --- El calendario ---
 
+  private readonly calendario = viewChild(CalendarioObjetivos);
   /** El que se ha pedido ver solo. Puede haberse archivado o borrado después. */
   protected readonly pedido = signal<number | null>(null);
   protected readonly soloUno = computed(() => {
@@ -288,6 +306,18 @@ export class Objetivos {
     if (quitar) return;
     if (!this.conCalendario() && !(await this.mostrarCalendario(true))) return;
     afterNextRender(() => this.ensenarCalendario(), { injector: this.inyector });
+  }
+
+  /** Enseña un día con todos los objetivos, como en el widget. Si no se ve el calendario, lo pone. */
+  private async verDia(dia: string): Promise<void> {
+    if (!this.activos().length) return;
+    this.pedido.set(null);
+    if (!this.conCalendario()) {
+      if (!(await this.mostrarCalendario(true))) return;
+      // En su sitio desde el principio: creciendo, no se sabría hasta dónde bajar.
+      this.alternado.set(false);
+    }
+    afterNextRender(() => void this.calendario()?.verDia(dia), { injector: this.inyector });
   }
 
   private ensenarCalendario(): void {

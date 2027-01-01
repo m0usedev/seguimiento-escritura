@@ -15,6 +15,15 @@ export type Plazo =
       valor: number;
     };
 
+/**
+ * Un dato que enseña el widget debajo de la barra y su forma. Cuáles hay está en
+ * `datos-widget.ts`.
+ */
+export interface DatoElegido {
+  dato: string;
+  formato: string;
+}
+
 /** Lo que se rellena al crear o editar un objetivo. El tiempo va en minutos. */
 export interface FichaObjetivo {
   nombre: string;
@@ -119,6 +128,8 @@ export interface Objetivo extends FichaObjetivo {
   en_la_sesion: boolean;
   color_proyecto: string | null;
   nombre_campo: string | null;
+  /** Lo que enseña de él el widget, en su orden. */
+  datos_widget: DatoElegido[];
 }
 
 /** Para quién es libre un día, si lo es. */

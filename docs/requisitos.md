@@ -464,13 +464,24 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 
 - Se elige cuáles se ven y en qué orden, arrastrándolos o con las flechas del teclado. Se hace con el lápiz del widget o en los ajustes, y se guarda al momento.
 - Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
-- Un calendario pequeño será otro elemento de esta vista, que se pone, se quita y se ordena con las barras (`v0.4.1`).
+- **Datos de cada objetivo** (`v0.4.1`): debajo de su barra salen los que se elijan, en el orden y de la forma que se quiera. Cada objetivo tiene los suyos.
+  - Se eligen en la ventana principal, en un panel de su tarjeta. Lo abren «Editar widget», junto a «Editar» en la tarjeta, y el lápiz que lleva cada objetivo en la lista del widget y en la de los ajustes. Se guardan al momento, y se conservan aunque el objetivo se quite del widget.
+  - Hay diez: lo que llevas, lo que queda para hoy, lo que falta para la meta, cuándo acaba, el tiempo que queda, lo que queda del máximo de horas, sesiones o días, cuándo acabarás a tu ritmo, la ventaja o el retraso, el ritmo que necesitas y el de ahora.
+  - Cada uno tiene sus formas: cantidad o porcentaje, fecha corta o con su nombre, días, semanas o días de escritura, al día o por hora…
+  - De fábrica salen los dos primeros. Se pueden quitar todos. Uno que ahora no dice nada, como la fecha de un objetivo sin plazo, no ocupa sitio.
+- **Calendario pequeño** (`v0.4.1`): otro elemento de esta vista, que se pone, se quita y se ordena con las barras. De fábrica no sale.
+  - Es de todos los objetivos en marcha, tengan o no barra en el widget.
+  - Cada día enseña lo que toca: si hay trabajo previsto, si es libre y si es una fecha límite. De los días pasados solo sale el número. Debajo del mes, una leyenda dice qué es cada icono.
+  - Al pulsar un día sale debajo, para leer, lo hecho y lo que toca en cada objetivo. Al pulsarlo otra vez se cierra.
+  - El detalle lleva el mismo botón de abrir que las barras. Abre la ventana principal en «Objetivos», con ese día elegido en el calendario y todos los objetivos a la vista. Si el calendario estaba oculto, lo muestra.
+  - Se abre en el mes actual y se puede pasar a otros. No recuerda ni el mes ni el día.
+  - Desde aquí no se cambia nada: los días se marcan y se mueven en la ventana principal.
 
 **La ventana**
 
 - Está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
 - Un clic en el icono junto al reloj trae delante el widget; si está quitado, abre la ventana principal. El menú sale con el botón derecho, y desde él o desde la ventana principal se muestra y se oculta.
-- Un botón de silencio, en el widget y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
+- Un botón de silencio, en la cabecera del widget, en sus dos vistas, y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
 - Un botón ✕ lo quita, sin cerrar la aplicación ni parar la sesión. Vuelve con «Mostrar widget» o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
@@ -610,7 +621,7 @@ Estos límites son una guía, no un tope: hay que tener presente la optimizació
 
 - **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
 - **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
-- **Medido en la v0.4.0**, con una sesión activa: 70 MB mirando la sesión y 74 mirando los objetivos. La CPU no pasa del 0,1 %. Antes de compartir proceso, en reposo, gastaba 101 MB.
+- **Medido en la v0.4.0**, con una sesión activa: 70 MB mirando la sesión y 74 mirando los objetivos. La CPU no pasa del 0,1 %. En la `v0.4.1`, con el calendario puesto, 78 MB de media y 81 de máximo, con la misma CPU. Antes de compartir proceso, en reposo, gastaba 101 MB.
 - El widget gasta más cuantos más píxeles pinta: con el zoom al 150 % o con la pantalla de Windows a una escala alta se pasa unos megas. Se admite.
 - La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
@@ -719,7 +730,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
-| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0` y `v0.4.1` |
+| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1` y `v0.4.2` |
 
 ### Cómo se publica una versión
 
@@ -788,20 +799,27 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 | `v0.3.5` | Posición del widget, arranque con Windows y webs del navegador |
 | `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
 | `v0.4.0` | El widget con dos vistas, objetivos y sesión; empezar una sesión con lo que toca hoy y lo que falta hoy en el resumen |
-| `v0.4.1` | Calendario pequeño en la vista de objetivos del widget |
+| `v0.4.1` | Calendario pequeño en la vista de objetivos del widget, y elegir qué datos enseña de cada uno |
 | `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan. Cierra la fase 3 |
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Última publicada: `v0.3.6`. Cerrándose: `v0.4.0`, en la rama `fase-3-widgets-de-objetivos`. El usuario la probó y dio el visto bueno el 1 de enero. La versión ya está puesta en los archivos.
-- Falta para publicarla, por orden. Lo que es `git push` lo hace el usuario, porque está denegado a Claude:
-  1. El usuario sube la rama: `git push -u origin fase-3-widgets-de-objetivos`.
-  2. Pull request, e integrarla en `main` cuando GitHub Actions termine bien.
-  3. Crear la etiqueta `v0.4.0` en `main`. La sube el usuario: `git push origin v0.4.0`.
-  4. Comprobar el borrador que deja GitHub Actions, publicarlo y borrar la rama.
-- Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario lo probó a mano y va bien.
-- Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`. Lo decidido está justo debajo.
-- Qué leer: para cerrar la `v0.4.0`, «Git, GitHub y versiones» en `CLAUDE.md` y `CHANGELOG.md`. Para la `v0.4.1`, además, este documento entero, `DESIGN.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
+- Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
+- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main`, con la pull request 11 abierta.
+- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 250 kB.
+- `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
+- Añadido al probarla el usuario: el botón que abre un día en la aplicación y la leyenda de los iconos. Pasan las pruebas de Rust y de Angular, las de `vista/` y `widget-objetivos` en la aplicación real.
+- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`.
+- Última petición, ya programada: elegir qué datos enseña el widget de cada objetivo. Pasan las pruebas de Rust y de Angular, el estilo y las de `vista/`, con `datos-del-widget.mjs` nueva.
+- En la aplicación real pasan `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria`: 71,6 MB en Sesión, 75,4 en Objetivos y 75,7 con el calendario; la CPU no pasa del 0,12 %. El widget ocupa 257 kB al abrirse, antes 250.
+- Pedido después: el botón «Editar widget» en la tarjeta de cada objetivo, y los botones del widget arriba, junto a la barra, en vez de centrados con los datos. Pasan Angular, el estilo y las de `vista/`.
+- El usuario la probó el 1 de enero de 2027 y dio el visto bueno. La versión ya es la `0.4.1` en todos los archivos.
+- **Siguiente paso:** integrar la pull request 11 en `main`, poner la etiqueta `v0.4.1`, comprobar GitHub Actions, publicar la versión y borrar la rama. Si la etiqueta ya está en GitHub y la versión publicada, esto está hecho y toca el plan de la `v0.4.2`.
+- Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
+- Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
+- `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
+- Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
+- Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario probó el widget a mano y va bien.
 
 Decidido para la `v0.4.0`:
 
@@ -814,7 +832,13 @@ Decidido para la `v0.4.0`:
 Decidido para la `v0.4.1`, el calendario:
 
 - **Un elemento más de la vista Objetivos:** se pone, se quita y se ordena como una barra, desde el lápiz o los ajustes.
-- Qué enseña cada día y qué pasa al pulsarlo se decide en su plan.
+- **Qué enseña y qué pasa al pulsar un día:** como se cuenta en «Los objetivos del widget». Se descartó pintar lo escrito, que es cosa de los calendarios del panel (fase 4).
+- **El mes, sin huecos:** ocupa solo las semanas que tiene, aunque el widget cambie de alto al pasar de mes. Reservar siempre seis dejaba demasiado vacío debajo.
+- **El silencio, en la cabecera:** antes solo estaba en la vista de la sesión. Para que quepa, la vista Objetivos ya no lleva título: lo dice su pestaña.
+- **Leyenda de los iconos:** también la pidió al probarlo. Va siempre a la vista, sin plegar.
+- **Abrir un día en la aplicación:** lo pidió el usuario al probar la primera versión. Lleva al calendario de «Objetivos», que es donde se cambian los días.
+- **Qué datos se ven de cada objetivo:** lo pidió al probarlo. Cada uno tiene los suyos, y se eligen en la aplicación. Se descartaron un panel dentro del widget y unos datos comunes a todos.
+- **Sin herramienta de diseño:** se programa directamente con `DESIGN.md`.
 
 Decidido para la `v0.4.2`, los logros:
 
@@ -1180,7 +1204,8 @@ CREATE TABLE widget (
   ultimo_monitor TEXT,           -- dónde se dejó, en píxeles desde su esquina
   ultimo_x INTEGER,
   ultimo_y INTEGER,
-  fijado INTEGER NOT NULL DEFAULT 0 CHECK (fijado IN (0, 1)) -- la chincheta
+  fijado INTEGER NOT NULL DEFAULT 0 CHECK (fijado IN (0, 1)), -- la chincheta
+  orden_calendario INTEGER       -- su puesto entre los objetivos. Vacío: no se enseña
 );
 
 -- Qué objetivos enseña y en qué orden
@@ -1191,6 +1216,15 @@ CREATE TABLE widget_objetivo (
   PRIMARY KEY (widget_id, objetivo_id)
 );
 CREATE INDEX i_widget_objetivo ON widget_objetivo (objetivo_id);
+
+-- Qué datos enseña el widget de cada objetivo. Va aparte para no perderlos al quitarlo de él
+CREATE TABLE objetivo_dato_widget (
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  dato TEXT NOT NULL,            -- como 'progreso', 'hoy' o 'fin'
+  formato TEXT NOT NULL,         -- la forma elegida, de las que tiene ese dato
+  orden INTEGER NOT NULL,
+  PRIMARY KEY (objetivo_id, dato)
+);
 
 -- Las palabras que cuentan. Los totales se suman con esta vista, nunca con la tabla
 CREATE VIEW v_registro AS

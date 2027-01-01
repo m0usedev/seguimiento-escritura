@@ -10,8 +10,7 @@ import {
 import { conMillares } from '../formato';
 import { Marcador } from '../marcador';
 import { Cifra } from '../movimiento/cifra';
-import { Edicion, NucleoService } from '../nucleo.service';
-import { PreferenciasService } from '../preferencias.service';
+import { NucleoService } from '../nucleo.service';
 import { TEXTOS } from '../textos';
 import { Marco } from './marco';
 
@@ -28,7 +27,6 @@ type Orden = 'abrirResumen' | 'iniciar' | 'pausar' | 'seguir';
 })
 export class VistaSesion {
   private readonly nucleo = inject(NucleoService);
-  private readonly preferencias = inject(PreferenciasService);
 
   /** Lo que se escribe de la sesión. Viene de fuera porque la pestaña usa el mismo. */
   readonly marcador = input.required<Marcador>();
@@ -41,8 +39,6 @@ export class VistaSesion {
   protected readonly deSesion = TEXTOS.sesion;
   protected readonly conMillares = conMillares;
   protected readonly sesion = this.nucleo.sesion;
-  /** Si están callados todos los sonidos, también los de la aplicación. */
-  protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
   /** La sesión se ha parado sola al cumplir la meta: hay que decidir si seguir. */
   protected readonly cumplida = computed(() => this.sesion().cumplida);
 
@@ -50,15 +46,11 @@ export class VistaSesion {
     void this.peticion.ejecutar(() => this.nucleo[orden]());
   }
 
-  protected alternarSilencio(): void {
-    void this.peticion.ejecutar(() => this.preferencias.cambiar({ silencio: !this.silencio() }));
-  }
-
   protected ofuscar(): void {
     void this.peticion.ejecutar(() => this.nucleo.ofuscar(!this.sesion().ofuscada));
   }
 
-  protected editar(tipo: Edicion['tipo'], id: number): void {
+  protected editar(tipo: 'plantilla' | 'proyecto', id: number): void {
     void this.peticion.ejecutar(() => this.nucleo.editar({ tipo, id }));
   }
 

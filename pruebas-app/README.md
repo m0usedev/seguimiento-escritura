@@ -24,9 +24,15 @@ el mismo sitio la aplicación normal: después hay que volver al paso 1.
 
 Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira. No molestan.
 
-1. `npm --prefix interfaz run build`
-2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`
-   o `ir-al-objetivo.mjs`
+1. `npm --prefix interfaz run build`. Con `ng build` a secas falta la ventana principal
+2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`,
+   `ir-al-objetivo.mjs`, `calendario-del-widget.mjs` o `datos-del-widget.mjs`
+
+No las lances mientras se compila: leen la misma carpeta que se está rehaciendo.
+Lánzalas de una en una: cada una abre varios navegadores y, todas juntas, se cuelgan o fallan sin motivo.
+
+Dos dependen de la fecha y pueden fallar sin que haya nada roto: `devolver-a-su-dia` necesita días de
+escritura ya pasados en el mes, y `llevar-a-otro-dia`, que el día 16 no caiga en fin de semana.
 
 ## Qué hay en cada sitio
 

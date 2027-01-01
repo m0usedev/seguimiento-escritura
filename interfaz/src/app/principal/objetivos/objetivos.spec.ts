@@ -73,6 +73,10 @@ describe('Objetivos', () => {
     en_la_sesion: true,
     color_proyecto: null,
     nombre_campo: null,
+    datos_widget: [
+      { dato: 'progreso', formato: 'como_el_objetivo' },
+      { dato: 'hoy', formato: 'frase' },
+    ],
   };
   const agotado: Objetivo = {
     ...diario,
@@ -184,6 +188,7 @@ describe('Objetivos', () => {
       datos[lista].mockResolvedValue([]);
     }
     datos.compartidas.mockResolvedValue([]);
+    datos.elegirDatosDelWidget.mockResolvedValue(undefined);
     datos.moverDia.mockResolvedValue(vuelta);
     datos.moverObjetivo.mockResolvedValue(vuelta);
     datos.quitarDelDia.mockResolvedValue(vuelta);
@@ -674,5 +679,96 @@ describe('Objetivos', () => {
     await esperar();
     expect(edicion.pedida()).toBeNull();
     expect(document.activeElement!.getAttribute('data-tarjeta')).toBe('2');
+  });
+
+  it('«Editar widget» abre y cierra los datos de su tarjeta', async () => {
+    const boton = [
+      ...elemento().querySelectorAll<HTMLButtonElement>('[data-tarjeta="2"] .acciones button'),
+    ].find((x) => x.textContent.trim() === 'Editar widget')!;
+    boton.click();
+    await esperar();
+    expect(elemento().querySelector('[data-tarjeta="2"] app-datos-del-widget')).not.toBeNull();
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+    boton.click();
+    await esperar();
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('lleva al día que se ha pedido en el widget, aunque el calendario esté oculto', async () => {
+    datos.calendarioDeTodos.mockImplementation((mes) =>
+      Promise.resolve([{ objetivo: 1, dias: dias(mes) }]),
+    );
+    actuales.set({ ...EN_SILENCIO, calendario_objetivos: false });
+    await esperar();
+    expect(elemento().querySelector('app-calendario-objetivos')).toBeNull();
+
+    const otro = masDias(MES, 40);
+    const edicion = TestBed.inject(EdicionService);
+    edicion.pedida.set({ tipo: 'dia', id: otro });
+    await esperar();
+    await esperar();
+    expect(edicion.pedida()).toBeNull();
+    expect(actuales().calendario_objetivos).toBe(true);
+    expect(document.activeElement!.getAttribute('data-dia')).toBe(otro);
+    expect(document.activeElement!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('un día del widget se ve con todos los objetivos', async () => {
+    datos.calendarioDeTodos.mockImplementation((mes) =>
+      Promise.resolve([{ objetivo: 1, dias: dias(mes) }]),
+    );
+    const alcance = () => elemento().querySelector<HTMLSelectElement>('#alcance')!;
+    alcance().value = '1';
+    alcance().dispatchEvent(new Event('change'));
+    await esperar();
+    TestBed.inject(EdicionService).pedida.set({ tipo: 'dia', id: masDias(MES, 2) });
+    await esperar();
+    await esperar();
+    expect(alcance().value).toBe('');
+    expect(document.activeElement!.getAttribute('data-dia')).toBe(masDias(MES, 2));
+  });
+
+  it('abre qué datos de un objetivo enseña el widget, y guarda cada cambio', async () => {
+    TestBed.inject(EdicionService).pedida.set({ tipo: 'objetivo_en_widget', id: 2 });
+    await esperar();
+    await esperar();
+    expect(document.activeElement!.getAttribute('data-tarjeta')).toBe('2');
+    const panel = () => elemento().querySelector('[data-tarjeta="2"] app-datos-del-widget')!;
+    const fila = (dato: string) => panel().querySelector(`[data-dato=${dato}]`)!;
+    // Los que se ven van delante, y cada uno dice cómo queda.
+    expect([...panel().querySelectorAll('li')].map((li) => li.dataset['dato']).slice(0, 3)).toEqual(
+      ['progreso', 'hoy', 'falta'],
+    );
+    expect(fila('falta').querySelector('.como-queda')!.textContent).toContain(
+      'Faltan 380 palabras',
+    );
+
+    fila('fin').querySelector('input')!.click();
+    await esperar();
+    const forma = fila('fin').querySelector('select')!;
+    forma.value = 'larga';
+    forma.dispatchEvent(new Event('change'));
+    await esperar();
+    fila('fin')
+      .querySelector('.asa')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    await esperar();
+    fila('progreso').querySelector('input')!.click();
+    await esperar();
+    expect(datos.elegirDatosDelWidget).toHaveBeenCalledTimes(4);
+    expect(datos.elegirDatosDelWidget).toHaveBeenLastCalledWith(2, [
+      { dato: 'fin', formato: 'larga' },
+      { dato: 'hoy', formato: 'frase' },
+    ]);
+
+    // Si no se puede guardar, avisa y enseña lo que hay guardado.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    datos.elegirDatosDelWidget.mockRejectedValueOnce('Disco lleno');
+    fila('tiempo').querySelector('input')!.click();
+    await esperar();
+    expect(panel().querySelector('[role=alert]')!.textContent).toContain('Disco lleno');
+    expect(fila('progreso').querySelector('input')!.checked).toBe(true);
+    await pulsar('Cerrar');
+    expect(elemento().querySelector('app-datos-del-widget')).toBeNull();
   });
 });

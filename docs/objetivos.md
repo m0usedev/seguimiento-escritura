@@ -103,7 +103,7 @@ Hay un solo calendario de objetivos. El desplegable elige qué se ve y en qué s
   hasta otro.
 - `detalle-dias` enseña qué hay en ellos y tiene el botón de los días libres, que se guardan en
   `dia_libre`: con el número del objetivo o vacío, si es para todos.
-- `lineas.ts` tiene los cálculos de los dos: qué se dice de un objetivo en un día y cuánto suma en
+- `objetivos/lineas.ts`, que usa también el calendario del widget, tiene los cálculos de los dos: qué se dice de un objetivo en un día y cuánto suma en
   varios.
 
 Leer un mes obliga a recorrer todo el historial. Por eso, mientras escribes, el calendario se pone al

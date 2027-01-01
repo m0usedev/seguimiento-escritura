@@ -2,9 +2,9 @@
   <p class="aviso" role="alert">{{ fallo }}</p>
 }
 @if (filas(); as filas) {
-  <ul [class.moviendo]="viaje()" [attr.aria-label]="textos.lista">
+  <ul [class.moviendo]="orden.viaje()" [attr.aria-label]="textos.lista">
     @for (fila of filas; track fila.id; let indice = $index) {
-      <li [class.cogida]="viaje()?.desde === indice" [style.transform]="desvio(indice)">
+      <li [class.cogida]="orden.viaje()?.desde === indice" [style.transform]="orden.desvio(indice)">
         @if (fila.elegido) {
           <button
             type="button"
@@ -12,10 +12,10 @@
             [attr.aria-label]="nombreDelAsa(fila)"
             [title]="textos.ayudaMover"
             (keydown)="conTecla($event, indice)"
-            (pointerdown)="coger($event, indice)"
-            (pointermove)="mover($event)"
-            (pointerup)="soltar()"
-            (pointercancel)="cancelar()"
+            (pointerdown)="orden.coger($event, indice)"
+            (pointermove)="orden.mover($event)"
+            (pointerup)="orden.soltar()"
+            (pointercancel)="orden.cancelar()"
             (click)="$event.stopPropagation()"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -32,8 +32,23 @@
           />
           <span>{{ fila.nombre }}</span>
         </label>
+        @if (fila.id !== null) {
+          <button
+            type="button"
+            class="lapiz"
+            data-sonido="abrir"
+            [attr.aria-label]="nombreDelLapiz(fila)"
+            [title]="nombreDelLapiz(fila)"
+            (click)="editar(fila.id)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+            </svg>
+          </button>
+        }
       </li>
-    } @empty {
+    }
+    @if (!hayObjetivos()) {
       <li class="sin-ninguno">{{ textos.sinNinguno }}</li>
     }
   </ul>

@@ -1,0 +1,71 @@
+<div class="fila">
+  <h3 class="subtitulo" id="titulo-datos-widget">{{ textos.titulo }}</h3>
+  <button
+    type="button"
+    hlmBtn
+    variant="ghost"
+    size="sm"
+    data-sonido="cerrar"
+    (click)="cerrar.emit()"
+  >
+    {{ textos.cerrar }}
+  </button>
+</div>
+<p class="ayuda">{{ textos.ayuda }}</p>
+<app-fallo [texto]="peticion.fallo()" />
+<ul [class.moviendo]="orden.viaje()" [attr.aria-label]="nombreDeLaLista()">
+  @for (fila of filas(); track fila.dato; let indice = $index) {
+    <li
+      [class.cogida]="orden.viaje()?.desde === indice"
+      [style.transform]="orden.desvio(indice)"
+      [attr.data-dato]="fila.dato"
+    >
+      @if (fila.elegido) {
+        <button
+          type="button"
+          class="asa"
+          [attr.aria-label]="conNombre(textosDeLista.mover, fila)"
+          [title]="textosDeLista.ayudaMover"
+          (keydown)="conTecla($event, indice)"
+          (pointerdown)="orden.coger($event, indice)"
+          (pointermove)="orden.mover($event)"
+          (pointerup)="orden.soltar()"
+          (pointercancel)="orden.cancelar()"
+          (click)="$event.stopPropagation()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+          </svg>
+        </button>
+      }
+      <label>
+        <input
+          type="checkbox"
+          name="dato_del_widget"
+          [checked]="fila.elegido"
+          (change)="marcar(fila)"
+        />
+        <span>{{ textos.datos[fila.dato] }}</span>
+      </label>
+      @if (fila.elegido) {
+        <select
+          hlmInput
+          name="forma_del_dato"
+          [attr.aria-label]="conNombre(textos.forma, fila)"
+          (change)="cambiarForma(fila, $event)"
+        >
+          @for (forma of formas(fila.dato); track forma.id) {
+            <option [value]="forma.id" [selected]="forma.id === fila.formato">
+              {{ forma.nombre }}
+            </option>
+          }
+        </select>
+      }
+      @let muestra = muestras()[indice];
+      <p class="como-queda" [class.ofuscado]="muestra && ofuscado()" [title]="muestra ?? ''">
+        {{ muestra ?? textos.nada }}
+      </p>
+    </li>
+  }
+</ul>
+<p class="lector" role="status">{{ anuncio() }}</p>

@@ -1,3 +1,5 @@
+import { FLECHAS } from '../../movimiento/flechas';
+
 /** Lo que pasa mientras se lleva algo con el teclado. */
 interface Avisos {
   /** Se ha pulsado una flecha: cuántos días hay que avanzar. */
@@ -5,14 +7,6 @@ interface Avisos {
   alSoltar: () => void;
   alCancelar: () => void;
 }
-
-/** Cuántos días mueve cada flecha del teclado. */
-export const FLECHAS: Record<string, number> = {
-  ArrowLeft: -1,
-  ArrowRight: 1,
-  ArrowUp: -7,
-  ArrowDown: 7,
-};
 
 /**
  * Lleva algo a un día con el teclado: con Ctrl pulsado, las flechas eligen el día, y al soltar

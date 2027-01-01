@@ -19,7 +19,7 @@ import { zoomDeTeclas } from '../zoom';
 
 /**
  * Lo que hace el widget enseñe lo que enseñe: aparecer y desaparecer, la chincheta, el candado,
- * la opacidad, los sonidos y las teclas del zoom. Su aspecto está en `marco.css`.
+ * el silencio, la opacidad, los sonidos y las teclas del zoom. Su aspecto está en `marco.css`.
  */
 @Directive({
   host: {
@@ -55,6 +55,8 @@ export class Marco {
   });
   /** Si no se puede arrastrar. */
   readonly bloqueado = computed(() => this.preferencias.actuales().bloquear_widget);
+  /** Si están callados todos los sonidos, también los de la aplicación. */
+  readonly silencio = computed(() => this.preferencias.actuales().silencio);
   /** Si la chincheta está puesta. */
   readonly fijado = signal(false);
 
@@ -99,6 +101,12 @@ export class Marco {
   cambiarBloqueo(): void {
     const bloquear_widget = !this.bloqueado();
     void this.peticion.ejecutar(() => this.preferencias.cambiar({ bloquear_widget }));
+  }
+
+  /** Calla todos los sonidos, los del widget y los de la aplicación, o los devuelve. */
+  cambiarSilencio(): void {
+    const silencio = !this.silencio();
+    void this.peticion.ejecutar(() => this.preferencias.cambiar({ silencio }));
   }
 
   quitar(): void {

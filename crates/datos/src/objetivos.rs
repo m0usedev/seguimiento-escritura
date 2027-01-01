@@ -9,10 +9,11 @@ use nucleo::{Aporte, Dia, Historia, Medida, Objetivo, Pasado, Periodo, Plazo, Si
 use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
+use crate::datos_widget::{leer_datos, poner_los_de_fabrica, DatoElegido};
 use crate::etiquetas::ETIQUETAS_DE_OBJETIVO;
 use crate::plantillas::{MetaPrincipal, Opciones};
 use crate::traslados::{devolver_al_dia, leer_sitios, recolocar};
-use crate::widgets::objetivos_elegidos;
+use crate::widgets::{elementos_elegidos, Elemento};
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Cómo se enseña lo que se lleva.
@@ -66,6 +67,8 @@ pub struct VistaObjetivo {
     /// Lo que hace falta para enseñarlo sin leer nada más.
     pub color_proyecto: Option<String>,
     pub nombre_campo: Option<String>,
+    /// Los datos que enseña el widget debajo de su barra, en su orden.
+    pub datos_widget: Vec<DatoElegido>,
 }
 
 /// Con qué empieza una sesión para un objetivo.
@@ -148,6 +151,15 @@ const CUENTA: &str = "s.borrado_en IS NULL AND p.borrado_en IS NULL
     AND (:aplicacion IS NULL OR EXISTS (SELECT 1 FROM registro_palabras ra
       WHERE ra.sesion_id = s.id AND ra.aplicacion_id = :aplicacion))";
 
+/// Lo que enseña la vista de los objetivos del widget.
+#[derive(Debug, Clone, Serialize)]
+pub struct VistaDelWidget {
+    /// Sus barras, en su orden y con cómo van hoy.
+    pub objetivos: Vec<VistaObjetivo>,
+    /// Cuántas barras van delante del calendario. Vacío si no se enseña.
+    pub calendario: Option<usize>,
+}
+
 impl Base {
     /// Los objetivos, con los archivados al final. No salen los de un proyecto borrado.
     pub fn objetivos(&self, ahora: i64) -> Resultado<Vec<VistaObjetivo>> {
@@ -160,23 +172,32 @@ impl Base {
             .collect()
     }
 
-    /// Los objetivos que enseña el widget, en su orden y sin los archivados.
-    pub fn objetivos_de_widget(&self, ahora: i64) -> Resultado<Vec<VistaObjetivo>> {
+    /// Lo que enseña la vista de los objetivos del widget. Los archivados no salen.
+    pub fn vista_del_widget(&self, ahora: i64) -> Resultado<VistaDelWidget> {
         let hoy = self.hoy(ahora)?;
         let abierta = self.sesion_sin_finalizar()?;
         let mut guardados = leer_todos(&self.conexion)?;
-        let mut vistas = Vec::new();
-        for id in objetivos_elegidos(&self.conexion)? {
+        let mut vista = VistaDelWidget {
+            objetivos: Vec::new(),
+            calendario: None,
+        };
+        for elemento in elementos_elegidos(&self.conexion)? {
+            let Elemento::Objetivo(id) = elemento else {
+                // Va detrás de las barras que ya se han puesto.
+                vista.calendario = Some(vista.objetivos.len());
+                continue;
+            };
             // Los que están en la papelera no se han leído.
             let sitio = guardados
                 .iter()
                 .position(|uno| uno.id == id && !uno.archivado);
             if let Some(sitio) = sitio {
                 let guardado = guardados.swap_remove(sitio);
-                vistas.push(ver(&self.conexion, guardado, abierta, hoy)?);
+                let suya = ver(&self.conexion, guardado, abierta, hoy)?;
+                vista.objetivos.push(suya);
             }
         }
-        Ok(vistas)
+        Ok(vista)
     }
 
     /// Los objetivos en marcha en los que cuenta una sesión.
@@ -290,6 +311,7 @@ impl Base {
             None => {
                 let id = escribir(&transaccion, None, &ficha)?;
                 poner_unica_meta(&transaccion, id, ficha.meta)?;
+                poner_los_de_fabrica(&transaccion, id)?;
                 id
             }
         };
@@ -603,6 +625,7 @@ fn ver(
             "SELECT nombre FROM campo WHERE id = ?1",
             guardado.ficha.campo,
         )?,
+        datos_widget: leer_datos(conexion, guardado.id)?,
         ficha: guardado.ficha,
     })
 }

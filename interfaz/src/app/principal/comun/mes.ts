@@ -19,11 +19,11 @@ import {
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { hoy, masDias } from '../../formato';
+import { diaDeLaSemana, diasDelMes, hoy, masDias, nombreDelMes, primeroDe } from '../../formato';
 import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
 import { Arrastre } from './arrastre';
-import { FLECHAS } from './viaje-con-teclas';
+import { FLECHAS } from '../../movimiento/flechas';
 
 /** Un día del mes, tal como se ve. */
 export interface Casilla {
@@ -50,25 +50,6 @@ export interface Pulsacion {
 export interface Mes<C extends Casilla = Casilla> {
   primero: string;
   casillas: C[];
-}
-
-const NOMBRE = new Intl.DateTimeFormat('es-ES', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-/** El primer día del mes de una fecha. */
-export function primeroDe(dia: string): string {
-  return `${dia.slice(0, 7)}-01`;
-}
-
-/** Todos los días del mes de una fecha. */
-export function diasDelMes(dia: string): string[] {
-  const primero = primeroDe(dia);
-  const dias: string[] = [];
-  for (let otro = primero; primeroDe(otro) === primero; otro = masDias(otro, 1)) dias.push(otro);
-  return dias;
 }
 
 /**
@@ -117,7 +98,7 @@ export class MesEnCuadricula {
       sentido: antes && mes.primero < antes.value.primero ? -1 : 1,
     }),
   });
-  protected readonly titulo = computed(() => NOMBRE.format(Date.parse(this.mes().primero)));
+  protected readonly titulo = computed(() => nombreDelMes(this.mes().primero));
 
   /** El día en el que se ha estado con el teclado. */
   private readonly visitado = signal<string | null>(null);
@@ -209,6 +190,6 @@ export class MesEnCuadricula {
 
   /** En qué columna va un día: 1 si es lunes. */
   protected columna(dia: string): number {
-    return ((new Date(Date.parse(dia)).getUTCDay() + 6) % 7) + 1;
+    return diaDeLaSemana(dia) + 1;
   }
 }

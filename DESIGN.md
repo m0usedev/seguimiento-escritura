@@ -164,7 +164,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - Debajo del calendario, una leyenda dice qué es cada icono y, detrás, «Cómo se usa el calendario» despliega una lista. Está plegado hasta que se abre. Los nombres de los objetivos salen en el detalle del día.
 - En el detalle de un día, cada objetivo se arrastra al calendario y tiene una ✕ que lo quita de ese día. Los quitados salen al final, con «Devolver».
 - En los calendarios de objetivos, hoy lleva el número relleno y los días elegidos, el borde.
-- Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows.
+- Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows. La excepción es el widget, que no puede cargar spartan/ui: tiene el suyo, en pequeño.
 - Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.
 
 ### Tipografía y forma
@@ -288,8 +288,16 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - No toma el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlo sí lo recibe.
 - **Dos vistas, Objetivos y Sesión.** La cabecera arriba y las pestañas abajo no se mueven: solo cambia lo de en medio, que entra 32 px desde el lado de su pestaña, en 340 ms. El fondo de la pestaña elegida se desliza, como en la barra lateral.
 - Con una sesión abierta, su pestaña lleva un triángulo si cuenta y dos barras si está parada, con el tiempo. Es donde bota un hito cuando se miran los objetivos.
-- La vista de la sesión mide lo mismo antes, durante y después, para que la ventana no dé saltos. La de objetivos crece con sus barras: nombre y estado arriba, la barra, y debajo lo que se lleva y lo que queda hoy, con sus dos botones a la derecha.
+- La vista de la sesión mide lo mismo antes, durante y después, para que la ventana no dé saltos. La de objetivos crece con sus barras: nombre y estado arriba, la barra, y debajo los datos elegidos, con sus dos botones a la derecha, siempre arriba, junto a la barra.
 - **Elegir y ordenar objetivos:** la misma lista en el widget y en los ajustes. Una casilla en cada uno y, en los elegidos, un asa de puntos para arrastrarlo o moverlo con las flechas. Los demás le hacen sitio. Con «Escape» vuelve a donde estaba.
+- A la derecha de cada objetivo, el lápiz abre en la ventana principal qué datos suyos se ven. El calendario no lo lleva.
+- **Los datos de un objetivo** se eligen en un panel de su tarjeta, que también abre «Editar widget», con la misma casilla y la misma asa. Cada fila mide 68 px: arriba el nombre y, si está marcado, su forma en un desplegable; debajo, en color secundario, cómo queda ahora mismo con sus cifras. Si ahora no dice nada, lo avisa.
+- En el widget, cada dato va en su línea y sin punto final. El de hoy lleva el color del texto; los demás, el secundario.
+- **El calendario pequeño:** días de 32 px con el número y, debajo, un solo icono. Los mismos que en el grande: la diana y el tinte si toca algo, la taza o el paraguas si es libre, y la bandera, que manda sobre los demás. Hoy lleva el número relleno y el día elegido, el borde. Ocupa solo las semanas que tiene el mes, sin huecos debajo.
+- Debajo, siempre a la vista, una leyenda de los cuatro iconos en dos columnas, en el color de los textos secundarios.
+- Su detalle lleva, a la derecha de la fecha, el botón de abrir de las barras, con el mismo dibujo.
+- Su detalle aparece con un fundido y la ventana crece de una vez: cambiarla de tamaño en cada fotograma daría tirones.
+- En la cabecera, en las dos vistas: inicio, silencio, candado, chincheta y quitar. Delante va lo propio de cada vista, el lápiz o el proyecto. «Objetivos» no lleva título a la vista, porque no cabe y ya lo dice su pestaña.
 - El candado está siempre en la cabecera, junto a la chincheta: cerrado y en color de acción si está bloqueado; abierto y en gris si no.
 - El sitio en el que aparece se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px. Queda a 40 px del borde de la pantalla.
 - Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.

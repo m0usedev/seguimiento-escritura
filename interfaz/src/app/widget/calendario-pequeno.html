@@ -1,0 +1,108 @@
+<div class="cabecera">
+  <button
+    type="button"
+    class="icono"
+    data-sonido="pestana"
+    [attr.aria-label]="textos.anterior"
+    [title]="textos.anterior"
+    (click)="ir(-1)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+  </button>
+  <h2 aria-live="polite">{{ titulo() }}</h2>
+  <button
+    type="button"
+    class="icono"
+    data-sonido="pestana"
+    [attr.aria-label]="textos.siguiente"
+    [title]="textos.siguiente"
+    (click)="ir(1)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+  </button>
+</div>
+
+<div class="iniciales" aria-hidden="true">
+  @for (inicial of textos.dias; track $index) {
+    <span>{{ inicial }}</span>
+  }
+</div>
+
+<div class="rejilla" #rejilla>
+  @for (casilla of casillas(); track casilla.dia; let primera = $first) {
+    <button
+      type="button"
+      class="dia"
+      data-sonido="elegir"
+      [class.toca]="casilla.toca"
+      [class.libre]="casilla.deTodos"
+      [class.pasado]="casilla.dia < hoy()"
+      [attr.data-dia]="casilla.dia"
+      [attr.data-marca]="casilla.marca"
+      [attr.aria-pressed]="casilla.dia === elegida()?.dia"
+      [attr.aria-label]="casilla.nombre"
+      [attr.aria-current]="casilla.dia === hoy() ? 'date' : null"
+      [title]="casilla.nombre"
+      [tabindex]="casilla.dia === entrada() ? 0 : -1"
+      [style.grid-column-start]="primera ? columna(casilla.dia) : null"
+      (pointerenter)="sonar($event, casilla.dia)"
+      (click)="pulsar(casilla.dia)"
+      (keydown)="atenderTecla($event, casilla.dia)"
+    >
+      <span>{{ +casilla.dia.slice(8) }}</span>
+      @if (casilla.marca; as marca) {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="dibujos[marca]" /></svg>
+      }
+    </button>
+  }
+</div>
+
+<ul class="leyenda">
+  @for (una of leyenda; track una.marca) {
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="dibujos[una.marca]" /></svg>
+      {{ una.texto }}
+    </li>
+  }
+</ul>
+
+@if (elegida(); as elegida) {
+  <section class="detalle">
+    <div class="del-dia">
+      <h3>{{ conNombre(elegida.dia) }}</h3>
+      <button
+        type="button"
+        class="icono"
+        data-sonido="abrir"
+        [attr.aria-label]="paraAbrir(elegida.dia)"
+        [title]="paraAbrir(elegida.dia)"
+        (click)="abrir(elegida.dia)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" />
+        </svg>
+      </button>
+    </div>
+    @if (elegida.deTodos) {
+      <p>{{ deDias.libreTodos }}</p>
+    }
+    @for (fila of filas(); track fila.objetivo.id) {
+      <div class="fila" [style.--color]="fila.color">
+        <b [title]="fila.objetivo.nombre">{{ fila.objetivo.nombre }}</b>
+        @if (fila.cifras) {
+          <p [class.ofuscado]="fila.tapado" [attr.aria-hidden]="fila.tapado">{{ fila.cifras }}</p>
+        }
+        @if (fila.notas) {
+          <p>{{ fila.notas }}</p>
+        }
+      </div>
+    } @empty {
+      @if (!elegida.deTodos) {
+        <p>{{ deDias.nada }}</p>
+      }
+    }
+  </section>
+}
+@if (peticion.fallo(); as fallo) {
+  <p class="fallo" role="alert" [title]="fallo">{{ fallo }}</p>
+}

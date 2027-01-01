@@ -4,7 +4,8 @@ import { SonidoService } from '../../sonido.service';
 import { CampoFecha } from './campo-fecha';
 import { simularGlobos } from './globos.falso';
 import { Info } from './info';
-import { Mes, MesEnCuadricula, diasDelMes, primeroDe } from './mes';
+import { diasDelMes, primeroDe } from '../../formato';
+import { Mes, MesEnCuadricula } from './mes';
 
 @Component({
   imports: [CampoFecha, Info, MesEnCuadricula],

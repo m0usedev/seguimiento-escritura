@@ -55,6 +55,8 @@ app-barra-objetivo {
 
 .botones {
   display: flex;
+  /* Junto a la barra, aunque haya muchos datos debajo */
+  align-self: start;
   grid-column: 3;
 }
 

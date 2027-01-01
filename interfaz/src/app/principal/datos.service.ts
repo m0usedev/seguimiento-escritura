@@ -5,6 +5,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { MetaPrincipal } from '../nucleo.service';
 import {
   Compartida,
+  DatoElegido,
   DiaDeObjetivo,
   FichaObjetivo,
   MesDeObjetivo,
@@ -304,6 +305,11 @@ export class DatosService {
 
   archivarObjetivo(id: number, archivado: boolean): Promise<void> {
     return invoke('archivar_objetivo', { id, archivado });
+  }
+
+  /** Elige qué datos de un objetivo enseña el widget, en ese orden. */
+  elegirDatosDelWidget(id: number, datos: DatoElegido[]): Promise<void> {
+    return invoke('elegir_datos_del_widget', { id, datos });
   }
 
   /** Deja un objetivo sin plazos, para seguir después de que se agoten. */
