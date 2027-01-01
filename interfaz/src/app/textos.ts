@@ -410,6 +410,7 @@ export const TEXTOS = {
     faltaProyecto: 'Elige antes un proyecto en la barra de arriba',
     verPlan: 'Ver plan',
     ocultarPlan: 'Ocultar plan',
+    editarWidget: 'Editar widget',
     calendario: 'Calendario',
     mostrarCalendario: 'Mostrar calendario',
     ocultarCalendario: 'Ocultar calendario',

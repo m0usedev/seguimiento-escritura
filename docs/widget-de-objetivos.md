@@ -114,7 +114,8 @@ lleva y lo de hoy, que es lo que se enseñaba antes; por eso la 017 se lo pone t
 
 1. El lápiz manda `editar` con `Edicion::ObjetivoEnWidget`, igual que al abrir un objetivo. En los
    ajustes hace lo mismo, aunque ya se esté en la ventana.
-2. `objetivos.ts` abre el panel `widget` en su tarjeta y baja hasta ella.
+2. `objetivos.ts` abre el panel `widget` en su tarjeta y baja hasta ella. «Editar widget», en la propia
+   tarjeta, lo abre sin encargo.
 3. Cada cambio se guarda al momento con `elegir_datos_del_widget`, de uno en uno.
 4. El núcleo emite `objetivos`, y el widget vuelve a leer y a escribir.
 

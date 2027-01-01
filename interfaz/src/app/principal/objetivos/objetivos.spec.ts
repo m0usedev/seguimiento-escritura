@@ -681,6 +681,19 @@ describe('Objetivos', () => {
     expect(document.activeElement!.getAttribute('data-tarjeta')).toBe('2');
   });
 
+  it('«Editar widget» abre y cierra los datos de su tarjeta', async () => {
+    const boton = [
+      ...elemento().querySelectorAll<HTMLButtonElement>('[data-tarjeta="2"] .acciones button'),
+    ].find((x) => x.textContent.trim() === 'Editar widget')!;
+    boton.click();
+    await esperar();
+    expect(elemento().querySelector('[data-tarjeta="2"] app-datos-del-widget')).not.toBeNull();
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+    boton.click();
+    await esperar();
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('lleva al día que se ha pedido en el widget, aunque el calendario esté oculto', async () => {
     datos.calendarioDeTodos.mockImplementation((mes) =>
       Promise.resolve([{ objetivo: 1, dias: dias(mes) }]),

@@ -465,7 +465,7 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 - Se elige cuáles se ven y en qué orden, arrastrándolos o con las flechas del teclado. Se hace con el lápiz del widget o en los ajustes, y se guarda al momento.
 - Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
 - **Datos de cada objetivo** (`v0.4.1`): debajo de su barra salen los que se elijan, en el orden y de la forma que se quiera. Cada objetivo tiene los suyos.
-  - Se eligen en la ventana principal, en un panel de su tarjeta. Lo abre el lápiz que lleva cada objetivo en la lista del widget y en la de los ajustes. Se guardan al momento, y se conservan aunque el objetivo se quite del widget.
+  - Se eligen en la ventana principal, en un panel de su tarjeta. Lo abren «Editar widget», junto a «Editar» en la tarjeta, y el lápiz que lleva cada objetivo en la lista del widget y en la de los ajustes. Se guardan al momento, y se conservan aunque el objetivo se quite del widget.
   - Hay diez: lo que llevas, lo que queda para hoy, lo que falta para la meta, cuándo acaba, el tiempo que queda, lo que queda del máximo de horas, sesiones o días, cuándo acabarás a tu ritmo, la ventaja o el retraso, el ritmo que necesitas y el de ahora.
   - Cada uno tiene sus formas: cantidad o porcentaje, fecha corta o con su nombre, días, semanas o días de escritura, al día o por hora…
   - De fábrica salen los dos primeros. Se pueden quitar todos. Uno que ahora no dice nada, como la fecha de un objetivo sin plazo, no ocupa sitio.
@@ -812,6 +812,7 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`.
 - Última petición, ya programada: elegir qué datos enseña el widget de cada objetivo. Pasan las pruebas de Rust y de Angular, el estilo y las de `vista/`, con `datos-del-widget.mjs` nueva.
 - En la aplicación real pasan `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria`: 71,6 MB en Sesión, 75,4 en Objetivos y 75,7 con el calendario; la CPU no pasa del 0,12 %. El widget ocupa 257 kB al abrirse, antes 250.
+- Pedido después: el botón «Editar widget» en la tarjeta de cada objetivo, y los botones del widget arriba, junto a la barra, en vez de centrados con los datos. Pasan Angular, el estilo y las de `vista/`.
 - **Falta:** que el usuario suba la rama y pruebe el instalador, y actualizar la descripción de la pull request 11.
 - **Siguiente paso:** el usuario vuelve a subir la rama y prueba el instalador nuevo. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.

@@ -47,6 +47,10 @@ async function enElWidget(oscuro) {
     `(()=>{const d=document.querySelector('.datos');return {n:d.children.length,sale:d.scrollWidth>d.clientWidth}})()`,
   );
   comprueba(`${nombre}: los datos salen y caben`, lineas.n >= 7 && !lineas.sale, lineas);
+  const hueco = await v.ev(
+    `(()=>{const o=document.querySelector('.datos').parentElement;return o.querySelector('.botones').getBoundingClientRect().top-o.querySelector('app-barra-objetivo').getBoundingClientRect().bottom})()`,
+  );
+  comprueba(`${nombre}: los botones van junto a la barra`, hueco >= 0 && hueco <= 4, hueco);
   await v.foto(`datos-barras-${oscuro ? 'oscuro' : 'claro'}`);
   await v.cerrar();
 }
