@@ -795,11 +795,12 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 - Publicada: `v0.3.6`. En marcha: `v0.4.0`, en la rama `fase-3-widgets-de-objetivos`, todavía sin subir a GitHub.
 - Hecho: todo lo de la `v0.4.0`. El usuario la ha probado y pidió dos cambios, ya hechos: que abrir un objetivo desde el widget baje hasta su tarjeta con la ventana recién abierta, y que el candado esté siempre.
-- Falta, por orden:
-  1. Pasar `widget-objetivos` en la aplicación real con esos dos cambios.
-  2. Generar el instalador. Sale con el número `0.3.6`: la versión se sube al cerrar.
-  3. Que el usuario lo pruebe y dé el visto bueno.
-  4. Cerrar la `v0.4.0` como dice `CLAUDE.md`. La rama la sube el usuario, porque `git push` está denegado a Claude.
+- Comprobado con esos cambios: Rust, Angular, estilo y `widget-objetivos` en la aplicación real. De tres pasadas, en la primera falló «se arrastra desde una barra» (se movió menos de lo esperado) y las otras dos salieron enteras. No se sabe la causa; puede que se tocara el ratón. Si vuelve a pasar, hay que mirarlo.
+- Instalador generado con todo: `target/release/bundle/nsis/Seguimiento de escritura_0.3.6_x64-setup.exe`. Sale con el número `0.3.6` porque la versión se sube al cerrar.
+- **Espera al usuario:** que lo pruebe y dé el visto bueno.
+- Falta después, por orden:
+  1. Que el usuario suba la rama, porque `git push` está denegado a Claude: `git push -u origin fase-3-widgets-de-objetivos`.
+  2. Cerrar la `v0.4.0` como dice «Cerrar una fase» en `CLAUDE.md`, empezando por la pull request.
 - Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`.
 
 Decidido para la `v0.4.0`:
