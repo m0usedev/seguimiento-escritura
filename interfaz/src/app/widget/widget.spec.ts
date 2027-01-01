@@ -371,8 +371,13 @@ describe('Widget', () => {
     expect(fuera()).toBe(false);
   });
 
-  it('silencia todo de una vez', async () => {
+  it('silencia todo de una vez, desde la cabecera de las dos vistas', async () => {
+    const enCabecera = () =>
+      elemento().querySelectorAll('header [aria-label="Silenciar la aplicación y el widget"]')
+        .length;
+    expect(enCabecera()).toBe(1);
     await verSesion();
+    expect(enCabecera()).toBe(1);
     const boton = (nombre: string) =>
       elemento().querySelector<HTMLElement>(`[aria-label="${nombre}"]`)!;
     boton('Silenciar la aplicación y el widget').click();

@@ -63,7 +63,7 @@ main.montando
 }
 
 /* De dónde viene cada una */
-main:is(.montando, .fuera) :is(.proyecto, .titulo) {
+main:is(.montando, .fuera) .proyecto {
   --x: -56px;
 }
 

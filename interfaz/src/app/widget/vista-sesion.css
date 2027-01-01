@@ -144,7 +144,7 @@ footer button,
   font-size: 12px;
 }
 
-/* El silencio y el ojo, a la izquierda y sin canto: no cambian la sesión */
+/* El ojo, a la izquierda y sin canto: no cambia la sesión */
 footer .icono {
   margin: 0 0 0 -8px;
   padding: 7px;

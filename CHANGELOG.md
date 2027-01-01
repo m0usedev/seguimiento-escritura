@@ -10,6 +10,7 @@ Calendario en el widget.
   Una leyenda explica los iconos.
 - Al pulsar un día ves debajo qué has hecho y qué te toca en cada uno. Un botón lo abre en el
   calendario de la aplicación.
+- El botón de silenciar del widget está arriba, también en los objetivos.
 
 ## v0.4.0 (1 de enero de 2027)
 

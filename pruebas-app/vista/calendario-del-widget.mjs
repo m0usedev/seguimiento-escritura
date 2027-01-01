@@ -1,5 +1,5 @@
-// El calendario pequeño del widget: que quepa a lo ancho, que abra el detalle y que no cambie de alto
-// al pasar de mes.
+// El calendario pequeño del widget: que quepa a lo ancho, que abra el detalle y que no deje huecos
+// debajo de ningún mes.
 import { abrir, dormir } from './nav.mjs';
 import { simulado } from './simulado.mjs';
 
@@ -28,7 +28,7 @@ async function probar(nombre, oscuro, escala) {
   await dormir(500);
   const mide = () =>
     v.ev(`(()=>{const c=document.querySelector('app-calendario-pequeno'),d=[...c.querySelectorAll('.dia')].map(x=>x.getBoundingClientRect()),r=c.getBoundingClientRect();
-      return {alto:r.height,dias:d.length,ancho:Math.min(...d.map(x=>x.width)),altoDia:Math.min(...d.map(x=>x.height)),sale:Math.max(...d.map(x=>x.right))-r.right,tocan:c.querySelectorAll('[data-marca=toca]').length}})()`);
+      return {hueco:c.querySelector('.rejilla').getBoundingClientRect().bottom-Math.max(...d.map(x=>x.bottom)),dias:d.length,ancho:Math.min(...d.map(x=>x.width)),altoDia:Math.min(...d.map(x=>x.height)),sale:Math.max(...d.map(x=>x.right))-r.right,tocan:c.querySelectorAll('[data-marca=toca]').length}})()`);
   const antes = await mide();
   const marcas = await v.ev(
     `[...document.querySelectorAll('.dia')].slice(-4, -2).map((x) => x.dataset.marca).join()`,
@@ -50,15 +50,29 @@ async function probar(nombre, oscuro, escala) {
     `${nombre}: sale el detalle de hoy`,
     (await v.ev(`document.querySelectorAll('.detalle .fila').length`)) > 0,
   );
+  const fila = await v.ev(`getComputedStyle(document.querySelector('.del-dia')).overflow`);
+  comprueba(`${nombre}: no se corta el borde del foco`, fila === 'visible', fila);
+  for (const vista of ['Sesión', 'Objetivos']) {
+    await v.ev(
+      `void [...document.querySelectorAll('nav button')].find((b) => b.textContent.includes('${vista}')).click()`,
+    );
+    await dormir(600);
+    const sobra = await v.ev(
+      `(()=>{const h=document.querySelector('header'),b=[...h.querySelectorAll('.icono')].map(x=>x.getBoundingClientRect());return [b.length,Math.min(...b.map(x=>x.width)),b.at(-1).right<=innerWidth-8,b[0].left>=0]})()`,
+    );
+    comprueba(
+      `${nombre}: la cabecera de ${vista} cabe`,
+      sobra[1] === 32 && sobra[2] && sobra[3],
+      sobra,
+    );
+    await v.foto(`cabecera-${nombre}-${vista === 'Sesión' ? 'sesion' : 'objetivos'}`);
+  }
   await v.foto(`calendario-${nombre}-detalle`);
   for (let i = 0; i < 3; i++) {
     await v.ev(`void document.querySelector('[aria-label="Mes siguiente"]').click()`);
     await dormir(600);
     const ahora = await mide();
-    comprueba(`${nombre}: mide lo mismo ${i + 1} meses después`, ahora.alto === antes.alto, [
-      antes,
-      ahora,
-    ]);
+    comprueba(`${nombre}: sin huecos ${i + 1} meses después`, Math.abs(ahora.hueco) < 1, ahora);
   }
   // La fecha límite de la novela inventada es el 30 de junio de 2027.
   for (

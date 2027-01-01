@@ -34,9 +34,9 @@ h3 {
   text-align: center;
 }
 
-/* Siempre con seis semanas: si el alto cambiara, las flechas se moverían al pasar de mes */
+/* Solo las semanas que tiene el mes, para no dejar huecos */
 .rejilla {
-  grid-template-rows: repeat(6, 32px);
+  grid-auto-rows: 32px;
 }
 
 .dia {
@@ -121,7 +121,7 @@ h3 {
   animation: aparece 240ms ease-out;
 }
 
-.titulo {
+.del-dia {
   display: flex;
   align-items: center;
   justify-content: space-between;

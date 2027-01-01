@@ -94,8 +94,9 @@ calendario si estaba oculto y llama a su `verDia`, que lee el mes, elige el día
 gastar memoria. Se comparten los cálculos (`lineas.ts`, `formato.ts` y `movimiento/flechas.ts`), no el
 componente.
 
-El mes ocupa siempre seis semanas. Con el widget abajo, la ventana crece hacia arriba: si el alto
-cambiara con cada mes, las flechas se moverían debajo del ratón.
+El mes ocupa solo las semanas que tiene, así que el widget cambia de alto al pasar a uno más largo o más
+corto. Se probó a reservar siempre seis, para que las flechas no se movieran debajo del ratón, y se
+descartó: dejaba un hueco vacío casi todos los meses.
 
 ## Empezar con un objetivo
 

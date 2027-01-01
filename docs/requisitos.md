@@ -476,7 +476,7 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 
 - Está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
 - Un clic en el icono junto al reloj trae delante el widget; si está quitado, abre la ventana principal. El menú sale con el botón derecho, y desde él o desde la ventana principal se muestra y se oculta.
-- Un botón de silencio, en el widget y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
+- Un botón de silencio, en la cabecera del widget, en sus dos vistas, y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
 - Un botón ✕ lo quita, sin cerrar la aplicación ni parar la sesión. Vuelve con «Mostrar widget» o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
@@ -804,6 +804,7 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 250 kB.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - Añadido al probarla el usuario: el botón que abre un día en la aplicación y la leyenda de los iconos. Pasan las pruebas de Rust y de Angular, las de `vista/` y `widget-objetivos` en la aplicación real.
+- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`. Falta pasar `widget-objetivos` y `sonido-e-icono` en la aplicación real, con su aviso, y hacer otro instalador.
 - **Siguiente paso:** el usuario vuelve a subir la rama y prueba el instalador nuevo. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
@@ -823,6 +824,8 @@ Decidido para la `v0.4.1`, el calendario:
 
 - **Un elemento más de la vista Objetivos:** se pone, se quita y se ordena como una barra, desde el lápiz o los ajustes.
 - **Qué enseña y qué pasa al pulsar un día:** como se cuenta en «Los objetivos del widget». Se descartó pintar lo escrito, que es cosa de los calendarios del panel (fase 4).
+- **El mes, sin huecos:** ocupa solo las semanas que tiene, aunque el widget cambie de alto al pasar de mes. Reservar siempre seis dejaba demasiado vacío debajo.
+- **El silencio, en la cabecera:** antes solo estaba en la vista de la sesión. Para que quepa, la vista Objetivos ya no lleva título: lo dice su pestaña.
 - **Leyenda de los iconos:** también la pidió al probarlo. Va siempre a la vista, sin plegar.
 - **Abrir un día en la aplicación:** lo pidió el usuario al probar la primera versión. Lleva al calendario de «Objetivos», que es donde se cambian los días.
 - **Sin herramienta de diseño:** se programa directamente con `DESIGN.md`.
