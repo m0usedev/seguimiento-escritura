@@ -106,7 +106,7 @@ export const TEXTOS = {
       falta: 'Lo que falta para la meta',
       fin: 'Cuándo acaba',
       tiempo: 'Tiempo que queda',
-      gastado: 'Máximo de horas, sesiones o días',
+      gastado: 'Lo que queda del máximo',
       prevision: 'Cuándo acabarás a tu ritmo',
       ventaja: 'Ventaja o retraso',
       necesario: 'Ritmo que necesitas',

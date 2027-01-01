@@ -466,7 +466,7 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 - Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
 - **Datos de cada objetivo** (`v0.4.1`): debajo de su barra salen los que se elijan, en el orden y de la forma que se quiera. Cada objetivo tiene los suyos.
   - Se eligen en la ventana principal, en un panel de su tarjeta. Lo abre el lápiz que lleva cada objetivo en la lista del widget y en la de los ajustes. Se guardan al momento, y se conservan aunque el objetivo se quite del widget.
-  - Hay diez: lo que llevas, lo que queda para hoy, lo que falta para la meta, cuándo acaba, el tiempo que queda, el máximo de horas, sesiones o días, cuándo acabarás a tu ritmo, la ventaja o el retraso, el ritmo que necesitas y el de ahora.
+  - Hay diez: lo que llevas, lo que queda para hoy, lo que falta para la meta, cuándo acaba, el tiempo que queda, lo que queda del máximo de horas, sesiones o días, cuándo acabarás a tu ritmo, la ventaja o el retraso, el ritmo que necesitas y el de ahora.
   - Cada uno tiene sus formas: cantidad o porcentaje, fecha corta o con su nombre, días, semanas o días de escritura, al día o por hora…
   - De fábrica salen los dos primeros. Se pueden quitar todos. Uno que ahora no dice nada, como la fecha de un objetivo sin plazo, no ocupa sitio.
 - **Calendario pequeño** (`v0.4.1`): otro elemento de esta vista, que se pone, se quita y se ordena con las barras. De fábrica no sale.
@@ -809,9 +809,10 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 250 kB.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - Añadido al probarla el usuario: el botón que abre un día en la aplicación y la leyenda de los iconos. Pasan las pruebas de Rust y de Angular, las de `vista/` y `widget-objetivos` en la aplicación real.
-- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`. Falta lo de la aplicación real.
+- También al probarla: el mes sin huecos debajo, el borde del foco del botón de abrir, que salía cortado, y el silencio en la cabecera del widget. Pasan las pruebas de Angular y las de `vista/`.
 - Última petición, ya programada: elegir qué datos enseña el widget de cada objetivo. Pasan las pruebas de Rust y de Angular, el estilo y las de `vista/`, con `datos-del-widget.mjs` nueva.
-- **Falta:** pasar `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria` en la aplicación real, con su aviso; hacer otro instalador y actualizar la descripción de la pull request 11.
+- En la aplicación real pasan `widget-objetivos` (ampliada con los datos), `sonido-e-icono` y `memoria`: 71,6 MB en Sesión, 75,4 en Objetivos y 75,7 con el calendario; la CPU no pasa del 0,12 %. El widget ocupa 257 kB al abrirse, antes 250.
+- **Falta:** que el usuario suba la rama y pruebe el instalador, y actualizar la descripción de la pull request 11.
 - **Siguiente paso:** el usuario vuelve a subir la rama y prueba el instalador nuevo. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.

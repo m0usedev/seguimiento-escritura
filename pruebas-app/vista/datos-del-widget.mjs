@@ -78,10 +78,10 @@ async function enLaAplicacion(ancho, oscuro) {
   const r =
     await v.ev(`(()=>{const p=document.querySelector('[data-tarjeta="1"] app-datos-del-widget'),t=document.activeElement;if(!p)return null;
     const c=p.getBoundingClientRect(),s=[...p.querySelectorAll('select')].map(x=>x.getBoundingClientRect());
-    return {foco:t.dataset.tarjeta,filas:p.querySelectorAll('li').length,cabe:s.every(x=>x.right<=c.right+1&&x.width>=120),cortados:[...p.querySelectorAll('.como-queda')].filter(x=>x.clientHeight<16||x.scrollWidth>x.clientWidth).length,altos:[...new Set([...p.querySelectorAll('li')].map(x=>x.offsetHeight))].length}})()`);
+    return {foco:t.dataset.tarjeta,filas:p.querySelectorAll('li').length,cabe:s.every(x=>x.right<=c.right+1&&x.width>=120),cortados:[...p.querySelectorAll('.como-queda,label span')].filter(x=>x.clientHeight<16||x.scrollWidth>x.clientWidth).map(x=>x.textContent.trim()),altos:[...new Set([...p.querySelectorAll('li')].map(x=>x.offsetHeight))].length}})()`);
   comprueba(
     `${nombre}: el lápiz de los ajustes abre el panel en su tarjeta`,
-    r?.foco === '1' && r.filas === 10 && r.cabe && r.altos === 1 && r.cortados === 0,
+    r?.foco === '1' && r.filas === 10 && r.cabe && r.altos === 1 && r.cortados.length === 0,
     r,
   );
   await v.foto(`datos-panel-${ancho}`);
