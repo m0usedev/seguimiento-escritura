@@ -73,6 +73,18 @@
   </span>
 </label>
 
+<label class="casilla interrumpir">
+  <input name="logros" type="checkbox" [checked]="opciones().logros" />
+  <span>
+    {{ textos.logros }}
+    <span class="ayuda block">{{ textos.ayudaLogros }}</span>
+  </span>
+</label>
+<label class="casilla">
+  <input name="sonido_logros" type="checkbox" [checked]="opciones().sonido_logros" />
+  {{ textos.sonidoLogros }}
+</label>
+
 <app-casillas
   campo="aplicaciones"
   [titulo]="textos.aplicaciones"

@@ -57,6 +57,9 @@ export interface Opciones {
   palabras_por_hito: number | null;
   /** Si empieza con los datos de la sesión desenfocados. */
   ofuscar: boolean;
+  /** Si los hitos, los objetivos y las otras metas salen en pantalla. Se guardan siempre. */
+  logros: boolean;
+  sonido_logros: boolean;
   alarma_tiempo: boolean;
   alarma_palabras: boolean;
   /** El de la meta de tiempo. */

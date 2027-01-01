@@ -206,6 +206,8 @@ const opciones = (apps, mas = {}) => ({
   interrumpir: false,
   palabras_por_hito: null,
   ofuscar: false,
+  logros: true,
+  sonido_logros: true,
   alarma_tiempo: false,
   alarma_palabras: false,
   sonido: null,

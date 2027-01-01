@@ -14,6 +14,7 @@ pub mod datos_widget;
 mod error;
 pub mod etiquetas;
 pub mod historial;
+pub mod logros;
 pub mod objetivos;
 pub mod papelera;
 pub mod plantillas;

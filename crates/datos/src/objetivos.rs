@@ -216,6 +216,22 @@ impl Base {
         Ok(suyos)
     }
 
+    /// Cómo van ese día los objetivos en marcha, sin nada más: su número, cada cuánto se
+    /// repiten y su situación.
+    pub(crate) fn situaciones(&self, dia: Dia) -> Resultado<Vec<(i64, Periodo, Situacion)>> {
+        let mut todas = Vec::new();
+        for guardado in leer_todos(&self.conexion)? {
+            if guardado.archivado {
+                continue;
+            }
+            let ficha = &guardado.ficha;
+            let historia = leer_historia(&self.conexion, ficha, Some(guardado.id))?;
+            let situacion = nucleo::situacion(&objetivo_de(ficha), &historia, dia);
+            todas.push((guardado.id, ficha.periodo, situacion));
+        }
+        Ok(todas)
+    }
+
     /// Con qué empezar una sesión para un objetivo: su proyecto y su plantilla, lo que falta
     /// para que cuente en él y, de meta, lo que queda hoy. Vacío si no se sabe con qué
     /// proyecto.
@@ -1096,7 +1112,7 @@ fn nombre_de_medida(medida: Medida) -> &'static str {
 }
 
 /// La tabla solo admite estos nombres.
-fn una_medida(nombre: &str) -> Medida {
+pub(crate) fn una_medida(nombre: &str) -> Medida {
     match nombre {
         "total" => Medida::Total,
         "escritas" => Medida::Escritas,

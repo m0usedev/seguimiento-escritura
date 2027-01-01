@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use datos::ajustes::Ventana;
 use datos::aplicaciones::Papel;
+use datos::logros::Hito;
 use datos::plantillas::Opciones;
 use datos::proyectos::Proyecto;
 use datos::sesiones::Cierre;
@@ -71,6 +72,8 @@ pub enum Encargo {
     CerrarResumen(Option<Cierre>),
     /// Desenfocar los datos de la sesión abierta, o volver a enseñarlos.
     Ofuscar(bool),
+    /// Enseñar o no los logros de la sesión abierta. Se guardan igual.
+    MostrarLogros(bool),
     /// Volver a leer el proyecto y la plantilla, porque pueden haber cambiado.
     Refrescar,
     /// Guardarlo todo porque la aplicación se cierra.
@@ -94,6 +97,8 @@ struct Abierta {
     /// Vacía si se ha dejado de escuchar, por ejemplo al cerrar la aplicación.
     escucha: Option<Escucha>,
     recompensas: Recompensas,
+    /// Los hitos a los que se ha llegado y aún no están guardados.
+    hitos: Vec<Hito>,
     /// Se ha parado sola al cumplir la meta y espera a que se decida si seguir.
     cumplida: bool,
     /// Los datos se ven desenfocados. Se acaba al cumplir la meta principal o al finalizar.
@@ -195,7 +200,7 @@ impl Hilo {
             return None;
         };
         let sesion = &abierta.sesion;
-        let guardado = (sesion.corre() || hay_pendientes(sesion))
+        let guardado = (sesion.corre() || hay_pendientes(abierta))
             .then(|| ENTRE_GUARDADOS.saturating_sub(self.ultimo_guardado.elapsed()));
         let revision = sesion
             .proximo_aviso(ahora())
@@ -289,28 +294,33 @@ impl Hilo {
             .opciones
             .palabras_por_hito
             .unwrap_or(preferencias.palabras_por_hito);
-        let recompensa = abierta.recompensas.revisar(avance, cada, cumplida);
+        let hito = abierta.recompensas.revisar(avance, cada);
+        abierta.hitos.extend(hito.map(|numero| Hito {
+            palabras: numero * cada,
+            momento: ahora(),
+        }));
         if !abierta.sesion.admite_teclado() {
             soltar_teclado(abierta);
         }
 
         // Lo que ocurre se guarda al momento. Si ha fallado, se espera al siguiente turno.
-        let hechos = !abierta.sesion.hechos_pendientes().is_empty() && !self.fallo_al_guardar;
+        let hechos = !abierta.sesion.hechos_pendientes().is_empty() || !abierta.hitos.is_empty();
         let turno = self.ultimo_guardado.elapsed() >= ENTRE_GUARDADOS
-            && (abierta.sesion.corre() || hay_pendientes(&abierta.sesion));
-        if hechos || turno {
+            && (abierta.sesion.corre() || hay_pendientes(abierta));
+        if (hechos && !self.fallo_al_guardar) || turno {
             if let Err(error) = self.guardar() {
                 eprintln!("no se pudo guardar la sesión: {error}");
             }
         }
 
-        if let Some(recompensa) = recompensa {
+        // Si coinciden, en pantalla gana la meta. El hito queda guardado igual.
+        if cumplida || hito.is_some() {
             let ventana = if interrumpe {
                 noticia::ventana(&self.aplicacion)
             } else {
                 Ventana::Widget
             };
-            let aviso = VistaRecompensa::nueva(recompensa, ha_sonado, ventana);
+            let aviso = VistaRecompensa::nueva(hito.filter(|_| !cumplida), ha_sonado, ventana);
             // Una ventana que todavía hay que abrir no oiría el aviso: lo recoge al cargar.
             let por_abrir = interrumpe && !noticia::esta_abierta(&self.aplicacion, ventana);
             if por_abrir {
@@ -324,28 +334,31 @@ impl Hilo {
         }
     }
 
-    /// Guarda lo pendiente y la señal de vida. Si falla, sigue en memoria.
+    /// Guarda lo pendiente, la señal de vida y los logros. Si falla, sigue en memoria.
     fn guardar(&mut self) -> Result<(), String> {
         self.ultimo_guardado = Instant::now();
         let estado = self.aplicacion.state::<Estado>();
         let Fase::Abierta(abierta) = &mut self.fase else {
             return Ok(());
         };
-        let sesion = &mut abierta.sesion;
+        let (numero, sesion, hitos) = (abierta.numero, &mut abierta.sesion, &mut abierta.hitos);
+        let palabras = sesion.palabras_pendientes();
+        // Un logro es de cuando se escribió, no de cuando se guarda.
+        let momento = palabras.last().map_or_else(ahora, |lote| lote.momento);
         let resultado = estado.con_base(|base| {
-            base.guardar_avance(
-                abierta.numero,
-                sesion.palabras_pendientes(),
-                sesion.hechos_pendientes(),
-                ahora(),
-            )
+            base.con_logros(numero, momento, |base| {
+                // Primero los hitos: si lo demás falla, repetirlos no los duplica.
+                base.apuntar_hitos(numero, hitos)?;
+                base.guardar_avance(numero, palabras, sesion.hechos_pendientes(), ahora())
+            })
         });
         if resultado.is_ok() {
             sesion.dar_por_guardado();
+            hitos.clear();
             let _ = self.aplicacion.emit(AVISO_GUARDADO, ());
         }
         self.fallo_al_guardar = resultado.is_err();
-        resultado
+        resultado.map(|_| ())
     }
 
     // --- Encargos de la interfaz ---
@@ -375,6 +388,7 @@ impl Hilo {
                     abierta.ofuscada = ofuscar;
                 }
             }
+            Encargo::MostrarLogros(mostrar) => self.mostrar_logros(mostrar)?,
             Encargo::Refrescar => self.releer()?,
             Encargo::Cerrar => self.cerrar()?,
         }
@@ -462,6 +476,7 @@ impl Hilo {
             reglas,
             escucha: Some(escucha),
             recompensas: Recompensas::desde(0),
+            hitos: Vec::new(),
             cumplida: false,
         }));
         self.ultimo_guardado = Instant::now();
@@ -531,6 +546,7 @@ impl Hilo {
             numero,
             // Lo que ya llevaba no se celebra otra vez.
             recompensas: Recompensas::desde(continuada.anterior.cifras.avance()),
+            hitos: Vec::new(),
             cumplida: false,
             ofuscada: opciones.ofuscar && !continuada.metas.cumplida(),
             sesion: Sesion::continuar(
@@ -545,6 +561,18 @@ impl Hilo {
         }));
         self.ultimo_guardado = Instant::now();
         self.releer()
+    }
+
+    /// Enseña o no los logros de la sesión abierta. Se guarda en ella, para que siga igual si
+    /// se cierra la aplicación y se continúa después.
+    fn mostrar_logros(&mut self, mostrar: bool) -> Result<(), String> {
+        let estado = self.aplicacion.state::<Estado>();
+        let Fase::Abierta(abierta) = &mut self.fase else {
+            return Ok(());
+        };
+        estado.con_base(|base| base.mostrar_logros(abierta.numero, mostrar))?;
+        abierta.opciones.logros = mostrar;
+        Ok(())
     }
 
     /// Para el tiempo y finaliza la sesión en el acto, para enseñar después el resumen.
@@ -578,7 +606,10 @@ impl Hilo {
                 campos: ficha.campos,
                 total: None,
             };
-            base.finalizar_sesion(numero, fin, &cierre, ahora())
+            // Aquí se completan los objetivos que cuentan sesiones.
+            base.con_logros(numero, fin, |base| {
+                base.finalizar_sesion(numero, fin, &cierre, ahora())
+            })
         })?;
         self.fase = Fase::Guardada { numero };
         self.estado().mantenimiento();
@@ -597,8 +628,11 @@ impl Hilo {
                 let numero = *numero;
                 if let Some(cierre) = cierre {
                     self.estado().con_base(|base| {
-                        let proyecto = base.ficha_sesion(numero)?.proyecto_id;
-                        base.editar_sesion(numero, proyecto, &cierre)
+                        let ficha = base.ficha_sesion(numero)?;
+                        // Y aquí, los de un campo propio, que se rellena en el resumen.
+                        base.con_logros(numero, ficha.fin, |base| {
+                            base.editar_sesion(numero, ficha.proyecto_id, &cierre)
+                        })
                     })?;
                 }
                 self.fase = Fase::Ninguna;
@@ -822,6 +856,7 @@ fn vista_abierta(abierta: &Abierta, comun: Vista) -> Vista {
         meta_principal: abierta.opciones.meta_principal,
         cumplida: abierta.cumplida,
         ofuscada: abierta.ofuscada,
+        logros: abierta.opciones.logros,
         pausa: sesion.pausa().map(|pausa| match pausa.origen {
             OrigenPausa::Manual | OrigenPausa::Cierre => "manual",
             OrigenPausa::Salida => "salida",
@@ -834,8 +869,11 @@ fn vista_abierta(abierta: &Abierta, comun: Vista) -> Vista {
     }
 }
 
-fn hay_pendientes(sesion: &Sesion) -> bool {
-    !sesion.palabras_pendientes().is_empty() || !sesion.hechos_pendientes().is_empty()
+fn hay_pendientes(abierta: &Abierta) -> bool {
+    let sesion = &abierta.sesion;
+    !sesion.palabras_pendientes().is_empty()
+        || !sesion.hechos_pendientes().is_empty()
+        || !abierta.hitos.is_empty()
 }
 
 /// Quita el nombre de los programas de fuera si el usuario no quiere guardarlo.

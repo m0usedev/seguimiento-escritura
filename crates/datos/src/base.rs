@@ -240,7 +240,10 @@ pub(crate) mod pruebas {
                  INSERT INTO ajuste VALUES ('proyecto_actual', '2'), ('plantilla_actual', '1');",
             )
             .unwrap();
-        conexion.execute_batch(MIGRACIONES[7]).unwrap();
+        // Con las que vienen después, porque las plantillas se leen con todas sus columnas.
+        for migracion in &MIGRACIONES[7..] {
+            conexion.execute_batch(migracion).unwrap();
+        }
 
         let base = Base { conexion };
         let plantillas = base.plantillas().unwrap();

@@ -43,6 +43,7 @@ fn main() {
             sesion::pausar_sesion,
             sesion::seguir_sesion,
             sesion::ofuscar_sesion,
+            sesion::mostrar_logros,
             sesion::abrir_resumen,
             sesion::confirmar_fin,
             sesion::cerrar_resumen,

@@ -808,10 +808,10 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 - En marcha: `v0.4.2`, los logros. Cierra la fase 3. Rama `fase-3-logros`, creada desde `main`. El plan está aprobado, y lo decidido, más abajo.
 - Orden de trabajo, con lo hecho marcado:
   - [x] Meta principal «ninguna», de la base a la pantalla.
-  - [ ] Guardar los logros y sus reglas.
+  - [x] Guardar los logros y sus reglas, y las dos opciones de la plantilla.
   - [ ] Prototipo de la ventana y medida de memoria. Si la sesión con el widget y los logros se acerca a 120 MB, se para y se pregunta.
   - [ ] Ventana, tarjetas, sonido y ajustes.
-  - [ ] Opciones de la plantilla y botón de la sesión.
+  - [ ] Botón de la sesión.
   - [ ] Listas en la sesión, el objetivo y el día.
   - [ ] `docs/fase-3.md`, todas las pruebas de `pruebas-app`, el instalador y la pull request.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md` y `pruebas-app/README.md`.
@@ -847,7 +847,9 @@ Decidido para la `v0.4.2`, los logros:
 - **El widget** sigue celebrando la meta principal como ahora. Los hitos pasan al logro.
 - **Se configuran** en cada plantilla o sesión a mano: si salen y si suenan. En los ajustes, cuánto duran en la pantalla.
 - **Se desactivan en dos sitios.** En los ajustes, para todas las sesiones, por encima de lo que diga la plantilla. En la vista Sesión del widget y en la barra de la ventana principal, con un botón que vale solo para la sesión abierta, también si se interrumpe y se continúa. No cambia ni la plantilla ni los ajustes.
-- **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día.
+- **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día. El día es el de la sesión: lo logrado pasada la medianoche es del día en que empezó, como lo demás que se hace en ella.
+- **Si se corrige a qué hora acabó una sesión,** los objetivos logrados después de esa hora se quitan. Los hitos se quedan: las palabras también.
+- **Un objetivo** puede avisar con hasta 10 segundos de retraso: se mira al guardar lo escrito, para no añadir nada que gaste mientras se escribe.
 - **Con los objetivos** salta al completar lo de hoy y al llegar a la meta, la total o la del periodo. Si son lo mismo, como en un diario, una sola vez. Una cuota de cero no cuenta.
 - **Solo por lo hecho en una sesión:** mientras se escribe, al finalizarla o al guardar su resumen. Las palabras añadidas a mano y las correcciones no crean logros ni quitan los que ya hay. Lo que ya estaba cumplido al empezar tampoco salta.
 - **Dónde salen:** en la esquina que se elija en los ajustes; de fábrica, abajo a la derecha. En el monitor en el que se está escribiendo.
@@ -955,6 +957,8 @@ CREATE TABLE plantilla (
   interrumpir INTEGER NOT NULL DEFAULT 0,
   palabras_por_hito INTEGER,     -- vacío: el de los ajustes
   ofuscar INTEGER NOT NULL DEFAULT 0, -- empezar con los datos desenfocados
+  logros INTEGER NOT NULL DEFAULT 1, -- si salen en la pantalla; se guardan siempre
+  sonido_logros INTEGER NOT NULL DEFAULT 1,
   origen_id INTEGER REFERENCES plantilla(id) ON DELETE SET NULL -- la general de la que es copia
 );
 
@@ -990,7 +994,9 @@ CREATE TABLE sesion (
     CHECK (meta_principal IN ('palabras', 'tiempo', 'ninguna')),
   interrumpir INTEGER NOT NULL DEFAULT 0,
   palabras_por_hito INTEGER,     -- vacío: el de los ajustes
-  ofuscar INTEGER NOT NULL DEFAULT 0 -- empezar con los datos desenfocados
+  ofuscar INTEGER NOT NULL DEFAULT 0, -- empezar con los datos desenfocados
+  logros INTEGER NOT NULL DEFAULT 1, -- lo cambia el botón de la sesión
+  sonido_logros INTEGER NOT NULL DEFAULT 1
 );
 
 -- Solo puede haber una sesión sin finalizar
@@ -1127,6 +1133,37 @@ CREATE TABLE objetivo_jornada (
   PRIMARY KEY (objetivo_id, de, a),
   CHECK (de <> a)
 );
+
+-- Los hitos de las sesiones y los objetivos completados en ellas. Las metas de la sesión no
+-- están aquí: ya se guardan en ella.
+CREATE TABLE logro (
+  id INTEGER PRIMARY KEY,
+  sesion_id INTEGER NOT NULL REFERENCES sesion(id) ON DELETE CASCADE,
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE, -- vacío: es un hito
+  tipo TEXT NOT NULL CHECK (tipo IN ('hito', 'objetivo_hoy', 'objetivo_meta')),
+  valor REAL NOT NULL,           -- las palabras del hito, o la meta en la unidad del objetivo
+  momento TEXT NOT NULL,
+  periodo TEXT NOT NULL DEFAULT '', -- el día, o el primero del periodo. Vacío: no tiene
+  CHECK ((tipo = 'hito') = (objetivo_id IS NULL))
+);
+CREATE UNIQUE INDEX logro_hito ON logro (sesion_id, valor) WHERE tipo = 'hito';
+-- Lo de un día se completa una vez, aunque cambie lo que tocaba
+CREATE UNIQUE INDEX logro_hoy ON logro (objetivo_id, periodo) WHERE tipo = 'objetivo_hoy';
+-- Una meta que se aumenta se puede volver a alcanzar
+CREATE UNIQUE INDEX logro_meta ON logro (objetivo_id, periodo, valor)
+  WHERE tipo = 'objetivo_meta';
+CREATE INDEX logro_por_sesion ON logro (sesion_id);
+
+-- Todos los logros, también las metas de las sesiones. El día es el de la sesión, que es al
+-- que se apunta lo que se hace en ella.
+CREATE VIEW v_logro AS
+SELECT l.sesion_id, l.objetivo_id, l.tipo, l.valor, l.momento FROM logro l
+UNION ALL
+SELECT id, NULL, 'meta_tiempo', meta_minutos, meta_tiempo_en FROM sesion
+WHERE meta_tiempo_en IS NOT NULL AND meta_minutos IS NOT NULL
+UNION ALL
+SELECT id, NULL, 'meta_palabras', meta_palabras, meta_palabras_en FROM sesion
+WHERE meta_palabras_en IS NOT NULL AND meta_palabras IS NOT NULL;
 
 -- Sesiones de dos días que también cuentan para el segundo
 CREATE TABLE objetivo_sesion (

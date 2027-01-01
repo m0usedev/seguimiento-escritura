@@ -316,6 +316,8 @@ export const TEXTOS = {
       interrumpir: 'interrumpir al cumplir la meta',
       palabras_por_hito: 'palabras por hito',
       ofuscar: 'empezar con los datos ofuscados',
+      logros: 'enseñar los logros',
+      sonido_logros: 'sonido de los logros',
       pausar_al_salir: 'qué hacer al salir',
       margen_salida_s: 'margen al salir',
       reanudar_al_volver: 'reanudar al volver',
@@ -360,6 +362,10 @@ export const TEXTOS = {
     ofuscar: 'Empezar con los datos ofuscados',
     ayudaOfuscar:
       'El tiempo y las palabras se ven desenfocados para no distraer. Los enseñas con el botón del ojo, y vuelven solos al cumplir la meta principal o al finalizar.',
+    logros: 'Enseñar los logros mientras escribes',
+    ayudaLogros:
+      'Cada hito, cada objetivo que completas y la meta que no es la principal salen unos segundos en un lado de la pantalla. Aunque no salgan, quedan guardados.',
+    sonidoLogros: 'Que suenen',
     alSalir: 'Al salir de la aplicación',
     pausar: 'Pausar',
     registrar: 'Solo anotarlo',
