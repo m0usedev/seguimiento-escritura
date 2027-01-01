@@ -20,7 +20,8 @@ main {
   transition: opacity 200ms;
 }
 
-main:hover {
+/* Con una lista abierta, el ratón está sobre ella y no sobre el widget */
+main:is(:hover, :has(select:open)) {
   opacity: var(--opacidad-encima);
 }
 
