@@ -33,7 +33,7 @@ import { EstadoObjetivo } from './estado-objetivo';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
 import { Unidad, cifraCorta, explicar, progreso } from '../../objetivos/frases';
 import { fichaNueva } from './leer-objetivo';
-import { EnCalendario } from './lineas';
+import { EnCalendario } from '../../objetivos/lineas';
 import { PlanObjetivo } from './plan-objetivo';
 import { FichaObjetivo, Objetivo, Pasado } from '../../objetivos/tipos';
 

@@ -2,12 +2,21 @@ import { Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { diaConNombre, diaYMes, rellenar } from '../../formato';
+import { diaConNombre, diaYMes, primeroDe, rellenar } from '../../formato';
+import { Libre } from '../../objetivos/tipos';
 import { TEXTOS } from '../../textos';
-import { primeroDe } from '../comun/mes';
-import { CasillaDeTodos, enFilas, quitados } from './lineas';
+import { Casilla } from '../comun/mes';
+import { DiaConLineas, enFilas, quitados } from '../../objetivos/lineas';
 
 const textos = TEXTOS.objetivos.libres;
+
+/** Un día del calendario con sus objetivos. */
+export type CasillaDeTodos = Casilla &
+  DiaConLineas & {
+    deTodos: boolean;
+    /** Si es libre para lo que se está viendo: para todos o para el elegido. */
+    libre: Libre;
+  };
 
 /** Algo que se ha hecho sobre un objetivo del día: cogerlo con el ratón o pulsar una tecla. */
 export interface SobreObjetivo<S extends Event> {

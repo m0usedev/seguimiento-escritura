@@ -22,6 +22,12 @@ const CON_NOMBRE = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'UTC',
 });
 
+const NOMBRE_DEL_MES = new Intl.DateTimeFormat('es-ES', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 /** Pasa «2026-12-24» a «24 de diciembre». */
 export function diaYMes(dia: string): string {
   return DIA_Y_MES.format(Date.parse(dia));
@@ -41,6 +47,29 @@ export function diasEntre(desde: string, hasta: string): number {
 /** El día que está a tantos de otro. */
 export function masDias(dia: string, dias: number): string {
   return new Date(Date.parse(dia) + dias * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** El primer día del mes de una fecha. */
+export function primeroDe(dia: string): string {
+  return `${dia.slice(0, 7)}-01`;
+}
+
+/** Todos los días del mes de una fecha. */
+export function diasDelMes(dia: string): string[] {
+  const primero = primeroDe(dia);
+  const dias: string[] = [];
+  for (let otro = primero; primeroDe(otro) === primero; otro = masDias(otro, 1)) dias.push(otro);
+  return dias;
+}
+
+/** Qué día de la semana es: 0 si es lunes. */
+export function diaDeLaSemana(dia: string): number {
+  return (new Date(Date.parse(dia)).getUTCDay() + 6) % 7;
+}
+
+/** El mes de una fecha: «diciembre de 2026». */
+export function nombreDelMes(dia: string): string {
+  return NOMBRE_DEL_MES.format(Date.parse(dia));
 }
 
 /** Pone cada dato en su hueco: «Quedan {dias}» con `{ dias: 3 }` es «Quedan 3». */

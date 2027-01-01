@@ -1,16 +1,7 @@
-import { Casilla } from '../comun/mes';
-import {
-  Unidad,
-  arriba,
-  cantidad,
-  cifraCorta,
-  conNumero,
-  queToca,
-  queTocaba,
-} from '../../objetivos/frases';
-import { DiaDeObjetivo, Libre, Objetivo } from '../../objetivos/tipos';
-import { rellenar } from '../../formato';
-import { TEXTOS } from '../../textos';
+import { Unidad, arriba, cantidad, cifraCorta, conNumero, queToca, queTocaba } from './frases';
+import { DiaDeObjetivo, Objetivo } from './tipos';
+import { rellenar } from '../formato';
+import { TEXTOS } from '../textos';
 
 const textos = TEXTOS.objetivos.libres;
 
@@ -38,14 +29,11 @@ export interface Linea extends EnCalendario {
   tapado: boolean;
 }
 
-/** `visibles` son los objetivos de los que hay algo que decir ese día. */
-export type CasillaDeTodos = Casilla & {
+/** Los objetivos en un día. `visibles` son aquellos de los que hay algo que decir. */
+export interface DiaConLineas {
   lineas: Linea[];
   visibles: Linea[];
-  deTodos: boolean;
-  /** Si es libre para lo que se está viendo: para todos o para el elegido. */
-  libre: Libre;
-};
+}
 
 /** Un objetivo en los días elegidos, ya escrito. */
 export interface Fila extends EnCalendario {
@@ -92,7 +80,7 @@ export function diceAlgo(linea: Linea, unoSolo: boolean): boolean {
 }
 
 /** Los objetivos que se han quitado de esos días, para poder devolverlos. */
-export function quitados(casillas: readonly CasillaDeTodos[]): Linea[] {
+export function quitados(casillas: readonly DiaConLineas[]): Linea[] {
   return casillas.flatMap(({ lineas }) => lineas.filter(estaQuitado));
 }
 
@@ -101,8 +89,24 @@ export function trabajoDe({ jornadas }: DiaDeObjetivo): string {
   return jornadas > 1 ? rellenar(textos.trabajoDe, { dias: String(jornadas) }) : '';
 }
 
+/** Todo lo de un objetivo en un día, para quien no ve la pantalla: «500 palabras. Cumplido». */
+export function enPalabras({ unidad, dato, esLimite, cifra, sinHacer, tapado }: Linea): string {
+  const partes = [
+    cifra && !tapado ? cantidad(Math.floor(dato.hecho), unidad) : '',
+    dato.previsto === null ? '' : queToca(dato.previsto, unidad),
+    sinHacer && dato.tocaba !== null ? queTocaba(dato.tocaba, unidad) : '',
+    dato.cumplido ? textos.cumplido : '',
+    dato.libre === 'este' ? textos.libreEste : '',
+    dato.extra ? textos.extra : '',
+    trabajoDe(dato),
+    !dato.de_escritura && !dato.libre ? textos.noToca : '',
+    esLimite ? textos.limite : '',
+  ];
+  return partes.filter(Boolean).join('. ');
+}
+
 /** Suma cada objetivo en los días elegidos. Salen los que tienen algo que decir en alguno. */
-export function enFilas(casillas: readonly CasillaDeTodos[]): Fila[] {
+export function enFilas(casillas: readonly DiaConLineas[]): Fila[] {
   const lineas = casillas.flatMap(({ visibles }) => visibles);
   const objetivos = new Set(casillas.flatMap((una) => una.lineas.map(({ objetivo }) => objetivo)));
   const unSoloDia = casillas.length === 1;

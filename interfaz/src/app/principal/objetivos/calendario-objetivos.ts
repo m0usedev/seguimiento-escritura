@@ -27,7 +27,16 @@ import {
 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { diaYMes, diasEntre, fechaCorta, hoy, masDias, rellenar } from '../../formato';
+import {
+  diaYMes,
+  diasDelMes,
+  diasEntre,
+  fechaCorta,
+  hoy,
+  masDias,
+  primeroDe,
+  rellenar,
+} from '../../formato';
 import { quieto } from '../../movimiento/animar';
 import { Peticion } from '../../peticion';
 import { SonidoService } from '../../sonido.service';
@@ -36,13 +45,13 @@ import { Arrastre } from '../comun/arrastre';
 import { Cargando } from '../comun/cargando';
 import { ofrecerDeshacer } from '../comun/deshacer';
 import { Fallo } from '../comun/fallo';
-import { Mes, MesEnCuadricula, Pulsacion, diasDelMes, primeroDe } from '../comun/mes';
+import { Mes, MesEnCuadricula, Pulsacion } from '../comun/mes';
 import { ViajeConTeclas } from '../comun/viaje-con-teclas';
 import { Campo, DatosService } from '../datos.service';
 import { Compartidas } from './compartidas';
-import { DetalleDias, SobreObjetivo } from './detalle-dias';
-import { cantidad, queToca, queTocaba, sinReparto } from '../../objetivos/frases';
-import { CasillaDeTodos, EnCalendario, Linea, diceAlgo, linea, trabajoDe } from './lineas';
+import { CasillaDeTodos, DetalleDias, SobreObjetivo } from './detalle-dias';
+import { sinReparto } from '../../objetivos/frases';
+import { EnCalendario, Linea, diceAlgo, enPalabras, linea } from '../../objetivos/lineas';
 import { Libre, MesDeObjetivo, Vuelta } from '../../objetivos/tipos';
 
 /** Un mes ya leído, de un objetivo o de todos. */
@@ -217,21 +226,10 @@ export class CalendarioObjetivos {
   private describir(dia: string, lineas: readonly Linea[], deTodos: boolean): string {
     const { textos } = this;
     const titulo = deTodos ? `${fechaCorta(dia)}. ${textos.libreTodos}` : fechaCorta(dia);
-    const suyas = lineas.map(({ objetivo, unidad, dato, esLimite, cifra, sinHacer, tapado }) => {
-      const partes = [
-        cifra && !tapado ? cantidad(Math.floor(dato.hecho), unidad) : '',
-        dato.previsto === null ? '' : queToca(dato.previsto, unidad),
-        sinHacer && dato.tocaba !== null ? queTocaba(dato.tocaba, unidad) : '',
-        dato.cumplido ? textos.cumplido : '',
-        dato.libre === 'este' ? textos.libreEste : '',
-        dato.extra ? textos.extra : '',
-        trabajoDe(dato),
-        !dato.de_escritura && !dato.libre ? textos.noToca : '',
-        esLimite ? textos.limite : '',
-      ];
-      const datos = partes.filter(Boolean).join('. ');
+    const suyas = lineas.map((una) => {
+      const datos = enPalabras(una);
       if (this.unoSolo()) return datos;
-      return datos ? `${objetivo.nombre}: ${datos}` : '';
+      return datos ? `${una.objetivo.nombre}: ${datos}` : '';
     });
     return [titulo, ...suyas.filter(Boolean)].join('\n');
   }

@@ -12,9 +12,9 @@ import {
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCalendarDays } from '@ng-icons/lucide';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { fechaCorta, hoy } from '../../formato';
+import { diasDelMes, fechaCorta, hoy, primeroDe } from '../../formato';
 import { TEXTOS } from '../../textos';
-import { Casilla, Mes, MesEnCuadricula, diasDelMes, primeroDe } from './mes';
+import { Casilla, Mes, MesEnCuadricula } from './mes';
 
 /** Las teclas con las que Windows abriría su propio calendario. */
 const abreElDeWindows = ({ key, altKey }: KeyboardEvent) =>
