@@ -615,7 +615,7 @@ Estos límites son una guía, no un tope: hay que tener presente la optimizació
 
 - **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
 - **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
-- **Medido en la v0.4.0**, con una sesión activa: 70 MB mirando la sesión y 74 mirando los objetivos. La CPU no pasa del 0,1 %. Antes de compartir proceso, en reposo, gastaba 101 MB.
+- **Medido en la v0.4.0**, con una sesión activa: 70 MB mirando la sesión y 74 mirando los objetivos. La CPU no pasa del 0,1 %. En la `v0.4.1`, con el calendario puesto, 78 MB de media y 81 de máximo, con la misma CPU. Antes de compartir proceso, en reposo, gastaba 101 MB.
 - El widget gasta más cuantos más píxeles pinta: con el zoom al 150 % o con la pantalla de Windows a una escala alta se pasa unos megas. Se admite.
 - La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
@@ -800,9 +800,9 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 - Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
 - En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main` y sin subir. El plan está aprobado.
-- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo y `vista/calendario-del-widget.mjs`. El widget pasa de 236 a 249 kB.
+- Hecho: el calendario, la lista para elegirlo y los documentos. Pasan las pruebas de Rust, las de Angular, el estilo, `vista/calendario-del-widget.mjs` y, en la aplicación real, `widget-objetivos` y `memoria`. El widget pasa de 236 a 249 kB.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
-- **Siguiente paso:** con el aviso del usuario, las pruebas reales `widget-objetivos` y `memoria`, con la aplicación de desarrollo. Después, la pull request y el instalador para que lo pruebe.
+- **Siguiente paso:** el usuario sube la rama, se abre la pull request y prueba el instalador. Con su visto bueno: integrar, subir la versión a `0.4.1`, etiquetar y publicar.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
