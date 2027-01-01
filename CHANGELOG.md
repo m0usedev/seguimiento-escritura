@@ -1,6 +1,6 @@
 # Cambios
 
-## v0.4.2 (sin publicar)
+## v0.4.2 (1 de enero de 2027)
 
 Logros.
 

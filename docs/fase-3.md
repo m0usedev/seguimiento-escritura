@@ -1,7 +1,7 @@
 # Fase 3: objetivos, widget y logros
 
 La fase se ha entregado por partes. Cada una tiene su documento, y aquí se cuentan los logros
-(`v0.4.2`), que son la última. Las reglas están en [`requisitos.md`](requisitos.md).
+(`v0.4.2`). Falta la última, la `v0.4.3`, con los logros de serie. Las reglas están en [`requisitos.md`](requisitos.md).
 
 | Parte | Documento |
 | --- | --- |
