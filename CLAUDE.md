@@ -10,6 +10,17 @@ en el mismo cambio.
 
 **`DESIGN.md` manda sobre cómo se ve, se mueve y suena.** Léelo antes de tocar la interfaz.
 
+## Al empezar una sesión
+
+Hazlo siempre, sin que te lo pida, antes de responder a un encargo o a un simple «sigue»:
+
+1. Lee «Por dónde vamos», en `docs/requisitos.md`. Dice en qué paso estamos, qué falta y qué
+   documentos hacen falta para ese paso. Lee también esos.
+2. Mira la rama, los últimos commits y si hay algo sin guardar. Si no cuadra con lo apuntado,
+   manda lo que haya en el repositorio: corrige el documento y dímelo.
+3. Dime en pocas líneas dónde estamos y qué toca. Si el siguiente paso es tuyo y ya está aprobado,
+   sigue. Si espera algo de mí, pídemelo.
+
 ## Forma de trabajar
 
 - Una sola fase cada vez. No empieces la siguiente sin mi visto bueno.
@@ -35,10 +46,9 @@ en el mismo cambio.
     vaya a buscar: este archivo, `pruebas-app/README.md` o el documento de esa parte.
   - El trabajo, en commits. Si algo queda a medias, dilo en «Por dónde vamos».
 - Al acabar un sprint se renueva el contexto, para gastar menos tokens. Tú no puedes lanzar esas
-  órdenes: deja todo en commits y el estado en los documentos, avísame y dame el texto exacto para
-  retomar. Al cerrar una entrega, `/clear` y una conversación nueva que empiece leyendo este
-  archivo, `docs/requisitos.md`, `CHANGELOG.md` y lo que haga falta. A mitad de una, `/compact`
-  con lo que queda por hacer.
+  órdenes: déjalo todo en commits y en «Por dónde vamos», y avísame. Al cerrar una entrega,
+  `/clear`; a mitad de una, `/compact`. No me des un texto para retomar: si hiciera falta, es que
+  falta algo en los documentos.
 
 ## Git, GitHub y versiones: los gestionas tú
 

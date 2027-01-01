@@ -800,7 +800,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
   3. Crear la etiqueta `v0.4.0` en `main`. La sube el usuario: `git push origin v0.4.0`.
   4. Comprobar el borrador que deja GitHub Actions, publicarlo y borrar la rama.
 - Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario lo probó a mano y va bien.
-- Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`.
+- Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`. Lo decidido está justo debajo.
+- Qué leer: para cerrar la `v0.4.0`, «Git, GitHub y versiones» en `CLAUDE.md` y `CHANGELOG.md`. Para la `v0.4.1`, además, este documento entero, `DESIGN.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 
 Decidido para la `v0.4.0`:
 
