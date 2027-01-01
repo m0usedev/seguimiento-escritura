@@ -24,6 +24,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/013_procedencia_del_trabajo.sql"),
     include_str!("../migraciones/014_widgets_de_objetivos.sql"),
     include_str!("../migraciones/015_un_solo_widget.sql"),
+    include_str!("../migraciones/016_calendario_en_el_widget.sql"),
 ];
 
 /// La base de datos abierta.
@@ -397,13 +398,18 @@ pub(crate) mod pruebas {
             }
 
             conexion.execute_batch(MIGRACIONES[14]).unwrap();
+            // La 016 añade el calendario, sin ponerlo ni tocar los objetivos.
+            conexion.execute_batch(MIGRACIONES[15]).unwrap();
             comprobar_relaciones(&conexion).unwrap();
             let leer = |consulta: &str| -> Vec<i64> {
                 let mut consulta = conexion.prepare(consulta).unwrap();
                 let filas = consulta.query_map([], |fila| fila.get(0)).unwrap();
                 filas.map(Result::unwrap).collect()
             };
-            assert_eq!(leer("SELECT id FROM widget"), [1]);
+            assert_eq!(
+                leer("SELECT id FROM widget WHERE orden_calendario IS NULL"),
+                [1]
+            );
             let quedan = leer("SELECT objetivo_id FROM widget_objetivo ORDER BY orden");
             assert_eq!(quedan, esperado);
             assert_eq!(leer("SELECT id FROM objetivo").len(), 4);

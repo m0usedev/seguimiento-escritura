@@ -5,6 +5,7 @@ import {
   Injector,
   OnInit,
   afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -13,9 +14,9 @@ import { animar } from '../movimiento/animar';
 import { Peticion } from '../peticion';
 import { SonidoService } from '../sonido.service';
 import { TEXTOS } from '../textos';
-import { Elegible, ObjetivosDelWidget } from './objetivos-del-widget.service';
+import { Elegible, Elemento, ObjetivosDelWidget } from './objetivos-del-widget.service';
 
-/** El objetivo que se está arrastrando. Los sitios se cuentan desde cero. */
+/** La fila que se está arrastrando. Los sitios se cuentan desde cero. */
 interface Viaje {
   desde: number;
   hasta: number;
@@ -28,8 +29,8 @@ interface Viaje {
 }
 
 /**
- * La lista para elegir qué objetivos enseña el widget y en qué orden. La usan él mismo y los
- * ajustes, así que lleva su propio aspecto.
+ * La lista para elegir qué enseña el widget, objetivos y calendario, y en qué orden. La usan él
+ * mismo y los ajustes, así que lleva su propio aspecto.
  *
  * Los elegidos van primero. Se ordenan arrastrándolos por el asa o, desde ella, con las flechas
  * del teclado. Cada cambio se guarda al momento. El asa pone sus propios sonidos, y por eso su
@@ -50,6 +51,8 @@ export class ElegirObjetivos implements OnInit {
   protected readonly textos = TEXTOS.elegirObjetivos;
   protected readonly peticion = new Peticion();
   protected readonly filas = signal<Elegible[] | null>(null);
+  /** Si hay algo más que el calendario, que sale siempre. */
+  protected readonly hayObjetivos = computed(() => this.filas()?.some(({ id }) => id !== null));
   protected readonly viaje = signal<Viaje | null>(null);
   /** Lo que lee el lector de pantalla al mover uno con el teclado. */
   protected readonly anuncio = signal('');
@@ -74,7 +77,7 @@ export class ElegirObjetivos implements OnInit {
     void this.peticion.ejecutar(() => this.leer());
   }
 
-  /** Pone un objetivo el último de los elegidos o, si ya estaba, lo quita. */
+  /** Pone un elemento el último de los elegidos o, si ya estaba, lo quita. */
   protected marcar(fila: Elegible): void {
     const otras = (this.filas() ?? []).filter((una) => una !== fila);
     const elegidas = otras.filter(({ elegido }) => elegido);
@@ -109,7 +112,7 @@ export class ElegirObjetivos implements OnInit {
     this.guardar(filas.filter(({ elegido }) => elegido).map(({ id }) => id));
   }
 
-  private guardar(elegidos: number[]): void {
+  private guardar(elegidos: Elemento[]): void {
     this.porGuardar++;
     this.cola = this.cola.then(async () => {
       const guardado = await this.peticion.ejecutar(() => this.servicio.elegir(elegidos));
@@ -210,7 +213,7 @@ export class ElegirObjetivos implements OnInit {
     return null;
   }
 
-  /** El nombre del asa, con el de su objetivo. */
+  /** El nombre del asa, con el de lo que mueve. */
   protected nombreDelAsa({ nombre }: Elegible): string {
     return rellenar(this.textos.mover, { nombre });
   }

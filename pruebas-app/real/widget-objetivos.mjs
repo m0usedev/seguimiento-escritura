@@ -87,7 +87,7 @@ await ejecutar(async () => {
     await dormir(1200);
     const { proyecto } = await limpia(w);
     await quitarLosDePrueba(w);
-    antes = (await ordena(w, 'objetivos_para_elegir')).filter((o) => o.elegido).map((o) => o.id);
+    antes = (await ordena(w, 'elementos_para_elegir')).filter((o) => o.elegido).map((o) => o.id);
     await ordena(w, 'guardar_preferencias', { preferencias: PREF });
     await ordena(w, 'elegir_proyecto', { id: proyecto });
     const h = (await ordena(w, 'listar_aplicaciones')).find((a) =>
@@ -116,7 +116,7 @@ await ejecutar(async () => {
     await ordena(w, 'elegir_lugar_widget', { cuadro: 'abajo_derecha', monitor: null });
     await verVista(w, 'Objetivos');
     comprueba('uno nuevo no aparece solo', !/E2E/.test(await w.texto()));
-    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [] });
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [] });
     await dormir(500);
     const vacio = await donde();
     await w.foto('w40-vacio.png');
@@ -136,7 +136,7 @@ await ejecutar(async () => {
     await dormir(700);
     comprueba('y al ordenarlos', elegidos()[1] === primero, elegidos());
     await w.foto('w40-elegir.png');
-    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [novela.id, suelto.id] });
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, suelto.id] });
     await pulsa('Elegir objetivos');
     await dormir(700);
     comprueba(
@@ -292,7 +292,7 @@ await ejecutar(async () => {
         await ordena(w, 'eliminar', { tipo: 'sesion', id: sesion });
       }
       await quitarLosDePrueba(w);
-      if (antes) await ordena(w, 'elegir_objetivos_del_widget', { objetivos: antes });
+      if (antes) await ordena(w, 'elegir_elementos_del_widget', { elementos: antes });
     }
     sitio.p.kill();
   }

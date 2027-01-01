@@ -1,8 +1,8 @@
-//! Órdenes de la ventana del widget: qué objetivos enseña, la chincheta, mostrarlo, quitarlo,
+//! Órdenes de la ventana del widget: qué enseña, la chincheta, mostrarlo, quitarlo,
 //! dónde aparece y avisar de que se usa.
 
-use datos::objetivos::VistaObjetivo;
-use datos::widgets::{Cuadro, Elegible};
+use datos::objetivos::VistaDelWidget;
+use datos::widgets::{Cuadro, Elegible, Elemento};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
@@ -10,26 +10,26 @@ use crate::estado::{ahora, Estado};
 use crate::ordenes::objetivos::avisar;
 use crate::widget;
 
-/// Los objetivos que enseña, en su orden y con cómo van hoy.
+/// Los objetivos que enseña, en su orden y con cómo van hoy, y dónde va el calendario.
 #[tauri::command(async)]
-pub fn objetivos_del_widget(estado: State<'_, Estado>) -> Result<Vec<VistaObjetivo>, String> {
-    estado.con_base(|base| base.objetivos_de_widget(ahora()))
+pub fn objetivos_del_widget(estado: State<'_, Estado>) -> Result<VistaDelWidget, String> {
+    estado.con_base(|base| base.vista_del_widget(ahora()))
 }
 
-/// Los objetivos en marcha, con cuáles enseña.
+/// El calendario y los objetivos en marcha, con cuáles enseña.
 #[tauri::command(async)]
-pub fn objetivos_para_elegir(estado: State<'_, Estado>) -> Result<Vec<Elegible>, String> {
-    estado.con_base(|base| base.objetivos_para_elegir())
+pub fn elementos_para_elegir(estado: State<'_, Estado>) -> Result<Vec<Elegible>, String> {
+    estado.con_base(|base| base.elementos_para_elegir())
 }
 
-/// Elige qué objetivos enseña y en qué orden.
+/// Elige qué enseña y en qué orden.
 #[tauri::command(async)]
-pub fn elegir_objetivos_del_widget(
+pub fn elegir_elementos_del_widget(
     aplicacion: AppHandle,
     estado: State<'_, Estado>,
-    objetivos: Vec<i64>,
+    elementos: Vec<Elemento>,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.elegir_objetivos_del_widget(&objetivos))?;
+    estado.con_base(|base| base.elegir_elementos_del_widget(&elementos))?;
     avisar(&aplicacion);
     Ok(())
 }

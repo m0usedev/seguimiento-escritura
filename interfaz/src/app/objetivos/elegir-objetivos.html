@@ -33,7 +33,8 @@
           <span>{{ fila.nombre }}</span>
         </label>
       </li>
-    } @empty {
+    }
+    @if (!hayObjetivos()) {
       <li class="sin-ninguno">{{ textos.sinNinguno }}</li>
     }
   </ul>

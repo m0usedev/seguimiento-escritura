@@ -76,7 +76,8 @@ export const TEXTOS = {
     terminar: 'Terminar',
   },
   elegirObjetivos: {
-    lista: 'Objetivos que se pueden enseñar',
+    lista: 'Lo que se puede enseñar',
+    calendario: 'Calendario',
     mover: 'Mover «{nombre}»',
     ayudaMover: 'Arrástralo, o usa las flechas del teclado',
     movido: '{nombre}: puesto {puesto} de {total}',
