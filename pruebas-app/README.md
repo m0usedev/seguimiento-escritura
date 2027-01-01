@@ -25,8 +25,8 @@ el mismo sitio la aplicación normal: después hay que volver al paso 1.
 Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira. No molestan.
 
 1. `npm --prefix interfaz run build`
-2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`
-   o `ir-al-objetivo.mjs`
+2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`,
+   `ir-al-objetivo.mjs` o `calendario-del-widget.mjs`
 
 ## Qué hay en cada sitio
 

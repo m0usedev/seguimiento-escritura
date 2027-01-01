@@ -1,6 +1,6 @@
-# El widget con objetivos y sesión (v0.4.0)
+# El widget con objetivos y sesión (v0.4.0) y su calendario (v0.4.1)
 
-Tercera entrega de la fase 3. Aquí se explica cómo está hecho; las reglas están en
+Tercera y cuarta entregas de la fase 3. Aquí se explica cómo está hecho; las reglas están en
 [`requisitos.md`](requisitos.md).
 
 ## Quién hace qué
@@ -8,7 +8,8 @@ Tercera entrega de la fase 3. Aquí se explica cómo está hecho; las reglas est
 | Dónde | Qué hace |
 | --- | --- |
 | `crates/datos/migraciones/014_…` y `015_…` | La chincheta, y qué objetivos enseña el widget y en qué orden |
-| `crates/datos/src/widgets.rs` | Lee y guarda su sitio, su chincheta y su lista de objetivos |
+| `crates/datos/migraciones/016_…` | El puesto del calendario entre los objetivos |
+| `crates/datos/src/widgets.rs` | Lee y guarda su sitio, su chincheta y su lista de elementos: objetivos y calendario |
 | `crates/datos/src/objetivos.rs` | Los objetivos del widget, los de una sesión y con qué empezar uno |
 | `crates/nucleo/src/plan.rs` | `para_una_sesion`: cuánto pedir a la sesión que empieza |
 | `src-tauri/src/widget.rs` | La ventana: crearla, traerla, quitarla y cambiar su alto |
@@ -17,6 +18,8 @@ Tercera entrega de la fase 3. Aquí se explica cómo está hecho; las reglas est
 | `interfaz/src/app/widget/widget.ts` | La cabecera, las pestañas y qué vista se ve |
 | `interfaz/src/app/widget/vistas.ts` | `vistaTras`: cuándo cambia de vista sola |
 | `interfaz/src/app/widget/vista-objetivos.ts` y `vista-sesion.ts` | Cada una de las vistas |
+| `interfaz/src/app/widget/calendario-pequeno.ts` | El mes, con lo que toca cada día y su detalle |
+| `interfaz/src/app/objetivos/lineas.ts` | Qué se dice de un objetivo en un día. Lo comparten los dos calendarios |
 | `interfaz/src/app/widget/marco.ts` y `marco.css` | Aparecer, desaparecer, chincheta, candado, opacidad y zoom |
 | `interfaz/src/app/objetivos/elegir-objetivos.ts` | La lista para elegirlos y ordenarlos, en el widget y en los ajustes |
 | `interfaz/src/app/objetivos/objetivos-del-widget.service.ts` | Pide y guarda los objetivos del widget |
@@ -63,6 +66,33 @@ WebView2 no abre la ventana.
 También se relee con el aviso `objetivos` (cuando cambia algo que no es escribir), al empezar o acabar
 una sesión, al recibir el foco y una sola vez a medianoche. Nada pregunta en bucle.
 
+## El calendario
+
+**Cómo se guarda.** `widget.orden_calendario` y `widget_objetivo.orden` comparten numeración: con las
+barras en el 1 y el 3, el calendario va en el 2. Vacío, no se enseña. En Rust cada pieza es un
+`Elemento`; a la interfaz le llega como un número, el del objetivo, o vacío si es el calendario.
+
+`objetivos_del_widget` devuelve las barras y cuántas van delante del calendario. Se cuentan solo las
+que se ven, así que una archivada no lo descoloca.
+
+**Cómo llega el mes:**
+
+1. `vista-objetivos.ts` sube `version` cuando hay que leerlo otra vez. Si cambia un objetivo, se recibe
+   el foco, empieza o acaba una sesión o llega la medianoche, en el momento. Si solo se ha escrito, como
+   mucho cada 15 segundos: leer un mes recorre todo el historial.
+2. `calendario-pequeno.ts` pide el mes con `calendario_de_todos` y los nombres con `listar_objetivos`.
+3. `linea` junta cada objetivo con cada día, y `enFilas` escribe el detalle.
+
+Los números del mes se pintan sin esperar a los datos. Si se pasa de mes antes de que lleguen, los del
+anterior se descartan. Sin el calendario puesto, el componente no existe y no se lee nada.
+
+**Por qué no es `app-mes`.** Aquel lleva botones e iconos de spartan, que el widget no carga para no
+gastar memoria. Se comparten los cálculos (`lineas.ts`, `formato.ts` y `movimiento/flechas.ts`), no el
+componente.
+
+El mes ocupa siempre seis semanas. Con el widget abajo, la ventana crece hacia arriba: si el alto
+cambiara con cada mes, las flechas se moverían debajo del ratón.
+
 ## Empezar con un objetivo
 
 `iniciar_objetivo` manda el encargo `IniciarObjetivo` al hilo de la sesión. Este lee el objetivo,
@@ -79,5 +109,9 @@ sesión la próxima vez.
   o un no; el segundo, para lo demás, y hay que abrirlo para leerlo.
 - **Pasar una función como dato**: `con_alto(|alto| ...)` abre el `Mutex`, hace lo que se le pide y lo
   cierra. Así nadie lo retiene mientras habla con una ventana, que podría bloquear las dos.
+- **`#[serde(from, into)]`**: `Elemento` viaja como otro tipo, un número que puede faltar. Las dos
+  conversiones son los `impl From`, y así dentro de Rust nadie tiene que recordar qué significa vacío.
+- **`let … else`**: saca el número de un `Objetivo(id)` y, si no lo es, hace otra cosa y sigue con el
+  siguiente.
 - **Transacción**: al guardar la lista se borra la anterior y se escribe la nueva dentro de una. Si algo
   falla a mitad, queda la de antes.

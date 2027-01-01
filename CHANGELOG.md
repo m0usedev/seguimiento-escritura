@@ -1,5 +1,14 @@
 # Cambios
 
+## v0.4.1 (sin publicar)
+
+Calendario en el widget.
+
+- Los objetivos del widget pueden llevar un calendario pequeño. Se pone, se quita y se ordena como una
+  barra, con el lápiz o en «Ajustes → Widget».
+- Cada día dice si te toca algo, si es libre y si es una fecha límite, de todos tus objetivos.
+- Al pulsar un día ves debajo qué has hecho y qué te toca en cada uno.
+
 ## v0.4.0 (1 de enero de 2027)
 
 Objetivos en el widget.

@@ -1,4 +1,4 @@
-// Memoria y CPU en sesión, mirando cada vista del widget. Con OFUSCAR=1, con los datos ofuscados.
+// Memoria y CPU en sesión, mirando cada vista del widget y los objetivos con el calendario. Con OFUSCAR=1, con los datos ofuscados.
 import {
   dormir,
   conectar,
@@ -26,8 +26,15 @@ await ejecutar(async () => {
     opciones: opciones([h], { meta_palabras: 150, ofuscar: !!process.env.OFUSCAR }),
   });
   await dormir(400);
-  for (const vista of ['Sesión', 'Objetivos']) {
-    await verVista(w, vista);
+  const puestos = (await ordena(w, 'elementos_para_elegir'))
+    .filter((uno) => uno.elegido)
+    .map((uno) => uno.id);
+  const sinCalendario = puestos.filter((id) => id !== null);
+  await ordena(w, 'elegir_elementos_del_widget', { elementos: sinCalendario });
+  for (const vista of ['Sesión', 'Objetivos', 'Calendario']) {
+    if (vista === 'Calendario') {
+      await ordena(w, 'elegir_elementos_del_widget', { elementos: [...sinCalendario, null] });
+    } else await verVista(w, vista);
     await hoja.pedir('teclas|' + (process.env.OFUSCAR ? 50 : 70) + '|aa ');
     await dormir(4000);
     di(
@@ -38,6 +45,7 @@ await ejecutar(async () => {
       (await medir('sesion', 12)).slice(0, 160),
     );
   }
+  await ordena(w, 'elegir_elementos_del_widget', { elementos: puestos });
   const id = (await ordena(w, 'consultar_sesion')).numero;
   await ordena(w, 'abrir_resumen');
   await ordena(w, 'cerrar_resumen', {

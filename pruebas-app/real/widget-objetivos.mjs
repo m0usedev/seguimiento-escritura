@@ -1,4 +1,4 @@
-// El widget y sus dos vistas: elegir y ordenar objetivos, arrastrarlo, el candado, empezar con la cuota, ofuscar, el resumen y volver a abrir.
+// El widget y sus dos vistas: elegir y ordenar objetivos, el calendario, arrastrarlo, el candado, empezar con la cuota, ofuscar, el resumen y volver a abrir.
 import {
   bd,
   fuera,
@@ -153,6 +153,55 @@ await ejecutar(async () => {
         (await cabe()),
       JSON.stringify([vacio, dos]),
     );
+
+    // El calendario, entre las dos barras
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, null, suelto.id] });
+    await dormir(1000);
+    const piezas = await w.ev(
+      `[...document.querySelectorAll('.pieza')].map((x) => x.localName).join()`,
+    );
+    comprueba(
+      'el calendario sale en su puesto',
+      piezas === 'section,app-calendario-pequeno,section',
+      piezas,
+    );
+    const marcaDe = (fecha) =>
+      w.ev(`document.querySelector('[data-dia="${fecha}"]')?.dataset.marca ?? null`);
+    comprueba('hoy lleva lo que toca', (await marcaDe(dia(0))) === 'toca', await marcaDe(dia(0)));
+    const conMes = await donde();
+    await w.ev(`void document.querySelector('.dia[aria-current]').click()`);
+    await dormir(700);
+    const detalle = await w.ev(`document.querySelector('.detalle')?.textContent ?? ''`);
+    comprueba('el detalle dice lo de hoy', /E2E novela.*20 palabras/.test(detalle), detalle);
+    const conDetalle = await donde();
+    comprueba(
+      'la ventana crece con él sin separarse de su esquina',
+      conMes.alto > dos.alto &&
+        conDetalle.alto > conMes.alto &&
+        Math.abs(conDetalle.y + conDetalle.alto - vacio.y - vacio.alto) <= 2,
+      JSON.stringify([dos, conMes, conDetalle]),
+    );
+    await w.foto('w41-calendario.png');
+    await ordena(w, 'marcar_libres', {
+      objetivo: novela.id,
+      desde: dia(0),
+      hasta: dia(0),
+      libre: true,
+    });
+    await dormir(700);
+    comprueba(
+      'se entera de un día libre',
+      (await marcaDe(dia(0))) !== 'toca',
+      await marcaDe(dia(0)),
+    );
+    await ordena(w, 'marcar_libres', {
+      objetivo: novela.id,
+      desde: dia(0),
+      hasta: dia(0),
+      libre: false,
+    });
+    await ordena(w, 'elegir_elementos_del_widget', { elementos: [novela.id, suelto.id] });
+    await dormir(700);
 
     // Arrastrar desde una barra, y el candado
     await ordena(w, 'elegir_lugar_widget', { cuadro: 'centro', monitor: null });
