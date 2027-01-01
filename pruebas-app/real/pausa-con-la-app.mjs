@@ -89,7 +89,9 @@ await ejecutar(async () => {
   v = await vista();
   comprueba('reanudar en el widget arranca al volver', v.situacion === 'activa' && v.contando);
   await ordena(w, 'abrir_resumen');
-  await ordena(w, 'cerrar_resumen', { cierre: null });
+  await ordena(w, 'cerrar_resumen', {
+    cierre: { nota: '', etiquetas: [], total: null, campos: [] },
+  });
   const id = bd('select max(id) id from sesion')[0].id;
   di('tiempo repartido', JSON.stringify(bd('select * from tramo_foco where sesion_id=' + id)));
   await ordena(w, 'fijar_widget', { fijado: false });

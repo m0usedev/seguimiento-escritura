@@ -83,9 +83,9 @@ export const SIN_SESION: VistaSesion = {
   fallo_al_guardar: false,
 };
 
-/** Algo que se quiere editar. Coincide con `Edicion` en `src-tauri/src/estado.rs`. */
+/** Algo que se quiere editar o ver. Coincide con `Edicion` en `src-tauri/src/estado.rs`. */
 export interface Edicion {
-  tipo: 'plantilla' | 'proyecto';
+  tipo: 'plantilla' | 'proyecto' | 'objetivo';
   id: number;
 }
 
@@ -177,6 +177,11 @@ export class NucleoService {
     this.widgetAbierto.set(await invoke<boolean>('consultar_widget'));
   }
 
+  /** Dice cuánto ocupa el widget de alto, para que su ventana mida lo mismo. */
+  medirWidget(alto: number): Promise<void> {
+    return invoke('medir_widget', { alto });
+  }
+
   /** Abre el widget y lo pone delante. */
   mostrarWidget(): Promise<void> {
     return invoke('mostrar_widget');
@@ -197,7 +202,10 @@ export class NucleoService {
     return invoke('abrir_inicio');
   }
 
-  /** Abre la ventana principal con el formulario de un proyecto o de una plantilla. */
+  /**
+   * Abre la ventana principal con el formulario de un proyecto o de una plantilla, o con la
+   * tarjeta de un objetivo.
+   */
   editar(edicion: Edicion): Promise<void> {
     return invoke('editar', { edicion });
   }

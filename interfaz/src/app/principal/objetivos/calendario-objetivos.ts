@@ -41,9 +41,9 @@ import { ViajeConTeclas } from '../comun/viaje-con-teclas';
 import { Campo, DatosService } from '../datos.service';
 import { Compartidas } from './compartidas';
 import { DetalleDias, SobreObjetivo } from './detalle-dias';
-import { cantidad, queToca, queTocaba, sinReparto } from './frases';
+import { cantidad, queToca, queTocaba, sinReparto } from '../../objetivos/frases';
 import { CasillaDeTodos, EnCalendario, Linea, diceAlgo, linea, trabajoDe } from './lineas';
-import { Libre, MesDeObjetivo, Vuelta } from './tipos';
+import { Libre, MesDeObjetivo, Vuelta } from '../../objetivos/tipos';
 
 /** Un mes ya leído, de un objetivo o de todos. */
 interface Leido {
@@ -100,6 +100,8 @@ export class CalendarioObjetivos {
   readonly cambio = output();
   /** Se ha pulsado un objetivo: hay que ir a él. */
   readonly ir = output<number>();
+  /** Ha terminado de leer, bien o mal: ya ocupa su sitio. */
+  readonly leidoYa = output();
 
   protected readonly textos = TEXTOS.objetivos.libres;
   protected readonly peticion = new Peticion();
@@ -179,7 +181,7 @@ export class CalendarioObjetivos {
     effect(() => {
       this.version();
       this.elegido();
-      void this.peticion.ejecutar(() => this.cargar());
+      void this.peticion.ejecutar(() => this.cargar()).then(() => this.leidoYa.emit());
     });
   }
 

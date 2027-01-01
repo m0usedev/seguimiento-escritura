@@ -1,192 +1,142 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   OnInit,
+  ViewEncapsulation,
   afterNextRender,
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { conMillares } from '../formato';
-import { FrenoTeclado } from '../freno-teclado.service';
 import { marcadorDe } from '../marcador';
-import { esperarAnimaciones } from '../movimiento/animar';
+import { animar } from '../movimiento/animar';
 import { celebrar } from '../movimiento/celebrar';
-import { Cifra } from '../movimiento/cifra';
-import { Edicion, NucleoService } from '../nucleo.service';
-import { Peticion } from '../peticion';
-import { PreferenciasService } from '../preferencias.service';
-import { sonarBoton, sonarCampo, sonarOpcion } from '../sonido-controles';
+import { Indicador } from '../movimiento/indicador';
+import { NucleoService, VistaSesion as Sesion } from '../nucleo.service';
+import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { SonidoService } from '../sonido.service';
 import { TEXTOS } from '../textos';
-import { zoomDeTeclas } from '../zoom';
+import { Marco } from './marco';
+import { VistaObjetivos } from './vista-objetivos';
+import { VistaSesion } from './vista-sesion';
+import { Vista, vistaTras } from './vistas';
 
-/** Lo que se pide al pulsar cada botón. */
-type Orden =
-  | 'abrirInicio'
-  | 'abrirPrincipal'
-  | 'abrirResumen'
-  | 'iniciar'
-  | 'pausar'
-  | 'quitarWidget'
-  | 'seguir';
-
-/** Widget del escritorio: proyecto, tiempo, avance, metas y los botones de la sesión. */
+/**
+ * Widget del escritorio. Arriba, la cabecera; abajo, las pestañas; y en medio, los objetivos o la
+ * sesión. Cambiar de vista no toca la sesión.
+ */
 @Component({
   selector: 'app-widget',
-  imports: [Cifra],
+  imports: [Indicador, VistaObjetivos, VistaSesion],
   templateUrl: './widget.html',
-  styleUrl: './widget.css',
-  host: {
-    '(pointerdown)': 'usar()',
-    '(mousedown)': 'sujetar($event)',
-    '(click)': 'sonar($event)',
-    '(change)': 'sonarCampo($event)',
-    '(focusin)': 'sonarOpcion($event)',
-    '(pointerover)': 'sonarOpcion($event)',
-    '(document:keydown)': 'atenderTecla($event)',
-    '(document:keyup)': 'freno.frenar($event)',
-  },
+  styleUrls: ['./marco.css', './widget.css'],
+  encapsulation: ViewEncapsulation.None,
+  hostDirectives: [Marco],
 })
 export class Widget implements OnInit {
   private readonly nucleo = inject(NucleoService);
+  private readonly objetivos = inject(ObjetivosDelWidget);
   private readonly inyector = inject(Injector);
-  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destruccion = inject(DestroyRef);
   private readonly sonido = inject(SonidoService);
-  private readonly preferencias = inject(PreferenciasService);
-  /** La cifra del avance, que es la que bota. */
-  private readonly avance = viewChild<ElementRef<HTMLElement>>('avance');
+  private readonly pagina = viewChild.required<ElementRef<HTMLElement>>('pagina');
+  private readonly cuerpo = viewChild.required<ElementRef<HTMLElement>>('cuerpo');
+  private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
+  private readonly pestanaSesion = viewChild.required<ElementRef<HTMLElement>>('pestanaSesion');
+  private readonly vistaSesion = viewChild(VistaSesion);
 
-  protected readonly freno = inject(FrenoTeclado);
+  protected readonly marco = inject(Marco);
   protected readonly textos = TEXTOS.widget;
-  protected readonly comun = TEXTOS.comun;
-  protected readonly deSesion = TEXTOS.sesion;
-  protected readonly conMillares = conMillares;
+  protected readonly deObjetivos = TEXTOS.widgetObjetivos;
   protected readonly sesion = this.nucleo.sesion;
   protected readonly marcador = marcadorDe(this.sesion);
-  protected readonly peticion = new Peticion();
-  /** Si no, es que lo están quitando: la página tiene un momento para desaparecer. */
-  protected readonly conWidget = this.nucleo.conWidget;
-  /** Si sus piezas están llegando a su sitio, que solo pasa al aparecer. */
-  protected readonly montando = signal(true);
-  /** Si están callados todos los sonidos, también los de la aplicación. */
-  protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
-  /** Lo que deja ver de detrás. */
-  protected readonly opacidad = computed(() => this.preferencias.actuales().opacidad_widget / 100);
-  /** Lo mismo, con el ratón encima. Es igual si no se ha pedido otra cosa. */
-  protected readonly opacidadEncima = computed(() => {
-    const { cambiar_opacidad_encima, opacidad_widget_encima } = this.preferencias.actuales();
-    return cambiar_opacidad_encima ? opacidad_widget_encima / 100 : this.opacidad();
-  });
-  /** Si la chincheta está puesta. */
-  protected readonly fijado = signal(false);
+  protected readonly conSesion = computed(() => this.sesion().situacion !== 'ninguna');
 
-  /** La sesión se ha parado sola al cumplir la meta: hay que decidir si seguir. */
-  protected readonly cumplida = computed(() => this.sesion().cumplida);
+  /** Si ya se sabe cómo está la sesión. Hasta entonces no se elige qué enseñar. */
+  protected readonly conectado = signal(false);
+
+  /** Lo que se ve. Se elige con las pestañas, y cambia sola cuando lo dice `vistaTras`. */
+  protected readonly vista = linkedSignal<Sesion | null, Vista>({
+    source: () => (this.conectado() ? this.sesion() : null),
+    computation: (ahora, previo) =>
+      (ahora && vistaTras(previo?.source ?? null, ahora)) ?? previo?.value ?? 'objetivos',
+  });
+
+  /** Si se está eligiendo qué objetivos se ven. Al cambiar de vista se acaba. */
+  protected readonly editando = linkedSignal({ source: this.vista, computation: () => false });
 
   constructor() {
-    // Si se vuelve a pedir mientras se iba, se monta otra vez.
-    let yendose = false;
+    afterNextRender(() => this.seguirMedida());
     effect(() => {
-      const conWidget = this.conWidget();
-      if (conWidget && yendose) {
-        this.montando.set(true);
-        this.acabarMontaje();
-      }
-      yendose = conWidget === false;
+      const vista = this.vista();
+      // Al aparecer, cada pieza ya llega por su cuenta.
+      if (!untracked(this.marco.montando)) this.animarCambio(vista);
     });
   }
 
   ngOnInit(): void {
-    void this.peticion.ejecutar(async () => {
-      // Con los datos puestos, que son los que dicen qué piezas hay. Si fallan, sin ellos.
-      await this.nucleo.conectar().finally(() => this.acabarMontaje());
-      await this.nucleo.seguirWidget();
+    void this.marco.peticion.ejecutar(async () => {
+      await this.marco.aparecer(() => this.leer());
       await this.nucleo.alPremiar((recompensa) => {
-        // Cuando ya se haya pintado la cifra nueva, que es la que bota.
-        const cifra = () => this.avance()?.nativeElement;
+        // Cuando ya se haya pintado la cifra nueva, que es la que bota. Si no está a la vista,
+        // bota la pestaña de la sesión.
+        const cifra = () => (this.vistaSesion()?.avance() ?? this.pestanaSesion()).nativeElement;
         afterNextRender(() => celebrar(recompensa, cifra(), this.sonido), {
           injector: this.inyector,
         });
       });
-      this.fijado.set(await this.nucleo.fijado());
     });
   }
 
-  /** Espera a que todas las piezas estén en su sitio. Las que lleguen después no se montan. */
-  private acabarMontaje(): void {
+  /** Lee lo que hace falta para enseñar cualquiera de las dos vistas. */
+  private async leer(): Promise<void> {
+    // Si fallan los objetivos, su vista los pide otra vez y lo dice. La sesión sale igual.
+    const objetivos = this.objetivos.leer().catch((error: unknown) => console.error(error));
+    await Promise.all([this.nucleo.conectar(), objetivos]).finally(() => this.conectado.set(true));
+  }
+
+  /** Lo nuevo llega desde el lado de su pestaña. */
+  private animarCambio(vista: Vista): void {
+    const desde = vista === 'sesion' ? 32 : -32;
     afterNextRender(
       () =>
-        void esperarAnimaciones(this.elemento.nativeElement).then(() => this.montando.set(false)),
+        void animar(
+          this.contenido().nativeElement,
+          [{ opacity: 0.01, transform: `translateX(${desde}px)` }, { transform: 'none' }],
+          340,
+        ),
       { injector: this.inyector },
     );
   }
 
-  /** Al pulsar en cualquier parte. Si falla, quizá la sesión no se pause: no molesta. */
-  protected usar(): void {
-    this.nucleo.usarWidget().catch((error: unknown) => console.error(error));
-  }
-
-  /** Bloqueado no se arrastra: quien lo mueve es Tauri, que escucha este aviso más arriba. */
-  protected sujetar(suceso: Event): void {
-    if (this.preferencias.actuales().bloquear_widget) suceso.stopPropagation();
-  }
-
-  protected sonar(suceso: Event): void {
-    sonarBoton(this.sonido, suceso);
-  }
-
-  protected sonarCampo(suceso: Event): void {
-    sonarCampo(this.sonido, suceso);
-  }
-
-  protected sonarOpcion(suceso: Event): void {
-    sonarOpcion(this.sonido, suceso);
-  }
-
-  /** Ctrl con +, - o 0 cambia su tamaño, como en un navegador. */
-  protected atenderTecla(suceso: KeyboardEvent): void {
-    if (this.freno.frenar(suceso)) return;
-    const zoom = zoomDeTeclas(suceso, this.preferencias.actuales().zoom_widget);
-    if (zoom === null) return;
-    suceso.preventDefault();
-    void this.peticion.ejecutar(() => this.preferencias.cambiar({ zoom_widget: zoom }));
-  }
-
-  protected pedir(orden: Orden): void {
-    void this.peticion.ejecutar(() => this.nucleo[orden]());
-  }
-
-  protected alternarSilencio(): void {
-    void this.peticion.ejecutar(() => this.preferencias.cambiar({ silencio: !this.silencio() }));
-  }
-
-  protected ofuscar(): void {
-    void this.peticion.ejecutar(() => this.nucleo.ofuscar(!this.sesion().ofuscada));
-  }
-
-  protected cambiarFijado(): void {
-    const fijado = !this.fijado();
-    void this.peticion.ejecutar(async () => {
-      await this.nucleo.fijar(fijado);
-      this.fijado.set(fijado);
+  /** Cada vez que lo de dentro ocupa otra cosa, la ventana cambia de alto. */
+  private seguirMedida(): void {
+    const contenido = this.contenido().nativeElement;
+    const vigia = new ResizeObserver(() => {
+      if (!this.conectado()) return;
+      // La cabecera, las pestañas y los huecos, más lo que mediría el contenido entero.
+      const resto =
+        this.pagina().nativeElement.clientHeight - this.cuerpo().nativeElement.clientHeight;
+      this.nucleo
+        .medirWidget(Math.ceil(resto + contenido.offsetHeight))
+        .catch((error: unknown) => console.error(error));
     });
+    vigia.observe(contenido);
+    this.destruccion.onDestroy(() => vigia.disconnect());
+  }
+
+  protected abrir(donde: 'abrirInicio' | 'abrirPrincipal'): void {
+    void this.marco.peticion.ejecutar(() => this.nucleo[donde]());
   }
 
   protected elegirProyecto(suceso: Event): void {
     const id = Number((suceso.target as HTMLSelectElement).value);
-    void this.peticion.ejecutar(() => this.nucleo.elegirProyecto(id));
-  }
-
-  protected editar(tipo: Edicion['tipo'], id: number): void {
-    void this.peticion.ejecutar(() => this.nucleo.editar({ tipo, id }));
-  }
-
-  protected elegirPlantilla(suceso: Event): void {
-    const valor = (suceso.target as HTMLSelectElement).value;
-    void this.peticion.ejecutar(() => this.nucleo.elegirPlantilla(valor ? Number(valor) : null));
+    void this.marco.peticion.ejecutar(() => this.nucleo.elegirProyecto(id));
   }
 }

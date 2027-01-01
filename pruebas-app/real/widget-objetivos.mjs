@@ -1,0 +1,299 @@
+// El widget y sus dos vistas: elegir y ordenar objetivos, arrastrarlo, el candado, empezar con la cuota, ofuscar, el resumen y volver a abrir.
+import {
+  bd,
+  fuera,
+  dormir,
+  abrir,
+  conectar,
+  hoja,
+  ordena,
+  comprueba,
+  limpia,
+  verVista,
+  PREF,
+  ejecutar,
+  matar,
+  proceso,
+  pid,
+  aqui,
+} from './comun.mjs';
+import path from 'node:path';
+
+const sitio = proceso(path.join(aqui, 'monitores.exe'), []);
+await sitio.lista();
+const dia = (n) => {
+  const f = new Date();
+  f.setDate(f.getDate() + n);
+  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+};
+const ficha = (x) => ({
+  nombre: 'E2E',
+  color: null,
+  medida: 'avance',
+  campo: null,
+  proyecto: null,
+  plantilla: null,
+  aplicacion: null,
+  etiquetas: [],
+  meta: 100,
+  periodo: 'unico',
+  desde: dia(0),
+  plazos: [],
+  semana: Array(7).fill(true),
+  minutos_sesion: 30,
+  ritmo_a_mano: null,
+  formato: 'ambos',
+  ...x,
+});
+
+await ejecutar(async () => {
+  let w, p, sesion, antes;
+  const donde = async () => JSON.parse(await sitio.pedir('donde|' + pid()));
+  /** La vista que se ve, según la pestaña elegida. */
+  const vista = (c) =>
+    c.ev(
+      `document.querySelector('app-vista-objetivos')?'Objetivos':document.querySelector('app-vista-sesion')?'Sesión':''`,
+    );
+  const sesionAhora = () => ordena(w, 'consultar_sesion');
+  const pulsa = (nombre) =>
+    w.ev(
+      `(()=>{const b=document.querySelector('button[aria-label=${JSON.stringify(nombre)}]');if(!b||b.disabled)return b?'desactivado':'no está';b.click();return 'pulsado'})()`,
+    );
+  /** Arrastra el widget desde el centro de una de sus piezas. */
+  const arrastra = async (selector, x, y) => {
+    const a = await donde();
+    const punto = await w.ev(
+      `(r=>[(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio].map(Math.round).join('|'))(document.querySelector('${selector}').getBoundingClientRect())`,
+    );
+    const r = await sitio.pedir(`arrastra|${pid()}|${punto}|${x}|${y}`);
+    await dormir(500);
+    const b = await donde();
+    return [r, b.x - a.x, b.y - a.y];
+  };
+  const seMueve = ([r, x, y]) => r === 'ok' && Math.abs(x - 150) < 8 && Math.abs(y - 90) < 8;
+  const cabe = () =>
+    w.ev(
+      `(()=>{const c=document.querySelector('.cuerpo');return c.scrollHeight<=c.clientHeight})()`,
+    );
+  const quitarLosDePrueba = async (c) => {
+    for (const o of (await ordena(c, 'listar_objetivos')).filter((o) => /^E2E/.test(o.nombre))) {
+      await ordena(c, 'borrar', { tipo: 'objetivo', id: o.id });
+      await ordena(c, 'eliminar', { tipo: 'objetivo', id: o.id });
+    }
+  };
+  try {
+    abrir();
+    w = await conectar(false);
+    await dormir(1200);
+    const { proyecto } = await limpia(w);
+    await quitarLosDePrueba(w);
+    antes = (await ordena(w, 'objetivos_para_elegir')).filter((o) => o.elegido).map((o) => o.id);
+    await ordena(w, 'guardar_preferencias', { preferencias: PREF });
+    await ordena(w, 'elegir_proyecto', { id: proyecto });
+    const h = (await ordena(w, 'listar_aplicaciones')).find((a) =>
+      /^hoja\.exe$/i.test(a.ejecutable),
+    );
+
+    // 100 palabras en 5 días: 20 para hoy
+    await ordena(w, 'guardar_objetivo', {
+      id: null,
+      ficha: ficha({
+        nombre: 'E2E novela',
+        proyecto,
+        aplicacion: h.id,
+        plazos: [{ tipo: 'fecha', valor: dia(4) }],
+      }),
+    });
+    await ordena(w, 'guardar_objetivo', { id: null, ficha: ficha({ nombre: 'E2E sin plazo' }) });
+    const deE2E = (await ordena(w, 'listar_objetivos')).filter((o) => /^E2E/.test(o.nombre));
+    const novela = deE2E.find((o) => o.nombre === 'E2E novela');
+    const suelto = deE2E.find((o) => o.nombre === 'E2E sin plazo');
+    comprueba('la cuota de hoy es de 20', Math.round(novela.situacion.cuota?.cantidad) === 20, [
+      novela.situacion.cuota,
+    ]);
+
+    // Elegir y ordenar
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'abajo_derecha', monitor: null });
+    await verVista(w, 'Objetivos');
+    comprueba('uno nuevo no aparece solo', !/E2E/.test(await w.texto()));
+    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [] });
+    await dormir(500);
+    const vacio = await donde();
+    await w.foto('w40-vacio.png');
+    comprueba('sin objetivos, ofrece elegirlos', (await w.boton('Elegir objetivos')) === 'pulsado');
+    await dormir(500);
+    await w.ev(
+      `void [...document.querySelectorAll('app-elegir-objetivos li')].filter(l=>/E2E/.test(l.textContent)).forEach(l=>l.querySelector('input').click())`,
+    );
+    await dormir(700);
+    const elegidos = () =>
+      bd('select objetivo_id from widget_objetivo order by orden').map((x) => x.objetivo_id);
+    comprueba('se guardan al marcarlos', elegidos().length === 2, elegidos());
+    const primero = elegidos()[0];
+    await w.ev(
+      `void document.querySelector('app-elegir-objetivos .asa').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))`,
+    );
+    await dormir(700);
+    comprueba('y al ordenarlos', elegidos()[1] === primero, elegidos());
+    await w.foto('w40-elegir.png');
+    await ordena(w, 'elegir_objetivos_del_widget', { objetivos: [novela.id, suelto.id] });
+    await pulsa('Elegir objetivos');
+    await dormir(700);
+    comprueba(
+      'enseña los suyos en ese orden',
+      /E2E novela.*Hoy te quedan 20 palabras.*E2E sin plazo/.test(await w.texto()),
+      await w.texto(),
+    );
+    await w.foto('w40-objetivos.png');
+    const dos = await donde();
+    comprueba(
+      'la ventana crece con ellos sin separarse de su esquina',
+      dos.alto > vacio.alto &&
+        Math.abs(dos.y + dos.alto - vacio.y - vacio.alto) <= 2 &&
+        (await cabe()),
+      JSON.stringify([vacio, dos]),
+    );
+
+    // Arrastrar desde una barra, y el candado
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'centro', monitor: null });
+    await ordena(w, 'fijar_widget', { fijado: true });
+    await dormir(400);
+    let m = await arrastra('app-barra-objetivo', 150, 90);
+    comprueba('se arrastra desde una barra', seMueve(m), m);
+    await ordena(w, 'guardar_preferencias', { preferencias: { ...PREF, bloquear_widget: true } });
+    await dormir(400);
+    m = await arrastra('app-barra-objetivo', 150, 90);
+    comprueba('bloqueado no se mueve', m[1] === 0 && m[2] === 0, m);
+    await w.foto('w40-bloqueado.png');
+    await w.ev(`document.querySelector('.candado').click()`);
+    await dormir(500);
+    m = await arrastra('app-barra-objetivo', 150, 90);
+    comprueba(
+      'el candado lo desbloquea y sigue ahí',
+      seMueve(m) &&
+        (await w.ev(`document.querySelector('.candado').getAttribute('aria-pressed')`)) === 'false',
+      m,
+    );
+    await ordena(w, 'fijar_widget', { fijado: false });
+    await ordena(w, 'elegir_lugar_widget', { cuadro: 'arriba_izquierda', monitor: null });
+
+    // Abrir lleva a la tarjeta, también sin haber abierto antes la ventana
+    await pulsa('Abrir «E2E novela» en la aplicación');
+    p = await conectar(true);
+    await dormir(3000);
+    const llegada = await p.ev(
+      `(()=>{const t=document.activeElement,m=document.querySelector('main'),a=t.getBoundingClientRect(),b=m.getBoundingClientRect();return [t.getAttribute('data-tarjeta'),Math.round(a.top-b.top),Math.round(m.scrollHeight-m.clientHeight-m.scrollTop)]})()`,
+    );
+    // Arriba del todo o, si es de las últimas, con la página bajada hasta el final
+    comprueba(
+      'con la aplicación cerrada, abrir lleva a su tarjeta',
+      llegada[0] === String(novela.id) && (Math.abs(llegada[1] - 16) <= 2 || llegada[2] <= 1),
+      llegada,
+    );
+
+    // Empezar con la cuota
+    await hoja.pedir('delante');
+    const pulsado = await pulsa('Empezar «E2E novela» con lo que queda para hoy');
+    await dormir(900);
+    let s = await sesionAhora();
+    sesion = s.numero;
+    comprueba(
+      'empieza una sesión y pasa a su vista',
+      pulsado === 'pulsado' && s.situacion !== 'ninguna' && (await vista(w)) === 'Sesión',
+      [pulsado, s.situacion, await vista(w)],
+    );
+    const meta = bd(`select * from sesion where id=${sesion}`)[0];
+    comprueba('con 20 palabras de meta', meta.meta_palabras === 20, meta.meta_palabras);
+    await hoja.pedir('delante');
+    await dormir(400);
+    await verVista(w, 'Objetivos');
+    s = await sesionAhora();
+    comprueba('cambiar de vista no la pausa', s.contando && (await vista(w)) === 'Objetivos', [
+      s.situacion,
+    ]);
+    comprueba(
+      'mientras, no se puede empezar otra',
+      (await pulsa('Empezar «E2E novela» con lo que queda para hoy')) === 'desactivado',
+    );
+    await hoja.pedir('teclas|8|aa ');
+    await dormir(11500);
+    comprueba(
+      'la barra avanza sola al escribir',
+      /8 de 100 palabras.*Hoy te quedan 12 palabras/.test(await w.texto()),
+      await w.texto(),
+    );
+    comprueba(
+      'la pestaña dice cuánto se lleva',
+      /^\d+:\d\d$/.test(await w.ev(`document.querySelector('.lleva')?.textContent.trim()`)),
+    );
+    await w.foto('w40-con-sesion.png');
+    await ordena(w, 'ofuscar_sesion', { ofuscar: true });
+    await dormir(400);
+    comprueba(
+      'ofuscada, tapa las barras, las cifras y el tiempo',
+      (await w.ev(
+        `['.tapada','.datos.ofuscado','.lleva'].map(x=>document.querySelectorAll(x).length).join()`,
+      )) === '2,2,0',
+    );
+    await w.foto('w40-ofuscado.png');
+    await ordena(w, 'ofuscar_sesion', { ofuscar: false });
+
+    // Estar en otra ventana más que el margen la pausa, mires la vista que mires
+    await verVista(w, 'Objetivos');
+    await fuera.pedir('delante');
+    await dormir(1000);
+    for (let i = 0; i < 40 && (await sesionAhora()).situacion === 'activa'; i++) await dormir(1000);
+    s = await sesionAhora();
+    comprueba(
+      'pasado el margen se pausa, sin cambiar de vista',
+      s.situacion === 'en_pausa' && (await vista(w)) === 'Objetivos',
+      [s.situacion, s.pausa],
+    );
+
+    // El resumen dice lo que falta, y al cerrarlo vuelve a los objetivos
+    await verVista(w);
+    await ordena(w, 'abrir_resumen');
+    await dormir(4500);
+    comprueba(
+      'el resumen dice lo que falta hoy',
+      /E2E novela: quedan 12 palabras para hoy/.test(await p.texto()),
+      (await p.texto()).slice(0, 300),
+    );
+    await ordena(w, 'cerrar_resumen', {
+      cierre: { nota: '', etiquetas: [], total: null, campos: [] },
+    });
+    await dormir(700);
+    comprueba('al cerrarlo vuelve a los objetivos', (await vista(w)) === 'Objetivos');
+    await p.ev(`document.querySelector('[data-apartado=ajustes]').click()`);
+    await dormir(900);
+    await p.ev(`document.querySelector('app-ajustes-widget').scrollIntoView()`);
+    await dormir(300);
+    await p.foto('w40-ajustes.png');
+
+    // Al volver a abrir
+    const alPrincipio = await donde();
+    w.cerrar();
+    p.cerrar();
+    await matar();
+    abrir();
+    w = await conectar(false);
+    await dormir(1800);
+    const alVolver = await donde();
+    comprueba(
+      'al volver a abrir, los objetivos y en el mismo cuadro',
+      JSON.stringify(alVolver) === JSON.stringify(alPrincipio) && (await vista(w)) === 'Objetivos',
+      JSON.stringify([alPrincipio, alVolver]),
+    );
+  } finally {
+    if (w) {
+      await limpia(w);
+      if (sesion) {
+        await ordena(w, 'borrar', { tipo: 'sesion', id: sesion });
+        await ordena(w, 'eliminar', { tipo: 'sesion', id: sesion });
+      }
+      await quitarLosDePrueba(w);
+      if (antes) await ordena(w, 'elegir_objetivos_del_widget', { objetivos: antes });
+    }
+    sitio.p.kill();
+  }
+});

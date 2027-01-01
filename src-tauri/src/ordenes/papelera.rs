@@ -1,9 +1,10 @@
 //! Órdenes de la papelera: borrar, recuperar y eliminar para siempre.
 
 use datos::papelera::{Borrado, Tipo};
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::estado::{ahora, Estado};
+use crate::ordenes::objetivos::avisar;
 use crate::sesion_en_marcha::Encargo;
 use crate::textos;
 
@@ -16,7 +17,12 @@ pub fn listar_papelera(estado: State<'_, Estado>) -> Result<Vec<Borrado>, String
 
 /// Manda algo a la papelera.
 #[tauri::command(async)]
-pub fn borrar(estado: State<'_, Estado>, tipo: Tipo, id: i64) -> Result<(), String> {
+pub fn borrar(
+    aplicacion: AppHandle,
+    estado: State<'_, Estado>,
+    tipo: Tipo,
+    id: i64,
+) -> Result<(), String> {
     match tipo {
         Tipo::Proyecto => estado.exigir_sin_sesion()?,
         // La que se está viendo en el resumen ya consta como finalizada, pero sigue en uso.
@@ -26,13 +32,20 @@ pub fn borrar(estado: State<'_, Estado>, tipo: Tipo, id: i64) -> Result<(), Stri
         _ => {}
     }
     estado.con_base(|base| base.borrar(tipo, id, ahora()))?;
+    avisar(&aplicacion);
     refrescar(&estado)
 }
 
 /// Deja algo como estaba antes de borrarlo.
 #[tauri::command(async)]
-pub fn recuperar(estado: State<'_, Estado>, tipo: Tipo, id: i64) -> Result<(), String> {
+pub fn recuperar(
+    aplicacion: AppHandle,
+    estado: State<'_, Estado>,
+    tipo: Tipo,
+    id: i64,
+) -> Result<(), String> {
     estado.con_base(|base| base.recuperar(tipo, id))?;
+    avisar(&aplicacion);
     refrescar(&estado)
 }
 

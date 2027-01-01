@@ -116,6 +116,25 @@ pub struct Situacion {
     pub plazos: Vec<EstadoPlazo>,
 }
 
+impl Situacion {
+    /// Lo que se le pide a una sesión que empieza ahora: lo que queda de la cuota de hoy o, si
+    /// el plazo no va por días, lo que toca por sesión. Vacío si no hay nada que pedir.
+    pub fn para_una_sesion(&self) -> Option<f64> {
+        if self.estado == EstadoObjetivo::Cumplido {
+            return None;
+        }
+        let queda = match &self.cuota {
+            Some(cuota) => cuota.cantidad - cuota.hecho,
+            None => {
+                let manda = self.plazos.first()?;
+                manda.reparto.por_sesion?.min(self.meta - self.hecho)
+            }
+        };
+        // Un resto de los decimales no es trabajo pendiente.
+        Some(redondear_arriba(queda)).filter(|queda| *queda > 0.0)
+    }
+}
+
 /// Las cifras de las que sale todo lo demás.
 struct Cuentas<'a> {
     objetivo: &'a Objetivo,
@@ -711,6 +730,32 @@ mod pruebas {
         assert_eq!(al_dia(&antes), al_dia(&despues));
         let cuota = despues.cuota.unwrap();
         assert_eq!((cuota.cantidad, cuota.hecho), (600.0, 450.0));
+    }
+
+    #[test]
+    fn una_sesion_pide_lo_que_queda_para_hoy() {
+        let (objetivo, mut historia) = pepe(vec![Plazo::Fecha(dia("2027-06-30"))]);
+        let pide = |objetivo: &Objetivo, historia: &Historia, hoy: &str| {
+            situacion(objetivo, historia, dia(hoy)).para_una_sesion()
+        };
+        assert_eq!(pide(&objetivo, &historia, HOY), Some(428.0));
+        // Con 120 hechas quedan 308. Con la cuota hecha, nada.
+        historia.aportes = vec![aporte(1, dia(HOY), 120.0)];
+        assert_eq!(pide(&objetivo, &historia, HOY), Some(308.0));
+        historia.aportes = vec![aporte(1, dia(HOY), 500.0)];
+        assert_eq!(pide(&objetivo, &historia, HOY), None);
+        // Un sábado no toca escribir.
+        assert_eq!(pide(&objetivo, &historia, "2026-12-26"), None);
+    }
+
+    #[test]
+    fn una_sesion_pide_su_parte_si_el_plazo_no_va_por_dias() {
+        let (objetivo, historia) = pepe(vec![Plazo::Sesiones(110.0)]);
+        let hoy = situacion(&objetivo, &historia, dia(HOY));
+        assert_eq!(hoy.para_una_sesion(), Some(525.0));
+        let (objetivo, historia) = pepe(vec![]);
+        let hoy = situacion(&objetivo, &historia, dia(HOY));
+        assert_eq!(hoy.para_una_sesion(), None);
     }
 
     #[test]

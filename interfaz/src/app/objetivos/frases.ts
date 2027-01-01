@@ -1,5 +1,5 @@
-import { conMillares, diasEntre, fechaCorta, rellenar } from '../../formato';
-import { TEXTOS } from '../../textos';
+import { conMillares, diasEntre, fechaCorta, rellenar } from '../formato';
+import { TEXTOS } from '../textos';
 import { EstadoPlazo, Objetivo, FichaObjetivo, Medida, Plazo, Situacion } from './tipos';
 
 const { frases, plan, unidades, horas: H, minutos: MIN, de } = TEXTOS.objetivos;
@@ -63,7 +63,7 @@ export function progreso(
   unidad: Unidad,
 ): string {
   // Hacia abajo: el 100 % solo sale cuando se ha llegado.
-  const porcentaje = `${conMillares(Math.floor((hecho / meta) * 100 + 1e-9))} %`;
+  const porcentaje = `${conMillares(Math.floor((hecho / meta) * 100 + 1e-9))}\u00a0%`;
   const llevado = Math.floor(hecho);
   const cantidades = `${conNumero(llevado, unidad)} ${de} ${cantidad(meta, unidad)}`;
   if (formato === 'porcentaje') return porcentaje;
@@ -166,6 +166,31 @@ function deHoy(
     quedan: esDiario ? en(quedan) : conNumero(quedan, unidad),
     cuota: en(total),
   });
+}
+
+/** Lo que toca hoy en una sola frase, para el widget. Vacía si no hay nada que decir. */
+export function paraHoy(
+  situacion: Situacion,
+  { desde }: Pick<FichaObjetivo, 'desde'>,
+  unidad: Unidad,
+): string | null {
+  // Ya no toca nada, o todavía no: se dice por qué.
+  if (['cumplido', 'agotado', 'por_empezar'].includes(situacion.estado)) {
+    return delEstado(situacion, desde, unidad);
+  }
+  return deHoy(situacion, true, unidad);
+}
+
+/** Lo que falta hoy de un objetivo, para el resumen de una sesión. Vacía si hoy no toca. */
+export function enElResumen(
+  { nombre, situacion: { cuota, hoy_toca } }: Pick<Objetivo, 'nombre' | 'situacion'>,
+  unidad: Unidad,
+): string | null {
+  if (!cuota || !hoy_toca || cuota.cantidad <= 0) return null;
+  const falta = arriba(cuota.cantidad) - Math.floor(cuota.hecho);
+  if (falta <= 0) return rellenar(frases.resumenHecha, { nombre });
+  // El nombre va aparte: `decir` podría cambiar algo dentro de él.
+  return `${nombre}: ${decir(frases.resumenQuedan, { quedan: cantidad(falta, unidad) })}`;
 }
 
 /** Cuándo se acabaría al ritmo habitual y, si hay fecha límite, si se llega. */

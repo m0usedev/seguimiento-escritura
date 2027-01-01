@@ -1,9 +1,11 @@
-//! La ventana del widget: pequeña, sin marco y pegada al escritorio.
+//! La ventana del widget: pequeña, sin marco y pegada al escritorio. Dentro tiene dos vistas,
+//! los objetivos y la sesión, y cambia de alto según lo que ocupe la que se ve.
 //!
 //! Al usarla pasa delante de las demás y vuelve al escritorio cuando se pulsa otra ventana.
 //! Con la chincheta puesta se queda siempre delante.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -25,12 +27,17 @@ const AVISO_WIDGET: &str = "widget";
 /// Nombre del aviso de que hay otros monitores, para el dibujo de los ajustes.
 const AVISO_MONITORES: &str = "monitores";
 
+/// Lo que se le pide al motor web. Tiene que ser igual en todas las ventanas.
+///
+/// Lo primero es lo que Tauri pone si no se le dice nada. Lo segundo hace que compartan
+/// proceso y que dibujen sin la tarjeta gráfica: así gastan mucha menos memoria, y lo que se
+/// mueve aquí es tan pequeño que va igual de fluido.
+pub const MOTOR: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+    --autoplay-policy=no-user-gesture-required --process-per-site --disable-gpu";
+
 /// Si el usuario quiere ver el widget. Hace falta para saber si hay que recuperarlo
 /// cuando Windows lo destruye al reiniciarse el Explorador.
 static SE_QUIERE_VER: AtomicBool = AtomicBool::new(true);
-
-/// El ajuste en el que se guarda la chincheta.
-const AJUSTE_FIJADO: &str = "widget_fijado";
 
 /// Si la chincheta está puesta.
 static FIJADO: AtomicBool = AtomicBool::new(false);
@@ -51,21 +58,25 @@ const HASTA_DESTRUIRLO: Duration = Duration::from_millis(300);
 /// Cuánto se queda delante una noticia si Windows no le da el foco al widget.
 const DELANTE_SIN_FOCO: Duration = Duration::from_secs(10);
 
-/// Lo que mide al 100 %.
+/// Lo que mide de ancho al 100 %.
 const ANCHO: f64 = 280.0;
-const ALTO: f64 = 216.0;
+
+/// Lo que mide de alto al 100 %. Empieza con lo que ocupa la sesión, y después es lo que diga
+/// la página, que depende de la vista y de cuántos objetivos enseñe.
+static ALTO: Mutex<f64> = Mutex::new(260.0);
 
 /// Crea el widget oculto, lo ancla al escritorio y después lo muestra.
 pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
-    let guardado = aplicacion
+    let fijado = aplicacion
         .state::<Estado>()
-        .con_base(|base| base.ajuste(AJUSTE_FIJADO))?;
-    FIJADO.store(guardado.as_deref() == Some("1"), Ordering::Relaxed);
+        .con_base(|base| base.widget_fijado())?;
+    FIJADO.store(fijado, Ordering::Relaxed);
 
-    let zoom = zoom(aplicacion);
+    let (ancho, alto) = medidas(aplicacion);
     let ventana = WebviewWindowBuilder::new(aplicacion, NOMBRE, WebviewUrl::default())
         .title(textos::APLICACION)
-        .inner_size(ANCHO * zoom, ALTO * zoom)
+        .additional_browser_args(MOTOR)
+        .inner_size(ancho, alto)
         .decorations(false)
         .resizable(false)
         .shadow(false)
@@ -129,9 +140,39 @@ pub fn aplicar_zoom(aplicacion: &AppHandle) -> Result<(), String> {
     let Some(ventana) = aplicacion.get_webview_window(NOMBRE) else {
         return Ok(());
     };
+    ventana
+        .set_zoom(zoom(aplicacion))
+        .map_err(|error| error.to_string())?;
+    colocar(aplicacion, &ventana)
+}
+
+/// La página dice cuánto ocupa de alto, al 100 %. La ventana cambia con ella sin despegarse de
+/// su sitio.
+pub fn medir(aplicacion: &AppHandle, alto: f64) -> Result<(), String> {
+    if !alto.is_finite() || alto <= 0.0 || con_alto(|antes| *antes == alto) {
+        return Ok(());
+    }
+    con_alto(|antes| *antes = alto);
+    match aplicacion.get_webview_window(NOMBRE) {
+        Some(ventana) => colocar(aplicacion, &ventana),
+        None => Ok(()),
+    }
+}
+
+/// Pone la ventana en su sitio, con el tamaño que le toca.
+fn colocar(aplicacion: &AppHandle, ventana: &WebviewWindow) -> Result<(), String> {
+    colocacion::colocar(aplicacion, ventana, || medidas(aplicacion))
+}
+
+/// Lo que ocupa la ventana en una pantalla al 100 %, con el zoom elegido.
+fn medidas(aplicacion: &AppHandle) -> (f64, f64) {
     let zoom = zoom(aplicacion);
-    ventana.set_zoom(zoom).map_err(|error| error.to_string())?;
-    colocacion::colocar(aplicacion, &ventana, (ANCHO * zoom, ALTO * zoom))
+    (ANCHO * zoom, con_alto(|alto| *alto) * zoom)
+}
+
+/// Lee o cambia el alto. Nadie lo retiene mientras habla con una ventana.
+fn con_alto<T>(accion: impl FnOnce(&mut f64) -> T) -> T {
+    accion(&mut ALTO.lock().unwrap_or_else(PoisonError::into_inner))
 }
 
 /// Elige en qué parte de qué monitor aparece, y lo lleva allí si está abierto.
@@ -202,10 +243,9 @@ pub fn fijado() -> bool {
 
 /// Pone o quita la chincheta y lo recuerda para la próxima vez.
 pub fn fijar(aplicacion: &AppHandle, fijado: bool) -> Result<(), String> {
-    let valor = if fijado { "1" } else { "0" };
     aplicacion
         .state::<Estado>()
-        .con_base(|base| base.guardar_ajuste(AJUSTE_FIJADO, valor))?;
+        .con_base(|base| base.fijar_widget(fijado))?;
     FIJADO.store(fijado, Ordering::Relaxed);
     if fijado {
         // Ponerle la chincheta es pedir que se quede.

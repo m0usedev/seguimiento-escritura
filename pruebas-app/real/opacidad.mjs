@@ -62,8 +62,13 @@ await ejecutar(async () => {
     const s = await w.ev(
       `(()=>{const s=document.querySelector('select.proyecto');s.focus();s.showPicker?.();return s.matches(':open')})()`,
     );
-    await raton(90, 120);
-    comprueba('con el desplegable abierto no se apaga', (await op()) === '0.8', [s, await op()]);
+    const enLaLista = await raton(90, 120);
+    comprueba('con el desplegable abierto no se apaga', (await op()) === '0.8', [
+      s,
+      enLaLista,
+      await op(),
+      await w.ev(`[...document.querySelectorAll(':hover')].map(x=>x.tagName).join('>')`),
+    ]);
     await raton(-60, -60);
     await pon({});
     const e = [await op()];

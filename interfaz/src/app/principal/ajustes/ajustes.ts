@@ -2,11 +2,11 @@ import { Component } from '@angular/core';
 import { TEXTOS } from '../../textos';
 import { Aplicaciones } from '../aplicaciones/aplicaciones';
 import { Copias } from '../copias/copias';
+import { AjustesWidget } from './ajustes-widget';
 import { Arranque } from './arranque';
 import { Aspecto } from './aspecto';
 import { DiasPapelera } from './dias-papelera';
 import { HitosYMetas } from './hitos-y-metas';
-import { LugarWidget } from './lugar-widget';
 import { SonidoYMovimiento } from './sonido-y-movimiento';
 
 /**
@@ -16,13 +16,13 @@ import { SonidoYMovimiento } from './sonido-y-movimiento';
 @Component({
   selector: 'app-ajustes',
   imports: [
+    AjustesWidget,
     Aplicaciones,
     Arranque,
     Aspecto,
     Copias,
     DiasPapelera,
     HitosYMetas,
-    LugarWidget,
     SonidoYMovimiento,
   ],
   template: `
@@ -32,7 +32,7 @@ import { SonidoYMovimiento } from './sonido-y-movimiento';
     <div class="por-piezas grid gap-8">
       <app-aplicaciones />
       <app-aspecto />
-      <app-lugar-widget />
+      <app-ajustes-widget />
       <app-hitos-y-metas />
       <app-sonido-y-movimiento ventana="principal" />
       <app-sonido-y-movimiento ventana="widget" />

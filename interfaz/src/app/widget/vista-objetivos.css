@@ -1,0 +1,91 @@
+app-vista-objetivos {
+  display: block;
+}
+
+.barras {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+
+/* El nombre y el estado; la barra; y los datos con sus botones. La columna de en medio es del
+   estado o de los datos, según la fila: así, cada uno ocupa solo lo suyo */
+.objetivo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.objetivo .nombre {
+  overflow: hidden;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.como-va {
+  grid-column: 2 / -1;
+  justify-self: end;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+app-barra-objetivo {
+  grid-column: 1 / -1;
+}
+
+/* Una barra desenfocada seguiría diciendo cuánto falta */
+.tapada {
+  visibility: hidden;
+}
+
+.datos {
+  grid-column: 1 / 3;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hoy {
+  color: var(--foreground);
+}
+
+.botones {
+  display: flex;
+  grid-column: 3;
+}
+
+.botones .icono {
+  margin: 0 -8px 0 0;
+}
+
+.botones .icono + .icono {
+  margin-left: 8px;
+}
+
+.empezar {
+  color: var(--primary);
+}
+
+.empezar:disabled {
+  background: none;
+  color: var(--muted-foreground);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.vacio {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.elegir {
+  min-height: 32px;
+  border-radius: var(--radius);
+  background: var(--heat-0);
+  color: inherit;
+  font-weight: 600;
+}

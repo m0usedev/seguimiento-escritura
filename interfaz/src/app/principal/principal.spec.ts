@@ -14,6 +14,8 @@ import {
   Plantilla,
   Proyecto,
 } from './datos.service';
+import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
+import { Objetivo } from '../objetivos/tipos';
 import { opcionesNormales } from './formularios';
 import { Principal } from './principal';
 
@@ -100,6 +102,17 @@ describe('Principal', () => {
     total: 900,
   };
 
+  /** Un objetivo con la cuota a medias. */
+  const diario = {
+    id: 4,
+    nombre: 'Diario',
+    archivado: false,
+    medida: 'avance',
+    campo: null,
+    nombre_campo: null,
+    situacion: { estado: 'al_dia', hoy_toca: true, cuota: { cantidad: 500, hecho: 380 } },
+  } as unknown as Objetivo;
+
   const sesion = signal<VistaSesion>(SIN_SESION);
   const nucleo = {
     sesion,
@@ -119,6 +132,7 @@ describe('Principal', () => {
     abrirResumen: vi.fn(),
     ofuscar: vi.fn(),
   };
+  const delWidget = { paraElegir: vi.fn(), elegir: vi.fn(), alCambiar: vi.fn() };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
   const sonido = { tocar: vi.fn(), probar: vi.fn() };
   /** Un doble por cada función del servicio, para no repetir la lista. */
@@ -228,12 +242,17 @@ describe('Principal', () => {
     datos.detalle.mockResolvedValue(detalle);
     datos.papelera.mockResolvedValue([]);
     datos.compartidas.mockResolvedValue([]);
+    delWidget.paraElegir.mockResolvedValue([]);
+    delWidget.alCambiar.mockResolvedValue(vi.fn());
+    datos.objetivos.mockResolvedValue([]);
+    datos.objetivosDeSesion.mockResolvedValue([]);
     nucleo.recogerEdicion.mockResolvedValue(null);
     datos.copias.mockResolvedValue({ carpeta: 'D:\\copias', ultima: '2026-12-24', fallo: null });
     TestBed.configureTestingModule({
       providers: [
         { provide: NucleoService, useValue: nucleo },
         { provide: DatosService, useValue: datos },
+        { provide: ObjetivosDelWidget, useValue: delWidget },
         { provide: PreferenciasService, useValue: preferencias },
         { provide: SonidoService, useValue: sonido },
       ],
@@ -846,6 +865,34 @@ describe('Principal', () => {
     await esperar();
     expect(cuadro('Monitor 1, abajo a la derecha').checked).toBe(true);
     expect(elemento().textContent).toContain('El monitor elegido no está conectado');
+  });
+
+  it('elige qué objetivos enseña el widget', async () => {
+    delWidget.paraElegir.mockResolvedValue([
+      { id: 4, nombre: 'Diario', elegido: true },
+      { id: 6, nombre: 'Novela', elegido: false },
+    ]);
+    await irA('ajustes');
+    const casillas = elemento().querySelectorAll<HTMLInputElement>('[name=objetivo_del_widget]');
+    casillas[1].click();
+    await esperar();
+    expect(delWidget.elegir).toHaveBeenCalledWith([4, 6]);
+  });
+
+  it('el resumen dice lo que falta hoy en sus objetivos', async () => {
+    const con = (id: number, nombre: string, cuota: object | null) =>
+      ({ ...diario, id, nombre, situacion: { ...diario.situacion, cuota } }) as Objetivo;
+    datos.objetivosDeSesion.mockResolvedValue([
+      diario,
+      con(5, 'Novela', { cantidad: 100, hecho: 130 }),
+      con(6, 'Sin plazo', null),
+    ]);
+    sesion.set(terminada);
+    await esperar();
+    await esperar();
+    expect(datos.objetivosDeSesion).toHaveBeenCalledWith(9);
+    const lineas = [...elemento().querySelectorAll('app-para-hoy li')].map((l) => l.textContent);
+    expect(lineas).toEqual(['Diario: quedan 120 palabras para hoy', 'Novela: cuota de hoy hecha']);
   });
 
   it('elige otra opacidad del widget para cuando se pasa el ratón', async () => {

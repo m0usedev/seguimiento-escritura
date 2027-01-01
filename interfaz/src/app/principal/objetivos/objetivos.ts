@@ -24,17 +24,18 @@ import { BorradoService } from '../borrado.service';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
 import { Aplicacion, Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
+import { EdicionService } from '../edicion.service';
 import { EtiquetasService } from '../etiquetas.service';
-import { BarraObjetivo } from './barra-objetivo';
+import { BarraObjetivo } from '../../objetivos/barra-objetivo';
 import { CalendarioObjetivos } from './calendario-objetivos';
 import { ConfiguracionObjetivo, Nombres } from './configuracion-objetivo';
 import { EstadoObjetivo } from './estado-objetivo';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
-import { Unidad, cifraCorta, explicar, progreso } from './frases';
+import { Unidad, cifraCorta, explicar, progreso } from '../../objetivos/frases';
 import { fichaNueva } from './leer-objetivo';
 import { EnCalendario } from './lineas';
 import { PlanObjetivo } from './plan-objetivo';
-import { FichaObjetivo, Objetivo, Pasado } from './tipos';
+import { FichaObjetivo, Objetivo, Pasado } from '../../objetivos/tipos';
 
 /** Lo que se abre en una tarjeta. */
 type Panel = 'plan' | 'editar';
@@ -86,6 +87,7 @@ export class Objetivos {
   private readonly sesion = inject(NucleoService).sesion;
   private readonly preferencias = inject(PreferenciasService);
   private readonly inyector = inject(Injector);
+  private readonly edicion = inject(EdicionService);
 
   protected readonly textos = TEXTOS.objetivos;
   protected readonly comun = TEXTOS.comun;
@@ -105,14 +107,26 @@ export class Objetivos {
   protected readonly abierto = signal<Abierto | null>(null);
   /** Sube cada vez que el calendario tiene que volver a leerse. */
   protected readonly version = signal(0);
+  /** Si el calendario ya ha terminado de leerse alguna vez. */
+  protected readonly calendarioLeido = signal(false);
   private espera?: ReturnType<typeof setTimeout>;
   private readonly situacion = computed(() => this.sesion().situacion);
+  protected readonly conSesion = computed(() => this.situacion() !== 'ninguna');
 
   constructor() {
     // Al abrirse, y otra vez al empezar o acabar una sesión.
     effect(() => {
       this.situacion();
       void this.peticion.ejecutar(() => this.cargar());
+    });
+    // Enseña el que se ha pedido en el widget, en cuanto todo ocupa su sitio. En una ventana
+    // estrecha el calendario va encima: si llegara después, empujaría la tarjeta hacia abajo.
+    effect(() => {
+      const pedida = this.edicion.pedida();
+      if (pedida?.tipo !== 'objetivo' || !this.todos()) return;
+      if (this.conCalendario() && !this.calendarioLeido()) return;
+      this.edicion.pedida.set(null);
+      afterNextRender(() => this.irA(pedida.id), { injector: this.inyector });
     });
     const escucha = this.datos.alGuardar(() => this.avanzar());
     inject(DestroyRef).onDestroy(() => {
@@ -228,6 +242,8 @@ export class Objetivos {
   protected irA(id: number): void {
     const tarjeta = this.elemento.querySelector<HTMLElement>(`[data-tarjeta="${id}"]`);
     if (!tarjeta) return;
+    // Si todavía está entrando, no se sabría dónde va a quedar.
+    if (!quieto()) tarjeta.getAnimations().forEach((entrada) => entrada.finish());
     tarjeta.focus({ preventScroll: true });
     this.bajarA(tarjeta);
     this.senalar(tarjeta);
@@ -299,6 +315,20 @@ export class Objetivos {
 
   protected async guardar(id: number | null, ficha: FichaObjetivo): Promise<void> {
     if (await this.cambiar(() => this.datos.guardarObjetivo(id, ficha))) this.abierto.set(null);
+  }
+
+  /** Si se sabe con qué proyecto empezar. Una plantilla puede traer el suyo. */
+  protected conProyecto({ proyecto, plantilla }: Objetivo): boolean {
+    return proyecto !== null || plantilla !== null || this.sesion().proyecto !== null;
+  }
+
+  protected ayudaEmpezar(objetivo: Objetivo): string {
+    if (this.conSesion()) return this.textos.haySesion;
+    return this.conProyecto(objetivo) ? this.textos.ayudaEmpezar : this.textos.faltaProyecto;
+  }
+
+  protected empezar(id: number): void {
+    void this.peticion.ejecutar(() => this.datos.iniciarObjetivo(id));
   }
 
   protected archivar(id: number, archivado: boolean): void {

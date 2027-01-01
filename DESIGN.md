@@ -39,7 +39,7 @@ Principios, por orden de importancia:
 | Iconos | Lucide, con `@ng-icons/lucide` |
 | Gráficas | **ECharts**, cargado con `@defer` y solo con los tipos usados |
 | Calendarios | Componente propio con CSS Grid |
-| Widgets | HTML, CSS y SVG propios. Sin spartan, Tailwind ni ECharts |
+| Widget | HTML, CSS y SVG propios. Sin spartan, Tailwind ni ECharts |
 | Animaciones y sonido | Lo que ya trae el navegador: CSS, Web Animations y Web Audio. Sin librerías |
 
 Reglas:
@@ -282,13 +282,18 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Los colores se leen de las variables CSS y la gráfica se repinta al cambiar de tema.
 - Al abrir el panel, las barras crecen desde la base. Al filtrar, pasan del valor anterior al nuevo.
 
-## 8. Widgets
+## 8. Widget
 
-- Se entienden en un segundo. Una cifra principal, su progreso y el estado.
-- No toman el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlos sí lo reciben.
-- El sitio en el que aparecen se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px.
+- Se entiende en un segundo. Una cifra principal, su progreso y el estado.
+- No toma el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlo sí lo recibe.
+- **Dos vistas, Objetivos y Sesión.** La cabecera arriba y las pestañas abajo no se mueven: solo cambia lo de en medio, que entra 32 px desde el lado de su pestaña, en 340 ms. El fondo de la pestaña elegida se desliza, como en la barra lateral.
+- Con una sesión abierta, su pestaña lleva un triángulo si cuenta y dos barras si está parada, con el tiempo. Es donde bota un hito cuando se miran los objetivos.
+- La vista de la sesión mide lo mismo antes, durante y después, para que la ventana no dé saltos. La de objetivos crece con sus barras: nombre y estado arriba, la barra, y debajo lo que se lleva y lo que queda hoy, con sus dos botones a la derecha.
+- **Elegir y ordenar objetivos:** la misma lista en el widget y en los ajustes. Una casilla en cada uno y, en los elegidos, un asa de puntos para arrastrarlo o moverlo con las flechas. Los demás le hacen sitio. Con «Escape» vuelve a donde estaba.
+- El candado está siempre en la cabecera, junto a la chincheta: cerrado y en color de acción si está bloqueado; abierto y en gris si no.
+- El sitio en el que aparece se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px. Queda a 40 px del borde de la pantalla.
 - Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
-- Al crear una recompensa para un widget, mide memoria y CPU con `docs/medir-consumo.ps1`, con todos los widgets visibles.
+- Al crear una recompensa para el widget, mide memoria y CPU con `docs/medir-consumo.ps1`, en las dos vistas.
 
 ## 9. Textos y accesibilidad
 

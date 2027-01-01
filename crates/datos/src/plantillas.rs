@@ -319,6 +319,19 @@ impl Base {
         self.recordar_plantilla(plantilla)
     }
 
+    /// Deja elegida para la próxima sesión la plantilla con la que se acaba de empezar. Sin
+    /// ninguna, o con una general, que no se puede elegir, sigue la que había.
+    pub fn recordar_plantilla_usada(&self, plantilla: Option<i64>) -> Resultado<()> {
+        let suya = self
+            .plantillas()?
+            .into_iter()
+            .find(|una| Some(una.id) == plantilla && una.ficha.proyecto_id.is_some());
+        match suya {
+            Some(suya) => self.recordar_plantilla(Some(suya.id)),
+            None => Ok(()),
+        }
+    }
+
     /// Apunta cuál está elegida, sin mirar de qué proyecto es.
     pub(crate) fn recordar_plantilla(&self, plantilla: Option<i64>) -> Resultado<()> {
         let valor = plantilla.map_or_else(String::new, |numero| numero.to_string());

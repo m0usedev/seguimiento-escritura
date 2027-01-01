@@ -191,7 +191,9 @@ await ejecutar(async () => {
       cierre: { nota: '', etiquetas: [], total: null, campos: [] },
     });
     await dormir(500);
-    // El ejemplo del documento: 57.700 palabras, de lunes a viernes, a 600 por hora
+    // El ejemplo del documento: 57.700 palabras, de lunes a viernes, a 600 por hora. El año que
+    // viene, para que siempre esté por empezar
+    const siguiente = new Date().getFullYear() + 1;
     const s = await ordena(p, 'probar_objetivo', {
       id: null,
       ficha: ficha({
@@ -199,8 +201,8 @@ await ejecutar(async () => {
         proyecto: P,
         meta: 57700,
         periodo: 'unico',
-        desde: '2027-01-01',
-        plazos: [{ tipo: 'fecha', valor: '2027-06-30' }],
+        desde: `${siguiente}-01-01`,
+        plazos: [{ tipo: 'fecha', valor: `${siguiente}-06-30` }],
         semana: [true, true, true, true, true, false, false],
         ritmo_a_mano: 600,
       }),

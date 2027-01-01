@@ -22,10 +22,10 @@ import { Info } from '../comun/info';
 import { leerFormulario } from '../formularios';
 import { SelectorEtiquetas } from '../selector-etiquetas/selector-etiquetas';
 import { EstadoObjetivo } from './estado-objetivo';
-import { Unidad } from './frases';
+import { Unidad } from '../../objetivos/frases';
 import { leerObjetivo } from './leer-objetivo';
 import { PlanObjetivo } from './plan-objetivo';
-import { FichaObjetivo, Medida, Plazo, Situacion } from './tipos';
+import { FichaObjetivo, Medida, Plazo, Situacion } from '../../objetivos/tipos';
 
 /** La parte del formulario que se quiere cambiar al abrirlo desde un consejo. */
 export type Enfocado = 'meta' | 'plazos' | 'semana';

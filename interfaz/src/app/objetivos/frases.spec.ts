@@ -2,9 +2,11 @@ import {
   cantidad,
   cifraCorta,
   conHoras,
+  enElResumen,
   explicar,
   loQueQueda,
   nombreDePlazo,
+  paraHoy,
   progreso,
 } from './frases';
 import { EstadoPlazo, Situacion } from './tipos';
@@ -61,9 +63,9 @@ describe('las frases de los objetivos', () => {
   });
 
   it('el progreso solo llega al 100 % al cumplirse, y enseña el exceso', () => {
-    expect(progreso(pepe, 'ambos', PALABRAS)).toBe('42.300 de 100.000 palabras · 42 %');
-    expect(progreso({ hecho: 999, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('99 %');
-    expect(progreso({ hecho: 1_040, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('104 %');
+    expect(progreso(pepe, 'ambos', PALABRAS)).toBe('42.300 de 100.000 palabras · 42\u00a0%');
+    expect(progreso({ hecho: 999, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('99\u00a0%');
+    expect(progreso({ hecho: 1_040, meta: 1_000 }, 'porcentaje', PALABRAS)).toBe('104\u00a0%');
     expect(progreso({ hecho: 90.5, meta: 600 }, 'cantidad', TIEMPO)).toBe('1 h 30 min de 10 h');
   });
 
@@ -139,5 +141,34 @@ describe('las frases de los objetivos', () => {
     };
     expect(nombreDePlazo(ritmo.plazo, PALABRAS)).toBe('500 palabras al día');
     expect(loQueQueda(ritmo)).toBe('Acabas el 03/06/2027, en 116 días de escritura');
+  });
+});
+
+describe('lo que toca hoy', () => {
+  const con = (cambios: Partial<Situacion>): Situacion => ({ ...pepe, ...cambios });
+  const ficha = { desde: '2027-01-15' };
+
+  it('en el widget va en una frase', () => {
+    const cuota = { cantidad: 427.4, hecho: 120 };
+    expect(paraHoy(con({ cuota }), ficha, PALABRAS)).toBe('Hoy te quedan 308 palabras.');
+    expect(paraHoy(con({ cuota, hoy_toca: false }), ficha, PALABRAS)).toBe('Hoy no toca escribir.');
+    expect(paraHoy(con({ estado: 'por_empezar' }), ficha, PALABRAS)).toBe('Empieza el 15/01/2027.');
+    expect(
+      paraHoy(con({ estado: 'sin_plazo', cuota: null, plazos: [] }), ficha, PALABRAS),
+    ).toBeNull();
+  });
+
+  it('en el resumen lleva el nombre, y calla si hoy no toca', () => {
+    const linea = (cambios: Partial<Situacion>) =>
+      enElResumen({ nombre: 'Quedan 1 y 2', situacion: con(cambios) }, PALABRAS);
+    expect(linea({ cuota: { cantidad: 427.4, hecho: 427 } })).toBe(
+      'Quedan 1 y 2: queda 1 palabra para hoy',
+    );
+    expect(linea({ cuota: { cantidad: 427.4, hecho: 428 } })).toBe(
+      'Quedan 1 y 2: cuota de hoy hecha',
+    );
+    expect(linea({ cuota: { cantidad: 0, hecho: 0 } })).toBeNull();
+    expect(linea({ cuota: null })).toBeNull();
+    expect(linea({ hoy_toca: false })).toBeNull();
   });
 });

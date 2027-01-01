@@ -10,7 +10,9 @@ use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
 use crate::etiquetas::ETIQUETAS_DE_OBJETIVO;
+use crate::plantillas::{MetaPrincipal, Opciones};
 use crate::traslados::{devolver_al_dia, leer_sitios, recolocar};
+use crate::widgets::objetivos_elegidos;
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Cómo se enseña lo que se lleva.
@@ -61,6 +63,17 @@ pub struct VistaObjetivo {
     pub anteriores: Vec<Pasado>,
     /// Si la sesión que hay abierta cuenta en él.
     pub en_la_sesion: bool,
+    /// Lo que hace falta para enseñarlo sin leer nada más.
+    pub color_proyecto: Option<String>,
+    pub nombre_campo: Option<String>,
+}
+
+/// Con qué empieza una sesión para un objetivo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Inicio {
+    pub proyecto: i64,
+    pub plantilla: Option<i64>,
+    pub opciones: Opciones,
 }
 
 /// Para quién es libre un día.
@@ -143,22 +156,95 @@ impl Base {
         let guardados = leer_todos(&self.conexion)?;
         guardados
             .into_iter()
-            .map(|guardado| {
-                let historia = leer_historia(&self.conexion, &guardado.ficha, Some(guardado.id))?;
-                let objetivo = objetivo_de(&guardado.ficha);
-                Ok(VistaObjetivo {
-                    id: guardado.id,
-                    archivado: guardado.archivado,
-                    situacion: nucleo::situacion(&objetivo, &historia, hoy),
-                    anteriores: objetivo.anteriores(&historia, hoy, ANTERIORES),
-                    en_la_sesion: abierta.is_some_and(|abierta| {
-                        let mut suyos = historia.aportes.iter();
-                        suyos.any(|aporte| aporte.sesion == Some(abierta))
-                    }),
-                    ficha: guardado.ficha,
-                })
-            })
+            .map(|guardado| ver(&self.conexion, guardado, abierta, hoy))
             .collect()
+    }
+
+    /// Los objetivos que enseña el widget, en su orden y sin los archivados.
+    pub fn objetivos_de_widget(&self, ahora: i64) -> Resultado<Vec<VistaObjetivo>> {
+        let hoy = self.hoy(ahora)?;
+        let abierta = self.sesion_sin_finalizar()?;
+        let mut guardados = leer_todos(&self.conexion)?;
+        let mut vistas = Vec::new();
+        for id in objetivos_elegidos(&self.conexion)? {
+            // Los que están en la papelera no se han leído.
+            let sitio = guardados
+                .iter()
+                .position(|uno| uno.id == id && !uno.archivado);
+            if let Some(sitio) = sitio {
+                let guardado = guardados.swap_remove(sitio);
+                vistas.push(ver(&self.conexion, guardado, abierta, hoy)?);
+            }
+        }
+        Ok(vistas)
+    }
+
+    /// Los objetivos en marcha en los que cuenta una sesión.
+    pub fn objetivos_de_sesion(&self, sesion: i64, ahora: i64) -> Resultado<Vec<VistaObjetivo>> {
+        let hoy = self.hoy(ahora)?;
+        let mut suyos = Vec::new();
+        for guardado in leer_todos(&self.conexion)? {
+            if guardado.archivado {
+                continue;
+            }
+            let vista = ver(&self.conexion, guardado, Some(sesion), hoy)?;
+            if vista.en_la_sesion {
+                suyos.push(vista);
+            }
+        }
+        Ok(suyos)
+    }
+
+    /// Con qué empezar una sesión para un objetivo: su proyecto y su plantilla, lo que falta
+    /// para que cuente en él y, de meta, lo que queda hoy. Vacío si no se sabe con qué
+    /// proyecto.
+    pub fn inicio_de_objetivo(&self, id: i64, ahora: i64) -> Resultado<Option<Inicio>> {
+        let ficha = leer_uno(&self.conexion, id)?;
+        let suya = match ficha.plantilla {
+            Some(plantilla) => Some(
+                self.plantillas()?
+                    .into_iter()
+                    .find(|una| una.id == plantilla)
+                    .ok_or(ErrorDatos::NoValido(
+                        "La plantilla de este objetivo ya no existe.",
+                    ))?,
+            ),
+            None => None,
+        };
+        let de_la_plantilla = suya.as_ref().and_then(|una| una.ficha.proyecto_id);
+        let elegido = ficha.proyecto.or(de_la_plantilla);
+        let Some(proyecto) = elegido.map_or_else(|| self.proyecto_actual(), |id| Ok(Some(id)))?
+        else {
+            return Ok(None);
+        };
+        // De una general se usa la copia del proyecto, que puede tener algo cambiado.
+        let suya = match suya {
+            Some(general) if general.ficha.proyecto_id.is_none() => {
+                let copia = self.plantillas()?.into_iter().find(|una| {
+                    una.origen_id == Some(general.id) && una.ficha.proyecto_id == Some(proyecto)
+                });
+                Some(copia.unwrap_or(general))
+            }
+            otra => otra,
+        };
+        let plantilla = suya.as_ref().map(|una| una.id);
+        let mut opciones = match suya {
+            Some(suya) => suya.ficha.opciones,
+            None => {
+                let todas = self.aplicaciones()?;
+                Opciones::por_defecto(todas.iter().map(|aplicacion| aplicacion.id).collect())
+            }
+        };
+        hacer_que_cuente(&mut opciones, &ficha);
+
+        let historia = leer_historia(&self.conexion, &ficha, Some(id))?;
+        let situacion = nucleo::situacion(&objetivo_de(&ficha), &historia, self.hoy(ahora)?);
+        poner_meta(&mut opciones, ficha.medida, situacion.para_una_sesion());
+        Ok(Some(Inicio {
+            proyecto,
+            plantilla,
+            opciones,
+        }))
     }
 
     /// Cómo quedaría un objetivo sin guardarlo. `id` es el que se está editando, si lo hay,
@@ -488,6 +574,80 @@ impl FichaObjetivo {
             return Err(ErrorDatos::NoValido(motivo));
         }
         Ok(())
+    }
+}
+
+/// Hace las cuentas de un objetivo. `sesion` es la que se mira si cuenta en él.
+fn ver(
+    conexion: &Connection,
+    guardado: Guardado,
+    sesion: Option<i64>,
+    hoy: Dia,
+) -> Resultado<VistaObjetivo> {
+    let historia = leer_historia(conexion, &guardado.ficha, Some(guardado.id))?;
+    let objetivo = objetivo_de(&guardado.ficha);
+    let mut aportes = historia.aportes.iter();
+    Ok(VistaObjetivo {
+        id: guardado.id,
+        archivado: guardado.archivado,
+        situacion: nucleo::situacion(&objetivo, &historia, hoy),
+        anteriores: objetivo.anteriores(&historia, hoy, ANTERIORES),
+        en_la_sesion: sesion.is_some() && aportes.any(|aporte| aporte.sesion == sesion),
+        color_proyecto: leer_texto(
+            conexion,
+            "SELECT color FROM proyecto WHERE id = ?1",
+            guardado.ficha.proyecto,
+        )?,
+        nombre_campo: leer_texto(
+            conexion,
+            "SELECT nombre FROM campo WHERE id = ?1",
+            guardado.ficha.campo,
+        )?,
+        ficha: guardado.ficha,
+    })
+}
+
+/// Lee un texto de la fila con ese número. Vacío si no hay número o no hay fila.
+fn leer_texto(conexion: &Connection, orden: &str, id: Option<i64>) -> Resultado<Option<String>> {
+    let leido = conexion.query_row(orden, [id], |fila| fila.get(0));
+    Ok(leido.optional()?)
+}
+
+/// Añade a las opciones lo que pide el objetivo: sin su etiqueta o su aplicación, la sesión no
+/// contaría en él. De varias etiquetas basta con una.
+fn hacer_que_cuente(opciones: &mut Opciones, ficha: &FichaObjetivo) {
+    let tiene_alguna = ficha
+        .etiquetas
+        .iter()
+        .any(|etiqueta| opciones.etiquetas.contains(etiqueta));
+    if !tiene_alguna {
+        opciones.etiquetas.extend(ficha.etiquetas.first());
+    }
+    // Sin ninguna aplicación elegida ya valen todas.
+    if let Some(aplicacion) = ficha.aplicacion {
+        let elegidas = &mut opciones.aplicaciones;
+        if !elegidas.is_empty() && !elegidas.contains(&aplicacion) {
+            elegidas.push(aplicacion);
+        }
+    }
+}
+
+/// Deja como única meta lo que se pide a la sesión. Las sesiones, los días y los campos no se
+/// pueden medir mientras se escribe: esa sesión va sin meta.
+fn poner_meta(opciones: &mut Opciones, medida: Medida, cantidad: Option<f64>) {
+    let cantidad = cantidad.map(|cantidad| cantidad as i64);
+    opciones.meta_minutos = None;
+    opciones.meta_palabras = None;
+    match medida {
+        Medida::Total | Medida::Avance | Medida::Escritas => {
+            opciones.meta_palabras = cantidad;
+            opciones.meta_principal = MetaPrincipal::Palabras;
+        }
+        Medida::Tiempo => {
+            opciones.meta_minutos = cantidad;
+            opciones.meta_principal = MetaPrincipal::Tiempo;
+        }
+        Medida::Sesiones | Medida::Dias | Medida::Campo => {}
     }
 }
 
@@ -1160,6 +1320,109 @@ pub(crate) mod pruebas {
             ..ficha(Periodo::Unico, 600.0)
         };
         assert_eq!(hecho(&base, &tiempo, "2026-12-25 09:00:00"), 80.0);
+    }
+
+    #[test]
+    fn empezar_con_la_cuota_pide_lo_que_queda_hoy() {
+        let mut base = en_memoria();
+        let ahora = momento(&base, "2026-12-25 12:00:00");
+        let diario = ficha(Periodo::Diario, 500.0);
+        let id = base.guardar_objetivo(None, &diario, ahora).unwrap();
+        // Sin ningún proyecto no se puede empezar.
+        assert_eq!(base.inicio_de_objetivo(id, ahora).unwrap(), None);
+
+        let novela = base.crear_proyecto(&proyecto("Novela", 0), 0).unwrap();
+        base.elegir_proyecto(novela).unwrap();
+        let metas = |base: &Base, id: i64| {
+            let inicio = base.inicio_de_objetivo(id, ahora).unwrap().unwrap();
+            assert_eq!((inicio.proyecto, inicio.plantilla), (novela, None));
+            (inicio.opciones.meta_palabras, inicio.opciones.meta_minutos)
+        };
+        assert_eq!(metas(&base, id), (Some(500), None));
+        let hoy = manana(&mut base, novela, "2026-12-25", 180);
+        assert_eq!(metas(&base, id), (Some(320), None));
+
+        // Media hora ya hecha de 45 minutos
+        let mut otro = |medida, meta| {
+            let ficha = FichaObjetivo {
+                medida,
+                ..ficha(Periodo::Diario, meta)
+            };
+            base.guardar_objetivo(None, &ficha, ahora).unwrap()
+        };
+        let tiempo = otro(Medida::Tiempo, 45.0);
+        let sesiones = otro(Medida::Sesiones, 3.0);
+        assert_eq!(metas(&base, tiempo), (None, Some(15)));
+        assert_eq!(metas(&base, sesiones), (None, None));
+
+        // La sesión de hoy cuenta en los tres. En uno archivado no se mira.
+        let suyos = |base: &Base| base.objetivos_de_sesion(hoy, ahora).unwrap().len();
+        assert_eq!(suyos(&base), 3);
+        base.archivar_objetivo(tiempo, true).unwrap();
+        assert_eq!(suyos(&base), 2);
+    }
+
+    #[test]
+    fn la_sesion_de_la_cuota_cumple_los_filtros_del_objetivo() {
+        let mut base = en_memoria();
+        let ahora = momento(&base, "2026-12-25 12:00:00");
+        let novela = base.crear_proyecto(&proyecto("Novela", 0), 0).unwrap();
+        let obsidian = base
+            .anadir_aplicacion("Obsidian", "Obsidian.exe", Papel::Escritura)
+            .unwrap();
+        let word = base
+            .anadir_aplicacion("Word", "winword.exe", Papel::Escritura)
+            .unwrap();
+        let borrador = base.crear_etiqueta("borrador", None).unwrap();
+        let esquema = base.crear_etiqueta("esquema", None).unwrap();
+        let mut mananas = plantilla("Mañanas", Opciones::por_defecto(vec![word]));
+        mananas.opciones.meta_minutos = Some(25);
+        let general = base.guardar_plantilla(None, &mananas).unwrap();
+        let filtrado = FichaObjetivo {
+            proyecto: Some(novela),
+            plantilla: Some(general),
+            aplicacion: Some(obsidian),
+            etiquetas: vec![borrador, esquema],
+            ..ficha(Periodo::Diario, 500.0)
+        };
+        let id = base.guardar_objetivo(None, &filtrado, ahora).unwrap();
+        let inicio = |base: &Base| base.inicio_de_objetivo(id, ahora).unwrap().unwrap();
+
+        // Sin copia en el proyecto vale la general. Con ella, manda la copia.
+        assert_eq!(inicio(&base).plantilla, Some(general));
+        let copia = base.anadir_plantilla(novela, general).unwrap();
+        let inicio = inicio(&base);
+        assert_eq!(inicio.plantilla, Some(copia));
+        assert_eq!(inicio.opciones.aplicaciones, [word, obsidian]);
+        assert_eq!(inicio.opciones.etiquetas, [borrador]);
+        assert_eq!(inicio.opciones.meta_minutos, None);
+
+        // Y con lo escrito en esa aplicación, cuenta de verdad
+        let numero = base
+            .iniciar_sesion(inicio.proyecto, inicio.plantilla, &inicio.opciones, ahora)
+            .unwrap();
+        let lote = Lote {
+            momento: ahora,
+            aplicacion: Some(obsidian),
+            cifras: Cifras {
+                escritas: 100,
+                ..Cifras::default()
+            },
+        };
+        base.guardar_avance(numero, &[lote], &[], ahora + 60)
+            .unwrap();
+        let vista = &base.objetivos(ahora).unwrap()[0];
+        assert!(vista.en_la_sesion);
+        assert_eq!(vista.situacion.hecho, 100.0);
+
+        // Su plantilla queda elegida para la siguiente. La general no se puede elegir.
+        base.elegir_proyecto(inicio.proyecto).unwrap();
+        base.recordar_plantilla_usada(Some(general)).unwrap();
+        assert_eq!(base.plantilla_actual().unwrap(), None);
+        for usada in [inicio.plantilla, None] {
+            base.recordar_plantilla_usada(usada).unwrap();
+            assert_eq!(base.plantilla_actual().unwrap(), Some(copia));
+        }
     }
 
     #[test]

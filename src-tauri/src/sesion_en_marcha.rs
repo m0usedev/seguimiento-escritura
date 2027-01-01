@@ -58,6 +58,8 @@ pub enum Encargo {
         proyecto: i64,
         opciones: Opciones,
     },
+    /// Empezar con lo que queda hoy de un objetivo.
+    IniciarObjetivo(i64),
     Pausar,
     /// Reanudar una pausa, continuar una interrumpida o reabrir la recién finalizada.
     Seguir,
@@ -354,6 +356,7 @@ impl Hilo {
             Encargo::IniciarAMano { proyecto, opciones } => {
                 self.iniciar(proyecto, None, opciones)?;
             }
+            Encargo::IniciarObjetivo(id) => return self.iniciar_con_objetivo(id),
             Encargo::Pausar => {
                 if let Fase::Abierta(abierta) = &mut self.fase {
                     abierta.sesion.pausar(ahora());
@@ -400,6 +403,23 @@ impl Hilo {
             return Ok(Respuesta::FaltaProyecto);
         };
         self.iniciar(proyecto, plantilla, opciones)?;
+        Ok(Respuesta::Hecho)
+    }
+
+    /// Empieza con lo que queda hoy de un objetivo.
+    fn iniciar_con_objetivo(&mut self, id: i64) -> Result<Respuesta, String> {
+        let inicio = self
+            .estado()
+            .con_base(|base| base.inicio_de_objetivo(id, ahora()))?;
+        let Some(inicio) = inicio else {
+            return Ok(Respuesta::FaltaProyecto);
+        };
+        let plantilla = inicio.plantilla;
+        self.iniciar(inicio.proyecto, plantilla, inicio.opciones)?;
+        // El proyecto ya queda elegido al iniciar. Su plantilla, también para la siguiente.
+        self.estado()
+            .con_base(|base| base.recordar_plantilla_usada(plantilla))?;
+        self.releer()?;
         Ok(Respuesta::Hecho)
     }
 

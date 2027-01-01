@@ -6,6 +6,7 @@ use datos::sesiones::Cierre;
 use tauri::{AppHandle, State, WebviewWindow};
 
 use crate::estado::{Edicion, Estado};
+use crate::ordenes::objetivos::avisar;
 use crate::principal;
 use crate::sesion_en_marcha::{Encargo, Respuesta};
 use crate::vista::{Vista, VistaRecompensa};
@@ -23,6 +24,20 @@ pub fn consultar_sesion(estado: State<'_, Estado>) -> Vista {
 #[tauri::command(async)]
 pub fn iniciar_sesion(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {
     if estado.encargar(Encargo::Iniciar)? == Respuesta::FaltaProyecto {
+        principal::abrir(&aplicacion);
+    }
+    Ok(())
+}
+
+/// Inicia con lo que queda hoy de un objetivo. Si no hay proyecto, abre la ventana para
+/// elegirlo.
+#[tauri::command(async)]
+pub fn iniciar_objetivo(
+    aplicacion: AppHandle,
+    estado: State<'_, Estado>,
+    id: i64,
+) -> Result<(), String> {
+    if estado.encargar(Encargo::IniciarObjetivo(id))? == Respuesta::FaltaProyecto {
         principal::abrir(&aplicacion);
     }
     Ok(())
@@ -76,8 +91,13 @@ pub fn confirmar_fin(estado: State<'_, Estado>, fin: i64) -> Result<(), String> 
 
 /// Añade a la sesión lo que se ha rellenado en el resumen y lo cierra.
 #[tauri::command(async)]
-pub fn cerrar_resumen(estado: State<'_, Estado>, cierre: Cierre) -> Result<(), String> {
+pub fn cerrar_resumen(
+    aplicacion: AppHandle,
+    estado: State<'_, Estado>,
+    cierre: Cierre,
+) -> Result<(), String> {
     estado.encargar(Encargo::CerrarResumen(Some(cierre)))?;
+    avisar(&aplicacion);
     Ok(())
 }
 
@@ -120,12 +140,15 @@ pub fn listar_historial(estado: State<'_, Estado>) -> Result<Vec<FichaSesion>, S
 /// Corrige una sesión finalizada.
 #[tauri::command(async)]
 pub fn editar_sesion(
+    aplicacion: AppHandle,
     estado: State<'_, Estado>,
     id: i64,
     proyecto: i64,
     cierre: Cierre,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.editar_sesion(id, proyecto, &cierre))
+    estado.con_base(|base| base.editar_sesion(id, proyecto, &cierre))?;
+    avisar(&aplicacion);
+    Ok(())
 }
 
 /// Abre la ventana principal. Si ya estaba abierta, sigue en el apartado en el que estaba.
@@ -140,7 +163,7 @@ pub fn abrir_inicio(aplicacion: AppHandle) {
     principal::abrir_por_el_inicio(&aplicacion);
 }
 
-/// Abre la ventana principal para editar un proyecto o una plantilla. Lo pide el widget.
+/// Abre la ventana principal para editar un proyecto o una plantilla, o para ver un objetivo. Lo pide el widget.
 #[tauri::command(async)]
 pub fn editar(aplicacion: AppHandle, estado: State<'_, Estado>, edicion: Edicion) {
     estado.pedir_edicion(edicion);

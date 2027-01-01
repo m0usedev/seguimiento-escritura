@@ -4,8 +4,8 @@ import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { Fallo } from '../comun/fallo';
 import { Campo, DatosService } from '../datos.service';
-import { cantidad, decir } from './frases';
-import { Compartida } from './tipos';
+import { cantidad, decir } from '../../objetivos/frases';
+import { Compartida } from '../../objetivos/tipos';
 
 const textos = TEXTOS.objetivos.compartidas;
 

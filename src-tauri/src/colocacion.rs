@@ -4,6 +4,7 @@
 //! hasta que se vuelva a abrir la aplicación o se elija otro cuadro. Con «Donde lo dejé»
 //! vuelve siempre al último sitio.
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use datos::widgets::{Cuadro, LugarWidget, UltimoSitio};
@@ -29,8 +30,30 @@ static COLOCADO: Mutex<Colocado> = Mutex::new(Colocado {
     arrastrado: false,
 });
 
-/// Pone el widget en el sitio que le toca. `medidas` es lo que ocupa al 100 %.
+/// Cuántas veces se ha pedido colocarlo.
+static PEDIDAS: AtomicU32 = AtomicU32::new(0);
+
+/// Pone el widget en el sitio que le toca. `medidas` dice lo que ocupa al 100 % en este momento.
+///
+/// Se puede pedir desde varios hilos a la vez, por ejemplo al cambiar de vista mientras se
+/// conecta un monitor. Si mientras se coloca se vuelve a pedir, se empieza otra vez con las
+/// medidas de entonces: así, acabe quien acabe el último, lo hace con las buenas.
 pub fn colocar(
+    aplicacion: &AppHandle,
+    ventana: &WebviewWindow,
+    medidas: impl Fn() -> (f64, f64),
+) -> Result<(), String> {
+    PEDIDAS.fetch_add(1, Ordering::SeqCst);
+    loop {
+        let pedidas = PEDIDAS.load(Ordering::SeqCst);
+        colocar_una_vez(aplicacion, ventana, medidas())?;
+        if PEDIDAS.load(Ordering::SeqCst) == pedidas {
+            return Ok(());
+        }
+    }
+}
+
+fn colocar_una_vez(
     aplicacion: &AppHandle,
     ventana: &WebviewWindow,
     medidas: (f64, f64),
@@ -63,11 +86,11 @@ fn sitio(
     monitores: &[Monitor],
     medidas: (f64, f64),
 ) -> Option<((i32, i32), (i32, i32))> {
+    // Con muchos objetivos no puede ser más alto que la pantalla: lo que no cabe se desplaza.
     let tamano_en = |monitor: &Monitor| {
-        (
-            (medidas.0 * monitor.escala).round() as i32,
-            (medidas.1 * monitor.escala).round() as i32,
-        )
+        let en_pixeles = |medida: f64| (medida * monitor.escala).round() as i32;
+        let maximo = monitor.libre.alto - 2 * en_pixeles(MARGEN);
+        (en_pixeles(medidas.0), en_pixeles(medidas.1).min(maximo))
     };
     let conectado = |id: &str| monitores.iter().find(|monitor| monitor.id == id);
     let principal = monitores
@@ -229,6 +252,16 @@ mod pruebas {
             en(Cuadro::AbajoDerecha, "B"),
             Some(((3360, 438), (560, 432)))
         );
+    }
+
+    #[test]
+    fn nunca_es_mas_alto_que_la_pantalla() {
+        let en = |monitor| {
+            let arriba = lugar(Cuadro::ArribaIzquierda, monitor, None);
+            sitio(&arriba, false, &dos(), (280.0, 5000.0))
+        };
+        assert_eq!(en("A"), Some(((40, 40), (280, 870))));
+        assert_eq!(en("B"), Some(((2080, 80), (560, 790))));
     }
 
     #[test]

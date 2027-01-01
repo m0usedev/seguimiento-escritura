@@ -10,6 +10,8 @@ const textos = TEXTOS.sesion;
 export interface Marcador {
   estado: string;
   tiempo: string;
+  /** Lo trabajado sin más, aunque se haya pasado la meta. */
+  trabajado: string;
   /** De 0 a 1: la parte hecha de la meta que manda. */
   progreso: number | null;
   /** Lo que falta para cada meta. Vacío si no hay meta. */
@@ -26,6 +28,7 @@ export function marcadorDe(sesion: Signal<VistaSesion>): Signal<Marcador> {
     return {
       estado: textoDeEstado(vista),
       tiempo: tiempoConExtra(segundos, vista.meta_minutos),
+      trabajado: duracion(segundos),
       progreso: progresoDe(vista, segundos),
       faltaTiempo:
         vista.meta_minutos === null ? '' : falta(vista.meta_minutos * 60 - segundos, duracion),

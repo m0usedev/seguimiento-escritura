@@ -1,0 +1,72 @@
+@if (editando()) {
+  <app-elegir-objetivos />
+} @else {
+  <div class="barras">
+    @for (objetivo of objetivos(); track objetivo.id) {
+      <section class="objetivo">
+        <h2 class="nombre" [title]="objetivo.nombre">
+          {{ objetivo.nombre }}
+        </h2>
+        @if (objetivo.situacion.estado !== 'sin_plazo') {
+          <p class="como-va" [style.color]="colores[objetivo.situacion.estado]">
+            {{ estados[objetivo.situacion.estado] }}
+          </p>
+        }
+        <app-barra-objetivo
+          [class.tapada]="ofuscado(objetivo)"
+          [nombre]="objetivo.nombre"
+          [situacion]="objetivo.situacion"
+          [unidad]="unidad(objetivo)"
+          [color]="color(objetivo)"
+        />
+        <div
+          class="datos"
+          [class.ofuscado]="ofuscado(objetivo)"
+          [attr.aria-hidden]="ofuscado(objetivo)"
+        >
+          <p>{{ progreso(objetivo) }}</p>
+          @if (paraHoy(objetivo); as hoy) {
+            <p class="hoy">{{ hoy }}</p>
+          }
+        </div>
+        <div class="botones">
+          <button
+            type="button"
+            class="icono"
+            data-sonido="abrir"
+            [attr.aria-label]="conNombre(textos.abrir, objetivo)"
+            [title]="conNombre(textos.abrir, objetivo)"
+            (click)="abrir(objetivo)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="icono empezar"
+            data-sonido="empezar"
+            [attr.aria-label]="conNombre(textos.empezar, objetivo)"
+            [title]="conSesion() ? textos.haySesion : conNombre(textos.empezar, objetivo)"
+            [disabled]="conSesion() || peticion.ocupado()"
+            (click)="empezar(objetivo)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+          </button>
+        </div>
+      </section>
+    } @empty {
+      @if (objetivos()) {
+        <div class="objetivo vacio">
+          <p>{{ textos.vacio }}</p>
+          <button type="button" class="elegir" (click)="elegir.emit()">
+            {{ textos.elegir }}
+          </button>
+        </div>
+      }
+    }
+  </div>
+}
+@if (fallo(); as fallo) {
+  <p class="fallo" role="alert" [title]="fallo">{{ fallo }}</p>
+}

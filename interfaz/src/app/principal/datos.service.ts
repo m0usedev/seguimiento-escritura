@@ -11,7 +11,7 @@ import {
   Objetivo,
   Situacion,
   Vuelta,
-} from './objetivos/tipos';
+} from '../objetivos/tipos';
 
 /** Coincide con `Proyecto` en `crates/datos/src/proyectos.rs`. */
 export interface Proyecto {
@@ -278,6 +278,16 @@ export class DatosService {
   }
 
   // --- Objetivos ---
+
+  /** Los objetivos en los que cuenta una sesión. */
+  objetivosDeSesion(sesion: number): Promise<Objetivo[]> {
+    return invoke('objetivos_de_sesion', { sesion });
+  }
+
+  /** Empieza una sesión con lo que queda hoy de un objetivo. */
+  iniciarObjetivo(id: number): Promise<void> {
+    return invoke('iniciar_objetivo', { id });
+  }
 
   objetivos(): Promise<Objetivo[]> {
     return invoke('listar_objetivos');

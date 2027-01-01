@@ -21,7 +21,7 @@ static class P {
  static IntPtr En(int x,int y){ T t; t.x=x;t.y=y; return GetAncestor(WindowFromPoint(t),2); }
  static void Main(){ SetProcessDPIAware(); string l; Console.WriteLine("lista");
   while((l=Console.ReadLine())!=null){ var a=l.Split('|'); uint pid=uint.Parse(a[1]); IntPtr w=IntPtr.Zero, b=IntPtr.Zero; R r=new R();
-   EnumWindows((h,_)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid){ var c=new StringBuilder(99); GetClassName(h,c,99); if(c.ToString()=="tray_icon_app") b=h; R q; GetWindowRect(h,out q); if(IsWindowVisible(h)&&q.c-q.a>200&&q.c-q.a<600&&q.d-q.b<450){ w=h; r=q; } } return true; },IntPtr.Zero);
+   EnumWindows((h,_)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid){ var c=new StringBuilder(99); GetClassName(h,c,99); if(c.ToString()=="tray_icon_app") b=h; R q; GetWindowRect(h,out q); if(IsWindowVisible(h)&&q.c-q.a>200&&q.c-q.a<600&&q.d-q.b<900){ w=h; r=q; } } return true; },IntPtr.Zero);
    if(a[0]=="toca"){ int X=r.a+(r.c-r.a)*int.Parse(a[2])/100, Y=r.b+(r.d-r.b)*int.Parse(a[3])/100; if(En(X,Y)!=w){ Console.WriteLine("no se pulsa: hay otra ventana"); continue; } T o; GetCursorPos(out o); SetCursorPos(X,Y); Thread.Sleep(60); mouse_event(2,0,0,0,UIntPtr.Zero); Thread.Sleep(60); mouse_event(4,0,0,0,UIntPtr.Zero); Thread.Sleep(60); SetCursorPos(o.x,o.y); Console.WriteLine("ok"); continue; }
    if(a[0]=="tecla"){ keybd_event(byte.Parse(a[2]),0,0,UIntPtr.Zero); keybd_event(byte.Parse(a[2]),0,2,UIntPtr.Zero); Console.WriteLine("ok"); continue; }
    if(a[0]=="captura"){ using(var b2=new System.Drawing.Bitmap(420,420)) { using(var g=System.Drawing.Graphics.FromImage(b2)) g.CopyFromScreen(r.a-10,r.b-10,0,0,b2.Size); b2.Save(a[2]); } Console.WriteLine("ok"); continue; }

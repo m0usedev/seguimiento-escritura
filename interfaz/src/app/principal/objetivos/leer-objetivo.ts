@@ -1,6 +1,6 @@
 import { hoy } from '../../formato';
 import { COLOR_INICIAL, numeroOpcional } from '../formularios';
-import { FichaObjetivo, Formato, Medida, Periodo, Plazo } from './tipos';
+import { FichaObjetivo, Formato, Medida, Periodo, Plazo } from '../../objetivos/tipos';
 
 /** La ficha con la que empieza un objetivo nuevo. */
 export function fichaNueva(proyecto: number | null): FichaObjetivo {

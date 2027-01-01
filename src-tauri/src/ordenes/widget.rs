@@ -1,12 +1,44 @@
-//! Órdenes de la ventana del widget: la chincheta, mostrarlo, quitarlo, dónde aparece y avisar
-//! de que se usa.
+//! Órdenes de la ventana del widget: qué objetivos enseña, la chincheta, mostrarlo, quitarlo,
+//! dónde aparece y avisar de que se usa.
 
-use datos::widgets::Cuadro;
+use datos::objetivos::VistaObjetivo;
+use datos::widgets::{Cuadro, Elegible};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
-use crate::estado::Estado;
+use crate::estado::{ahora, Estado};
+use crate::ordenes::objetivos::avisar;
 use crate::widget;
+
+/// Los objetivos que enseña, en su orden y con cómo van hoy.
+#[tauri::command(async)]
+pub fn objetivos_del_widget(estado: State<'_, Estado>) -> Result<Vec<VistaObjetivo>, String> {
+    estado.con_base(|base| base.objetivos_de_widget(ahora()))
+}
+
+/// Los objetivos en marcha, con cuáles enseña.
+#[tauri::command(async)]
+pub fn objetivos_para_elegir(estado: State<'_, Estado>) -> Result<Vec<Elegible>, String> {
+    estado.con_base(|base| base.objetivos_para_elegir())
+}
+
+/// Elige qué objetivos enseña y en qué orden.
+#[tauri::command(async)]
+pub fn elegir_objetivos_del_widget(
+    aplicacion: AppHandle,
+    estado: State<'_, Estado>,
+    objetivos: Vec<i64>,
+) -> Result<(), String> {
+    estado.con_base(|base| base.elegir_objetivos_del_widget(&objetivos))?;
+    avisar(&aplicacion);
+    Ok(())
+}
+
+/// La página dice cuánto ocupa de alto, para que su ventana mida lo mismo.
+#[tauri::command(async)]
+pub fn medir_widget(aplicacion: AppHandle, alto: f64) -> Result<(), String> {
+    widget::medir(&aplicacion, alto)
+}
 
 /// Si el widget está siempre por encima de las demás ventanas.
 #[tauri::command(async)]

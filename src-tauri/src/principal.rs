@@ -12,6 +12,7 @@ use tauri::{
 use crate::estado::Estado;
 use crate::sesion_en_marcha::Encargo;
 use crate::textos;
+use crate::widget::MOTOR;
 
 /// Nombre interno de la ventana. Los permisos de `capabilities/principal.json` lo usan.
 const NOMBRE: &str = "principal";
@@ -70,6 +71,7 @@ pub fn abrir(aplicacion: &AppHandle) {
         let (ancho, alto) = tamano_inicial(&aplicacion);
         let resultado = WebviewWindowBuilder::new(&aplicacion, NOMBRE, pagina)
             .title(textos::APLICACION)
+            .additional_browser_args(MOTOR)
             .inner_size(ancho, alto)
             .min_inner_size(ANCHO_MINIMO, ALTO_MINIMO)
             .center()

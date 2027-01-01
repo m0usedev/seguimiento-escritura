@@ -53,6 +53,7 @@
           (elegidoChange)="pedido.set($event)"
           (cambio)="refrescar()"
           (ir)="irA($event)"
+          (leidoYa)="calendarioLeido.set(true)"
         />
       </div>
     </aside>
@@ -189,6 +190,18 @@
             }
 
             <div class="acciones">
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="sm"
+                data-sonido="empezar"
+                [title]="ayudaEmpezar(objetivo)"
+                [disabled]="conSesion() || !conProyecto(objetivo) || peticion.ocupado()"
+                (click)="empezar(objetivo.id)"
+              >
+                {{ textos.empezar }}
+              </button>
               <button
                 type="button"
                 hlmBtn

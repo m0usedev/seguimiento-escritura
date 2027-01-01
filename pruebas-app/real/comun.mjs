@@ -159,7 +159,14 @@ const medir = (sit, seg) =>
       ),
     );
   });
-/* Deja la base de desarrollo sin sesión abierta y devuelve proyecto y aplicación de prueba */
+/** Pone el widget en la vista con ese nombre, «Sesión» si no se dice. En la principal no hace nada. */
+export const verVista = async (c, nombre = 'Sesión') => {
+  await c.ev(
+    `void [...document.querySelectorAll('app-widget nav button')].find(b=>b.textContent.includes('${nombre}'))?.click()`,
+  );
+  await dormir(500);
+};
+/* Deja la base de desarrollo sin sesión abierta y el widget en la vista de la sesión, y devuelve proyecto y aplicación de prueba */
 async function limpia(c) {
   let v = await ordena(c, 'consultar_sesion');
   if (v.situacion === 'interrumpida' || (v.situacion === 'resumen' && v.fin_editable))
@@ -168,6 +175,8 @@ async function limpia(c) {
   await ordena(c, 'cerrar_resumen', {
     cierre: { nota: '', etiquetas: [], total: null, campos: [] },
   });
+  await dormir(200);
+  await verVista(c);
   let apps = await ordena(c, 'listar_aplicaciones');
   let h = apps.find((a) => a.ejecutable.toLowerCase() === 'hoja.exe');
   if (!h) {

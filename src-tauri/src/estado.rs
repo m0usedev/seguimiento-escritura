@@ -34,6 +34,8 @@ const GUARDAR_WEBS: &str = "guardar_webs";
 pub enum Edicion {
     Plantilla(i64),
     Proyecto(i64),
+    /// Para verlo: se abre en su tarjeta.
+    Objetivo(i64),
 }
 
 /// Estado común de la aplicación. Tauri guarda uno solo y lo presta a quien lo pide.

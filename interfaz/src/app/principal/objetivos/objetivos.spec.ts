@@ -9,9 +9,10 @@ import { SonidoService } from '../../sonido.service';
 import { BorradoService } from '../borrado.service';
 import { simularGlobos } from '../comun/globos.falso';
 import { Campo, DatosService } from '../datos.service';
+import { EdicionService } from '../edicion.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { Objetivos } from './objetivos';
-import { DiaDeObjetivo, FichaObjetivo, Objetivo, Situacion, Vuelta } from './tipos';
+import { DiaDeObjetivo, FichaObjetivo, Objetivo, Situacion, Vuelta } from '../../objetivos/tipos';
 
 describe('Objetivos', () => {
   const HOY = hoy();
@@ -70,6 +71,8 @@ describe('Objetivos', () => {
     situacion,
     anteriores: [],
     en_la_sesion: true,
+    color_proyecto: null,
+    nombre_campo: null,
   };
   const agotado: Objetivo = {
     ...diario,
@@ -216,7 +219,7 @@ describe('Objetivos', () => {
     expect(texto()).toContain('Hoy te quedan 380 palabras.');
     expect(texto()).toContain('Archivados (1)');
     const barra = elemento().querySelector('[role=progressbar]')!;
-    expect(barra.getAttribute('aria-valuetext')).toBe('120 de 500 palabras · 24 %');
+    expect(barra.getAttribute('aria-valuetext')).toBe('120 de 500 palabras · 24\u00a0%');
   });
 
   it('avanza sola cada vez que se guarda lo escrito', async () => {
@@ -629,5 +632,47 @@ describe('Objetivos', () => {
   it('lo borra con la opción de deshacerlo', async () => {
     await pulsar('Borrar');
     expect(borrado.borrar).toHaveBeenCalledWith('objetivo', 1, expect.any(Function));
+  });
+
+  it('empieza con lo que queda hoy, si no hay sesión y se sabe el proyecto', async () => {
+    const empezar = () =>
+      [...elemento().querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Empezar')!;
+    await pulsar('Empezar');
+    expect(datos.iniciarObjetivo).toHaveBeenCalledWith(1);
+
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
+    await esperar();
+    expect(empezar().disabled).toBe(true);
+
+    sesion.set(SIN_SESION);
+    datos.objetivos.mockResolvedValue([{ ...diario, proyecto: null }]);
+    guardado();
+    await esperar();
+    expect(empezar().disabled).toBe(true);
+    expect(empezar().title).toContain('Elige antes un proyecto');
+  });
+
+  it('recién abierto, espera al calendario para bajar al objetivo pedido', async () => {
+    let llegar!: (meses: []) => void;
+    datos.calendarioDeTodos.mockReturnValue(new Promise((seguir) => (llegar = seguir)));
+    bajar.mockClear();
+    TestBed.inject(EdicionService).pedida.set({ tipo: 'objetivo', id: 2 });
+    pantalla.destroy();
+    pantalla = TestBed.createComponent(Objetivos);
+    document.body.append(elemento());
+    await esperar();
+    expect(bajar).not.toHaveBeenCalled();
+    llegar([]);
+    await esperar();
+    expect(bajar).toHaveBeenCalledOnce();
+    expect(document.activeElement?.getAttribute('data-tarjeta')).toBe('2');
+  });
+
+  it('baja hasta el que se ha pedido en un widget', async () => {
+    const edicion = TestBed.inject(EdicionService);
+    edicion.pedida.set({ tipo: 'objetivo', id: 2 });
+    await esperar();
+    expect(edicion.pedida()).toBeNull();
+    expect(document.activeElement!.getAttribute('data-tarjeta')).toBe('2');
   });
 });

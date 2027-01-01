@@ -5,7 +5,8 @@ import { VENTANA, cargarEstilosPrincipal, prepararVentana } from './ventana';
 import { Widget } from './widget/widget';
 
 /**
- * Componente raíz. Las dos ventanas cargan la misma página (ver `VENTANA`). `@defer` deja la ventana principal en un archivo aparte que el widget no carga.
+ * Componente raíz. Las dos ventanas cargan la misma página (ver `VENTANA`). `@defer` deja la
+ * principal en un archivo aparte, que el widget no carga.
  */
 @Component({
   selector: 'app-root',

@@ -2,7 +2,7 @@
 
 Versión del 25 de diciembre de 2026.
 
-Aplicación de escritorio para Windows, local y para un solo usuario, que mide cuánto se escribe y cuánto tiempo se dedica a ello. Tiene cuatro piezas: sesiones de trabajo cronometradas, objetivos con barra de progreso, un panel con calendarios y gráficas, y widgets fijos en el escritorio. Los datos se guardan en SQLite y se exportan a Excel. Se construye pensando en llevarla más adelante a Mac y Linux.
+Aplicación de escritorio para Windows, local y para un solo usuario, que mide cuánto se escribe y cuánto tiempo se dedica a ello. Tiene cuatro piezas: sesiones de trabajo cronometradas, objetivos con barra de progreso, un panel con calendarios y gráficas, y un widget fijo en el escritorio. Los datos se guardan en SQLite y se exportan a Excel. Se construye pensando en llevarla más adelante a Mac y Linux.
 
 ## Decisiones principales
 
@@ -12,7 +12,7 @@ Estas decisiones marcan el resto del documento.
 | --- | --- |
 | Cómo se cuentan las palabras | Solo por teclado, en las aplicaciones elegidas y cuando tienen el foco. Si no se elige ninguna, cuenta lo que se escriba en cualquier programa |
 | Salir de la aplicación de escritura | Pausa la sesión por defecto |
-| Escribir sin sesión activa | No se registra nada, aunque la aplicación o un widget estén abiertos |
+| Escribir sin sesión activa | No se registra nada, aunque la aplicación o el widget estén abiertos |
 | Sesiones que cruzan la medianoche | Aparecen en los dos días. En los objetivos cuentan para el día en que empezaron, y se pueden marcar para que cuenten también en el siguiente |
 | Color del calendario | Configurable: palabras, tiempo u otra medida, sola o combinada, con tantos calendarios como se quiera |
 | Tecnología | Tauri 2, con núcleo en Rust e interfaz en Angular, por su bajo consumo |
@@ -108,11 +108,11 @@ Se elige en cada plantilla o al empezar:
 
 Al volver, la sesión se reanuda sola. También se puede configurar para que espere a un clic. Una pausa hecha a mano nunca se reanuda sola.
 
-Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Usar los widgets o la propia aplicación sí lo es, con el mismo margen. Bloquear el equipo también, y sin margen.
+Cambiar entre dos aplicaciones de escritura, como de Obsidian a Word, no es una salida. Usar el widget o la propia aplicación sí lo es, con el mismo margen. Bloquear el equipo también, y sin margen.
 
 - **Al empezar:** si se inicia sin estar en una aplicación de la sesión, pasado el margen se pausa hasta entrar en ella. Esa espera no es una salida, pero se apunta en qué programa se pasa.
 - **Aplicaciones de apoyo:** entrar en una no pausa, y reanuda una pausa por salida.
-- **La propia aplicación:** estar en la ventana principal o en un widget pausa, pasado el margen, y al volver se reanuda. Tras pulsar «Iniciar» o «Reanudar», la sesión arranca al entrar en una de sus aplicaciones, sin otro clic, aunque esté configurada para esperar a uno.
+- **La propia aplicación:** estar en la ventana principal o en el widget pausa, pasado el margen, y al volver se reanuda. Tras pulsar «Iniciar» o «Reanudar», la sesión arranca al entrar en una de sus aplicaciones, sin otro clic, aunque esté configurada para esperar a uno.
 
 ### Qué se registra
 
@@ -440,36 +440,64 @@ Van en el resumen y en el detalle del historial:
 - **Línea de tiempo:** una barra desde que empezó la sesión hasta que terminó, dividida en bloques en orden. El ancho de cada uno es lo que duró. Un color para el tiempo escribiendo y uno por cada programa usado en pausa.
 - **Reparto:** barras con la parte de toda la sesión que se ha llevado cada programa.
 
-## Widgets de escritorio
+## Widget de escritorio
 
-Los widgets son ventanas pequeñas y sin marco de la propia aplicación, colocadas sobre el escritorio. No usan el panel de widgets de Windows 11, porque ese panel [solo aparece al abrirlo](https://learn.microsoft.com/windows/apps/design/widgets) y aquí la barra debe estar siempre visible.
+El widget es una ventana pequeña y sin marco de la propia aplicación, colocada sobre el escritorio. No usa el panel de widgets de Windows 11, porque ese panel [solo aparece al abrirlo](https://learn.microsoft.com/windows/apps/design/widgets) y aquí la barra debe estar siempre visible.
 
-| Widget | Qué muestra | Qué permite hacer |
+Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
+
+| Vista | Qué muestra | Qué permite hacer |
 | --- | --- | --- |
-| Objetivos | Una o varias barras de progreso, a elegir, con la cuota de hoy y el estado si tienen plazo | Abrir el objetivo en la aplicación o empezar una sesión con la cuota |
-| Sesión | Tiempo, palabras y metas de la sesión abierta | Iniciar desde plantilla, pausar, reanudar y finalizar |
-| Calendario | Uno o varios de los calendarios configurados | Abrir ese día en el panel |
+| Objetivos | Las barras que se elijan, con la cuota de hoy y el estado si tienen plazo | Abrir el objetivo en la aplicación, empezar una sesión con lo que queda para hoy, y elegir y ordenar las barras |
+| Sesión | Tiempo, palabras y metas de la sesión abierta, o el proyecto y la plantilla de la próxima | Iniciar desde plantilla, pausar, reanudar y finalizar |
 
-- Se pueden poner varios a la vez, cada uno con su configuración.
-- Un widget está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
-- Un clic en el icono junto al reloj trae el widget delante o, si está quitado, abre la ventana principal. El menú sale con el botón derecho, y desde él se muestra u oculta el widget.
+**Qué vista se ve**
+
+- Se abre en Objetivos. Si hay una sesión a medias, en Sesión, para continuarla o finalizarla.
+- Pasa sola a Sesión al empezar una, desde donde sea, y cuando se para al cumplir la meta.
+- Vuelve sola a Objetivos al guardar y cerrar el resumen.
+- El resto del tiempo manda la pestaña. Cambiar de vista no pausa la sesión ni la reanuda: estar en el widget sigue siendo una salida, con el margen de siempre.
+- Con una sesión abierta, su pestaña enseña el tiempo y si cuenta o está en pausa. Con los datos ofuscados, el tiempo no sale.
+- Un hito que llega mirando los objetivos suena igual y mueve la pestaña, sin cambiar de vista.
+
+**Los objetivos del widget**
+
+- Se elige cuáles se ven y en qué orden, arrastrándolos o con las flechas del teclado. Se hace con el lápiz del widget o en los ajustes, y se guarda al momento.
+- Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
+- Un calendario pequeño será otro elemento de esta vista, que se pone, se quita y se ordena con las barras (`v0.4.1`).
+
+**La ventana**
+
+- Está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
+- Un clic en el icono junto al reloj trae delante el widget; si está quitado, abre la ventana principal. El menú sale con el botón derecho, y desde él o desde la ventana principal se muestra y se oculta.
 - Un botón de silencio, en el widget y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
-- Un botón ✕ lo quita sin cerrar la aplicación ni parar la sesión. Vuelve desde el menú del icono junto al reloj o al abrir de nuevo la aplicación. La ventana principal también tiene un botón para mostrarlo, que lo pone delante, y para ocultarlo.
+- Un botón ✕ lo quita, sin cerrar la aplicación ni parar la sesión. Vuelve con «Mostrar widget» o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
-- Se arrastran con el ratón. En los ajustes se pueden bloquear para no moverlos sin querer; los botones siguen funcionando.
-- Su tamaño se cambia solo con el zoom, no estirando los bordes. El de objetivos crece además con las barras que tenga.
-- **Dónde aparecen:** se elige en los ajustes sobre un dibujo de los monitores, colocados como en Windows, con nueve cuadros en cada uno: esquinas, bordes y centro. Al elegir uno, el widget va allí en el momento.
-- **Al arrastrarlos,** se quedan donde se sueltan hasta que se vuelve a abrir la aplicación o se elige un cuadro. Entonces aparecen en el cuadro. Con «Donde lo dejé» vuelven siempre al último sitio.
-- Si el monitor elegido no está conectado, pasan al principal, y vuelven al conectarlo.
-- La opacidad va del 40 al 100 %. Se puede elegir otra distinta para cuando el ratón está encima, por ejemplo 50 % normalmente y 100 % al pasarlo. De fábrica no cambia.
-- El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para los widgets y para la ventana principal. El zoom de la que tenga el foco cambia también con Ctrl y +, − o 0.
+- Se arrastra con el ratón desde cualquier parte que no sea un botón, también desde las barras. Un candado, siempre en la cabecera, lo bloquea para no moverlo sin querer y lo desbloquea; también se cambia en los ajustes. Bloqueado, los botones siguen funcionando.
+- Su tamaño se cambia solo con el zoom, no estirando los bordes. El alto es el de la vista que enseña y, si no cabe en la pantalla, se desplaza por dentro. Al crecer no se separa de su cuadro.
+- **Dónde aparece:** se elige en los ajustes sobre un dibujo de los monitores, colocados como en Windows, con nueve cuadros en cada uno: esquinas, bordes y centro. Al elegir uno, va allí en el momento.
+- **Al arrastrarlo,** se queda donde se suelta hasta que se vuelve a abrir la aplicación o se elige un cuadro. Entonces aparece en el cuadro. Con «Donde lo dejé» vuelve siempre al último sitio.
+- Si el monitor elegido no está conectado, pasa al principal, y vuelve al conectarlo.
+- La opacidad va del 40 al 100 %. Se puede elegir otra distinta para cuando el ratón está encima o hay una lista abierta, por ejemplo 50 % normalmente y 100 % al pasarlo. De fábrica no cambia.
+- El tema puede ser claro, oscuro o el de Windows, y el zoom va del 80 al 150 %. Los dos se eligen por separado para el widget y para la ventana principal. El zoom de la que tenga el foco cambia también con Ctrl y +, − o 0.
 - Un botón abre la ventana principal por su primer apartado. Sin una sesión abierta, otros dos van a editar el proyecto y la plantilla elegidos, en la tarjeta del proyecto. La barra de la aplicación tiene los mismos, con un lápiz junto a cada desplegable. La plantilla y el proyecto de la próxima sesión se eligen en desplegables. Durante una sesión el proyecto no se cambia; se puede corregir después, desde el historial.
-- Siguen funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema.
+- Sigue funcionando con la ventana principal cerrada: la aplicación queda en la bandeja del sistema.
 - **Arranque con Windows:** una opción en los ajustes, apagada de fábrica, abre la aplicación al iniciar sesión en Windows. Aparecen el widget y el icono junto al reloj, sin la ventana principal. Lo guarda Windows en el registro del usuario, y al desinstalar se quita. Si se desactiva desde el Administrador de tareas, los ajustes lo enseñan apagado.
-- Todo lo que hace un widget se puede hacer también desde la aplicación.
+- Todo lo que hace el widget se puede hacer también desde la aplicación.
 
-Tener la aplicación en segundo plano o un widget visible no registra nada. Solo se cuenta desde que se inicia una sesión hasta que se pausa o finaliza.
+**Empezar con un objetivo.** El botón está en cada barra del widget y en la tarjeta del objetivo. Con una sesión abierta, está desactivado. El proyecto y la plantilla del objetivo quedan elegidos para la próxima sesión.
+
+| El objetivo mide | La sesión empieza con |
+| --- | --- |
+| Palabras | Meta de palabras: lo que queda de la cuota de hoy |
+| Tiempo | Meta de tiempo: lo que queda de la cuota de hoy |
+| Sesiones, días escritos o un campo propio | Sin meta. Se cierra a mano y se mide al finalizar o al guardar el campo |
+
+- Si el plazo no va por días, se usa lo que toca por sesión. Sin plazo, con la cuota hecha o en un día sin escritura, empieza sin meta.
+- El proyecto es el del objetivo o, si no tiene, el elegido. Las demás opciones salen de la plantilla del objetivo o, sin ella, de las normales. Si el objetivo filtra por etiqueta o por aplicación, se añaden, para que la sesión cuente en él.
+
+Tener la aplicación en segundo plano o el widget visible no registra nada. Solo se cuenta desde que se inicia una sesión hasta que se pausa o finaliza.
 
 ## Datos: modelo SQLite
 
@@ -548,7 +576,7 @@ flowchart LR
     Q[Consultas e informes]
   end
   N <--> P[Panel en Angular]
-  N <--> W[Widgets en Angular]
+  N <--> W[Widget en Angular]
   N --> X[Excel .xlsx]
   N <--> D[(SQLite local)]
 ```
@@ -577,11 +605,12 @@ Estos límites son una guía, no un tope: hay que tener presente la optimizació
 | Situación | Memoria | CPU |
 | --- | --- | --- |
 | En la bandeja, sin ventanas ni sesión | Menos de 20 MB | 0 % |
-| Sesión activa con widgets visibles | Menos de 120 MB | Menos del 1 % |
+| Sesión activa con el widget visible | Menos de 120 MB | Menos del 1 % |
 | Panel abierto | Menos de 300 MB | Menos del 1 % en reposo |
 
 - **Memoria** es el espacio de trabajo privado, la cifra del Administrador de tareas. No repite lo que los procesos comparten, así que se puede sumar.
 - **CPU** es el porcentaje sobre todo el equipo. «0 %» quiere decir menos de 0,1 %.
+- **Medido en la v0.4.0**, con una sesión activa: 70 MB mirando la sesión y 74 mirando los objetivos. La CPU no pasa del 0,1 %. Antes de compartir proceso, en reposo, gastaba 101 MB.
 - El widget gasta más cuantos más píxeles pinta: con el zoom al 150 % o con la pantalla de Windows a una escala alta se pasa unos megas. Se admite.
 - La fila «Panel abierto» se comprueba a partir de la fase 4, que es cuando existe el panel.
 
@@ -589,7 +618,8 @@ Para cumplirlos:
 
 - **Nada pregunta en bucle.** El teclado y el foco llegan por avisos del sistema, y fuera de sesión están desconectados.
 - **Cerrar el panel lo destruye**, no lo esconde. Su memoria se libera y al reabrirlo tarda un instante más.
-- **Los widgets comparten proceso** y no cargan ni el panel ni la librería de gráficas. Solo se redibujan cuando cambia un dato, como mucho una vez por segundo.
+- **Todas las ventanas comparten proceso y dibujan sin la tarjeta gráfica.** Se le pide al motor web con los mismos argumentos en todas (`MOTOR`, en `widget.rs`). Las animaciones van igual de fluidas.
+- **El widget** no carga ni el panel ni la librería de gráficas. Solo se redibuja cuando cambia un dato, como mucho una vez por segundo.
 - **Las palabras se acumulan en memoria** y se guardan juntas cada 10 segundos, y siempre al pausar o finalizar.
 - **Los cálculos se hacen en SQLite**, que devuelve a la interfaz solo el resultado.
 
@@ -600,7 +630,7 @@ El widget es la pieza crítica, porque está visible todo el día. Si en la fase
 - **`nucleo` (Rust):** las reglas de conteo, sesiones, objetivos y calendarios. Sin nada de Tauri ni de Windows, y con pruebas que sirven de ejemplo.
 - **`sistema` (Rust):** lo que cambia según el sistema operativo: teclado y foco. Portar la aplicación es escribir otra versión de esta carpeta.
 - **`datos` (Rust):** SQLite, migraciones, consultas y Excel.
-- **`interfaz` (Angular):** el panel y los widgets.
+- **`interfaz` (Angular):** el panel y el widget.
 
 El Rust se escribe sencillo y con comentarios, aunque quede algo más largo. Cada fase termina con una explicación corta en `docs/`: qué hace cada archivo nuevo, por qué se ha hecho así, qué conceptos de Rust aparecen y cómo seguir un dato desde la tecla hasta la gráfica.
 
@@ -629,7 +659,7 @@ Wayland es una limitación del sistema que afecta igual a cualquier tecnología.
 
 ### Dónde desarrollar
 
-Lo más cómodo es hacerlo en Windows, con Claude Code instalado en Windows y no dentro de WSL, porque el teclado, el foco, los widgets y el consumo solo se pueden probar allí. En Linux se puede avanzar con el núcleo, los datos y la interfaz, simulando las pulsaciones.
+Lo más cómodo es hacerlo en Windows, con Claude Code instalado en Windows y no dentro de WSL, porque el teclado, el foco, el widget y el consumo solo se pueden probar allí. En Linux se puede avanzar con el núcleo, los datos y la interfaz, simulando las pulsaciones.
 
 En Windows hacen falta Git, GitHub CLI, Node.js, Rust y las [herramientas de compilación de C++ de Microsoft](https://v2.tauri.app/start/prerequisites), con la opción «Desarrollo para el escritorio con C++».
 
@@ -654,7 +684,7 @@ seguimiento-escritura/
   README.md             qué es y cómo se arranca
   CHANGELOG.md          qué trae cada versión
   docs/                 requisitos.md, las demos de diseño y la explicación de cada fase
-  interfaz/             Angular: panel y widgets
+  interfaz/             Angular: panel y widget
   src-tauri/            ventanas, bandeja y configuración del instalador
   crates/
     nucleo/             reglas de conteo, sesiones y objetivos
@@ -689,7 +719,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
-| Entregas de la fase 3 | `v0.3.5`, `v0.3.6` y `v0.4.0` |
+| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0` y `v0.4.1` |
 
 ### Cómo se publica una versión
 
@@ -723,23 +753,22 @@ Estas propuestas no estaban en la idea original. Se pueden quitar sin afectar al
 - **Valoración de la sesión:** nota de energía o ánimo del 1 al 5, para cruzarla con el ritmo.
 - **Comparativas y récords:** esta semana frente a la anterior, mejor día y sesión más larga.
 - **Resumen semanal:** una notificación el domingo con lo escrito y lo que falta.
-- **Notificaciones de logros:** un aviso en un lado de la pantalla, como el logro de un juego, al cumplirse un hito o cualquiera de las metas, también la que no es la principal. Tiene que admitir las metas que se añadan en el futuro. Se activan y se configuran en la plantilla de la sesión.
-- **Papelitos fuera del widget:** que el premio salga del recuadro. Un widget no puede dibujar fuera de su ventana, así que necesita otra transparente encima, que deje pasar los clics. Es la misma pieza que las notificaciones de logros y conviene hacerlas juntas. Antes hace falta una prueba técnica: con otra ventana web se pasaría del límite de memoria, así que habría que dibujarla desde Rust.
+- **Papelitos fuera del widget:** que el premio salga del recuadro. Un widget no puede dibujar fuera de su ventana, así que necesita otra transparente encima, que deje pasar los clics. Antes hace falta una prueba técnica: con otra ventana web se pasaría del límite de memoria, así que habría que dibujarla desde Rust.
 - **Hitos:** metas intermedias dentro de un objetivo, cada una con su plazo, como «primer acto, 30.000 palabras, antes de marzo».
 
 ## Plan por fases para Claude Code
 
-Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cumplir su condición. La fase 0 va primero porque los widgets y la lectura del teclado en Windows son los mayores riesgos técnicos.
+Cada fase deja algo que ya se puede usar y no se empieza la siguiente hasta cumplir su condición. La fase 0 va primero porque el widget y la lectura del teclado en Windows son los mayores riesgos técnicos.
 
 | Fase | Qué se construye | Terminada cuando |
 | --- | --- | --- |
 | 0. Prueba técnica | Una ventana sin marco pegada al escritorio que cuenta las palabras tecleadas en Obsidian, y el primer instalador | El número sube al escribir en Obsidian y no al escribir en WhatsApp; la ventana sigue visible tras Win + D; el antivirus no la bloquea; el consumo medido está dentro de los límites; se instala y se desinstala con el .exe |
 | 1. Conteo y datos | Proyectos, aplicaciones, conteo por teclado, base de datos y copias | Escribir 1.000 palabras, borrar 2 y escribir 2 da 1.002 escritas y 1.000 de avance. Sin sesión activa no se guarda nada |
 | 2. Sesiones | Plantillas, cronómetro, pausas, salidas, alarmas, tiempo extra y recuperación | Salir a otro programa pausa y volver reanuda. Si se mata el proceso a mitad de sesión, se puede continuar o finalizar sin perder más de 10 segundos |
-| 3. Objetivos y widgets | Barras de progreso, plazos, plan y estados, widgets de objetivos y de sesión con su posición en pantalla, webs del navegador, bandeja y arranque con Windows | Los widgets aparecen al reiniciar en la posición elegida. Con la opción de webs apagada no se guarda ninguna. Los ejemplos del plan y de la sesión de 23:30 a 00:30 dan las cifras de este documento |
+| 3. Objetivos y widget | Barras de progreso, plazos, plan y estados, widget con los objetivos y la sesión y su posición en pantalla, webs del navegador, bandeja y arranque con Windows | El widget aparece al reiniciar en la posición elegida. Con la opción de webs apagada no se guarda ninguna. Los ejemplos del plan y de la sesión de 23:30 a 00:30 dan las cifras de este documento |
 | 4. Panel | Varios calendarios configurables, selección de días, filtros y gráficas | Las gráficas cuadran con las sesiones para los mismos filtros, y un calendario de palabras y otro de tiempo conviven con los mismos datos |
 | 5. Excel | Datos completos e informes a medida | El archivo abre en Excel sin avisos y sus totales coinciden con el panel |
-| 6. Remates | Ideas recomendadas, widget de calendario e instalador | Se instala y actualiza en un Windows limpio conservando los datos |
+| 6. Remates | Ideas recomendadas e instalador | Se instala y actualiza en un Windows limpio conservando los datos |
 | 7. Muestrario | Con la aplicación acabada, una página con sus paletas de colores, todos sus elementos y todos sus sonidos, para revisarlos y cambiarlos | Cada color y cada sonido se ha revisado, y lo elegido está en la aplicación y en `DESIGN.md` |
 
 ### El muestrario (fase 7)
@@ -752,21 +781,50 @@ Una página HTML aparte, que no va dentro de la aplicación y sale de su mismo c
 
 Con lo elegido se hace una versión nueva.
 
-La fase 3 se hace en tres entregas. Cada una tiene su rama, su instalador y su visto bueno:
+La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su visto bueno:
 
 | Entrega | Qué trae |
 | --- | --- |
 | `v0.3.5` | Posición del widget, arranque con Windows y webs del navegador |
 | `v0.3.6` | Objetivos: barras, plazos, plan, estados, días libres, calendario de todos y sesiones que cruzan la medianoche |
-| `v0.4.0` | Widget de objetivos, empezar una sesión con la cuota y premio al cumplir un objetivo. Cada objetivo puede llevar un logro, que salta al cumplirse para que se sepa que se ha alcanzado |
+| `v0.4.0` | El widget con dos vistas, objetivos y sesión; empezar una sesión con lo que toca hoy y lo que falta hoy en el resumen |
+| `v0.4.1` | Calendario pequeño en la vista de objetivos del widget |
+| `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan. Cierra la fase 3 |
+
+**Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
+
+- Última publicada: `v0.3.6`. Cerrándose: `v0.4.0`, en la rama `fase-3-widgets-de-objetivos`. El usuario la probó y dio el visto bueno el 1 de enero. La versión ya está puesta en los archivos.
+- Falta para publicarla, por orden. Lo que es `git push` lo hace el usuario, porque está denegado a Claude:
+  1. El usuario sube la rama: `git push -u origin fase-3-widgets-de-objetivos`.
+  2. Pull request, e integrarla en `main` cuando GitHub Actions termine bien.
+  3. Crear la etiqueta `v0.4.0` en `main`. La sube el usuario: `git push origin v0.4.0`.
+  4. Comprobar el borrador que deja GitHub Actions, publicarlo y borrar la rama.
+- Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario lo probó a mano y va bien.
+- Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`. Lo decidido está justo debajo.
+- Qué leer: para cerrar la `v0.4.0`, «Git, GitHub y versiones» en `CLAUDE.md` y `CHANGELOG.md`. Para la `v0.4.1`, además, este documento entero, `DESIGN.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 
 Decidido para la `v0.4.0`:
 
-- **Widget de objetivos:** en cada uno se elige qué barras enseña. Puede haber varios a la vez, cada uno en su sitio; si dos coinciden en el mismo cuadro del monitor, se apilan.
-- **Mostrar y ocultar:** el botón de la ventana principal y el menú del icono actúan sobre todos los widgets. La ✕, solo sobre el suyo.
-- **Datos ofuscados:** tapan también las barras de los objetivos en los que cuenta la sesión.
-- **En el resumen de la sesión:** lo que falta hoy en sus objetivos, como «Quedan 120 para hoy».
+- **El widget con dos vistas y empezar con un objetivo:** como se cuenta en «Widget de escritorio». Se probó antes con un widget aparte para los objetivos, y se descartó.
+- **Datos ofuscados:** tapan también las barras y las cifras de los objetivos en los que cuenta la sesión. El estado y los botones siguen igual.
+- **En el resumen de la sesión:** una línea por cada objetivo en el que cuenta, como «Novela: quedan 120 palabras para hoy» o «Novela: cuota de hoy hecha». Sin cuota, nada.
+- **Al cumplir un objetivo**, su barra pasa al color de premio. No salta nada hasta la `v0.4.2`.
 - **Para otra fase:** la racha (6) y el sello (4).
+
+Decidido para la `v0.4.1`, el calendario:
+
+- **Un elemento más de la vista Objetivos:** se pone, se quita y se ordena como una barra, desde el lápiz o los ajustes.
+- Qué enseña cada día y qué pasa al pulsarlo se decide en su plan.
+
+Decidido para la `v0.4.2`, los logros:
+
+- **Qué son:** un elemento independiente, como el logro de un juego, que aparece y desaparece en un lado de la pantalla. Sin papelitos y con sonido opcional. Se va solo, o antes si se pulsa.
+- **Cuándo saltan:** con los hitos, las metas de los objetivos y las metas de la sesión que no marcan su fin.
+- **Meta principal «ninguna»:** se podrán poner palabras y tiempo sin que ninguna dé la sesión por cumplida. Entonces saltan los dos logros.
+- **El widget** sigue celebrando la meta principal como ahora. Los hitos pasan al logro.
+- **Se configuran** en cada plantilla o sesión a mano: si salen y si suenan. En los ajustes, cuánto duran en la pantalla.
+- **Se desactivan en dos sitios.** En los ajustes, para todas las sesiones, por encima de lo que diga la plantilla. En la vista Sesión del widget y en la barra de la ventana principal, con un botón que vale solo para la sesión abierta, también si se interrumpe y se continúa. No cambia ni la plantilla ni los ajustes.
+- **Se guardan siempre**, aunque estén desactivados, y se ven en la sesión finalizada, en el objetivo y en el día.
 - **Al cerrar la fase:** `docs/fase-3.md` y todas las pruebas de `pruebas-app`.
 
 ### Cómo empezar
@@ -1110,7 +1168,7 @@ CREATE TABLE exportacion (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE ajuste (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 
--- Dónde aparece cada widget
+-- Dónde aparece el widget. Solo hay una fila, la 1
 CREATE TABLE widget (
   id INTEGER PRIMARY KEY,
   tipo TEXT NOT NULL CHECK (tipo IN ('sesion', 'objetivos', 'calendario')),
@@ -1121,8 +1179,18 @@ CREATE TABLE widget (
   monitor TEXT,                  -- el elegido. Vacío: el principal
   ultimo_monitor TEXT,           -- dónde se dejó, en píxeles desde su esquina
   ultimo_x INTEGER,
-  ultimo_y INTEGER
+  ultimo_y INTEGER,
+  fijado INTEGER NOT NULL DEFAULT 0 CHECK (fijado IN (0, 1)) -- la chincheta
 );
+
+-- Qué objetivos enseña y en qué orden
+CREATE TABLE widget_objetivo (
+  widget_id INTEGER NOT NULL REFERENCES widget(id) ON DELETE CASCADE,
+  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (widget_id, objetivo_id)
+);
+CREATE INDEX i_widget_objetivo ON widget_objetivo (objetivo_id);
 
 -- Las palabras que cuentan. Los totales se suman con esta vista, nunca con la tabla
 CREATE VIEW v_registro AS
