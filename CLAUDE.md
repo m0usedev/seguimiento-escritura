@@ -24,6 +24,16 @@ en el mismo cambio.
 - Las pruebas en la aplicación real me quitan el teclado y el ratón. Con cada cambio lanza solo
   las de lo que has tocado, y avísame antes. Todas juntas, solo al terminar una fase completa.
   Las que no abren ventanas (Rust, Angular y estilo) se pasan siempre.
+- **El proyecto se tiene que poder retomar sin la conversación.** Una sesión o un agente nuevos
+  trabajan solo con lo que hay en el repositorio, así que mantenlo al día sin que te lo pida:
+  - «Por dónde vamos», en `docs/requisitos.md`: qué está hecho, qué falta y en qué orden, qué ha
+    fallado o está a medias y qué espera una respuesta mía. Actualízalo cada vez que cambie el
+    paso, no solo al final, y antes de parar o de esperar a que yo pruebe algo.
+  - Lo que yo decida o corrija, en el documento que toque y en el mismo cambio. También lo que
+    se descarta, con el porqué.
+  - Lo que descubras y haga falta para trabajar (un paso previo, un fallo conocido), donde se
+    vaya a buscar: este archivo, `pruebas-app/README.md` o el documento de esa parte.
+  - El trabajo, en commits. Si algo queda a medias, dilo en «Por dónde vamos».
 - Al acabar un sprint se renueva el contexto, para gastar menos tokens. Tú no puedes lanzar esas
   órdenes: deja todo en commits y el estado en los documentos, avísame y dame el texto exacto para
   retomar. Al cerrar una entrega, `/clear` y una conversación nueva que empiece leyendo este
@@ -57,6 +67,8 @@ personales, ni claves, ni textos míos, tampoco en capturas o datos de prueba.
 3. Espera a que lo pruebe. Si algo falla, arréglalo en la misma rama.
 4. Con mi visto bueno: integra en `main`, sube el número de versión en todos los archivos
    donde aparezca, actualiza `CHANGELOG.md`, crea la etiqueta y borra la rama ya integrada.
+   La versión va en `package.json`, `interfaz/package.json`, `src-tauri/tauri.conf.json` y
+   `Cargo.toml`, y en los archivos de bloqueo (`package-lock.json`, `Cargo.lock`) que la repitan.
 5. Comprueba que GitHub Actions termina bien y publica la versión con sus `.exe`. Si
    falla, arréglalo antes de seguir.
 
