@@ -134,9 +134,9 @@ Medido el 1 de enero de 2027 en el ordenador de desarrollo, con `pruebas-app/rea
 
 | Situación, con una sesión en marcha | Memoria media | Memoria máxima | CPU |
 | --- | --- | --- | --- |
-| Widget en la sesión | 72,7 MB | 72,7 MB | 0,10 % |
-| Widget en los objetivos | 81,5 MB | 81,9 MB | 0,06 % |
-| Widget con el calendario | 84,6 MB | 91,7 MB | 0,19 % |
-| Lo mismo, con tres logros a la vista | 82,8 MB | 84,5 MB | 0,06 % |
+| Widget en la sesión | 72,0 MB | 72,2 MB | 0,04 % |
+| Widget en los objetivos | 81,6 MB | 81,9 MB | 0,04 % |
+| Widget con el calendario | 83,7 MB | 90,7 MB | 0,29 % |
+| Lo mismo, con tres logros a la vista | 82,1 MB | 82,2 MB | 0,08 % |
 
-El límite es de 120 MB y 1 %.
+Son las medidas de la `v0.4.3`. Los logros de serie no gastan más que la `v0.4.2`. El límite es de 120 MB y 1 %.
