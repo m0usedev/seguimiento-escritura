@@ -719,7 +719,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Cada fase siguiente, de la 1 a la 5 | `v0.2.0` a `v0.6.0` |
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
-| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0` y `v0.4.1` |
+| Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1` y `v0.4.2` |
 
 ### Cómo se publica una versión
 
@@ -793,15 +793,14 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Última publicada: `v0.3.6`. Cerrándose: `v0.4.0`, en la rama `fase-3-widgets-de-objetivos`. El usuario la probó y dio el visto bueno el 1 de enero. La versión ya está puesta en los archivos.
-- Falta para publicarla, por orden. Lo que es `git push` lo hace el usuario, porque está denegado a Claude:
-  1. El usuario sube la rama: `git push -u origin fase-3-widgets-de-objetivos`.
-  2. Pull request, e integrarla en `main` cuando GitHub Actions termine bien.
-  3. Crear la etiqueta `v0.4.0` en `main`. La sube el usuario: `git push origin v0.4.0`.
-  4. Comprobar el borrador que deja GitHub Actions, publicarlo y borrar la rama.
-- Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario lo probó a mano y va bien.
-- Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`. Lo decidido está justo debajo.
-- Qué leer: para cerrar la `v0.4.0`, «Git, GitHub y versiones» en `CLAUDE.md` y `CHANGELOG.md`. Para la `v0.4.1`, además, este documento entero, `DESIGN.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
+- Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
+- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main` y sin subir. No hay nada programado todavía.
+- **Siguiente paso:** proponer el plan y esperar a que el usuario lo apruebe. Hay que decidir con el usuario qué enseña cada día y qué pasa al pulsarlo.
+- Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
+- Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
+- `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
+- Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
+- Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario probó el widget a mano y va bien.
 
 Decidido para la `v0.4.0`:
 
