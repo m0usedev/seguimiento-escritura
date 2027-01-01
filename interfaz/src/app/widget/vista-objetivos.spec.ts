@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
-import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
+import { ESPERA_DEL_CALENDARIO } from '../objetivos/lineas';
+import { MesLeido, ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
 import { Peticion } from '../peticion';
+import { SonidoService } from '../sonido.service';
 import { Marco } from './marco';
 import { VistaObjetivos } from './vista-objetivos';
 
@@ -40,8 +42,11 @@ describe('VistaObjetivos', () => {
   const sesion = signal<VistaSesion>(SIN_SESION);
   const nucleo = { sesion, editar: vi.fn() };
   const objetivos = signal<Objetivo[]>([]);
+  const calendario = signal<number | null>(null);
   const servicio = {
     objetivos,
+    calendario,
+    leerMes: vi.fn<(primero: string) => Promise<MesLeido>>(),
     leer: vi.fn<() => Promise<void>>(),
     iniciar: vi.fn(),
     alCambiar: vi.fn<(accion: () => void) => Promise<() => void>>(),
@@ -64,6 +69,10 @@ describe('VistaObjetivos', () => {
     vi.resetAllMocks();
     sesion.set(SIN_SESION);
     objetivos.set([novela, paginas]);
+    calendario.set(null);
+    servicio.leerMes.mockImplementation((primero) =>
+      Promise.resolve({ primero, objetivos: [], meses: [] }),
+    );
     servicio.leer.mockResolvedValue(undefined);
     servicio.alCambiar.mockResolvedValue(dejar);
     servicio.alGuardar.mockResolvedValue(dejar);
@@ -72,6 +81,7 @@ describe('VistaObjetivos', () => {
       providers: [
         { provide: NucleoService, useValue: nucleo },
         { provide: ObjetivosDelWidget, useValue: servicio },
+        { provide: SonidoService, useValue: { tocar: vi.fn() } },
         { provide: Marco, useValue: { peticion: new Peticion() } },
       ],
     });
@@ -140,6 +150,46 @@ describe('VistaObjetivos', () => {
     await esperar();
     boton('Elegir objetivos').click();
     expect(elegir).toHaveBeenCalledOnce();
+  });
+
+  it('el calendario va en su puesto, y solo se lee si está puesto', async () => {
+    expect(elemento().querySelector('app-calendario-pequeno')).toBeNull();
+    expect(servicio.leerMes).not.toHaveBeenCalled();
+    calendario.set(1);
+    await esperar();
+    const piezas = [...elemento().querySelectorAll('.pieza')].map((pieza) => pieza.localName);
+    expect(piezas).toEqual(['section', 'app-calendario-pequeno', 'section']);
+    expect(servicio.leerMes).toHaveBeenCalledOnce();
+  });
+
+  it('con el calendario solo no ofrece elegir objetivos', async () => {
+    objetivos.set([]);
+    calendario.set(0);
+    await esperar();
+    expect(elemento().querySelector('.vacio')).toBeNull();
+    expect(elemento().querySelector('app-calendario-pequeno')).not.toBeNull();
+  });
+
+  it('al escribir, el calendario se lee como mucho cada 15 segundos', async () => {
+    calendario.set(0);
+    await esperar();
+    vi.useFakeTimers();
+    try {
+      const guardar = servicio.alGuardar.mock.calls[0][0];
+      guardar();
+      guardar();
+      await vi.advanceTimersByTimeAsync(ESPERA_DEL_CALENDARIO - 1);
+      expect(servicio.leerMes).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(1);
+      TestBed.tick();
+      expect(servicio.leerMes).toHaveBeenCalledTimes(2);
+      // Un cambio que no es de escribir no espera.
+      servicio.alCambiar.mock.calls[0][0]();
+      TestBed.tick();
+      expect(servicio.leerMes).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('avisa si no se guarda lo que se escribe', async () => {

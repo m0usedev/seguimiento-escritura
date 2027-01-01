@@ -5,13 +5,22 @@ import { TEXTOS } from '../textos';
 
 const textos = TEXTOS.objetivos.libres;
 
+/**
+ * Cada cuánto se vuelve a leer un calendario mientras se escribe, como mucho, en milisegundos.
+ * Leer un mes obliga a recorrer todo el historial.
+ */
+export const ESPERA_DEL_CALENDARIO = 15_000;
+
 /** Lo que hace falta de cada objetivo para pintarlo en el calendario. */
 export interface EnCalendario {
   objetivo: Objetivo;
   unidad: Unidad;
   color: string;
-  /** Con lo que se reconoce en cada día, porque el color puede repetirse. */
-  letra: string;
+  /**
+   * Con lo que se reconoce en cada día, porque el color puede repetirse. El widget no la usa:
+   * en sus días no cabe.
+   */
+  letra?: string;
   ofuscado: boolean;
 }
 

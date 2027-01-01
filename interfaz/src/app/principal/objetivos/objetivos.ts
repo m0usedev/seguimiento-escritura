@@ -33,7 +33,7 @@ import { EstadoObjetivo } from './estado-objetivo';
 import { Enfocado, FormularioObjetivo } from './formulario-objetivo';
 import { Unidad, cifraCorta, explicar, progreso } from '../../objetivos/frases';
 import { fichaNueva } from './leer-objetivo';
-import { EnCalendario } from '../../objetivos/lineas';
+import { ESPERA_DEL_CALENDARIO, EnCalendario } from '../../objetivos/lineas';
 import { PlanObjetivo } from './plan-objetivo';
 import { FichaObjetivo, Objetivo, Pasado } from '../../objetivos/tipos';
 
@@ -42,9 +42,6 @@ type Panel = 'plan' | 'editar';
 
 /** Qué está abierto: el formulario de crear o algo de un objetivo concreto. */
 type Abierto = { tipo: 'nuevo' } | { tipo: Panel; id: number; enfocar?: Enfocado };
-
-/** Cada cuánto se pone al día el calendario mientras se escribe. Leerlo es lo que más cuesta. */
-const ESPERA_DEL_CALENDARIO = 15_000;
 
 /** Lo que hace falta para rellenar un objetivo. */
 interface Opciones {

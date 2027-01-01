@@ -10,6 +10,11 @@ export interface Unidad {
   campo?: string;
 }
 
+/** En qué se mide un objetivo. */
+export function unidadDe({ medida, nombre_campo }: Objetivo): Unidad {
+  return { medida, campo: nombre_campo ?? undefined };
+}
+
 /** Rellena una frase y la pone en singular si solo queda uno: «Queda 1 sesión». */
 export function decir(texto: string, datos: Record<string, string>): string {
   return rellenar(texto, datos).replace(/\b(queda|falta|toca)n (?=1 )/gi, '$1 ');

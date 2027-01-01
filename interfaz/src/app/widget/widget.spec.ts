@@ -33,6 +33,7 @@ describe('Widget', () => {
   };
   const objetivos = {
     objetivos: signal<Objetivo[]>([]),
+    calendario: signal<number | null>(null),
     leer: vi.fn<() => Promise<void>>(),
     paraElegir: vi.fn(),
     alCambiar: vi.fn(),

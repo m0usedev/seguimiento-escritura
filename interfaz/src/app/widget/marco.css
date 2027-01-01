@@ -50,7 +50,7 @@ main.montando::before {
 }
 
 main:is(.montando, .fuera)
-  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo, nav) {
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .pieza, nav) {
   --x: 0;
   --y: 0;
   --giro-pieza: 0deg;
@@ -58,7 +58,7 @@ main:is(.montando, .fuera)
 }
 
 main.montando
-  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo, nav) {
+  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .pieza, nav) {
   animation: encaja 420ms calc(130ms + var(--orden) * 45ms) var(--muelle) backwards;
 }
 
@@ -81,12 +81,12 @@ main:is(.montando, .fuera) header .icono:last-child {
   --orden: 3;
 }
 
-main:is(.montando, .fuera) :is(.plantilla, .editar > *, .cifras > *, .objetivo) {
+main:is(.montando, .fuera) :is(.plantilla, .editar > *, .cifras > *, .pieza) {
   --x: 72px;
   --orden: 3;
 }
 
-main:is(.montando, .fuera) :is(.cifras > *, .objetivo):nth-child(even) {
+main:is(.montando, .fuera) :is(.cifras > *, .pieza):nth-child(even) {
   --x: -72px;
   --orden: 4;
 }
@@ -111,8 +111,7 @@ main.fuera {
   pointer-events: none;
 }
 
-main.fuera
-  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .objetivo, nav) {
+main.fuera :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .pieza, nav) {
   animation: suelta 130ms calc(var(--orden) * 10ms) ease-in forwards;
 }
 

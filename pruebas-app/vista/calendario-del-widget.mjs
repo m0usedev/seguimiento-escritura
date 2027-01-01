@@ -1,0 +1,85 @@
+// El calendario pequeño del widget: que quepa a lo ancho, que abra el detalle y que no cambie de alto
+// al pasar de mes.
+import { abrir, dormir } from './nav.mjs';
+import { simulado } from './simulado.mjs';
+
+let mal = 0;
+const comprueba = (nombre, bien, dato) => {
+  if (!bien) mal++;
+  console.log(bien ? 'BIEN' : 'MAL ', nombre, bien ? '' : JSON.stringify(dato));
+};
+
+/** Abre el widget con una barra y el calendario, y lo recorre. */
+async function probar(nombre, oscuro, escala) {
+  const op = { ventana: 'widget', barras: [1, null], sesion: {} };
+  const v = await abrir({
+    ancho: 280,
+    alto: 640,
+    escala,
+    oscuro,
+    simulado: simulado(op),
+    url: '/index.html',
+  });
+  await dormir(1500);
+  // Un día libre para todos, otro para uno solo y el tema, que en el widget no es el de Windows.
+  await v.ev(`(async()=>{const I=window.__TAURI_INTERNALS__.invoke,d=[...document.querySelectorAll('.dia')].at(-3).dataset.dia,e=[...document.querySelectorAll('.dia')].at(-4).dataset.dia;
+    await I('marcar_libres',{objetivo:null,desde:d,hasta:d,libre:true});for(const o of [1,2,3,4,5,6,7])await I('marcar_libres',{objetivo:o,desde:e,hasta:e,libre:true});
+    const p=await I('consultar_preferencias');await I('guardar_preferencias',{preferencias:{...p,tema_widget:'${oscuro ? 'oscuro' : 'claro'}'}});window.emitir('objetivos')})()`);
+  await dormir(500);
+  const mide = () =>
+    v.ev(`(()=>{const c=document.querySelector('app-calendario-pequeno'),d=[...c.querySelectorAll('.dia')].map(x=>x.getBoundingClientRect()),r=c.getBoundingClientRect();
+      return {alto:r.height,dias:d.length,ancho:Math.min(...d.map(x=>x.width)),altoDia:Math.min(...d.map(x=>x.height)),sale:Math.max(...d.map(x=>x.right))-r.right,tocan:c.querySelectorAll('[data-marca=toca]').length}})()`);
+  const antes = await mide();
+  const marcas = await v.ev(
+    `[...document.querySelectorAll('.dia')].slice(-4, -2).map((x) => x.dataset.marca).join()`,
+  );
+  comprueba(`${nombre}: la taza y el paraguas`, marcas === 'este,todos', marcas);
+  comprueba(
+    `${nombre}: los días miden 32 px y caben`,
+    antes.ancho >= 32 && antes.altoDia >= 32 && antes.sale <= 0.5,
+    antes,
+  );
+  await v.foto(`calendario-${nombre}`);
+  await v.ev(`void document.querySelector('.dia[aria-current]').click()`);
+  await dormir(500);
+  comprueba(
+    `${nombre}: sale el detalle de hoy`,
+    (await v.ev(`document.querySelectorAll('.detalle .fila').length`)) > 0,
+  );
+  await v.foto(`calendario-${nombre}-detalle`);
+  for (let i = 0; i < 3; i++) {
+    await v.ev(`void document.querySelector('[aria-label="Mes siguiente"]').click()`);
+    await dormir(600);
+    const ahora = await mide();
+    comprueba(`${nombre}: mide lo mismo ${i + 1} meses después`, ahora.alto === antes.alto, [
+      antes,
+      ahora,
+    ]);
+  }
+  // La fecha límite de la novela inventada es el 30 de junio de 2027.
+  for (
+    let i = 0;
+    i < 24 &&
+    (await v.ev(`document.querySelector('app-calendario-pequeno h2').textContent`)) !==
+      'junio de 2027';
+    i++
+  ) {
+    const hacia =
+      (await v.ev(`document.querySelector('.dia').dataset.dia`)) < '2027-06'
+        ? 'siguiente'
+        : 'anterior';
+    await v.ev(`void document.querySelector('[aria-label="Mes ${hacia}"]').click()`);
+    await dormir(200);
+  }
+  await dormir(500);
+  const limite = await v.ev(
+    `document.querySelector('[data-dia="2027-06-30"]')?.dataset.marca ?? null`,
+  );
+  // Cuando haya pasado, ya no lleva icono.
+  const pasada = new Date() > new Date(2027, 6, 1);
+  comprueba(`${nombre}: la fecha límite lleva su bandera`, pasada || limite === 'limite', limite);
+  await v.foto(`calendario-${nombre}-limite`);
+  await v.cerrar();
+}
+await Promise.all([probar('claro', false, 1), probar('oscuro', true, 1.5)]);
+process.exitCode = mal ? 1 : 0;

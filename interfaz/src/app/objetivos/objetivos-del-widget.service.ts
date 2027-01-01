@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { TEXTOS } from '../textos';
-import { Objetivo } from './tipos';
+import { MesDeObjetivo, Objetivo } from './tipos';
 
 /** El número de un objetivo o, vacío, el calendario. Es `Elemento` en `widgets.rs`. */
 export type Elemento = number | null;
@@ -21,6 +21,13 @@ interface VistaDelWidget {
   calendario: number | null;
 }
 
+/** Un mes ya leído, con los objetivos que salen en él. */
+export interface MesLeido {
+  primero: string;
+  objetivos: Objetivo[];
+  meses: MesDeObjetivo[];
+}
+
 /** Los objetivos que enseña el widget y su calendario. Se eligen en él y en los ajustes. */
 @Injectable({ providedIn: 'root' })
 export class ObjetivosDelWidget {
@@ -34,6 +41,15 @@ export class ObjetivosDelWidget {
   /** Los vuelve a leer. */
   async leer(): Promise<void> {
     this.leido.set(await invoke<VistaDelWidget>('objetivos_del_widget'));
+  }
+
+  /** Lee un mes de todos los objetivos en marcha, los enseñe el widget o no. */
+  async leerMes(primero: string): Promise<MesLeido> {
+    const [objetivos, meses] = await Promise.all([
+      invoke<Objetivo[]>('listar_objetivos'),
+      invoke<MesDeObjetivo[]>('calendario_de_todos', { mes: primero }),
+    ]);
+    return { primero, objetivos, meses };
   }
 
   /** Empieza una sesión con lo que queda hoy de un objetivo. */

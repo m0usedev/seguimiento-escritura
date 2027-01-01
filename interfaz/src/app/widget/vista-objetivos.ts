@@ -7,32 +7,35 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { rellenar } from '../formato';
 import { NucleoService } from '../nucleo.service';
 import { BarraObjetivo } from '../objetivos/barra-objetivo';
 import { ElegirObjetivos } from '../objetivos/elegir-objetivos';
-import { COLOR_DE_ESTADO } from '../objetivos/estados';
-import { Unidad, paraHoy, progreso } from '../objetivos/frases';
+import { COLOR_DE_ESTADO, colorDe } from '../objetivos/estados';
+import { paraHoy, progreso, unidadDe } from '../objetivos/frases';
+import { ESPERA_DEL_CALENDARIO } from '../objetivos/lineas';
 import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
 import { Peticion } from '../peticion';
 import { TEXTOS } from '../textos';
+import { CalendarioPequeno } from './calendario-pequeno';
 import { Marco } from './marco';
 
 /**
- * Los objetivos en el widget: sus barras o, al editar, la lista para elegirlos y ordenarlos.
+ * Los objetivos en el widget: sus barras y el calendario o, al editar, la lista para elegirlos y ordenarlos.
  * Solo los sigue mientras está a la vista.
  */
 @Component({
   selector: 'app-vista-objetivos',
-  imports: [BarraObjetivo, ElegirObjetivos],
+  imports: [BarraObjetivo, CalendarioPequeno, ElegirObjetivos],
   templateUrl: './vista-objetivos.html',
   styleUrl: './vista-objetivos.css',
   encapsulation: ViewEncapsulation.None,
   host: {
     // Por si el equipo ha estado suspendido al cambiar de día.
-    '(window:focus)': 'refrescar()',
+    '(window:focus)': 'refrescarTodo()',
   },
 })
 export class VistaObjetivos {
@@ -58,6 +61,17 @@ export class VistaObjetivos {
   protected readonly colores = COLOR_DE_ESTADO;
 
   protected readonly objetivos = this.servicio.objetivos;
+  /** Las barras con el calendario en su sitio, que es el hueco vacío. */
+  protected readonly piezas = computed<(Objetivo | null)[]>(() => {
+    const piezas: (Objetivo | null)[] = [...(this.objetivos() ?? [])];
+    const puesto = this.servicio.calendario();
+    if (puesto !== null) piezas.splice(puesto, 0, null);
+    return piezas;
+  });
+  /** Sube cada vez que el calendario tiene que volver a leerse. */
+  protected readonly version = signal(0);
+  /** La lectura del calendario que hay pendiente mientras se escribe. */
+  private espera?: ReturnType<typeof setTimeout>;
   // Calculados aparte: la sesión avisa cada segundo, y así solo se redibuja si cambia algo de esto.
   private readonly situacion = computed(() => this.nucleo.sesion().situacion);
   protected readonly conSesion = computed(() => this.situacion() !== 'ninguna');
@@ -67,20 +81,38 @@ export class VistaObjetivos {
     // Al ponerse a la vista y al empezar o acabar una sesión.
     effect(() => {
       this.situacion();
-      this.refrescar();
+      this.refrescarTodo();
     });
-    const refrescar = () => this.refrescar();
     for (const escucha of [
-      this.servicio.alCambiar(refrescar),
-      this.servicio.alGuardar(refrescar),
+      this.servicio.alCambiar(() => this.refrescarTodo()),
+      this.servicio.alGuardar(() => this.refrescarAlEscribir()),
     ]) {
       this.destruccion.onDestroy(() => void escucha.then((dejar) => dejar()));
     }
+    this.destruccion.onDestroy(() => clearTimeout(this.espera));
     this.esperarMedianoche();
   }
 
-  protected refrescar(): void {
+  private refrescar(): void {
     void this.refresco.ejecutar(() => this.servicio.leer());
+  }
+
+  /** Puede haber cambiado cualquier cosa: las barras y el calendario se leen ya. */
+  protected refrescarTodo(): void {
+    this.refrescar();
+    this.releerCalendario();
+  }
+
+  /** Las barras avanzan con cada guardado. El calendario espera, porque leerlo cuesta más. */
+  private refrescarAlEscribir(): void {
+    this.refrescar();
+    this.espera ??= setTimeout(() => this.releerCalendario(), ESPERA_DEL_CALENDARIO);
+  }
+
+  private releerCalendario(): void {
+    clearTimeout(this.espera);
+    this.espera = undefined;
+    this.version.update((version) => version + 1);
   }
 
   /** Con el día cambia lo que toca. Un solo aviso, a las doce. */
@@ -88,7 +120,7 @@ export class VistaObjetivos {
     const ahora = new Date();
     const manana = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1);
     const espera = setTimeout(() => {
-      this.refrescar();
+      this.refrescarTodo();
       this.esperarMedianoche();
     }, manana.getTime() - ahora.getTime());
     this.destruccion.onDestroy(() => clearTimeout(espera));
@@ -96,13 +128,8 @@ export class VistaObjetivos {
 
   // --- Lo que se enseña de cada uno ---
 
-  protected unidad({ medida, nombre_campo }: Objetivo): Unidad {
-    return { medida, campo: nombre_campo ?? undefined };
-  }
-
-  protected color({ color, color_proyecto }: Objetivo): string {
-    return color ?? color_proyecto ?? 'var(--primary)';
-  }
+  protected readonly unidad = unidadDe;
+  protected readonly color = colorDe;
 
   protected progreso(objetivo: Objetivo): string {
     return progreso(objetivo.situacion, objetivo.formato, this.unidad(objetivo));
