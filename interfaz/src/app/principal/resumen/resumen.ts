@@ -11,6 +11,7 @@ import { Reparto } from '../campos/reparto';
 import { Cargando } from '../comun/cargando';
 import { CampoFecha } from '../comun/campo-fecha';
 import { Fallo } from '../comun/fallo';
+import { ListaLogros } from '../comun/lista-logros';
 import { Campo, DatosService, DetalleSesion, FichaSesion } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { leerCierre, leerFormulario } from '../formularios';
@@ -39,6 +40,7 @@ interface Datos {
     Compartidas,
     Fallo,
     HlmButtonImports,
+    ListaLogros,
     ParaHoy,
     Recuento,
     Reparto,

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { PreferenciasService } from './preferencias.service';
 import { VENTANA } from './ventana';
 
-/** Los grupos que se apagan por separado en los ajustes. Los hitos solo suenan en el widget. */
+/** Los grupos que se apagan por separado en los ajustes. `hitos` es el de los logros. */
 type Grupo = 'botones' | 'hitos' | 'premios';
 
 /** Cómo suena un golpe. Todo es opcional. */
@@ -101,6 +101,7 @@ const SONIDOS = {
   }),
   /** Una barra de nivel ha pasado por uno de sus diez escalones. */
   nivel: receta('botones', ({ nota }, i) => nota(grado(i), { dura: 0.05, vol: 0.18 })),
+  /** Un logro. Cada uno suena algo más agudo que el anterior. */
   hito: receta('hitos', ({ nota }, i) => {
     nota(grado(i % 8));
     nota(grado((i % 8) + 2), { en: 0.06, vol: 0.3 });
@@ -142,7 +143,7 @@ export class SonidoService {
     this.sonar(nombre, i, this.preferencias()[`volumen_${this.ventana}`]);
   }
 
-  /** Hace sonar un hito con un volumen, para oír cómo queda. */
+  /** Hace sonar un logro con un volumen, para oír cómo queda. */
   probar(volumen: number): void {
     if (this.preferencias().silencio) return;
     this.sonar('hito', 2, volumen);

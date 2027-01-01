@@ -39,6 +39,7 @@
         @if (abierta()?.id === sesion.id && abierta(); as abierta) {
           <div class="despliega">
             <app-cifras-sesion [ficha]="sesion" />
+            <app-lista-logros tipo="sesion" [de]="sesion.id" />
             <app-reparto [partes]="abierta.detalle.reparto" />
             <h3 class="rotulo">{{ textos.pausas }}</h3>
             <ul class="lista">

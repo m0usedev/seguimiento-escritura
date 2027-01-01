@@ -30,7 +30,7 @@ export async function esperarAnimaciones(elemento: Element): Promise<void> {
   await Promise.allSettled(animaciones.map(({ finished }) => finished));
 }
 
-/** Un bote en el sitio. `fuerza` es cuánto crece: 1.12 en un hito, más en un premio. */
+/** Un bote en el sitio. `fuerza` es cuánto crece: más en un premio. */
 export function bote(elemento: Element, fuerza = 1.12): Promise<void> {
   return animar(
     elemento,

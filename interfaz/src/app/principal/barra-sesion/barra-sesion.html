@@ -158,6 +158,20 @@
           >
             <ng-icon [name]="sesion().ofuscada ? 'lucideEyeOff' : 'lucideEye'" />
           </button>
+          <!-- Sin «disabled», para que al pasar el ratón se lea por qué no se puede -->
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            class="logros"
+            [attr.aria-label]="textoLogros()"
+            [attr.aria-disabled]="!conLogros() || null"
+            [title]="textoLogros()"
+            (click)="cambiarLogros()"
+          >
+            <ng-icon [name]="salenLogros() ? 'lucideFlag' : 'lucideFlagOff'" />
+          </button>
         }
         @if (sesion().situacion === 'activa') {
           <button

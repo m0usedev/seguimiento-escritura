@@ -1,20 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
 import { PreferenciasService } from './preferencias.service';
+import { Logros } from './logros/logros';
 import { Principal } from './cual-principal';
-import { VENTANA, cargarEstilosPrincipal, prepararVentana } from './ventana';
+import { SON_LOGROS, VENTANA, cargarEstilosPrincipal, prepararVentana } from './ventana';
 import { Widget } from './widget/widget';
 
 /**
- * Componente raíz. Las dos ventanas cargan la misma página (ver `VENTANA`). `@defer` deja la
- * principal en un archivo aparte, que el widget no carga.
+ * Componente raíz. Todas las ventanas cargan la misma página (ver `VENTANA`). `@defer` deja la
+ * principal y los logros en archivos aparte, que el widget no carga.
  */
 @Component({
   selector: 'app-root',
-  imports: [Principal, Widget],
+  imports: [Logros, Principal, Widget],
   template: `
     @if (esPrincipal) {
       @defer (when lista()) {
         <app-principal />
+      }
+    } @else if (sonLogros) {
+      @defer (when lista()) {
+        <app-logros />
       }
     } @else if (lista()) {
       <app-widget />
@@ -24,6 +29,7 @@ import { Widget } from './widget/widget';
 export class App {
   private readonly ventana = inject(VENTANA);
   protected readonly esPrincipal = this.ventana === 'principal';
+  protected readonly sonLogros = inject(SON_LOGROS);
   /** Las ventanas esperan a tener su aspecto y sus sonidos, para no cambiar de golpe. */
   protected readonly lista = signal(false);
 

@@ -11,6 +11,7 @@ mod ordenes;
 mod principal;
 mod sesion_en_marcha;
 mod textos;
+mod ventana_logros;
 mod vista;
 mod widget;
 
@@ -71,6 +72,10 @@ fn main() {
             ordenes::widget::elegir_lugar_widget,
             ordenes::arranque::consultar_arranque,
             ordenes::arranque::cambiar_arranque,
+            ordenes::logros::listar_logros,
+            ordenes::logros::recoger_logros,
+            ordenes::logros::medir_logros,
+            ordenes::logros::cerrar_logros,
             plantillas::listar_plantillas,
             plantillas::guardar_plantilla,
             plantillas::elegir_plantilla,

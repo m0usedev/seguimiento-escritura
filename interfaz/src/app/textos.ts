@@ -39,6 +39,9 @@ export const TEXTOS = {
     finalizar: 'Finalizar',
     ofuscar: 'Ofuscar los datos de la sesión',
     ensenar: 'Enseñar los datos de la sesión',
+    callarLogros: 'No enseñar los logros de esta sesión',
+    mostrarLogros: 'Enseñar los logros de esta sesión',
+    logrosApagados: 'Los logros están apagados en los ajustes',
     verResumen: 'Ver resumen',
     faltan: 'faltan',
     metaCumplida: 'meta cumplida',
@@ -48,6 +51,24 @@ export const TEXTOS = {
     editarPlantilla: 'Editar plantilla',
     sinPlantilla: 'Sin plantilla',
     falloAlGuardar: 'No se ha podido guardar. Se volverá a intentar.',
+  },
+  logros: {
+    titulo: 'Logros',
+    quitar: 'Quitar',
+    enLista: {
+      hito: 'Hito',
+      meta_tiempo: 'Meta de tiempo',
+      meta_palabras: 'Meta de palabras',
+      objetivo_hoy: 'Lo del día',
+      objetivo_meta: 'Meta del objetivo',
+    },
+    titulos: {
+      hito: 'Un hito más',
+      meta_tiempo: 'Meta de tiempo cumplida',
+      meta_palabras: 'Meta de palabras cumplida',
+      objetivo_hoy: 'Hecho lo de hoy',
+      objetivo_meta: 'Objetivo cumplido',
+    },
   },
   widget: {
     sinProyecto: 'Elegir proyecto',
@@ -822,10 +843,23 @@ export const TEXTOS = {
     ayuda: 'Al iniciar sesión aparecen el widget y el icono junto al reloj, sin abrir la ventana.',
   },
   hitosYMetas: {
-    titulo: 'Hitos y metas',
+    titulo: 'Logros y metas',
     palabrasPorHito: 'Palabras por hito',
     ayudaHitos:
-      'Cada cuántas palabras de avance hay un toque. Con 0 no hay ninguno. Cada plantilla puede tener el suyo.',
+      'Cada cuántas palabras de avance hay un logro. Con 0 no hay ninguno. Cada plantilla puede tener el suyo.',
+    logros: 'Enseñar los logros en la pantalla',
+    ayudaLogros:
+      'Los hitos, los objetivos y las metas que no son la principal. Se guardan aunque no se enseñen.',
+    segundosLogro: 'Segundos que se queda cada uno',
+    ayudaSegundosLogro: 'De 2 a 30. También se quita al pulsarlo.',
+    esquinaLogros: 'Dónde salen',
+    ayudaEsquinaLogros: 'En el monitor en el que estés escribiendo.',
+    esquinas: {
+      arriba_izquierda: 'Arriba a la izquierda',
+      arriba_derecha: 'Arriba a la derecha',
+      abajo_izquierda: 'Abajo a la izquierda',
+      abajo_derecha: 'Abajo a la derecha',
+    },
     sinWidget: 'Al cumplir la meta, si el widget está quitado, pasa delante',
     ayudaSinWidget:
       'Solo en las sesiones que se interrumpen. Si es el widget, se quita otra vez al elegir si seguir o finalizar.',
@@ -845,7 +879,7 @@ export const TEXTOS = {
         nombre: 'Botones y controles',
         ayuda: 'Al pulsar botones, marcar casillas, elegir opciones y mover barras de nivel.',
       },
-      hitos_widget: { nombre: 'Hitos', ayuda: 'Un toque breve mientras escribes.' },
+      hitos_widget: { nombre: 'Logros', ayuda: 'Un toque breve cuando sale alguno.' },
       premios_widget: { nombre: 'Premios', ayuda: 'Al cumplir la meta principal.' },
       botones_widget: {
         nombre: 'Botones y controles',

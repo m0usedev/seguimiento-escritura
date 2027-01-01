@@ -42,7 +42,7 @@ export class SonidoYMovimiento {
     void this.cambiar({ [clave]: activado });
   }
 
-  /** Cambia el volumen y toca un hito, para oír cómo queda. */
+  /** Cambia el volumen y toca un logro, para oír cómo queda. */
   protected async cambiarVolumen(suceso: Event): Promise<void> {
     const volumen = Number((suceso.target as HTMLInputElement).value);
     if (await this.cambiar({ [`volumen_${this.ventana()}`]: volumen })) {

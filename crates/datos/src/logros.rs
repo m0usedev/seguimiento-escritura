@@ -5,7 +5,7 @@
 
 use nucleo::{completados, nuevos, Completado, Dia, Medida, Parcial};
 use rusqlite::{params, Row, ToSql};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::objetivos::{leer_dia, una_medida};
 use crate::{Base, Resultado};
@@ -51,6 +51,16 @@ pub struct Logro {
 pub struct Hito {
     pub palabras: i64,
     pub momento: i64,
+}
+
+/// De qué se quieren ver los logros. Llega como `{ "tipo": "sesion", "id": 3 }`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(tag = "tipo", content = "id", rename_all = "snake_case")]
+pub enum DeLogros {
+    Sesion(i64),
+    Objetivo(i64),
+    /// Las sesiones que pasan de la medianoche son del día en que empezaron.
+    Dia(Dia),
 }
 
 /// Cada lista añade cuáles quiere. Lo que está en la papelera no sale.
@@ -104,17 +114,23 @@ impl Base {
         Ok(())
     }
 
-    pub fn logros_de_sesion(&self, sesion: i64) -> Resultado<Vec<Logro>> {
-        self.leer_logros("AND l.sesion_id = ?1", &[&sesion])
+    /// Si los logros de una sesión salen en la pantalla y si suenan.
+    pub fn avisos_de_logros(&self, sesion: i64) -> Resultado<(bool, bool)> {
+        let avisos = self.conexion.query_row(
+            "SELECT logros, sonido_logros FROM sesion WHERE id = ?1",
+            [sesion],
+            |fila| Ok((fila.get(0)?, fila.get(1)?)),
+        )?;
+        Ok(avisos)
     }
 
-    pub fn logros_de_objetivo(&self, objetivo: i64) -> Resultado<Vec<Logro>> {
-        self.leer_logros("AND l.objetivo_id = ?1", &[&objetivo])
-    }
-
-    /// Los de las sesiones de ese día. Una que pasa de la medianoche es del día en que empezó.
-    pub fn logros_del_dia(&self, dia: Dia) -> Resultado<Vec<Logro>> {
-        self.leer_logros("AND s.dia_inicio = ?1", &[&dia.to_string()])
+    /// Los logros de una sesión, de un objetivo o de un día, del primero al último.
+    pub fn logros(&self, de: DeLogros) -> Resultado<Vec<Logro>> {
+        match de {
+            DeLogros::Sesion(id) => self.leer_logros("AND l.sesion_id = ?1", &[&id]),
+            DeLogros::Objetivo(id) => self.leer_logros("AND l.objetivo_id = ?1", &[&id]),
+            DeLogros::Dia(dia) => self.leer_logros("AND s.dia_inicio = ?1", &[&dia.to_string()]),
+        }
     }
 
     fn leer_logros(&self, cuales: &str, valores: &[&dyn ToSql]) -> Resultado<Vec<Logro>> {
@@ -274,8 +290,11 @@ mod pruebas {
             escribir(&mut base, siguiente, "2026-12-24 10:05:00", 500).len(),
             1
         );
-        assert_eq!(base.logros_de_objetivo(id).unwrap().len(), 2);
-        assert_eq!(base.logros_del_dia(dia("2026-12-23")).unwrap().len(), 1);
+        assert_eq!(base.logros(DeLogros::Objetivo(id)).unwrap().len(), 2);
+        assert_eq!(
+            base.logros(DeLogros::Dia(dia("2026-12-23"))).unwrap().len(),
+            1
+        );
     }
 
     /// Lo escrito pasada la medianoche es del día en que empezó la sesión, y su logro también.
@@ -290,8 +309,14 @@ mod pruebas {
             escribir(&mut base, sesion, "2026-12-25 00:10:00", 200).len(),
             1
         );
-        assert_eq!(base.logros_del_dia(dia("2026-12-24")).unwrap().len(), 1);
-        assert!(base.logros_del_dia(dia("2026-12-25")).unwrap().is_empty());
+        assert_eq!(
+            base.logros(DeLogros::Dia(dia("2026-12-24"))).unwrap().len(),
+            1
+        );
+        assert!(base
+            .logros(DeLogros::Dia(dia("2026-12-25")))
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
@@ -307,7 +332,7 @@ mod pruebas {
         base.apuntar_hitos(sesion, &[hito]).unwrap();
         base.apuntar_hitos(sesion, &[hito]).unwrap();
         escribir(&mut base, sesion, "2026-12-23 10:05:00", 100);
-        let suyos = base.logros_de_sesion(sesion).unwrap();
+        let suyos = base.logros(DeLogros::Sesion(sesion)).unwrap();
         assert_eq!(suyos.len(), 2);
         assert!(suyos.iter().any(|uno| uno.tipo == TipoLogro::Hito));
     }
@@ -327,7 +352,7 @@ mod pruebas {
             )
             .unwrap();
         assert!(escribir(&mut base, sesion, "2026-12-23 10:05:00", 50).is_empty());
-        assert!(base.logros_de_objetivo(id).unwrap().is_empty());
+        assert!(base.logros(DeLogros::Objetivo(id)).unwrap().is_empty());
     }
 
     #[test]
@@ -349,7 +374,7 @@ mod pruebas {
         assert_eq!(finalizar(&mut base), 1);
         base.reabrir_sesion(sesion).unwrap();
         assert_eq!(finalizar(&mut base), 0);
-        assert_eq!(base.logros_de_sesion(sesion).unwrap().len(), 1);
+        assert_eq!(base.logros(DeLogros::Sesion(sesion)).unwrap().len(), 1);
     }
 
     /// Si se dice que acabó antes, lo que se logró después con el tiempo sobra.
@@ -371,7 +396,7 @@ mod pruebas {
         let fin = momento(&base, "2026-12-23 10:10:00");
         base.finalizar_sesion(sesion, fin, &Cierre::default(), ahora)
             .unwrap();
-        assert!(base.logros_de_sesion(sesion).unwrap().is_empty());
+        assert!(base.logros(DeLogros::Sesion(sesion)).unwrap().is_empty());
     }
 
     #[test]
@@ -395,12 +420,15 @@ mod pruebas {
         let fin = inicio + 1_800;
         base.finalizar_sesion(sesion, fin, &Cierre::default(), fin)
             .unwrap();
-        let suyos = base.logros_de_sesion(sesion).unwrap();
+        let suyos = base.logros(DeLogros::Sesion(sesion)).unwrap();
         assert_eq!(tipos(&suyos), [(TipoLogro::MetaTiempo, 25.0)]);
         assert_eq!(suyos[0].momento, inicio + 1_500);
 
         base.borrar(Tipo::Sesion, sesion, fin).unwrap();
-        assert!(base.logros_del_dia(dia("2026-12-23")).unwrap().is_empty());
+        assert!(base
+            .logros(DeLogros::Dia(dia("2026-12-23")))
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
@@ -408,8 +436,10 @@ mod pruebas {
         let (base, _, sesion) = con_sesion("2026-12-23 10:00:00");
         let muestra = |base: &Base| base.sesion_abierta().unwrap().unwrap().opciones.logros;
         assert!(muestra(&base));
+        assert_eq!(base.avisos_de_logros(sesion).unwrap(), (true, true));
         base.mostrar_logros(sesion, false).unwrap();
         base.marcar_interrumpida().unwrap();
         assert!(!muestra(&base));
+        assert_eq!(base.avisos_de_logros(sesion).unwrap(), (false, true));
     }
 }

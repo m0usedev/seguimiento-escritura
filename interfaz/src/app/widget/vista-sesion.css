@@ -144,13 +144,19 @@ footer button,
   font-size: 12px;
 }
 
-/* El ojo, a la izquierda y sin canto: no cambia la sesión */
+/* El ojo y los logros, a la izquierda y sin canto: no cambian la sesión */
 footer .icono {
   margin: 0 0 0 -8px;
   padding: 7px;
   background: none;
   box-shadow: none;
   color: var(--muted-foreground);
+}
+
+/* Apagados en los ajustes: aquí no se pueden encender */
+.icono[aria-disabled] {
+  opacity: 0.5;
+  cursor: default;
 }
 
 footer .icono + :not(.icono) {

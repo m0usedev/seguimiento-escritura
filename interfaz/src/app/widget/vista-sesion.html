@@ -90,6 +90,22 @@
           }
         </svg>
       </button>
+      <!-- Sin «disabled», para que al pasar el ratón se lea por qué no se puede -->
+      <button
+        type="button"
+        class="icono logros"
+        [attr.aria-label]="textoLogros()"
+        [attr.aria-disabled]="!conLogros() || null"
+        [title]="textoLogros()"
+        (click)="cambiarLogros()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 21V4h11l-2.5 4L17 12H6" />
+          @if (!salenLogros()) {
+            <path d="M3 3l18 18" />
+          }
+        </svg>
+      </button>
     }
     @switch (sesion().situacion) {
       @case ('ninguna') {

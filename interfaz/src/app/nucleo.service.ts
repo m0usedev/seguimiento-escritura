@@ -34,6 +34,8 @@ export interface VistaSesion {
   cumplida: boolean;
   /** El tiempo y las palabras se enseñan desenfocados, para que no distraigan. */
   ofuscada: boolean;
+  /** Si los logros de esta sesión salen en la pantalla. */
+  logros: boolean;
   pausa: 'manual' | 'salida' | 'suspension' | null;
   salido_a: string | null;
   fin: number | null;
@@ -47,11 +49,8 @@ export interface VistaSesion {
   fallo_al_guardar: boolean;
 }
 
-/** Un hito o una meta. Coincide con `VistaRecompensa` en `src-tauri/src/vista.rs`. */
+/** Se ha cumplido la meta principal. Coincide con `VistaRecompensa` en `src-tauri/src/vista.rs`. */
 export interface Recompensa {
-  tipo: 'hito' | 'meta';
-  /** Qué hito es: 1, 2, 3... */
-  hito: number;
   /** Ya ha sonado una alarma: solo se celebra con la vista. */
   en_silencio: boolean;
   /** La que la celebra. */
@@ -72,6 +71,7 @@ export const SIN_SESION: VistaSesion = {
   meta_principal: 'palabras',
   cumplida: false,
   ofuscada: false,
+  logros: true,
   pausa: null,
   salido_a: null,
   fin: null,
@@ -110,7 +110,7 @@ export class NucleoService {
     this.vista.set(await invoke<VistaSesion>('consultar_sesion'));
   }
 
-  /** Avisa cada vez que hay un hito o una meta que celebrar en esta ventana. */
+  /** Avisa cuando se cumple la meta principal y le toca celebrarlo a esta ventana. */
   async alPremiar(celebrar: (recompensa: Recompensa) => void): Promise<void> {
     await listen<Recompensa>('recompensa', ({ payload }) => {
       if (payload.ventana === this.ventana) celebrar(payload);
@@ -137,6 +137,11 @@ export class NucleoService {
   /** Desenfoca los datos de la sesión en las dos ventanas, o los vuelve a enseñar. */
   ofuscar(ofuscar: boolean): Promise<void> {
     return invoke('ofuscar_sesion', { ofuscar });
+  }
+
+  /** Enseña en la pantalla los logros de esta sesión, o los calla. Se guardan siempre. */
+  mostrarLogros(mostrar: boolean): Promise<void> {
+    return invoke('mostrar_logros', { mostrar });
   }
 
   /** Finaliza la sesión, que queda guardada, y abre su resumen en la ventana principal. */

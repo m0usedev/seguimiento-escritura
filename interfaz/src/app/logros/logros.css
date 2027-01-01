@@ -1,0 +1,112 @@
+/* Mide 300 px de ancho, como `ANCHO` en `ventana_logros.rs` */
+:host {
+  --paso: 72px;
+  --lado: 1; /* entran y salen por el borde de la pantalla que tienen al lado */
+  --sentido: -1; /* se apilan alejándose de la esquina */
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+:host(.izquierda) {
+  --lado: -1;
+}
+
+:host(.arriba) {
+  --sentido: 1;
+}
+
+.puesto {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--paso) - 8px);
+  transform: translateY(calc(var(--puesto) * var(--paso) * var(--sentido)));
+  transition: transform 420ms var(--firme);
+}
+
+:host(.arriba) .puesto {
+  top: 0;
+  bottom: auto;
+}
+
+button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  animation: llega 420ms var(--muelle) backwards;
+}
+
+button:hover {
+  border-color: var(--prize);
+}
+
+.sale {
+  animation: espera 200ms;
+}
+
+.sale button {
+  animation: se-va 200ms ease-in forwards;
+}
+
+svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--prize);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.textos {
+  min-width: 0;
+}
+
+.textos > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.textos > span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* No empieza transparente del todo: el navegador retendría el primer dibujo */
+@keyframes llega {
+  from {
+    opacity: 0.01;
+    transform: translateX(calc(var(--lado) * 56px));
+  }
+}
+
+@keyframes se-va {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--lado) * 56px));
+  }
+}
+
+/* No cambia nada: Angular espera a que acabe para quitar la tarjeta */
+@keyframes espera {
+  to {
+    opacity: 1;
+  }
+}

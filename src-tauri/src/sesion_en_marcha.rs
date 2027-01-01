@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use datos::ajustes::Ventana;
 use datos::aplicaciones::Papel;
-use datos::logros::Hito;
+use datos::logros::{Hito, Logro, TipoLogro};
 use datos::plantillas::Opciones;
 use datos::proyectos::Proyecto;
 use datos::sesiones::Cierre;
@@ -20,12 +20,12 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::estado::{ahora, Estado};
 use crate::vista::{Situacion, Vista, VistaPlantilla, VistaProyecto, VistaRecompensa};
-use crate::{bandeja, noticia, textos};
+use crate::{bandeja, noticia, textos, ventana_logros};
 
 /// Nombre del aviso que recibe la interfaz cuando algo cambia.
 const AVISO_SESION: &str = "sesion";
 
-/// Nombre del aviso de que hay un hito o una meta que celebrar.
+/// Nombre del aviso de que se ha cumplido la meta principal.
 const AVISO_RECOMPENSA: &str = "recompensa";
 
 /// Nombre del aviso de que se ha guardado lo escrito: los objetivos pueden haber avanzado.
@@ -132,6 +132,8 @@ struct Hilo {
     proyectos: Vec<VistaProyecto>,
     plantillas: Vec<VistaPlantilla>,
 
+    /// Lo que se acaba de lograr y aún no se ha enseñado.
+    logrados: Vec<Logro>,
     fallo_al_guardar: bool,
     ultimo_guardado: Instant,
     ultima_publicacion: Instant,
@@ -146,6 +148,7 @@ pub fn arrancar(aplicacion: &AppHandle, mensajes: Receiver<Mensaje>) -> Result<(
         plantilla: None,
         proyectos: Vec::new(),
         plantillas: Vec::new(),
+        logrados: Vec::new(),
         fallo_al_guardar: false,
         ultimo_guardado: Instant::now(),
         ultima_publicacion: Instant::now(),
@@ -178,8 +181,9 @@ impl Hilo {
                 Ok(Mensaje::Aviso(aviso)) => self.aplicar(aviso),
                 Ok(Mensaje::Encargo(encargo, respuesta)) => {
                     let resultado = self.cumplir(*encargo);
-                    self.poner_al_dia();
+                    let suena_algo = self.poner_al_dia();
                     self.publicar();
+                    self.ensenar_logros(suena_algo);
                     // Falla si quien lo pidió ya no espera, que no es un problema.
                     let _ = respuesta.send(resultado);
                     continue;
@@ -189,8 +193,9 @@ impl Hilo {
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
             }
-            self.poner_al_dia();
+            let suena_algo = self.poner_al_dia();
             self.publicar_si_toca();
+            self.ensenar_logros(suena_algo);
         }
     }
 
@@ -266,11 +271,12 @@ impl Hilo {
         }
     }
 
-    /// Revisa el tiempo, hace sonar las alarmas, celebra, guarda y ajusta la escucha.
-    fn poner_al_dia(&mut self) {
+    /// Revisa el tiempo, hace sonar las alarmas, celebra, guarda y ajusta la escucha. Dice si
+    /// ya suena algo por la meta principal o por una alarma.
+    fn poner_al_dia(&mut self) -> bool {
         let preferencias = self.estado().preferencias();
         let Fase::Abierta(abierta) = &mut self.fase else {
-            return;
+            return false;
         };
         abierta.sesion.avanzar(ahora());
         let mut alarmas = abierta.sesion.tomar_alarmas();
@@ -295,10 +301,29 @@ impl Hilo {
             .palabras_por_hito
             .unwrap_or(preferencias.palabras_por_hito);
         let hito = abierta.recompensas.revisar(avance, cada);
-        abierta.hitos.extend(hito.map(|numero| Hito {
+        let hito = hito.map(|numero| Hito {
             palabras: numero * cada,
             momento: ahora(),
-        }));
+        });
+        abierta.hitos.extend(hito);
+        let proyecto = self.proyecto.as_ref().map_or("", |uno| &uno.nombre);
+        let otras = alarmas
+            .iter()
+            .filter(|meta| Some(**meta) != principal)
+            .filter_map(|meta| valor_de_meta(&abierta.opciones, *meta));
+        let suyos = hito
+            .map(|hito| (TipoLogro::Hito, hito.palabras))
+            .into_iter()
+            .chain(otras)
+            .map(|(tipo, valor)| Logro {
+                tipo,
+                valor: valor as f64,
+                momento: ahora(),
+                sesion: abierta.numero,
+                proyecto: proyecto.to_string(),
+                objetivo: None,
+            });
+        self.logrados.extend(suyos);
         if !abierta.sesion.admite_teclado() {
             soltar_teclado(abierta);
         }
@@ -313,14 +338,16 @@ impl Hilo {
             }
         }
 
-        // Si coinciden, en pantalla gana la meta. El hito queda guardado igual.
-        if cumplida || hito.is_some() {
+        if cumplida {
             let ventana = if interrumpe {
                 noticia::ventana(&self.aplicacion)
             } else {
                 Ventana::Widget
             };
-            let aviso = VistaRecompensa::nueva(hito.filter(|_| !cumplida), ha_sonado, ventana);
+            let aviso = VistaRecompensa {
+                en_silencio: ha_sonado,
+                ventana,
+            };
             // Una ventana que todavía hay que abrir no oiría el aviso: lo recoge al cargar.
             let por_abrir = interrumpe && !noticia::esta_abierta(&self.aplicacion, ventana);
             if por_abrir {
@@ -331,6 +358,34 @@ impl Hilo {
             if !por_abrir {
                 let _ = self.aplicacion.emit(AVISO_RECOMPENSA, aviso);
             }
+        }
+        ha_sonado || cumplida
+    }
+
+    /// Enseña lo que se acaba de lograr, si los ajustes y la sesión lo permiten. Varios a la vez
+    /// suenan una sola vez, y ninguna si ya suena algo.
+    fn ensenar_logros(&mut self, suena_algo: bool) {
+        // `take` se los lleva y deja la lista vacía: se enseñen o no, no se vuelve a mirar.
+        let logros = std::mem::take(&mut self.logrados);
+        let Some(primero) = logros.first() else {
+            return;
+        };
+        if !self.estado().preferencias().logros {
+            return;
+        }
+        let (salen, suenan) = match self
+            .estado()
+            .con_base(|base| base.avisos_de_logros(primero.sesion))
+        {
+            Ok(avisos) => avisos,
+            Err(error) => {
+                eprintln!("no se pudieron enseñar los logros: {error}");
+                return;
+            }
+        };
+        if salen {
+            let sin_cifras = matches!(&self.fase, Fase::Abierta(abierta) if abierta.ofuscada);
+            ventana_logros::ensenar(&self.aplicacion, logros, suenan && !suena_algo, sin_cifras);
         }
     }
 
@@ -352,9 +407,10 @@ impl Hilo {
                 base.guardar_avance(numero, palabras, sesion.hechos_pendientes(), ahora())
             })
         });
-        if resultado.is_ok() {
+        if let Ok(logrados) = &resultado {
             sesion.dar_por_guardado();
             hitos.clear();
+            self.logrados.extend_from_slice(logrados);
             let _ = self.aplicacion.emit(AVISO_GUARDADO, ());
         }
         self.fallo_al_guardar = resultado.is_err();
@@ -598,7 +654,7 @@ impl Hilo {
 
     /// Finaliza la sesión. Lo que ya se hubiera rellenado en ella se conserva.
     fn finalizar(&mut self, numero: i64, fin: i64) -> Result<(), String> {
-        self.estado().con_base(|base| {
+        let logrados = self.estado().con_base(|base| {
             let ficha = base.ficha_sesion(numero)?;
             let cierre = Cierre {
                 nota: ficha.nota.unwrap_or_default(),
@@ -611,6 +667,7 @@ impl Hilo {
                 base.finalizar_sesion(numero, fin, &cierre, ahora())
             })
         })?;
+        self.logrados.extend(logrados);
         self.fase = Fase::Guardada { numero };
         self.estado().mantenimiento();
         Ok(())
@@ -627,13 +684,14 @@ impl Hilo {
             Fase::Guardada { numero } => {
                 let numero = *numero;
                 if let Some(cierre) = cierre {
-                    self.estado().con_base(|base| {
+                    let logrados = self.estado().con_base(|base| {
                         let ficha = base.ficha_sesion(numero)?;
                         // Y aquí, los de un campo propio, que se rellena en el resumen.
                         base.con_logros(numero, ficha.fin, |base| {
                             base.editar_sesion(numero, ficha.proyecto_id, &cierre)
                         })
                     })?;
+                    self.logrados.extend(logrados);
                 }
                 self.fase = Fase::Ninguna;
                 self.releer()
@@ -650,7 +708,10 @@ impl Hilo {
             dejar_de_escuchar(abierta);
             abierta.sesion.cerrar_palabra(ahora());
         }
-        self.guardar()
+        let resultado = self.guardar();
+        // Quedan guardados, pero ya no es momento de abrir otra ventana.
+        self.logrados.clear();
+        resultado
     }
 
     // --- Ayudas ---
@@ -884,6 +945,14 @@ fn sin_nombre_si_toca(mut lugar: Lugar, guardar: bool) -> Lugar {
         lugar.programa = None;
     }
     lugar
+}
+
+/// La meta que se ha puesto en la sesión, como un logro: qué es y cuánto.
+fn valor_de_meta(opciones: &Opciones, meta: Meta) -> Option<(TipoLogro, i64)> {
+    match meta {
+        Meta::Tiempo => Some((TipoLogro::MetaTiempo, opciones.meta_minutos?)),
+        Meta::Palabras => Some((TipoLogro::MetaPalabras, opciones.meta_palabras?)),
+    }
 }
 
 /// Hace sonar la alarma de cada meta alcanzada que la tenga activada, y dice si ha sonado

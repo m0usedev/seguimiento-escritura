@@ -168,3 +168,9 @@ app-aviso,
 :host(.cumplida) .estado::before {
   background: var(--prize);
 }
+
+/* Apagados en los ajustes: aquí no se pueden encender */
+.logros[aria-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}

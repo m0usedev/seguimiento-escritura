@@ -172,6 +172,7 @@ describe('Objetivos', () => {
     Element.prototype.scrollIntoView = bajar;
     document.documentElement.classList.add('quieto');
     sesion.set({ ...SIN_SESION, proyecto: { id: 1, nombre: 'Novela', color: '#7c3aed' } });
+    datos.logros.mockResolvedValue([]);
     datos.objetivos.mockResolvedValue([diario, agotado, { ...diario, id: 3, archivado: true }]);
     datos.proyectos.mockResolvedValue([
       {

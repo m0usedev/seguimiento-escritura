@@ -131,6 +131,7 @@ describe('Principal', () => {
     seguir: vi.fn(),
     abrirResumen: vi.fn(),
     ofuscar: vi.fn(),
+    mostrarLogros: vi.fn(),
   };
   const delWidget = { paraElegir: vi.fn(), elegir: vi.fn(), alCambiar: vi.fn() };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
@@ -212,6 +213,7 @@ describe('Principal', () => {
     vi.resetAllMocks();
     document.documentElement.classList.add('quieto');
     sesion.set(SIN_SESION);
+    datos.logros.mockResolvedValue([]);
     datos.proyectos.mockResolvedValue([novela]);
     datos.aplicaciones.mockResolvedValue([obsidian]);
     datos.programasAbiertos.mockResolvedValue([
@@ -802,6 +804,17 @@ describe('Principal', () => {
     expect(datos.editarEtiqueta).toHaveBeenCalledWith(4, 'borrador-1', null);
   });
 
+  it('la bandera calla los logros de la sesión y los vuelve a enseñar', async () => {
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
+    await esperar();
+    await pulsar('No enseñar los logros de esta sesión');
+    expect(nucleo.mostrarLogros).toHaveBeenLastCalledWith(false);
+    sesion.set({ ...SIN_SESION, situacion: 'activa', logros: false });
+    await esperar();
+    await pulsar('Enseñar los logros de esta sesión');
+    expect(nucleo.mostrarLogros).toHaveBeenLastCalledWith(true);
+  });
+
   it('el ojo desenfoca los datos de la sesión y los vuelve a enseñar', async () => {
     expect(boton('Ofuscar los datos de la sesión')).toBeUndefined();
     sesion.set({ ...SIN_SESION, situacion: 'activa', meta_palabras: 500, avance: 100 });
@@ -830,9 +843,9 @@ describe('Principal', () => {
   it('da la noticia de la meta cumplida si le toca a esta ventana', async () => {
     sesion.set({ ...SIN_SESION, situacion: 'en_pausa', pausa: 'manual', cumplida: true });
     const [celebrar] = nucleo.alPremiar.mock.calls[0];
-    celebrar({ tipo: 'meta', hito: 0, en_silencio: false, ventana: 'principal' });
+    celebrar({ en_silencio: false, ventana: 'principal' });
     await esperar();
-    expect(sonido.tocar).toHaveBeenCalledWith('premio', 0);
+    expect(sonido.tocar).toHaveBeenCalledWith('premio');
     expect(elemento().querySelector('app-barra-sesion.cumplida [role=alert]')).not.toBeNull();
     // Lo que se estaba tecleando en el otro programa no llega a ningún campo.
     const tecla = new KeyboardEvent('keydown', { key: 'a', cancelable: true });

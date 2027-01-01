@@ -6,12 +6,12 @@ use nucleo::Rectangulo;
 use windows::core::{BOOL, PCWSTR};
 use windows::Win32::Foundation::{LPARAM, RECT};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayDevicesW, EnumDisplayMonitors, GetMonitorInfoW, DISPLAY_DEVICEW, HDC, HMONITOR,
-    MONITORINFO, MONITORINFOEXW,
+    EnumDisplayDevicesW, EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, DISPLAY_DEVICEW,
+    HDC, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTOPRIMARY,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EDD_GET_DEVICE_INTERFACE_NAME, MONITORINFOF_PRIMARY,
+    GetForegroundWindow, EDD_GET_DEVICE_INTERFACE_NAME, MONITORINFOF_PRIMARY,
 };
 
 use crate::Monitor;
@@ -46,6 +46,12 @@ pub fn monitores() -> Vec<Monitor> {
     let mut monitores: Vec<Monitor> = encontrados.into_iter().filter_map(leer).collect();
     monitores.sort_by_key(|monitor| (monitor.area.x, monitor.area.y));
     monitores
+}
+
+/// El monitor en el que está la ventana que se usa. Si no hay ninguna, el principal.
+pub fn monitor_en_uso() -> Option<Monitor> {
+    // SAFETY: las dos funciones solo consultan, y admiten que no haya ninguna ventana.
+    leer(unsafe { MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY) })
 }
 
 /// Los datos de un monitor. `None` si se acaba de desconectar.
@@ -113,6 +119,11 @@ fn rectangulo(zona: RECT) -> Rectangulo {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn el_que_se_usa_es_uno_de_los_conectados() {
+        assert!(monitores().contains(&monitor_en_uso().unwrap()));
+    }
 
     #[test]
     fn hay_un_solo_principal_y_ninguno_se_llama_igual() {

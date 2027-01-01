@@ -1,5 +1,6 @@
 //! Preferencias generales, como pares de clave y valor.
 
+use nucleo::Lado;
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
@@ -47,6 +48,38 @@ impl Ventana {
     }
 }
 
+/// La esquina de la pantalla en la que salen los logros.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Esquina {
+    ArribaIzquierda,
+    ArribaDerecha,
+    AbajoIzquierda,
+    AbajoDerecha,
+}
+
+impl Esquina {
+    /// El nombre con el que se guarda.
+    fn texto(self) -> &'static str {
+        match self {
+            Self::ArribaIzquierda => "arriba_izquierda",
+            Self::ArribaDerecha => "arriba_derecha",
+            Self::AbajoIzquierda => "abajo_izquierda",
+            Self::AbajoDerecha => "abajo_derecha",
+        }
+    }
+
+    /// A qué lados de la pantalla se arrima: a lo ancho y a lo alto.
+    pub fn lados(self) -> (Lado, Lado) {
+        match self {
+            Self::ArribaIzquierda => (Lado::Principio, Lado::Principio),
+            Self::ArribaDerecha => (Lado::Final, Lado::Principio),
+            Self::AbajoIzquierda => (Lado::Principio, Lado::Final),
+            Self::AbajoDerecha => (Lado::Final, Lado::Final),
+        }
+    }
+}
+
 /// Lo que se elige en los ajustes sobre cómo se ve y suena la aplicación. La ventana
 /// principal y el widget van por separado. Las alarmas de las metas van en cada plantilla.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +102,11 @@ pub struct Preferencias {
     pub reducir_movimiento_widget: bool,
     /// Cada cuántas palabras hay un hito, si la plantilla no dice otra cosa. Con 0 no hay.
     pub palabras_por_hito: i64,
+    /// Si los logros salen en la pantalla. Sin esto no salen, diga lo que diga la sesión.
+    pub logros: bool,
+    /// Los segundos que se queda cada uno, de 2 a 30.
+    pub segundos_logro: i64,
+    pub esquina_logros: Esquina,
     /// La que se abre al interrumpir una sesión por cumplir su meta, si no hay widget.
     pub noticia_sin_widget: Ventana,
     pub tema_principal: Tema,
@@ -105,6 +143,9 @@ impl Default for Preferencias {
             botones_widget: false,
             reducir_movimiento_widget: false,
             palabras_por_hito: 100,
+            logros: true,
+            segundos_logro: 5,
+            esquina_logros: Esquina::AbajoDerecha,
             noticia_sin_widget: Ventana::Widget,
             tema_principal: Tema::Sistema,
             tema_widget: Tema::Oscuro,
@@ -167,6 +208,15 @@ impl Base {
             volumen_principal: self.numero("volumen_principal", fabrica.volumen_principal)?,
             volumen_widget: self.numero("volumen_widget", fabrica.volumen_widget)?,
             palabras_por_hito: self.numero("palabras_por_hito", fabrica.palabras_por_hito)?,
+            logros: self.si_o_no("logros", fabrica.logros)?,
+            segundos_logro: self.numero("segundos_logro", fabrica.segundos_logro)?,
+            esquina_logros: match self.ajuste("esquina_logros")?.as_deref() {
+                Some("arriba_izquierda") => Esquina::ArribaIzquierda,
+                Some("arriba_derecha") => Esquina::ArribaDerecha,
+                Some("abajo_izquierda") => Esquina::AbajoIzquierda,
+                Some("abajo_derecha") => Esquina::AbajoDerecha,
+                _ => fabrica.esquina_logros,
+            },
             noticia_sin_widget: match self.ajuste("noticia_sin_widget")?.as_deref() {
                 Some("principal") => Ventana::Principal,
                 Some("widget") => Ventana::Widget,
@@ -197,6 +247,11 @@ impl Base {
         if !(0..=100_000).contains(&nuevas.palabras_por_hito) {
             return Err(ErrorDatos::NoValido(
                 "Las palabras entre hitos van de 0 a 100.000.",
+            ));
+        }
+        if !(2..=30).contains(&nuevas.segundos_logro) {
+            return Err(ErrorDatos::NoValido(
+                "Los logros se quedan entre 2 y 30 segundos.",
             ));
         }
         let zooms = [nuevas.zoom_principal, nuevas.zoom_widget];
@@ -232,6 +287,8 @@ impl Base {
             ("volumen_principal", nuevas.volumen_principal),
             ("volumen_widget", nuevas.volumen_widget),
             ("palabras_por_hito", nuevas.palabras_por_hito),
+            ("logros", i64::from(nuevas.logros)),
+            ("segundos_logro", nuevas.segundos_logro),
             ("zoom_principal", nuevas.zoom_principal),
             ("zoom_widget", nuevas.zoom_widget),
             ("opacidad_widget", nuevas.opacidad_widget),
@@ -249,6 +306,7 @@ impl Base {
         ] {
             self.guardar_ajuste(clave, &valor.to_string())?;
         }
+        self.guardar_ajuste("esquina_logros", nuevas.esquina_logros.texto())?;
         self.guardar_ajuste("noticia_sin_widget", nuevas.noticia_sin_widget.texto())?;
         self.guardar_ajuste("tema_principal", nuevas.tema_principal.texto())?;
         self.guardar_ajuste("tema_widget", nuevas.tema_widget.texto())
@@ -316,6 +374,9 @@ mod pruebas {
             hitos_widget: false,
             reducir_movimiento_widget: true,
             palabras_por_hito: 250,
+            logros: false,
+            segundos_logro: 12,
+            esquina_logros: Esquina::ArribaIzquierda,
             noticia_sin_widget: Ventana::Principal,
             tema_principal: Tema::Oscuro,
             tema_widget: Tema::Sistema,
@@ -342,6 +403,10 @@ mod pruebas {
             },
             Preferencias {
                 palabras_por_hito: -1,
+                ..Preferencias::default()
+            },
+            Preferencias {
+                segundos_logro: 1,
                 ..Preferencias::default()
             },
             Preferencias {
