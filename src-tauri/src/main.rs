@@ -56,11 +56,9 @@ fn main() {
             sesion::abrir_inicio,
             sesion::editar,
             sesion::recoger_edicion,
-            ordenes::widget::listar_widgets,
-            ordenes::widget::crear_widget,
-            ordenes::widget::cambiar_widget,
-            ordenes::widget::borrar_widget,
             ordenes::widget::objetivos_del_widget,
+            ordenes::widget::objetivos_para_elegir,
+            ordenes::widget::elegir_objetivos_del_widget,
             ordenes::widget::medir_widget,
             ordenes::widget::consultar_fijado,
             ordenes::widget::fijar_widget,
@@ -130,7 +128,7 @@ fn main() {
         .setup(|aplicacion| {
             bandeja::crear(aplicacion)?;
             abrir_datos(aplicacion)?;
-            mostrar_widgets(aplicacion.handle());
+            mostrar_widget(aplicacion.handle());
 
             let copia = aplicacion.handle().clone();
             sistema::al_cambiar_el_escritorio(move |cambio| widget::atender_cambio(&copia, cambio));
@@ -173,23 +171,22 @@ fn abrir_datos(aplicacion: &App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Muestra los widgets al arrancar.
+/// Muestra el widget al arrancar.
 ///
 /// Tras un cierre brusco, el motor web anterior puede tardar un poco en soltar su carpeta
 /// y rechazar al nuevo, así que se intenta durante unos segundos.
-fn mostrar_widgets(aplicacion: &AppHandle) {
-    let mut resultado = widget::crear_el_de_la_sesion(aplicacion);
+fn mostrar_widget(aplicacion: &AppHandle) {
+    let mut resultado = widget::crear(aplicacion);
     for _ in 0..10 {
         if resultado.is_ok() {
-            break;
+            return;
         }
         thread::sleep(Duration::from_millis(300));
-        resultado = widget::crear_el_de_la_sesion(aplicacion);
+        resultado = widget::crear(aplicacion);
     }
     if let Err(error) = resultado {
         cerrar_con_error(textos::NO_SE_PUEDE_MOSTRAR, &error);
     }
-    widget::crear_los_demas(aplicacion);
 }
 
 /// Explica un error que impide usar la aplicación y la cierra. El «!» indica que no vuelve.

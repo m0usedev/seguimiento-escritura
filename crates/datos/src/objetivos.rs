@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::etiquetas::ETIQUETAS_DE_OBJETIVO;
 use crate::plantillas::{MetaPrincipal, Opciones};
 use crate::traslados::{devolver_al_dia, leer_sitios, recolocar};
-use crate::widgets::objetivos_del_widget;
+use crate::widgets::objetivos_elegidos;
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Cómo se enseña lo que se lleva.
@@ -160,17 +160,23 @@ impl Base {
             .collect()
     }
 
-    /// Los objetivos de un widget, sin los archivados.
-    pub fn objetivos_de_widget(&self, widget: i64, ahora: i64) -> Resultado<Vec<VistaObjetivo>> {
+    /// Los objetivos que enseña el widget, en su orden y sin los archivados.
+    pub fn objetivos_de_widget(&self, ahora: i64) -> Resultado<Vec<VistaObjetivo>> {
         let hoy = self.hoy(ahora)?;
         let abierta = self.sesion_sin_finalizar()?;
-        let suyos = objetivos_del_widget(&self.conexion, widget)?;
-        let guardados = leer_todos(&self.conexion)?;
-        guardados
-            .into_iter()
-            .filter(|guardado| !guardado.archivado && suyos.contains(&guardado.id))
-            .map(|guardado| ver(&self.conexion, guardado, abierta, hoy))
-            .collect()
+        let mut guardados = leer_todos(&self.conexion)?;
+        let mut vistas = Vec::new();
+        for id in objetivos_elegidos(&self.conexion)? {
+            // Los que están en la papelera no se han leído.
+            let sitio = guardados
+                .iter()
+                .position(|uno| uno.id == id && !uno.archivado);
+            if let Some(sitio) = sitio {
+                let guardado = guardados.swap_remove(sitio);
+                vistas.push(ver(&self.conexion, guardado, abierta, hoy)?);
+            }
+        }
+        Ok(vistas)
     }
 
     /// Los objetivos en marcha en los que cuenta una sesión.
@@ -1408,6 +1414,15 @@ pub(crate) mod pruebas {
         let vista = &base.objetivos(ahora).unwrap()[0];
         assert!(vista.en_la_sesion);
         assert_eq!(vista.situacion.hecho, 100.0);
+
+        // Su plantilla queda elegida para la siguiente. La general no se puede elegir.
+        base.elegir_proyecto(inicio.proyecto).unwrap();
+        base.recordar_plantilla_usada(Some(general)).unwrap();
+        assert_eq!(base.plantilla_actual().unwrap(), None);
+        for usada in [inicio.plantilla, None] {
+            base.recordar_plantilla_usada(usada).unwrap();
+            assert_eq!(base.plantilla_actual().unwrap(), Some(copia));
+        }
     }
 
     #[test]

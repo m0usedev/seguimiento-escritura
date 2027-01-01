@@ -414,7 +414,12 @@ impl Hilo {
         let Some(inicio) = inicio else {
             return Ok(Respuesta::FaltaProyecto);
         };
-        self.iniciar(inicio.proyecto, inicio.plantilla, inicio.opciones)?;
+        let plantilla = inicio.plantilla;
+        self.iniciar(inicio.proyecto, plantilla, inicio.opciones)?;
+        // El proyecto ya queda elegido al iniciar. Su plantilla, también para la siguiente.
+        self.estado()
+            .con_base(|base| base.recordar_plantilla_usada(plantilla))?;
+        self.releer()?;
         Ok(Respuesta::Hecho)
     }
 

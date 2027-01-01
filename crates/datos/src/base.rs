@@ -23,6 +23,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/012_dias_movidos.sql"),
     include_str!("../migraciones/013_procedencia_del_trabajo.sql"),
     include_str!("../migraciones/014_widgets_de_objetivos.sql"),
+    include_str!("../migraciones/015_un_solo_widget.sql"),
 ];
 
 /// La base de datos abierta.
@@ -351,6 +352,59 @@ pub(crate) mod pruebas {
                 )
                 .unwrap();
             assert_eq!((fijado, quedan), (esperado, 0));
+        }
+    }
+
+    /// La 015 deja un solo widget, con los objetivos que enseñaban los demás.
+    #[test]
+    fn los_objetivos_de_los_widgets_que_habia_pasan_al_unico() {
+        /// Qué objetivo enseñaba cada widget y los que quedan, por orden.
+        type Caso = (&'static [(i64, i64)], &'static [i64]);
+        // El 4 está archivado: solo sigue si ya se había elegido.
+        let casos: [Caso; 3] = [
+            (&[(2, 3), (2, 2), (3, 1), (3, 2)], &[2, 3, 1]),
+            (&[(3, 4)], &[4]),
+            (&[], &[1, 2, 3]),
+        ];
+        for (elegidos, esperado) in casos {
+            let conexion = Connection::open_in_memory().unwrap();
+            conexion.execute_batch("PRAGMA foreign_keys = ON").unwrap();
+            for migracion in &MIGRACIONES[..14] {
+                conexion.execute_batch(migracion).unwrap();
+            }
+            conexion
+                .execute_batch("INSERT INTO widget (tipo) VALUES ('objetivos'), ('objetivos')")
+                .unwrap();
+            for id in 1..=4 {
+                conexion
+                    .execute(
+                        "INSERT INTO objetivo (id, nombre, medida, periodo, desde, dias_semana,
+                           minutos_sesion, formato, archivado)
+                         VALUES (?1, 'Uno', 'avance', 'diario', '2026-12-01', '12345', 30,
+                           'ambos', ?1 = 4)",
+                        [id],
+                    )
+                    .unwrap();
+            }
+            for (widget, objetivo) in elegidos {
+                conexion
+                    .execute(
+                        "INSERT INTO widget_objetivo VALUES (?1, ?2)",
+                        [widget, objetivo],
+                    )
+                    .unwrap();
+            }
+
+            conexion.execute_batch(MIGRACIONES[14]).unwrap();
+            let leer = |consulta: &str| -> Vec<i64> {
+                let mut consulta = conexion.prepare(consulta).unwrap();
+                let filas = consulta.query_map([], |fila| fila.get(0)).unwrap();
+                filas.map(Result::unwrap).collect()
+            };
+            assert_eq!(leer("SELECT id FROM widget"), [1]);
+            let quedan = leer("SELECT objetivo_id FROM widget_objetivo ORDER BY orden");
+            assert_eq!(quedan, esperado);
+            assert_eq!(leer("SELECT id FROM objetivo").len(), 4);
         }
     }
 

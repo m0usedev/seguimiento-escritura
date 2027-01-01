@@ -15,8 +15,7 @@ const ABRIR: &str = "abrir";
 const MOSTRAR_U_OCULTAR: &str = "mostrar_u_ocultar";
 const SALIR: &str = "salir";
 
-/// Crea el icono. Un clic trae un widget o, si están todos quitados, abre la ventana principal.
-/// Con el botón derecho sale el menú.
+/// Crea el icono. Un clic trae el widget o, si está quitado, abre la ventana principal; con el botón derecho sale el menú.
 pub fn crear(aplicacion: &App) -> tauri::Result<()> {
     let abrir = MenuItem::with_id(aplicacion, ABRIR, textos::ABRIR, true, None::<&str>)?;
     let mostrar = MenuItem::with_id(
@@ -82,10 +81,11 @@ pub fn mostrar_si_cuenta(aplicacion: &AppHandle, contando: bool) {
     }
 }
 
-/// Trae delante el widget de la sesión, otro que esté abierto o, si no hay, la ventana
-/// principal.
+/// Trae delante el widget o, si está quitado, la ventana principal.
 fn traer(aplicacion: &AppHandle) {
-    if !widget::traer_uno(aplicacion) {
+    if widget::abierto(aplicacion) {
+        widget::traer(aplicacion);
+    } else {
         principal::abrir(aplicacion);
     }
 }

@@ -11,7 +11,7 @@ use crate::estado::{ahora, Estado};
 /// Nombre del aviso de que los objetivos pueden haber cambiado sin que se escriba nada.
 const AVISO_OBJETIVOS: &str = "objetivos";
 
-/// Avisa a los widgets de que vuelvan a leer sus objetivos.
+/// Avisa al widget de que vuelva a leer sus objetivos.
 pub fn avisar(aplicacion: &AppHandle) {
     // Falla si no hay ninguna ventana que lo oiga, que no es un problema.
     let _ = aplicacion.emit(AVISO_OBJETIVOS, ());

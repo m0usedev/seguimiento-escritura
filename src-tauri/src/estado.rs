@@ -36,8 +36,6 @@ pub enum Edicion {
     Proyecto(i64),
     /// Para verlo: se abre en su tarjeta.
     Objetivo(i64),
-    /// Para elegir qué enseña: se abre en los ajustes.
-    Widget(i64),
 }
 
 /// Estado común de la aplicación. Tauri guarda uno solo y lo presta a quien lo pide.

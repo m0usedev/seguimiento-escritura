@@ -1,4 +1,6 @@
-//! Los widgets que hay: el de la sesión y los de objetivos, y dónde aparece cada uno.
+//! El widget: qué objetivos enseña, si tiene puesta la chincheta y dónde aparece.
+//!
+//! La tabla `widget` tiene una sola fila, que crea la migración 009 con el número 1.
 
 use nucleo::Lado;
 use rusqlite::{params, Connection};
@@ -6,19 +8,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Base, ErrorDatos, Resultado};
 
-/// El número del widget de la sesión: la migración 009 lo crea el primero.
-pub const DE_SESION: i64 = 1;
-
-/// Un widget guardado. El de la sesión está siempre; los demás los crea el usuario.
+/// Un objetivo de los que puede enseñar el widget.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Widget {
+pub struct Elegible {
     pub id: i64,
-    /// Si es el de la sesión. Los demás son de objetivos.
-    pub de_sesion: bool,
-    /// Si tiene puesta la chincheta.
-    pub fijado: bool,
-    /// Los objetivos que enseña, aunque alguno esté archivado.
-    pub objetivos: Vec<i64>,
+    pub nombre: String,
+    /// Si el widget lo enseña.
+    pub elegido: bool,
 }
 
 /// En qué parte del monitor aparece.
@@ -97,73 +93,71 @@ pub struct LugarWidget {
 }
 
 impl Base {
-    /// Los widgets, primero el de la sesión.
-    pub fn widgets(&self) -> Resultado<Vec<Widget>> {
+    /// Los objetivos en marcha: primero los que enseña el widget, en su orden, y después los
+    /// demás.
+    pub fn objetivos_para_elegir(&self) -> Resultado<Vec<Elegible>> {
         let mut consulta = self.conexion.prepare(
-            "SELECT id, tipo = 'sesion', fijado FROM widget
-             WHERE tipo IN ('sesion', 'objetivos') ORDER BY tipo <> 'sesion', id",
+            "SELECT o.id, o.nombre, w.objetivo_id IS NOT NULL
+             FROM objetivo o
+             LEFT JOIN widget_objetivo w ON w.objetivo_id = o.id
+             LEFT JOIN proyecto p ON p.id = o.proyecto_id
+             WHERE o.archivado = 0 AND o.borrado_en IS NULL AND p.borrado_en IS NULL
+             ORDER BY w.objetivo_id IS NULL, w.orden, o.id",
         )?;
         let filas = consulta.query_map([], |fila| {
-            Ok(Widget {
+            Ok(Elegible {
                 id: fila.get(0)?,
-                de_sesion: fila.get(1)?,
-                fijado: fila.get(2)?,
-                objetivos: Vec::new(),
+                nombre: fila.get(1)?,
+                elegido: fila.get(2)?,
             })
         })?;
-        let mut widgets: Vec<Widget> = filas.collect::<Result<_, _>>()?;
-        for widget in &mut widgets {
-            widget.objetivos = objetivos_del_widget(&self.conexion, widget.id)?;
+        Ok(filas.collect::<Result<_, _>>()?)
+    }
+
+    /// Elige qué objetivos enseña el widget y en qué orden.
+    ///
+    /// Los que están archivados o en la papelera no se pueden elegir, así que siguen como
+    /// estaban: si se recuperan, vuelven a salir.
+    pub fn elegir_objetivos_del_widget(&mut self, objetivos: &[i64]) -> Resultado<()> {
+        let en_marcha = self.objetivos_para_elegir()?;
+        let transaccion = self.conexion.transaction()?;
+        for uno in en_marcha {
+            transaccion.execute(
+                "DELETE FROM widget_objetivo WHERE objetivo_id = ?1",
+                [uno.id],
+            )?;
         }
-        Ok(widgets)
-    }
-
-    /// Crea un widget con esos objetivos. Devuelve su número.
-    pub fn crear_widget(&mut self, objetivos: &[i64]) -> Resultado<i64> {
-        let transaccion = self.conexion.transaction()?;
-        transaccion.execute("INSERT INTO widget (tipo) VALUES ('objetivos')", [])?;
-        let id = transaccion.last_insert_rowid();
-        poner_objetivos(&transaccion, id, objetivos)?;
-        transaccion.commit()?;
-        Ok(id)
-    }
-
-    /// Cambia los objetivos que enseña un widget.
-    pub fn cambiar_widget(&mut self, id: i64, objetivos: &[i64]) -> Resultado<()> {
-        let transaccion = self.conexion.transaction()?;
-        let es_suyo = transaccion
-            .prepare("SELECT 1 FROM widget WHERE id = ?1 AND tipo = 'objetivos'")?
-            .exists([id])?;
-        exigir_uno(es_suyo.into())?;
-        transaccion.execute("DELETE FROM widget_objetivo WHERE widget_id = ?1", [id])?;
-        poner_objetivos(&transaccion, id, objetivos)?;
+        for (orden, objetivo) in (1_i64..).zip(objetivos) {
+            transaccion.execute(
+                "INSERT INTO widget_objetivo (widget_id, objetivo_id, orden) VALUES (1, ?1, ?2)
+                 ON CONFLICT (widget_id, objetivo_id) DO UPDATE SET orden = excluded.orden",
+                [*objetivo, orden],
+            )?;
+        }
         transaccion.commit()?;
         Ok(())
     }
 
-    /// Borra un widget de objetivos. Los objetivos se quedan como están. El de la sesión no
-    /// se puede borrar.
-    pub fn borrar_widget(&self, id: i64) -> Resultado<()> {
-        exigir_uno(self.conexion.execute(
-            "DELETE FROM widget WHERE id = ?1 AND tipo = 'objetivos'",
-            [id],
-        )?)
+    /// Si el widget tiene puesta la chincheta.
+    pub fn widget_fijado(&self) -> Resultado<bool> {
+        Ok(self
+            .conexion
+            .query_row("SELECT fijado FROM widget", [], |fila| fila.get(0))?)
     }
 
-    /// Pone o quita la chincheta de un widget.
-    pub fn fijar_widget(&self, id: i64, fijado: bool) -> Resultado<()> {
-        exigir_uno(self.conexion.execute(
-            "UPDATE widget SET fijado = ?2 WHERE id = ?1",
-            params![id, fijado],
-        )?)
+    /// Pone o quita la chincheta.
+    pub fn fijar_widget(&self, fijado: bool) -> Resultado<()> {
+        exigir_uno(
+            self.conexion
+                .execute("UPDATE widget SET fijado = ?1", [fijado])?,
+        )
     }
 
-    /// Dónde aparece un widget.
-    pub fn lugar_widget(&self, id: i64) -> Resultado<LugarWidget> {
+    /// Dónde aparece el widget.
+    pub fn lugar_widget(&self) -> Resultado<LugarWidget> {
         let lugar = self.conexion.query_row(
-            "SELECT cuadro, monitor, ultimo_monitor, ultimo_x, ultimo_y FROM widget
-             WHERE id = ?1",
-            [id],
+            "SELECT cuadro, monitor, ultimo_monitor, ultimo_x, ultimo_y FROM widget",
+            [],
             |fila| {
                 let cuadro: String = fila.get(0)?;
                 let monitor: Option<String> = fila.get(2)?;
@@ -189,45 +183,28 @@ impl Base {
     }
 
     /// Elige en qué cuadro y en qué monitor aparece.
-    pub fn elegir_lugar_widget(
-        &self,
-        id: i64,
-        cuadro: Cuadro,
-        monitor: Option<&str>,
-    ) -> Resultado<()> {
+    pub fn elegir_lugar_widget(&self, cuadro: Cuadro, monitor: Option<&str>) -> Resultado<()> {
         exigir_uno(self.conexion.execute(
-            "UPDATE widget SET cuadro = ?2, monitor = ?3 WHERE id = ?1",
-            params![id, cuadro.texto(), monitor],
+            "UPDATE widget SET cuadro = ?1, monitor = ?2",
+            params![cuadro.texto(), monitor],
         )?)
     }
 
     /// Recuerda dónde se ha dejado.
-    pub fn recordar_sitio_widget(&self, id: i64, sitio: &UltimoSitio) -> Resultado<()> {
+    pub fn recordar_sitio_widget(&self, sitio: &UltimoSitio) -> Resultado<()> {
         exigir_uno(self.conexion.execute(
-            "UPDATE widget SET ultimo_monitor = ?2, ultimo_x = ?3, ultimo_y = ?4
-             WHERE id = ?1",
-            params![id, sitio.monitor, sitio.x, sitio.y],
+            "UPDATE widget SET ultimo_monitor = ?1, ultimo_x = ?2, ultimo_y = ?3",
+            params![sitio.monitor, sitio.x, sitio.y],
         )?)
     }
 }
 
-/// Los números de los objetivos que enseña un widget.
-pub(crate) fn objetivos_del_widget(conexion: &Connection, id: i64) -> Resultado<Vec<i64>> {
-    let mut consulta = conexion.prepare(
-        "SELECT objetivo_id FROM widget_objetivo WHERE widget_id = ?1 ORDER BY objetivo_id",
-    )?;
-    let filas = consulta.query_map([id], |fila| fila.get(0))?;
+/// Los números de los objetivos que enseña el widget, en su orden.
+pub(crate) fn objetivos_elegidos(conexion: &Connection) -> Resultado<Vec<i64>> {
+    let mut consulta =
+        conexion.prepare("SELECT objetivo_id FROM widget_objetivo ORDER BY orden, objetivo_id")?;
+    let filas = consulta.query_map([], |fila| fila.get(0))?;
     Ok(filas.collect::<Result<_, _>>()?)
-}
-
-fn poner_objetivos(conexion: &Connection, widget: i64, objetivos: &[i64]) -> Resultado<()> {
-    for objetivo in objetivos {
-        conexion.execute(
-            "INSERT OR IGNORE INTO widget_objetivo (widget_id, objetivo_id) VALUES (?1, ?2)",
-            [widget, *objetivo],
-        )?;
-    }
-    Ok(())
 }
 
 /// Comprueba que había un widget que cambiar.
@@ -245,77 +222,72 @@ mod pruebas {
     use crate::objetivos::pruebas::ficha;
     use nucleo::Periodo;
 
-    /// El número del widget de la sesión, el único que hay de fábrica.
-    fn el_de_la_sesion(base: &Base) -> i64 {
-        let widgets = base.widgets().unwrap();
-        assert!(widgets[0].de_sesion);
-        assert_eq!(widgets[0].id, DE_SESION);
-        widgets[0].id
-    }
-
     #[test]
     fn de_fabrica_aparece_arriba_a_la_izquierda_del_principal() {
-        let base = en_memoria();
-        let lugar = base.lugar_widget(el_de_la_sesion(&base)).unwrap();
+        let lugar = en_memoria().lugar_widget().unwrap();
         assert_eq!(lugar.cuadro, Cuadro::ArribaIzquierda);
         assert_eq!((lugar.monitor, lugar.ultimo), (None, None));
     }
 
     #[test]
     fn recuerda_lo_elegido_y_lo_ultimo_por_separado() {
-        let mut base = en_memoria();
-        let id = el_de_la_sesion(&base);
-        let otro = base.crear_widget(&[]).unwrap();
+        let base = en_memoria();
         let sitio = UltimoSitio {
             monitor: "B".into(),
             x: -5,
             y: 300,
         };
-        base.recordar_sitio_widget(id, &sitio).unwrap();
+        base.recordar_sitio_widget(&sitio).unwrap();
         // Todos los nombres los admite la tabla y vuelven iguales
         for (cuadro, _) in CUADROS {
-            base.elegir_lugar_widget(id, cuadro, Some("A")).unwrap();
-            let lugar = base.lugar_widget(id).unwrap();
+            base.elegir_lugar_widget(cuadro, Some("A")).unwrap();
+            let lugar = base.lugar_widget().unwrap();
             assert_eq!(lugar.cuadro, cuadro);
             assert_eq!(lugar.monitor.as_deref(), Some("A"));
             assert_eq!(lugar.ultimo.as_ref(), Some(&sitio));
         }
-        // El otro sigue en el suyo
-        assert_eq!(base.lugar_widget(otro).unwrap().ultimo, None);
     }
 
     #[test]
-    fn se_crean_se_cambian_y_se_borran_sin_tocar_los_objetivos() {
+    fn la_chincheta_se_recuerda() {
+        let base = en_memoria();
+        assert!(!base.widget_fijado().unwrap());
+        base.fijar_widget(true).unwrap();
+        assert!(base.widget_fijado().unwrap());
+    }
+
+    #[test]
+    fn ensena_los_objetivos_elegidos_en_su_orden() {
         let mut base = en_memoria();
-        let sesion = el_de_la_sesion(&base);
         let diario = ficha(Periodo::Diario, 500.0);
-        let uno = base.guardar_objetivo(None, &diario, 0).unwrap();
-        let dos = base.guardar_objetivo(None, &diario, 0).unwrap();
-
-        let id = base.crear_widget(&[dos, uno]).unwrap();
-        base.fijar_widget(id, true).unwrap();
-        let widgets = base.widgets().unwrap();
-        assert_eq!(widgets.len(), 2);
-        assert_eq!(widgets[1].objetivos, [uno, dos]);
-        assert_eq!((widgets[0].fijado, widgets[1].fijado), (false, true));
-
-        base.cambiar_widget(id, &[dos]).unwrap();
+        let [uno, dos, tres] = [0; 3].map(|_| base.guardar_objetivo(None, &diario, 0).unwrap());
         let salen = |base: &Base| -> Vec<i64> {
-            let vistas = base.objetivos_de_widget(id, 0).unwrap();
+            let vistas = base.objetivos_de_widget(0).unwrap();
             vistas.iter().map(|vista| vista.id).collect()
         };
-        assert_eq!(salen(&base), [dos]);
-        // Archivado no sale, pero vuelve al sacarlo del archivo.
-        base.archivar_objetivo(dos, true).unwrap();
+        let para_elegir = |base: &Base| -> Vec<(i64, bool)> {
+            let todos = base.objetivos_para_elegir().unwrap();
+            todos.iter().map(|una| (una.id, una.elegido)).collect()
+        };
+        // Uno nuevo no aparece solo.
         assert!(salen(&base).is_empty());
-        base.archivar_objetivo(dos, false).unwrap();
-        assert_eq!(salen(&base), [dos]);
 
-        // El de la sesión ni enseña objetivos ni se borra.
-        assert!(base.cambiar_widget(sesion, &[uno]).is_err());
-        assert!(base.borrar_widget(sesion).is_err());
-        base.borrar_widget(id).unwrap();
-        assert_eq!(base.widgets().unwrap().len(), 1);
-        assert_eq!(base.objetivos(0).unwrap().len(), 2);
+        base.elegir_objetivos_del_widget(&[tres, uno]).unwrap();
+        assert_eq!(salen(&base), [tres, uno]);
+        assert_eq!(
+            para_elegir(&base),
+            [(tres, true), (uno, true), (dos, false)]
+        );
+        base.elegir_objetivos_del_widget(&[uno, dos, tres]).unwrap();
+        assert_eq!(salen(&base), [uno, dos, tres]);
+
+        // Archivado no sale ni se puede elegir. Aunque entre medias se cambien los demás,
+        // vuelve al sacarlo del archivo.
+        base.archivar_objetivo(dos, true).unwrap();
+        assert_eq!(para_elegir(&base), [(uno, true), (tres, true)]);
+        base.elegir_objetivos_del_widget(&[tres]).unwrap();
+        assert_eq!(salen(&base), [tres]);
+        base.archivar_objetivo(dos, false).unwrap();
+        assert_eq!(salen(&base), [tres, dos]);
     }
 }

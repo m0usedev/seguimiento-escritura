@@ -1,121 +1,73 @@
-//! Órdenes de los widgets: crearlos, la chincheta, mostrarlos, quitarlos, dónde aparece cada
-//! uno y avisar de que se usan.
-//!
-//! Las que pide un widget valen solo para él: se sabe cuál es por el nombre de su ventana.
+//! Órdenes de la ventana del widget: qué objetivos enseña, la chincheta, mostrarlo, quitarlo,
+//! dónde aparece y avisar de que se usa.
 
 use datos::objetivos::VistaObjetivo;
-use datos::widgets::{Cuadro, Widget, DE_SESION};
+use datos::widgets::{Cuadro, Elegible};
 use serde::Serialize;
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, State};
 
 use crate::estado::{ahora, Estado};
 use crate::ordenes::objetivos::avisar;
 use crate::widget;
 
-/// El widget que lo pide. Desde la ventana principal, el de la sesión.
-fn el_suyo(ventana: &WebviewWindow) -> i64 {
-    widget::numero(ventana.label()).unwrap_or(DE_SESION)
+/// Los objetivos que enseña, en su orden y con cómo van hoy.
+#[tauri::command(async)]
+pub fn objetivos_del_widget(estado: State<'_, Estado>) -> Result<Vec<VistaObjetivo>, String> {
+    estado.con_base(|base| base.objetivos_de_widget(ahora()))
 }
 
-/// Los widgets que hay, primero el de la sesión.
+/// Los objetivos en marcha, con cuáles enseña.
 #[tauri::command(async)]
-pub fn listar_widgets(estado: State<'_, Estado>) -> Result<Vec<Widget>, String> {
-    estado.con_base(|base| base.widgets())
+pub fn objetivos_para_elegir(estado: State<'_, Estado>) -> Result<Vec<Elegible>, String> {
+    estado.con_base(|base| base.objetivos_para_elegir())
 }
 
-/// Crea un widget con esos objetivos y lo abre. Devuelve su número.
+/// Elige qué objetivos enseña y en qué orden.
 #[tauri::command(async)]
-pub fn crear_widget(
+pub fn elegir_objetivos_del_widget(
     aplicacion: AppHandle,
     estado: State<'_, Estado>,
-    objetivos: Vec<i64>,
-) -> Result<i64, String> {
-    let id = estado.con_base(|base| base.crear_widget(&objetivos))?;
-    widget::estrenar(&aplicacion, id, objetivos.len())?;
-    Ok(id)
-}
-
-/// Cambia los objetivos que enseña un widget.
-#[tauri::command(async)]
-pub fn cambiar_widget(
-    aplicacion: AppHandle,
-    estado: State<'_, Estado>,
-    id: i64,
     objetivos: Vec<i64>,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.cambiar_widget(id, &objetivos))?;
+    estado.con_base(|base| base.elegir_objetivos_del_widget(&objetivos))?;
     avisar(&aplicacion);
     Ok(())
 }
 
-/// Borra un widget de objetivos. Los objetivos se quedan como están.
+/// La página dice cuánto ocupa de alto, para que su ventana mida lo mismo.
 #[tauri::command(async)]
-pub fn borrar_widget(
-    aplicacion: AppHandle,
-    estado: State<'_, Estado>,
-    id: i64,
-) -> Result<(), String> {
-    estado.con_base(|base| base.borrar_widget(id))?;
-    widget::olvidar(&aplicacion, id);
-    Ok(())
-}
-
-/// Los objetivos que enseña el widget que lo pide, con cómo van hoy.
-#[tauri::command(async)]
-pub fn objetivos_del_widget(
-    ventana: WebviewWindow,
-    estado: State<'_, Estado>,
-) -> Result<Vec<VistaObjetivo>, String> {
-    estado.con_base(|base| base.objetivos_de_widget(el_suyo(&ventana), ahora()))
-}
-
-/// El widget dice cuánto ocupa de alto, para que su ventana mida lo mismo.
-#[tauri::command(async)]
-pub fn medir_widget(
-    aplicacion: AppHandle,
-    ventana: WebviewWindow,
-    alto: f64,
-) -> Result<(), String> {
-    widget::medir(&aplicacion, el_suyo(&ventana), alto)
+pub fn medir_widget(aplicacion: AppHandle, alto: f64) -> Result<(), String> {
+    widget::medir(&aplicacion, alto)
 }
 
 /// Si el widget está siempre por encima de las demás ventanas.
 #[tauri::command(async)]
-pub fn consultar_fijado(ventana: WebviewWindow) -> bool {
-    widget::fijado(el_suyo(&ventana))
+pub fn consultar_fijado() -> bool {
+    widget::fijado()
 }
 
 /// Deja el widget siempre por encima, o lo devuelve al escritorio.
 #[tauri::command(async)]
-pub fn fijar_widget(
-    aplicacion: AppHandle,
-    ventana: WebviewWindow,
-    fijado: bool,
-) -> Result<(), String> {
-    widget::fijar(&aplicacion, el_suyo(&ventana), fijado)
+pub fn fijar_widget(aplicacion: AppHandle, fijado: bool) -> Result<(), String> {
+    widget::fijar(&aplicacion, fijado)
 }
 
-/// Los nombres de las ventanas de los widgets abiertos.
+/// Si el widget está abierto.
 #[tauri::command(async)]
-pub fn consultar_widget(aplicacion: AppHandle) -> Vec<String> {
-    widget::nombres_abiertos(&aplicacion)
+pub fn consultar_widget(aplicacion: AppHandle) -> bool {
+    widget::abierto(&aplicacion)
 }
 
-/// Abre todos los widgets y los pone delante, para que se vean aunque la ventana principal los
-/// tape.
+/// Abre el widget y lo pone delante, para que se vea aunque la ventana principal lo tape.
 #[tauri::command(async)]
 pub fn mostrar_widget(aplicacion: AppHandle) {
-    widget::traer_todos(&aplicacion);
+    widget::traer(&aplicacion);
 }
 
-/// Quita el widget que lo pide o, desde la ventana principal, todos. La aplicación y la sesión
-/// siguen en marcha.
+/// Quita el widget. La aplicación y la sesión siguen en marcha.
 #[tauri::command(async)]
-pub fn quitar_widget(aplicacion: AppHandle, ventana: WebviewWindow) {
-    match widget::numero(ventana.label()) {
-        Some(id) => widget::quitar(&aplicacion, id),
-        None => widget::quitar_todos(&aplicacion),
-    }
+pub fn quitar_widget(aplicacion: AppHandle) {
+    widget::quitar(&aplicacion);
 }
 
 /// El widget avisa de que se ha pulsado. Ver `Estado::widget_delante`.
@@ -135,7 +87,7 @@ pub struct VistaMonitor {
     alto: i32,
 }
 
-/// Dónde aparece un widget y entre qué monitores se puede elegir.
+/// Dónde aparece el widget y entre qué monitores se puede elegir.
 #[derive(Debug, Serialize)]
 pub struct VistaLugar {
     cuadro: Cuadro,
@@ -145,8 +97,8 @@ pub struct VistaLugar {
 }
 
 #[tauri::command(async)]
-pub fn consultar_lugar_widget(estado: State<'_, Estado>, id: i64) -> Result<VistaLugar, String> {
-    let lugar = estado.con_base(|base| base.lugar_widget(id))?;
+pub fn consultar_lugar_widget(estado: State<'_, Estado>) -> Result<VistaLugar, String> {
+    let lugar = estado.con_base(|base| base.lugar_widget())?;
     let monitores = sistema::monitores()
         .into_iter()
         .map(|monitor| VistaMonitor {
@@ -169,9 +121,8 @@ pub fn consultar_lugar_widget(estado: State<'_, Estado>, id: i64) -> Result<Vist
 #[tauri::command(async)]
 pub fn elegir_lugar_widget(
     aplicacion: AppHandle,
-    id: i64,
     cuadro: Cuadro,
     monitor: Option<String>,
 ) -> Result<(), String> {
-    widget::elegir_lugar(&aplicacion, id, cuadro, monitor.as_deref())
+    widget::elegir_lugar(&aplicacion, cuadro, monitor.as_deref())
 }
