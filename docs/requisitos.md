@@ -791,6 +791,17 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 | `v0.4.1` | Calendario pequeño en la vista de objetivos del widget |
 | `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan. Cierra la fase 3 |
 
+**Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
+
+- Publicada: `v0.3.6`. En marcha: `v0.4.0`, en la rama `fase-3-widgets-de-objetivos`, todavía sin subir a GitHub.
+- Hecho: todo lo de la `v0.4.0`. El usuario la ha probado y pidió dos cambios, ya hechos: que abrir un objetivo desde el widget baje hasta su tarjeta con la ventana recién abierta, y que el candado esté siempre.
+- Falta, por orden:
+  1. Pasar `widget-objetivos` en la aplicación real con esos dos cambios.
+  2. Generar el instalador. Sale con el número `0.3.6`: la versión se sube al cerrar.
+  3. Que el usuario lo pruebe y dé el visto bueno.
+  4. Cerrar la `v0.4.0` como dice `CLAUDE.md`. La rama la sube el usuario, porque `git push` está denegado a Claude.
+- Después, cada una con su plan aprobado antes: `v0.4.1` y `v0.4.2`.
+
 Decidido para la `v0.4.0`:
 
 - **El widget con dos vistas y empezar con un objetivo:** como se cuenta en «Widget de escritorio». Se probó antes con un widget aparte para los objetivos, y se descartó.
