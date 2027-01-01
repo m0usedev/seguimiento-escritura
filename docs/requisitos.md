@@ -464,7 +464,12 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 
 - Se elige cuáles se ven y en qué orden, arrastrándolos o con las flechas del teclado. Se hace con el lápiz del widget o en los ajustes, y se guarda al momento.
 - Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
-- Un calendario pequeño será otro elemento de esta vista, que se pone, se quita y se ordena con las barras (`v0.4.1`).
+- **Calendario pequeño** (`v0.4.1`): otro elemento de esta vista, que se pone, se quita y se ordena con las barras. De fábrica no sale.
+  - Es de todos los objetivos en marcha, tengan o no barra en el widget.
+  - Cada día enseña lo que toca: si hay trabajo previsto, si es libre y si es una fecha límite. De los días pasados solo sale el número.
+  - Al pulsar un día sale debajo, para leer, lo hecho y lo que toca en cada objetivo. Al pulsarlo otra vez se cierra.
+  - Se abre en el mes actual y se puede pasar a otros. No recuerda ni el mes ni el día.
+  - Desde aquí no se cambia nada: los días se marcan y se mueven en la ventana principal.
 
 **La ventana**
 
@@ -794,8 +799,8 @@ La fase 3 se hace en cinco entregas. Cada una tiene su rama, su instalador y su 
 **Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
 
 - Publicada: `v0.4.0`, integrada en `main` y con su instalador en GitHub.
-- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main` y sin subir. No hay nada programado todavía.
-- **Siguiente paso:** proponer el plan y esperar a que el usuario lo apruebe. Hay que decidir con el usuario qué enseña cada día y qué pasa al pulsarlo.
+- En marcha: `v0.4.1`, el calendario pequeño en la vista Objetivos del widget. Rama `fase-3-calendario-en-el-widget`, creada desde `main` y sin subir. El plan está aprobado.
+- **Siguiente paso:** programarlo, en este orden: los datos y la lista para elegirlo; las piezas que comparte con el calendario grande; el calendario; y las pruebas en la aplicación real, el consumo y los documentos.
 - Después: `v0.4.2`, los logros, con su propio plan. Cierra la fase 3.
 - Qué leer para el plan: este documento entero, `DESIGN.md`, `CHANGELOG.md`, `docs/widget-de-objetivos.md`, `docs/objetivos.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
@@ -813,7 +818,8 @@ Decidido para la `v0.4.0`:
 Decidido para la `v0.4.1`, el calendario:
 
 - **Un elemento más de la vista Objetivos:** se pone, se quita y se ordena como una barra, desde el lápiz o los ajustes.
-- Qué enseña cada día y qué pasa al pulsarlo se decide en su plan.
+- **Qué enseña y qué pasa al pulsar un día:** como se cuenta en «Los objetivos del widget». Se descartó pintar lo escrito, que es cosa de los calendarios del panel (fase 4).
+- **Sin herramienta de diseño:** se programa directamente con `DESIGN.md`.
 
 Decidido para la `v0.4.2`, los logros:
 
@@ -1179,7 +1185,8 @@ CREATE TABLE widget (
   ultimo_monitor TEXT,           -- dónde se dejó, en píxeles desde su esquina
   ultimo_x INTEGER,
   ultimo_y INTEGER,
-  fijado INTEGER NOT NULL DEFAULT 0 CHECK (fijado IN (0, 1)) -- la chincheta
+  fijado INTEGER NOT NULL DEFAULT 0 CHECK (fijado IN (0, 1)), -- la chincheta
+  orden_calendario INTEGER       -- su puesto entre los objetivos. Vacío: no se enseña
 );
 
 -- Qué objetivos enseña y en qué orden
