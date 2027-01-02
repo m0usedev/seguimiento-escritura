@@ -836,10 +836,11 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
   - [x] Pruebas en la aplicación real: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`, el 2 de enero de 2027. Con el panel abierto y una sesión activa, 106 MB como mucho y 0,13 % de CPU.
   - [x] Instalador generado desde la rama. Lleva todavía el número 0.4.3: la versión se sube con el visto bueno.
   - [x] Rama subida y pull request 15 abierta.
-  - [ ] Cambios pedidos por el usuario el 2 de enero de 2027, al ver la primera versión. Sin empezar: **esperan que elija en `docs/demo-panel.html`** y apruebe el plan.
-    - Los huecos de los días de la semana y del mes, como los del año. Las tarjetas de día actuales le parecen grandes.
-    - Con un proyecto en el filtro, los calendarios generales cuentan solo lo suyo, como ya hacen, y los que son de otro proyecto dejan de mostrarse.
-    - Ordenar las tarjetas agarrándolas, y tres tamaños: pequeño, mediano y grande. Estaba previsto para las gráficas en la `v0.5.2`; los calendarios lo llevan antes.
+  - [ ] Cambios pedidos por el usuario el 2 de enero de 2027, al ver la primera versión. Sin empezar: **falta que dé por buenos los tamaños de `docs/demo-panel.html`.**
+    - Decidido: los huecos de los días de la semana y del mes son cuadrados de color con el número dentro. Se descartaron sin número y con las semanas en columnas, como el año.
+    - Decidido: ordenar las tarjetas agarrándolas. Estaba previsto para las gráficas en la `v0.5.2`; los calendarios lo llevan antes.
+    - Decidido: con un filtro puesto, lo que no está casado con nada cuenta solo lo filtrado, y lo que está casado con otro proyecto, otra plantilla u otra etiqueta desaparece. Vale para todos los filtros que haya.
+    - Propuesto: en vez de botones de tamaño, estirar la tarjeta desde la esquina o un borde. Salta entre tres anchos y tres altos, que se combinan. A lo ancho salen los totales al lado; a lo alto, debajo; en las dos direcciones, los cuadrados crecen.
     - Para más adelante, por estudiar: que una tarjeta pequeña crezca al pasar por encima o al pulsarla.
   - [ ] Instalador nuevo, prueba en Windows y visto bueno.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
