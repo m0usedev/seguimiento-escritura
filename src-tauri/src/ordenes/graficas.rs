@@ -2,7 +2,7 @@
 
 use datos::graficas::{Fechas, FichaGrafica, Grafica};
 use datos::panel::Filtros;
-use datos::series_de_grafica::Serie;
+use datos::series_de_grafica::{Elemento, Serie};
 use nucleo::Dia;
 use tauri::State;
 
@@ -37,6 +37,21 @@ pub fn serie_de_grafica(
     estado.con_base(|base| base.serie_de_grafica(&ficha, &filtros, &fechas, &dias, ahora()))
 }
 
+/// Las sesiones que hay detrás de una barra, de un punto o de una fila de una gráfica.
+#[tauri::command(async)]
+pub fn elemento_de_grafica(
+    estado: State<'_, Estado>,
+    ficha: FichaGrafica,
+    filtros: Filtros,
+    fechas: Fechas,
+    dias: Vec<Dia>,
+    clave: Option<String>,
+) -> Result<Elemento, String> {
+    let clave = clave.as_deref();
+    estado
+        .con_base(|base| base.elemento_de_grafica(&ficha, &filtros, &fechas, &dias, clave, ahora()))
+}
+
 /// Crea una gráfica o cambia la que se indique. Devuelve su número.
 #[tauri::command(async)]
 pub fn guardar_grafica(
@@ -45,30 +60,4 @@ pub fn guardar_grafica(
     ficha: FichaGrafica,
 ) -> Result<i64, String> {
     estado.con_base(|base| base.guardar_grafica(id, &ficha))
-}
-
-#[tauri::command(async)]
-pub fn cambiar_tamano_de_grafica(
-    estado: State<'_, Estado>,
-    id: i64,
-    ancho: i64,
-    alto: i64,
-) -> Result<(), String> {
-    estado.con_base(|base| base.cambiar_tamano_de_grafica(id, ancho, alto))
-}
-
-#[tauri::command(async)]
-pub fn ordenar_graficas(estado: State<'_, Estado>, ids: Vec<i64>) -> Result<(), String> {
-    estado.con_base(|base| base.ordenar_graficas(&ids))
-}
-
-#[tauri::command(async)]
-pub fn borrar_grafica(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
-    estado.con_base(|base| base.borrar_grafica(id, ahora()))
-}
-
-/// Deshace el borrado anterior.
-#[tauri::command(async)]
-pub fn recuperar_grafica(estado: State<'_, Estado>, id: i64) -> Result<(), String> {
-    estado.con_base(|base| base.recuperar_grafica(id))
 }

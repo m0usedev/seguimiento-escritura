@@ -2,14 +2,18 @@
 //!
 //! Se hace en dos pasos. SQLite suma lo de cada sesión en cada día y dice de qué grupo es. Con
 //! eso, aquí se juntan los días de cada grupo: se suman, se hace la media o se busca el mayor.
+//! Con varias medidas se hace una vez por cada una, y después se unen los grupos que coinciden.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use nucleo::Dia;
 use rusqlite::Connection;
 use serde::Serialize;
 
-use crate::graficas::{Agrupacion, Calculo, Fechas, FichaGrafica, MedidaGrafica, TipoGrafica};
+use crate::graficas::{
+    Agrupacion, Calculo, Fechas, FichaGrafica, MedidaDeGrafica, MedidaGrafica, TipoGrafica,
+};
+use crate::historial::FichaSesion;
 use crate::objetivos::leer_dia;
 use crate::panel::{comprobar_tramo, con_valores, elegidas, Filtros, PALABRAS_ELEGIDAS};
 use crate::{Base, ErrorDatos, Resultado};
@@ -23,19 +27,59 @@ pub struct Punto {
     /// Solo lo llevan los proyectos, las etiquetas, las plantillas y las aplicaciones.
     pub nombre: Option<String>,
     pub color: Option<String>,
-    /// Vacío si no se puede saber, como el ritmo de una hora en la que no se ha trabajado. Los
-    /// tiempos, en segundos; el ritmo, en palabras por hora; y las metas, en porcentaje.
-    pub valor: Option<f64>,
+    /// Lo que vale cada medida, en el orden de la ficha. Vacío si no se puede saber, como el
+    /// ritmo de una hora en la que no se ha trabajado. Los tiempos, en segundos; el ritmo, en
+    /// palabras por hora; y las metas, en porcentaje.
+    pub valores: Vec<Option<f64>>,
 }
 
 /// Lo que pinta una gráfica.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Serie {
     pub puntos: Vec<Punto>,
-    /// De todo lo que se ve, sin agrupar. Cada sesión cuenta una vez.
-    pub total: Option<f64>,
+    /// De todo lo que se ve, sin agrupar, para cada medida. Cada sesión cuenta una vez.
+    pub totales: Vec<Option<f64>>,
     pub desde: Dia,
     pub hasta: Dia,
+}
+
+/// Una de las sesiones que hay detrás de una barra o de un punto.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SesionDeElemento {
+    /// La sesión entera.
+    #[serde(flatten)]
+    pub ficha: FichaSesion,
+    /// Lo que pone en ese elemento para cada medida, que puede ser menos que la sesión entera.
+    pub valores: Vec<Option<f64>>,
+}
+
+/// De dónde sale una barra, un punto o una fila.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Elemento {
+    /// Las sesiones, la más reciente primero.
+    pub sesiones: Vec<SesionDeElemento>,
+    /// Lo añadido a mano, que no tiene sesión. Vacío si no hay nada.
+    pub a_mano: Option<Vec<Option<f64>>>,
+}
+
+/// Con qué se mira una gráfica: lo que se ha elegido en la barra del panel.
+struct Mirada<'a> {
+    filtros: [&'a Filtros; 2],
+    desde: Dia,
+    hasta: Dia,
+    /// Los días elegidos en un calendario. Vacío: todos los que hay entre las dos fechas.
+    elegidos: &'a [Dia],
+}
+
+impl Mirada<'_> {
+    fn se_ve(&self, dia: Dia) -> bool {
+        self.elegidos.is_empty() || self.elegidos.contains(&dia)
+    }
+
+    fn dias(&self) -> Vec<Dia> {
+        let todos = self.desde.hasta(self.hasta);
+        todos.filter(|dia| self.se_ve(*dia)).collect()
+    }
 }
 
 /// Lo de una sesión en un día, dentro de un grupo. Lo añadido a mano no tiene sesión.
@@ -99,6 +143,13 @@ impl Grupo {
     }
 }
 
+/// Una gráfica desvinculada no hace caso de los filtros del panel.
+static NINGUNO: Filtros = Filtros {
+    proyecto: None,
+    plantilla: None,
+    etiquetas: Vec::new(),
+};
+
 impl Base {
     /// Lo que pinta una gráfica. Vale también para una que aún no se ha guardado.
     ///
@@ -111,144 +162,261 @@ impl Base {
         elegidos: &[Dia],
         ahora: i64,
     ) -> Resultado<Serie> {
+        let mirada = self.mirada(ficha, del_panel, fechas, elegidos, ahora)?;
+        let dias = mirada.dias();
+        let mut totales = Vec::new();
+        let mut por_medida = Vec::new();
+        for una in &ficha.medidas {
+            let hechos = self.leer_los_que_se_ven(una, ficha.agrupacion, &mirada)?;
+            let mut todo = Grupo::default();
+            if ficha.agrupacion == Agrupacion::Etiqueta {
+                // Una sesión con dos etiquetas está dos veces: el total se lee aparte.
+                self.leer_los_que_se_ven(una, Agrupacion::Dia, &mirada)?
+                    .iter()
+                    .for_each(|hecho| todo.anadir(hecho));
+            } else {
+                hechos.iter().for_each(|hecho| todo.anadir(hecho));
+            }
+            totales.push(todo.valor(una.medida, una.calculo));
+            if ficha.tipo != TipoGrafica::Cifra {
+                por_medida.push(agrupar(ficha.agrupacion, una, &dias, &hechos));
+            }
+        }
+        Ok(Serie {
+            puntos: unir(ficha, por_medida),
+            totales,
+            desde: mirada.desde,
+            hasta: mirada.hasta,
+        })
+    }
+
+    /// Las sesiones que hay detrás de una barra, de un punto o de una fila.
+    ///
+    /// `clave` es la del punto. En el acumulado salen las de ese grupo, no las anteriores.
+    pub fn elemento_de_grafica(
+        &self,
+        ficha: &FichaGrafica,
+        del_panel: &Filtros,
+        fechas: &Fechas,
+        elegidos: &[Dia],
+        clave: Option<&str>,
+        ahora: i64,
+    ) -> Resultado<Elemento> {
+        let mirada = self.mirada(ficha, del_panel, fechas, elegidos, ahora)?;
+        // Lo que pone cada sesión en cada medida. `None`: lo añadido a mano.
+        let mut partes: BTreeMap<Option<i64>, Vec<Grupo>> = BTreeMap::new();
+        for (posicion, una) in ficha.medidas.iter().enumerate() {
+            for hecho in self.leer_los_que_se_ven(una, ficha.agrupacion, &mirada)? {
+                if clave_de(ficha.agrupacion, &hecho).as_deref() != clave {
+                    continue;
+                }
+                let suyas = partes
+                    .entry(hecho.sesion)
+                    .or_insert_with(|| ficha.medidas.iter().map(|_| Grupo::default()).collect());
+                suyas[posicion].anadir(&hecho);
+            }
+        }
+        let mut elemento = Elemento {
+            sesiones: Vec::new(),
+            a_mano: None,
+        };
+        for (sesion, suyas) in partes {
+            // De una sola sesión no hay media ni acumulado: es lo que se hizo en ella.
+            let valores: Vec<Option<f64>> = suyas
+                .iter()
+                .zip(&ficha.medidas)
+                .map(|(grupo, una)| grupo.valor(una.medida, Calculo::Suma))
+                .collect();
+            match sesion {
+                Some(id) => elemento.sesiones.push(SesionDeElemento {
+                    ficha: self.ficha_sesion(id)?,
+                    valores,
+                }),
+                None => elemento.a_mano = Some(valores),
+            }
+        }
+        elemento
+            .sesiones
+            .sort_by_key(|una| std::cmp::Reverse((una.ficha.inicio, una.ficha.id)));
+        Ok(elemento)
+    }
+
+    /// Qué días y qué filtros cuentan. Falla si la gráfica no se puede pintar.
+    fn mirada<'a>(
+        &self,
+        ficha: &'a FichaGrafica,
+        del_panel: &'a Filtros,
+        fechas: &Fechas,
+        elegidos: &'a [Dia],
+        ahora: i64,
+    ) -> Resultado<Mirada<'a>> {
         ficha.comprobar()?;
         let (desde, hasta) = match (elegidos.iter().min(), elegidos.iter().max()) {
             (Some(primero), Some(ultimo)) => (*primero, *ultimo),
             _ => self.tramo_de_fechas(fechas, ahora)?,
         };
         comprobar_tramo(desde, hasta)?;
-        let se_ve = |dia: &Dia| elegidos.is_empty() || elegidos.contains(dia);
-        let dias: Vec<Dia> = desde.hasta(hasta).filter(se_ve).collect();
-
-        let ninguno = Filtros::default();
         let del_panel = if ficha.desvinculada {
-            &ninguno
+            &NINGUNO
         } else {
             del_panel
         };
-        let leer = |agrupacion: Agrupacion| -> Resultado<Vec<Hecho>> {
-            let filtros = [del_panel, &ficha.filtros];
-            let mut hechos = leer_hechos(
-                &self.conexion,
-                (ficha.medida, ficha.campo),
-                agrupacion,
-                filtros,
-                (desde, hasta),
-            )?;
-            hechos.retain(|hecho| se_ve(&hecho.dia));
-            Ok(hechos)
-        };
-
-        let hechos = leer(ficha.agrupacion)?;
-        let mut todo = Grupo::default();
-        if ficha.agrupacion == Agrupacion::Etiqueta {
-            // Una sesión con dos etiquetas está dos veces: el total se lee aparte.
-            leer(Agrupacion::Dia)?
-                .iter()
-                .for_each(|hecho| todo.anadir(hecho));
-        } else {
-            hechos.iter().for_each(|hecho| todo.anadir(hecho));
-        }
-        let puntos = if ficha.tipo == TipoGrafica::Cifra {
-            Vec::new()
-        } else {
-            puntos(ficha, &dias, &hechos)
-        };
-        Ok(Serie {
-            puntos,
-            total: todo.valor(ficha.medida, ficha.calculo),
+        Ok(Mirada {
+            filtros: [del_panel, &ficha.filtros],
             desde,
             hasta,
+            elegidos,
         })
     }
-}
 
-/// Junta lo hecho en los grupos de la gráfica, en el orden en el que se pintan.
-fn puntos(ficha: &FichaGrafica, dias: &[Dia], hechos: &[Hecho]) -> Vec<Punto> {
-    match ficha.agrupacion {
-        Agrupacion::Dia | Agrupacion::Semana | Agrupacion::Mes => {
-            let primero = |dia: Dia| match ficha.agrupacion {
-                Agrupacion::Semana => dia.lunes(),
-                Agrupacion::Mes => dia.primero_de_mes(),
-                _ => dia,
-            };
-            // Los que están en blanco también salen: un hueco se tiene que ver.
-            let mut grupos: BTreeMap<Dia, Grupo> = BTreeMap::new();
-            for dia in dias {
-                grupos.entry(primero(*dia)).or_default();
-            }
-            for hecho in hechos {
-                grupos.entry(primero(hecho.dia)).or_default().anadir(hecho);
-            }
-            con_sus_valores(ficha, grupos)
-        }
-        Agrupacion::DiaSemana | Agrupacion::Hora => {
-            let cuantos = if ficha.agrupacion == Agrupacion::Hora {
-                24
-            } else {
-                7
-            };
-            let mut grupos: BTreeMap<i64, Grupo> =
-                (0..cuantos).map(|n| (n, Grupo::default())).collect();
-            for hecho in hechos {
-                let cual = match ficha.agrupacion {
-                    Agrupacion::Hora => hecho.clave.unwrap_or_default(),
-                    _ => hecho.dia.de_la_semana() as i64,
-                };
-                grupos.entry(cual).or_default().anadir(hecho);
-            }
-            con_sus_valores(ficha, grupos)
-        }
-        _ => {
-            let mut grupos: BTreeMap<Option<i64>, Grupo> = BTreeMap::new();
-            for hecho in hechos {
-                let grupo = grupos.entry(hecho.clave).or_default();
-                grupo.nombre.clone_from(&hecho.nombre);
-                grupo.color.clone_from(&hecho.color);
-                grupo.anadir(hecho);
-            }
-            let mut puntos: Vec<Punto> = grupos
-                .into_iter()
-                .map(|(clave, grupo)| Punto {
-                    clave: clave.map(|clave| clave.to_string()),
-                    valor: grupo.valor(ficha.medida, ficha.calculo),
-                    nombre: grupo.nombre,
-                    color: grupo.color,
-                })
-                .filter(|punto| punto.valor.is_some_and(|valor| valor != 0.0))
-                .collect();
-            // El mayor, primero. Con dos iguales, por orden alfabético.
-            puntos.sort_by(|uno, otro| {
-                let por_valor = otro.valor.partial_cmp(&uno.valor);
-                por_valor
-                    .unwrap_or(std::cmp::Ordering::Equal)
-                    .then_with(|| uno.nombre.cmp(&otro.nombre))
-            });
-            puntos
-        }
+    fn leer_los_que_se_ven(
+        &self,
+        una: &MedidaDeGrafica,
+        agrupacion: Agrupacion,
+        mirada: &Mirada,
+    ) -> Resultado<Vec<Hecho>> {
+        let mut hechos = leer_hechos(
+            &self.conexion,
+            (una.medida, una.campo),
+            agrupacion,
+            mirada.filtros,
+            (mirada.desde, mirada.hasta),
+        )?;
+        hechos.retain(|hecho| mirada.se_ve(hecho.dia));
+        Ok(hechos)
     }
 }
 
-/// Los grupos que van en orden. En el acumulado, cada uno lleva también lo de los anteriores.
-fn con_sus_valores<C: ToString>(ficha: &FichaGrafica, grupos: BTreeMap<C, Grupo>) -> Vec<Punto> {
+/// El primer día del grupo de un día, si se agrupa por fechas.
+fn primero_del_grupo(agrupacion: Agrupacion, dia: Dia) -> Dia {
+    match agrupacion {
+        Agrupacion::Semana => dia.lunes(),
+        Agrupacion::Mes => dia.primero_de_mes(),
+        _ => dia,
+    }
+}
+
+/// La clave del grupo al que va algo, la misma que lleva su punto.
+fn clave_de(agrupacion: Agrupacion, hecho: &Hecho) -> Option<String> {
+    match agrupacion {
+        Agrupacion::Dia | Agrupacion::Semana | Agrupacion::Mes => {
+            Some(primero_del_grupo(agrupacion, hecho.dia).to_string())
+        }
+        Agrupacion::DiaSemana => Some((hecho.dia.de_la_semana() as i64).to_string()),
+        _ => hecho.clave.map(|clave| clave.to_string()),
+    }
+}
+
+/// Un grupo de una sola medida, antes de unirlo con los de las demás.
+struct Suelto {
+    clave: Option<String>,
+    nombre: Option<String>,
+    color: Option<String>,
+    valor: Option<f64>,
+}
+
+/// Junta lo hecho en los grupos de la gráfica. Los que van en orden salen todos, también los que
+/// están en blanco: un hueco se tiene que ver.
+fn agrupar(
+    agrupacion: Agrupacion,
+    una: &MedidaDeGrafica,
+    dias: &[Dia],
+    hechos: &[Hecho],
+) -> Vec<Suelto> {
+    // Las claves que tienen que estar, en el orden en el que se pintan.
+    let mut claves: Vec<Option<String>> = match agrupacion {
+        Agrupacion::Dia | Agrupacion::Semana | Agrupacion::Mes => {
+            let primeros: BTreeSet<Dia> = dias
+                .iter()
+                .map(|dia| primero_del_grupo(agrupacion, *dia))
+                .collect();
+            primeros.iter().map(|dia| Some(dia.to_string())).collect()
+        }
+        Agrupacion::DiaSemana => (0..7).map(|n| Some(n.to_string())).collect(),
+        Agrupacion::Hora => (0..24).map(|n| Some(n.to_string())).collect(),
+        _ => Vec::new(),
+    };
+    let mut grupos: HashMap<Option<String>, Grupo> = HashMap::new();
+    for clave in &claves {
+        grupos.insert(clave.clone(), Grupo::default());
+    }
+    for hecho in hechos {
+        let clave = clave_de(agrupacion, hecho);
+        let grupo = grupos.entry(clave.clone()).or_insert_with(|| {
+            claves.push(clave);
+            Grupo::default()
+        });
+        grupo.nombre.clone_from(&hecho.nombre);
+        grupo.color.clone_from(&hecho.color);
+        grupo.anadir(hecho);
+    }
+
+    // En el acumulado, cada uno lleva también lo de los anteriores.
     let mut sesiones: BTreeSet<i64> = BTreeSet::new();
     let mut llevado = 0.0;
-    let mut puntos = Vec::new();
-    for (clave, grupo) in grupos {
-        let mut valor = grupo.valor(ficha.medida, ficha.calculo);
-        if ficha.calculo == Calculo::Acumulado {
+    let mut sueltos = Vec::new();
+    for clave in claves {
+        let grupo = grupos.remove(&clave).unwrap_or_default();
+        let mut valor = grupo.valor(una.medida, una.calculo);
+        if una.calculo == Calculo::Acumulado {
             llevado += valor.unwrap_or_default();
             sesiones.extend(&grupo.sesiones);
-            valor = Some(match ficha.medida {
+            valor = Some(match una.medida {
                 MedidaGrafica::Sesiones => sesiones.len() as f64,
                 _ => llevado,
             });
         }
-        puntos.push(Punto {
-            clave: Some(clave.to_string()),
-            nombre: None,
-            color: None,
+        sueltos.push(Suelto {
+            clave,
+            nombre: grupo.nombre,
+            color: grupo.color,
             valor,
+        });
+    }
+    sueltos
+}
+
+/// Une los grupos de todas las medidas: cada punto lleva el valor de cada una.
+fn unir(ficha: &FichaGrafica, por_medida: Vec<Vec<Suelto>>) -> Vec<Punto> {
+    // Lo que vale una medida en un grupo en el que no hay nada suyo: cero o, en un ritmo, nada.
+    let en_blanco: Vec<Option<f64>> = ficha
+        .medidas
+        .iter()
+        .map(|una| Grupo::default().valor(una.medida, una.calculo))
+        .collect();
+    let mut puntos: Vec<Punto> = Vec::new();
+    let mut donde: HashMap<Option<String>, usize> = HashMap::new();
+    for (posicion, sueltos) in por_medida.into_iter().enumerate() {
+        for suelto in sueltos {
+            let cual = *donde.entry(suelto.clave.clone()).or_insert(puntos.len());
+            if cual == puntos.len() {
+                puntos.push(Punto {
+                    clave: suelto.clave,
+                    nombre: suelto.nombre,
+                    color: suelto.color,
+                    valores: en_blanco.clone(),
+                });
+            }
+            puntos[cual].valores[posicion] = suelto.valor;
+        }
+    }
+
+    let con_nombre = matches!(
+        ficha.agrupacion,
+        Agrupacion::Proyecto
+            | Agrupacion::Etiqueta
+            | Agrupacion::Plantilla
+            | Agrupacion::Aplicacion
+    );
+    if con_nombre {
+        let hay_algo = |valor: &Option<f64>| valor.is_some_and(|valor| valor != 0.0);
+        puntos.retain(|punto| punto.valores.iter().any(hay_algo));
+        // El mayor en la primera medida va delante. Con dos iguales, por orden alfabético.
+        puntos.sort_by(|uno, otro| {
+            let por_valor = otro.valores[0].partial_cmp(&uno.valores[0]);
+            por_valor
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| uno.nombre.cmp(&otro.nombre))
         });
     }
     puntos
@@ -482,7 +650,7 @@ mod pruebas {
     use super::*;
     use crate::base::pruebas::en_memoria;
     use crate::calendarios::pruebas::calendario;
-    use crate::graficas::pruebas::grafica;
+    use crate::graficas::pruebas::{grafica, una_medida};
     use crate::graficas::Periodo;
     use crate::objetivos::pruebas::{dia, manana, momento, sesion};
     use crate::proyectos::pruebas::ficha as proyecto;
@@ -505,10 +673,10 @@ mod pruebas {
     fn con_algo(serie: &Serie) -> Vec<(String, f64)> {
         let puntos = serie.puntos.iter();
         puntos
-            .filter(|punto| punto.valor.is_some_and(|valor| valor != 0.0))
+            .filter(|punto| punto.valores[0].is_some_and(|valor| valor != 0.0))
             .map(|punto| {
                 let nombre = punto.nombre.clone().or(punto.clave.clone());
-                (nombre.unwrap_or("nada".into()), punto.valor.unwrap())
+                (nombre.unwrap_or("nada".into()), punto.valores[0].unwrap())
             })
             .collect()
     }
@@ -552,8 +720,8 @@ mod pruebas {
         let por_dias = serie(&base, &grafica(MedidaGrafica::Escritas, Agrupacion::Dia));
         // Los días en blanco también están.
         assert_eq!(por_dias.puntos.len(), 31);
-        assert_eq!(por_dias.puntos[0].valor, Some(0.0));
-        assert_eq!(por_dias.total, Some(920.0));
+        assert_eq!(por_dias.puntos[0].valores[0], Some(0.0));
+        assert_eq!(por_dias.totales[0], Some(920.0));
         assert_eq!(
             con_algo(&por_dias),
             pares(&[
@@ -570,42 +738,42 @@ mod pruebas {
         // La que cruza la medianoche está en dos días, pero es una sola.
         let sesiones = serie(&base, &grafica(MedidaGrafica::Sesiones, Agrupacion::Mes));
         assert_eq!(con_algo(&sesiones), pares(&[("2026-12-01", 2.0)]));
-        assert_eq!(sesiones.total, Some(2.0));
+        assert_eq!(sesiones.totales[0], Some(2.0));
     }
 
     #[test]
     fn media_maximo_y_acumulado() {
         let (base, ..) = con_datos();
         let mut ficha = grafica(MedidaGrafica::Escritas, Agrupacion::Semana);
-        ficha.calculo = Calculo::Media;
+        ficha.medidas[0].calculo = Calculo::Media;
         let media = serie(&base, &ficha);
         assert_eq!(
             con_algo(&media),
             pares(&[("2026-12-07", 400.0), ("2026-12-14", 120.0)])
         );
-        assert_eq!(media.total.unwrap().round(), 307.0);
+        assert_eq!(media.totales[0].unwrap().round(), 307.0);
         // Una semana sin escribir no tiene media.
-        assert_eq!(media.puntos[0].valor, None);
+        assert_eq!(media.puntos[0].valores[0], None);
 
-        ficha.calculo = Calculo::Maximo;
+        ficha.medidas[0].calculo = Calculo::Maximo;
         let maximo = serie(&base, &ficha);
         assert_eq!(
             con_algo(&maximo),
             pares(&[("2026-12-07", 600.0), ("2026-12-14", 120.0)])
         );
-        assert_eq!(maximo.total, Some(600.0));
+        assert_eq!(maximo.totales[0], Some(600.0));
 
-        ficha.calculo = Calculo::Acumulado;
+        ficha.medidas[0].calculo = Calculo::Acumulado;
         let valores: Vec<_> = serie(&base, &ficha)
             .puntos
             .iter()
-            .map(|punto| punto.valor.unwrap())
+            .map(|punto| punto.valores[0].unwrap())
             .collect();
         assert_eq!(valores, [0.0, 800.0, 920.0, 920.0, 920.0]);
         // Las sesiones acumuladas tampoco se repiten.
         let mut sesiones = grafica(MedidaGrafica::Sesiones, Agrupacion::Dia);
-        sesiones.calculo = Calculo::Acumulado;
-        assert_eq!(serie(&base, &sesiones).puntos[30].valor, Some(2.0));
+        sesiones.medidas[0].calculo = Calculo::Acumulado;
+        assert_eq!(serie(&base, &sesiones).puntos[30].valores[0], Some(2.0));
     }
 
     #[test]
@@ -623,7 +791,7 @@ mod pruebas {
             pares(&[("0", 400.0), ("10", 200.0), ("23", 1_200.0)])
         );
         // En una hora sin trabajar no es cero: no se sabe.
-        assert_eq!(ritmo.puntos[5].valor, None);
+        assert_eq!(ritmo.puntos[5].valores[0], None);
     }
 
     #[test]
@@ -647,7 +815,7 @@ mod pruebas {
             con_algo(&tiempo),
             pares(&[("10", 1_200.0), ("11", 2_400.0), ("12", 600.0)])
         );
-        assert_eq!(tiempo.total, Some(4_200.0));
+        assert_eq!(tiempo.totales[0], Some(4_200.0));
         let pausa = serie(&base, &grafica(MedidaGrafica::Pausa, Agrupacion::Hora));
         assert_eq!(con_algo(&pausa), pares(&[("10", 1_800.0)]));
     }
@@ -673,7 +841,7 @@ mod pruebas {
             con_algo(&etiquetas),
             pares(&[("borrador", 800.0), ("noche", 800.0), ("nada", 120.0)])
         );
-        assert_eq!(etiquetas.total, Some(920.0));
+        assert_eq!(etiquetas.totales[0], Some(920.0));
     }
 
     #[test]
@@ -686,7 +854,7 @@ mod pruebas {
         let total = |ficha: &FichaGrafica| {
             base.serie_de_grafica(ficha, &del_panel, &diciembre(), &[], 0)
                 .unwrap()
-                .total
+                .totales[0]
         };
         let mut ficha = grafica(MedidaGrafica::Escritas, Agrupacion::Dia);
         assert_eq!(total(&ficha), Some(120.0));
@@ -716,7 +884,7 @@ mod pruebas {
             .unwrap();
         // El 11 queda en medio, pero no se ha elegido.
         assert_eq!(serie.puntos.len(), 2);
-        assert_eq!(serie.total, Some(720.0));
+        assert_eq!(serie.totales[0], Some(720.0));
     }
 
     #[test]
@@ -739,13 +907,13 @@ mod pruebas {
             base.conexion.execute(&orden, []).unwrap();
         }
         let metas = serie(&base, &grafica(MedidaGrafica::Metas, Agrupacion::Dia));
-        assert_eq!(metas.total.unwrap().round(), 67.0);
+        assert_eq!(metas.totales[0].unwrap().round(), 67.0);
         assert_eq!(
             con_algo(&metas),
             pares(&[("2026-12-10", 100.0), ("2026-12-11", 50.0)])
         );
         // Sin ninguna meta puesta no es un 0 %.
-        assert_eq!(metas.puntos[11].valor, None);
+        assert_eq!(metas.puntos[11].valores[0], None);
     }
 
     /// Las gráficas y los calendarios salen de consultas distintas: tienen que decir lo mismo.
@@ -769,10 +937,10 @@ mod pruebas {
                 .unwrap();
             let total = |medida, calculo| {
                 let mut ficha = grafica(medida, Agrupacion::Dia);
-                ficha.calculo = calculo;
+                ficha.medidas[0].calculo = calculo;
                 base.serie_de_grafica(&ficha, &filtros, &diciembre(), &[], 0)
                     .unwrap()
-                    .total
+                    .totales[0]
             };
             let cifra = |n: i64| Some(n as f64);
             let suma = Calculo::Suma;
@@ -832,7 +1000,7 @@ mod pruebas {
         for medida in medidas {
             for agrupacion in agrupaciones {
                 let mut ficha = grafica(medida, agrupacion);
-                ficha.campo = (medida == M::Campo).then_some(1);
+                ficha.medidas[0].campo = (medida == M::Campo).then_some(1);
                 if ficha.comprobar().is_ok() {
                     serie(&base, &ficha);
                     leidas += 1;
@@ -840,5 +1008,75 @@ mod pruebas {
             }
         }
         assert_eq!(leidas, 13 * 9 - 8 - 2);
+    }
+
+    #[test]
+    fn varias_medidas_se_unen_en_los_mismos_puntos() {
+        let (base, ..) = con_datos();
+        let mut ficha = grafica(MedidaGrafica::Escritas, Agrupacion::Dia);
+        ficha.medidas.push(una_medida(MedidaGrafica::Tiempo));
+        ficha.medidas.push(una_medida(MedidaGrafica::Ritmo));
+        let por_dias = serie(&base, &ficha);
+        assert_eq!(por_dias.puntos.len(), 31);
+        assert_eq!(
+            por_dias.totales,
+            [Some(920.0), Some(5_400.0), Some(920.0 / 1.5)]
+        );
+        // El día 10: 600 palabras en media hora.
+        assert_eq!(
+            por_dias.puntos[9].valores,
+            [Some(600.0), Some(1_800.0), Some(1_200.0)]
+        );
+        // Un día en blanco no tiene ritmo.
+        assert_eq!(por_dias.puntos[0].valores, [Some(0.0), Some(0.0), None]);
+
+        // Por proyecto manda la primera: en tiempo también va delante la novela.
+        ficha.agrupacion = Agrupacion::Proyecto;
+        let proyectos = serie(&base, &ficha).puntos;
+        assert_eq!(proyectos[1].nombre.as_deref(), Some("Diario"));
+        assert_eq!(
+            proyectos[1].valores,
+            [Some(120.0), Some(1_800.0), Some(240.0)]
+        );
+    }
+
+    #[test]
+    fn detras_de_una_barra_estan_sus_sesiones() {
+        let (base, _, diario, noche) = con_datos();
+        let mirar = |ficha: &FichaGrafica, clave: Option<&str>| {
+            base.elemento_de_grafica(ficha, &Filtros::default(), &diciembre(), &[], clave, 0)
+                .unwrap()
+        };
+        let mut ficha = grafica(MedidaGrafica::Escritas, Agrupacion::Dia);
+        ficha.medidas.push(una_medida(MedidaGrafica::Tiempo));
+        // De la sesión que cruza la medianoche, solo la parte de ese día.
+        let once = mirar(&ficha, Some("2026-12-11"));
+        assert_eq!(once.sesiones.len(), 1);
+        assert_eq!(once.sesiones[0].valores, [Some(200.0), Some(1_800.0)]);
+        assert_eq!(once.sesiones[0].ficha.escritas, 800);
+        assert_eq!(once.a_mano, None);
+        // Lo añadido a mano va aparte.
+        let catorce = mirar(&ficha, Some("2026-12-14"));
+        assert_eq!(catorce.sesiones[0].valores, [Some(100.0), Some(1_800.0)]);
+        assert_eq!(catorce.a_mano, Some(vec![Some(20.0), Some(0.0)]));
+        // Un día en blanco no tiene nada.
+        assert!(mirar(&ficha, Some("2026-12-01")).sesiones.is_empty());
+
+        // En el acumulado salen las de ese grupo, y la más reciente primero.
+        ficha.agrupacion = Agrupacion::Mes;
+        ficha.medidas[0].calculo = Calculo::Acumulado;
+        let mes = mirar(&ficha, Some("2026-12-01"));
+        let suyas: Vec<_> = mes.sesiones.iter().map(|una| una.valores[0]).collect();
+        assert_eq!(suyas, [Some(100.0), Some(800.0)]);
+
+        let por = |agrupacion, clave: Option<String>| {
+            let ficha = grafica(MedidaGrafica::Escritas, agrupacion);
+            mirar(&ficha, clave.as_deref()).sesiones.len()
+        };
+        assert_eq!(por(Agrupacion::Proyecto, Some(diario.to_string())), 1);
+        assert_eq!(por(Agrupacion::Etiqueta, Some(noche.to_string())), 1);
+        assert_eq!(por(Agrupacion::Etiqueta, None), 1);
+        assert_eq!(por(Agrupacion::Hora, Some("23".into())), 1);
+        assert_eq!(por(Agrupacion::DiaSemana, Some("0".into())), 1);
     }
 }

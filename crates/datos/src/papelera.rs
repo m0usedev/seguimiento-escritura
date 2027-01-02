@@ -7,6 +7,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+use crate::graficas::eliminar_las_vacias;
 use crate::objetivos::comprobar_sin_objetivos;
 use crate::sesiones::{conservar_el_siguiente_total, fin_de};
 use crate::{Base, ErrorDatos, Resultado};
@@ -301,7 +302,7 @@ fn eliminar_uno(conexion: &Connection, tipo: Tipo, id: i64) -> Resultado<()> {
         conexion.execute(orden, [id])?;
     }
     conexion.execute(&format!("DELETE FROM {} WHERE id = ?1", tipo.tabla()), [id])?;
-    Ok(())
+    eliminar_las_vacias(conexion)
 }
 
 #[cfg(test)]

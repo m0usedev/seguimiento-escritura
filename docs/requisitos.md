@@ -437,13 +437,16 @@ Se ordenan arrastrándolos o con las flechas. Salen los que caben enteros, empez
 
 ### Gráficas
 
-Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplicarlas y borrarlas. Cada una se define con cinco elecciones:
+Comparten la zona con los calendarios, y se mezclan con ellos. Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplicarlas y borrarlas. Cada una se define con estas elecciones:
 
-1. **Tipo:** barras, líneas, área, circular, dispersión, mapa de calor, cifra destacada o tabla.
-2. **Medida:** cualquiera de las cifras de palabras, tiempo trabajado, tiempo en pausa, número de sesiones, salidas, tiempo fuera, ritmo o porcentaje de metas alcanzadas.
+1. **Tipo:** barras y líneas, dispersión, circular, mapa de calor, cifra destacada o tabla.
+2. **Medidas:** hasta cuatro. Cualquiera de las cifras de palabras, tiempo trabajado, tiempo en pausa, número de sesiones, salidas, tiempo fuera, ritmo, porcentaje de metas alcanzadas o un campo propio. Cada una lleva su **cálculo** (suma, media, máximo o acumulado), su **color** y su **forma** (barras, línea o área), que se pueden mezclar.
 3. **Agrupación:** hora del día, día de la semana, día, semana, mes, proyecto, etiqueta, plantilla o aplicación.
 4. **Filtros propios:** se suman a los del panel, o la gráfica se desvincula de ellos.
-5. **Cálculo:** suma, media, máximo o acumulado.
+
+Las medidas con la misma unidad comparten escala. La dispersión lleva dos, una a lo ancho y otra a lo alto, para ver si van juntas.
+
+Al pulsar una barra, un punto o una fila se ven sus cifras y las sesiones de las que sale.
 
 Al agrupar por etiqueta, una sesión cuenta entera en cada una de las suyas. La gráfica avisa de que las barras suman más que el total, y no se ofrece en circular.
 
@@ -833,7 +836,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
 | --- | --- |
 | `v0.5.0` | Apartado Panel, calendarios configurables, filtros, selección de días y su detalle |
 | `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas, área, cifra destacada y tabla. Moverlas y cambiarlas de tamaño. También el filtro de fechas |
-| `v0.5.2` | Gráficas circular, de dispersión y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
+| `v0.5.2` | Gráficas circular y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
 | `v0.5.3` | Estadísticas en el widget, y otro widget solo de estadísticas. Cierra la fase 4 |
 
 **Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
@@ -872,8 +875,14 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Pruebas de pantalla y documentos.
   - [x] Pruebas en la aplicación real: `graficas`, `panel` y `memoria` con `SOLO_PANEL=1`, el 2 de enero de 2027. Con las gráficas a la vista y una sesión activa, 126 MB como mucho y 0,16 % de CPU.
   - [x] Instalador generado desde la rama. Lleva el número 0.5.0: la versión se sube con el visto bueno.
+  - [x] Probada por el usuario en Windows el 2 de enero de 2027. Pidió tres cambios y dio por bueno lo demás. El plan está aprobado, y lo decidido, más abajo:
+    - [x] Datos y órdenes: migración 023, el orden común, varias medidas por gráfica y las sesiones de cada elemento, con pruebas. Con cinco años de datos y sin optimizar, cuatro medidas tardan 0,45 s.
+    - [ ] Interfaz: una sola zona de tarjetas, varias medidas, dispersión y pulsar un elemento. Hasta que esté, la aplicación de la rama no funciona: llama a órdenes que ya no existen.
+    - [ ] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
+    - [ ] Pruebas en la aplicación real, con permiso del usuario.
+    - [ ] Instalador nuevo.
   - [ ] Rama subida por el usuario (`git push -u origin fase-4-graficas`) y pull request abierta.
-  - [ ] Probada por el usuario en Windows y con su visto bueno.
+  - [ ] Los cambios, probados por el usuario en Windows y con su visto bueno.
   - [ ] Número de versión `0.5.1`, `CHANGELOG.md`, integrar en `main`, etiqueta y versión publicada.
 - Antes de empezar la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
@@ -899,7 +908,7 @@ Decidido para la fase 4, el panel:
 
 Decidido para la `v0.5.1`, las gráficas (2 de enero de 2027):
 
-- **Van debajo de los calendarios.** El detalle de los días elegidos queda entre los dos, al lado de donde se eligen. Se crean, editan, duplican y borran con «Deshacer». La gráfica cambia mientras se configura.
+- **Se crean, editan, duplican y borran** con «Deshacer». La gráfica cambia mientras se configura.
 - **Se mueven y se estiran** como los calendarios, con las mismas piezas. Estaba previsto para la `v0.5.2`.
 - **Solo se ofrecen combinaciones con sentido.** El acumulado, por ejemplo, solo por día, semana o mes.
 - **La media** se reparte entre los días con actividad, como en los calendarios. **El máximo** es el del mejor día.
@@ -911,6 +920,19 @@ Decidido para la `v0.5.1`, las gráficas (2 de enero de 2027):
 - **De partida:** palabras por día, tiempo por semana y ritmo por hora del día, en barras, y el porcentaje de metas alcanzadas como cifra destacada.
 - **Fechas:** últimos 7, 30 o 90 días, este año, todo o entre dos fechas. De partida, 30 días. Se recuerda, y los días elegidos en un calendario mandan sobre él.
 - **Filtros de cada gráfica:** se suman a los del panel, o se desvincula de ellos. Las que son de otra cosa desaparecen, como los calendarios.
+
+Cambios pedidos al probar la `v0.5.1` (2 de enero de 2027):
+
+- **Una sola zona.** Los calendarios y las gráficas son lo mismo: paneles de datos. Comparten cuadrícula y orden, y se mezclan como se quiera. Se descarta lo de antes, las gráficas debajo de los calendarios. Al actualizar, primero van los calendarios y luego las gráficas.
+- **Un solo botón «Nuevo»,** que pregunta qué se quiere añadir.
+- **El detalle de los días elegidos** va debajo de toda la zona.
+- **Los mismos altos** para todas las tarjetas, para que queden alineadas. Solo la cifra destacada es más baja.
+- **Varias medidas en una gráfica,** hasta cuatro. Cada una con su cálculo, su color y su forma: barras, línea o área, que se mezclan. La cifra destacada sigue con una sola.
+- **Superpuestas, con una escala por unidad.** Las que se miden en lo mismo comparten escala. La primera unidad va en el eje izquierdo, la segunda en el derecho y las demás sin eje. Todas empiezan en cero. Se descartaron las franjas, una medida debajo de otra, y elegir entre las dos cosas. Cambia la regla de un solo eje de `DESIGN.md`. Que dos medidas de distinta unidad se crucen no significa nada: para la relación está la dispersión.
+- **Por proyecto, etiqueta, plantilla o aplicación** solo hay barras: una línea entre proyectos no tiene sentido.
+- **La dispersión se adelanta** de la `v0.5.2`. Dos medidas, una a lo ancho y otra a lo alto, y un punto por día, semana o mes. Sin acumulado: dos cosas que solo crecen parecen siempre relacionadas.
+- **Al pulsar un elemento** de una gráfica, su tarjeta pasa a la tabla con solo esa fila y, debajo, sus sesiones. Lo añadido a mano sale aparte. Se descartaron enseñar solo la fila y marcarla en la tabla entera.
+- **Un campo en la papelera** se quita de la gráfica hasta que vuelve. Si era lo único que enseñaba, la gráfica no se ve.
 
 Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:
 
@@ -1439,30 +1461,38 @@ CREATE TABLE calendario_dato (
 
 -- Configuración de la interfaz, guardada como JSON
 
--- Las gráficas del panel
+-- Las gráficas del panel. «ejes» son las barras, las líneas y las áreas, que se mezclan
 CREATE TABLE grafica (
   id INTEGER PRIMARY KEY,
   nombre TEXT NOT NULL,
-  color TEXT,                    -- vacío: el de la aplicación
-  tipo TEXT NOT NULL DEFAULT 'barras' CHECK (tipo IN
-    ('barras', 'lineas', 'area', 'cifra', 'tabla', 'circular', 'dispersion', 'mapa_calor')),
-  medida TEXT NOT NULL DEFAULT 'escritas' CHECK (medida IN
-    ('escritas', 'borradas', 'modificadas', 'pegadas', 'avance', 'tiempo', 'pausa', 'sesiones',
-     'salidas', 'fuera', 'ritmo', 'metas', 'campo')),
-  campo_id INTEGER REFERENCES campo(id) ON DELETE CASCADE, -- cuál, si es un campo propio
+  tipo TEXT NOT NULL DEFAULT 'ejes' CHECK (tipo IN
+    ('ejes', 'dispersion', 'cifra', 'tabla', 'circular', 'mapa_calor')),
   agrupacion TEXT NOT NULL DEFAULT 'dia' CHECK (agrupacion IN
     ('hora', 'dia_semana', 'dia', 'semana', 'mes', 'proyecto', 'etiqueta', 'plantilla',
      'aplicacion')),
-  calculo TEXT NOT NULL DEFAULT 'suma'
-    CHECK (calculo IN ('suma', 'media', 'maximo', 'acumulado')),
   -- Sus filtros, que se suman a los del panel. Desvinculada, solo cuentan los suyos
   proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE,
   plantilla_id INTEGER REFERENCES plantilla(id) ON DELETE CASCADE,
   desvinculada INTEGER NOT NULL DEFAULT 0 CHECK (desvinculada IN (0, 1)),
   ancho INTEGER NOT NULL DEFAULT 2 CHECK (ancho BETWEEN 1 AND 3),
   alto INTEGER NOT NULL DEFAULT 1 CHECK (alto BETWEEN 1 AND 3),
+  orden INTEGER NOT NULL,        -- común con los calendarios: comparten la misma zona
+  borrado_en TEXT
+);
+
+-- Lo que enseña cada una, en su orden
+CREATE TABLE grafica_medida (
+  grafica_id INTEGER NOT NULL REFERENCES grafica(id) ON DELETE CASCADE,
   orden INTEGER NOT NULL,
-  borrado_en TEXT,
+  medida TEXT NOT NULL CHECK (medida IN
+    ('escritas', 'borradas', 'modificadas', 'pegadas', 'avance', 'tiempo', 'pausa', 'sesiones',
+     'salidas', 'fuera', 'ritmo', 'metas', 'campo')),
+  campo_id INTEGER REFERENCES campo(id) ON DELETE CASCADE, -- cuál, si es un campo propio
+  calculo TEXT NOT NULL DEFAULT 'suma'
+    CHECK (calculo IN ('suma', 'media', 'maximo', 'acumulado')),
+  forma TEXT NOT NULL DEFAULT 'barras' CHECK (forma IN ('barras', 'lineas', 'area')),
+  color TEXT,                    -- vacío: el que le toca por su orden
+  PRIMARY KEY (grafica_id, orden),
   CHECK ((medida = 'campo') = (campo_id IS NOT NULL))
 );
 

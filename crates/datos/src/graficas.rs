@@ -3,19 +3,19 @@
 //! Aquí se guardan. Las cifras que pintan se calculan en `series_de_grafica.rs`.
 
 use nucleo::Dia;
-use rusqlite::params;
+use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
-use crate::calendarios::{comprobar_color, comprobar_tamano};
 use crate::etiquetas::ETIQUETAS_DE_GRAFICA;
 use crate::objetivos::leer_dia;
 use crate::panel::{comprobar_tramo, Filtros};
+use crate::tarjetas::{comprobar_color, comprobar_tamano, exigir_una, AL_FINAL};
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Declara una lista de opciones con el texto con el que se guarda cada una.
 ///
 /// Es una macro: escribe por nosotros el `enum` y las funciones `texto` y `leer`. Sin ella habría
-/// que repetir lo mismo en los cinco de abajo. Un texto que no se conoce se lee como la primera.
+/// que repetir lo mismo en los seis de abajo. Un texto que no se conoce se lee como la primera.
 macro_rules! opciones {
     ($(#[$nota:meta])* $nombre:ident { $primera:ident = $texto:literal,
         $($otra:ident = $otro_texto:literal),+ $(,)? }) => {
@@ -38,10 +38,15 @@ macro_rules! opciones {
 }
 
 opciones! {
-    /// Cómo se dibuja.
+    /// Cómo se coloca todo. En `Ejes` van las barras, las líneas y las áreas, que se mezclan.
     TipoGrafica {
-        Barras = "barras", Lineas = "lineas", Area = "area", Cifra = "cifra", Tabla = "tabla",
+        Ejes = "ejes", Dispersion = "dispersion", Cifra = "cifra", Tabla = "tabla",
     }
+}
+
+opciones! {
+    /// Cómo se dibuja una medida.
+    Forma { Barras = "barras", Lineas = "lineas", Area = "area" }
 }
 
 opciones! {
@@ -85,18 +90,30 @@ pub struct Fechas {
     pub hasta: Option<Dia>,
 }
 
+/// Cuántas medidas caben en una gráfica: las mismas que colores se distinguen bien.
+const MAXIMO_DE_MEDIDAS: usize = 4;
+
+/// Una de las medidas de una gráfica.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MedidaDeGrafica {
+    pub medida: MedidaGrafica,
+    /// Cuál, si mide un campo propio.
+    pub campo: Option<i64>,
+    pub calculo: Calculo,
+    /// Solo cuenta si la gráfica es de ejes.
+    pub forma: Forma,
+    /// Vacío: el que le toca por su orden.
+    pub color: Option<String>,
+}
+
 /// Lo que se rellena al crear o cambiar una gráfica.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FichaGrafica {
     pub nombre: String,
-    /// Vacío: el de la aplicación.
-    pub color: Option<String>,
     pub tipo: TipoGrafica,
-    pub medida: MedidaGrafica,
-    /// Cuál, si mide un campo propio.
-    pub campo: Option<i64>,
+    /// En una de dispersión, la primera va a lo ancho y la segunda a lo alto.
+    pub medidas: Vec<MedidaDeGrafica>,
     pub agrupacion: Agrupacion,
-    pub calculo: Calculo,
     /// Se suman a los del panel.
     pub filtros: Filtros,
     /// Si no hace caso de los filtros del panel. Las fechas le afectan igual.
@@ -109,6 +126,8 @@ pub struct FichaGrafica {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Grafica {
     pub id: i64,
+    /// Su sitio en el panel, entre las demás gráficas y los calendarios.
+    pub orden: i64,
     #[serde(flatten)]
     pub ficha: FichaGrafica,
 }
@@ -134,61 +153,100 @@ impl Agrupacion {
     }
 }
 
+impl TipoGrafica {
+    /// Las medidas que puede llevar: las que menos y las que más.
+    fn cuantas_medidas(self) -> (usize, usize) {
+        match self {
+            Self::Cifra => (1, 1),
+            Self::Dispersion => (2, 2),
+            Self::Ejes | Self::Tabla => (1, MAXIMO_DE_MEDIDAS),
+        }
+    }
+}
+
 impl FichaGrafica {
     /// Falla si lo elegido no se puede pintar. El nombre se mira al guardar.
     pub(crate) fn comprobar(&self) -> Resultado<()> {
-        let medida = self.medida;
-        if (medida == MedidaGrafica::Campo) != self.campo.is_some() {
+        let (menos, mas) = self.tipo.cuantas_medidas();
+        if !(menos..=mas).contains(&self.medidas.len()) {
+            return Err(ErrorDatos::NoValido(match self.tipo {
+                TipoGrafica::Cifra => "Una cifra lleva una sola medida.",
+                TipoGrafica::Dispersion => "La dispersión necesita dos medidas.",
+                _ => "Elige entre una y cuatro medidas.",
+            }));
+        }
+        for (posicion, una) in self.medidas.iter().enumerate() {
+            let es_la_misma = |otra: &MedidaDeGrafica| {
+                (otra.medida, otra.campo, otra.calculo) == (una.medida, una.campo, una.calculo)
+            };
+            if self.medidas[..posicion].iter().any(es_la_misma) {
+                return Err(ErrorDatos::NoValido("Esa medida ya está en la gráfica."));
+            }
+            self.comprobar_medida(una)?;
+        }
+        // Con las horas o los proyectos saldrían muy pocos puntos para ver una relación.
+        if self.tipo == TipoGrafica::Dispersion && !self.agrupacion.es_de_fechas() {
+            return Err(ErrorDatos::NoValido(
+                "La dispersión solo va por días, semanas o meses.",
+            ));
+        }
+        comprobar_tamano(self.ancho, self.alto)
+    }
+
+    /// Falla si una medida no va con el resto de la gráfica.
+    fn comprobar_medida(&self, una: &MedidaDeGrafica) -> Resultado<()> {
+        let medida = una.medida;
+        comprobar_color(una.color.as_deref())?;
+        if (medida == MedidaGrafica::Campo) != una.campo.is_some() {
             return Err(ErrorDatos::NoValido("Elige el campo que se mide."));
         }
-        if medida.es_proporcion() && self.calculo != Calculo::Suma {
+        if medida.es_proporcion() && una.calculo != Calculo::Suma {
             return Err(ErrorDatos::NoValido("Esa medida no lleva cálculo."));
+        }
+        if una.calculo == Calculo::Acumulado {
+            match self.tipo {
+                TipoGrafica::Cifra => {
+                    return Err(ErrorDatos::NoValido("Una cifra no se puede acumular."));
+                }
+                // Dos cosas que solo crecen parecen siempre relacionadas, aunque no lo estén.
+                TipoGrafica::Dispersion => {
+                    return Err(ErrorDatos::NoValido("La dispersión no se puede acumular."));
+                }
+                _ => {}
+            }
         }
         // Una cifra no tiene grupos: lo demás no le afecta.
         if self.tipo == TipoGrafica::Cifra {
-            if self.calculo == Calculo::Acumulado {
-                return Err(ErrorDatos::NoValido("Una cifra no se puede acumular."));
-            }
-        } else {
-            if self.calculo == Calculo::Acumulado && !self.agrupacion.es_de_fechas() {
-                return Err(ErrorDatos::NoValido(
-                    "El acumulado solo va por días, semanas o meses.",
-                ));
-            }
-            // De un programa solo se sabe qué palabras se escribieron en él.
-            if self.agrupacion == Agrupacion::Aplicacion && !medida.es_de_palabras() {
-                return Err(ErrorDatos::NoValido(
-                    "Por aplicación solo se pueden ver las palabras.",
-                ));
-            }
-            // Lo apuntado y las metas son de la sesión entera, sin una hora.
-            let sin_hora = matches!(medida, MedidaGrafica::Campo | MedidaGrafica::Metas);
-            if self.agrupacion == Agrupacion::Hora && sin_hora {
-                return Err(ErrorDatos::NoValido("Esa medida no tiene hora."));
-            }
-            let en_linea = matches!(self.tipo, TipoGrafica::Lineas | TipoGrafica::Area);
-            let con_orden = self.agrupacion.es_de_fechas()
-                || matches!(self.agrupacion, Agrupacion::Hora | Agrupacion::DiaSemana);
-            if en_linea && !con_orden {
-                return Err(ErrorDatos::NoValido("Una línea necesita días u horas."));
-            }
+            return Ok(());
         }
-        comprobar_tamano(self.ancho, self.alto)?;
-        comprobar_color(self.color.as_deref())
+        if una.calculo == Calculo::Acumulado && !self.agrupacion.es_de_fechas() {
+            return Err(ErrorDatos::NoValido(
+                "El acumulado solo va por días, semanas o meses.",
+            ));
+        }
+        // De un programa solo se sabe qué palabras se escribieron en él.
+        if self.agrupacion == Agrupacion::Aplicacion && !medida.es_de_palabras() {
+            return Err(ErrorDatos::NoValido(
+                "Por aplicación solo se pueden ver las palabras.",
+            ));
+        }
+        // Lo apuntado y las metas son de la sesión entera, sin una hora.
+        let sin_hora = matches!(medida, MedidaGrafica::Campo | MedidaGrafica::Metas);
+        if self.agrupacion == Agrupacion::Hora && sin_hora {
+            return Err(ErrorDatos::NoValido("Esa medida no tiene hora."));
+        }
+        let con_orden = self.agrupacion.es_de_fechas()
+            || matches!(self.agrupacion, Agrupacion::Hora | Agrupacion::DiaSemana);
+        if self.tipo == TipoGrafica::Ejes && una.forma != Forma::Barras && !con_orden {
+            return Err(ErrorDatos::NoValido("Una línea necesita días u horas."));
+        }
+        Ok(())
     }
 }
 
 const PERIODO: &str = "panel_periodo";
 const DESDE: &str = "panel_desde";
 const HASTA: &str = "panel_hasta";
-
-/// Falla si una orden no ha cambiado ninguna gráfica.
-fn exigir_una(cambiadas: usize) -> Resultado<()> {
-    if cambiadas == 0 {
-        return Err(ErrorDatos::NoValido("Esa gráfica ya no existe."));
-    }
-    Ok(())
-}
 
 impl Base {
     /// Las fechas que se dejaron puestas. De partida, los últimos 30 días.
@@ -248,41 +306,38 @@ impl Base {
 
     /// Las gráficas del panel, en su orden.
     pub fn graficas(&self) -> Resultado<Vec<Grafica>> {
-        // La de un campo que está en la papelera vuelve con él.
         let mut consulta = self.conexion.prepare(
-            "SELECT g.id, g.nombre, g.color, g.tipo, g.medida, g.campo_id, g.agrupacion, g.calculo,
-               g.proyecto_id, g.plantilla_id, g.desvinculada, g.ancho, g.alto
-             FROM grafica g LEFT JOIN campo c ON c.id = g.campo_id
-             LEFT JOIN proyecto p ON p.id = c.proyecto_id
-             WHERE g.borrado_en IS NULL AND c.borrado_en IS NULL AND p.borrado_en IS NULL
-             ORDER BY g.orden, g.id",
+            "SELECT id, nombre, tipo, agrupacion, proyecto_id, plantilla_id, desvinculada, ancho,
+               alto, orden
+             FROM grafica WHERE borrado_en IS NULL ORDER BY orden, id",
         )?;
         let filas = consulta.query_map([], |fila| {
             Ok(Grafica {
                 id: fila.get(0)?,
+                orden: fila.get(9)?,
                 ficha: FichaGrafica {
                     nombre: fila.get(1)?,
-                    color: fila.get(2)?,
-                    tipo: TipoGrafica::leer(&fila.get::<_, String>(3)?),
-                    medida: MedidaGrafica::leer(&fila.get::<_, String>(4)?),
-                    campo: fila.get(5)?,
-                    agrupacion: Agrupacion::leer(&fila.get::<_, String>(6)?),
-                    calculo: Calculo::leer(&fila.get::<_, String>(7)?),
+                    tipo: TipoGrafica::leer(&fila.get::<_, String>(2)?),
+                    medidas: Vec::new(),
+                    agrupacion: Agrupacion::leer(&fila.get::<_, String>(3)?),
                     filtros: Filtros {
-                        proyecto: fila.get(8)?,
-                        plantilla: fila.get(9)?,
+                        proyecto: fila.get(4)?,
+                        plantilla: fila.get(5)?,
                         etiquetas: Vec::new(),
                     },
-                    desvinculada: fila.get(10)?,
-                    ancho: fila.get(11)?,
-                    alto: fila.get(12)?,
+                    desvinculada: fila.get(6)?,
+                    ancho: fila.get(7)?,
+                    alto: fila.get(8)?,
                 },
             })
         })?;
         let mut graficas: Vec<Grafica> = filas.collect::<Result<_, _>>()?;
-        for Grafica { id, ficha } in &mut graficas {
+        for Grafica { id, ficha, .. } in &mut graficas {
+            ficha.medidas = leer_medidas(&self.conexion, *id)?;
             ficha.filtros.etiquetas = ETIQUETAS_DE_GRAFICA.leer(&self.conexion, *id)?;
         }
+        // Si las que le faltan están en la papelera, no se ve hasta que vuelvan.
+        graficas.retain(|una| una.ficha.medidas.len() >= una.ficha.tipo.cuantas_medidas().0);
         Ok(graficas)
     }
 
@@ -298,27 +353,21 @@ impl Base {
             Some(id) => id,
             None => {
                 transaccion.execute(
-                    "INSERT INTO grafica (nombre, orden)
-                     SELECT '', coalesce(max(orden), 0) + 1 FROM grafica",
+                    &format!("INSERT INTO grafica (nombre, orden) VALUES ('', {AL_FINAL})"),
                     [],
                 )?;
                 transaccion.last_insert_rowid()
             }
         };
         exigir_una(transaccion.execute(
-            "UPDATE grafica SET nombre = ?2, color = ?3, tipo = ?4, medida = ?5, campo_id = ?6,
-               agrupacion = ?7, calculo = ?8, proyecto_id = ?9, plantilla_id = ?10,
-               desvinculada = ?11, ancho = ?12, alto = ?13
+            "UPDATE grafica SET nombre = ?2, tipo = ?3, agrupacion = ?4, proyecto_id = ?5,
+               plantilla_id = ?6, desvinculada = ?7, ancho = ?8, alto = ?9
              WHERE id = ?1 AND borrado_en IS NULL",
             params![
                 id,
                 nombre,
-                ficha.color,
                 ficha.tipo.texto(),
-                ficha.medida.texto(),
-                ficha.campo,
                 ficha.agrupacion.texto(),
-                ficha.calculo.texto(),
                 ficha.filtros.proyecto,
                 ficha.filtros.plantilla,
                 ficha.desvinculada,
@@ -326,51 +375,56 @@ impl Base {
                 ficha.alto
             ],
         )?)?;
+        transaccion.execute("DELETE FROM grafica_medida WHERE grafica_id = ?1", [id])?;
+        for (orden, una) in ficha.medidas.iter().enumerate() {
+            transaccion.execute(
+                "INSERT INTO grafica_medida VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    id,
+                    orden as i64 + 1,
+                    una.medida.texto(),
+                    una.campo,
+                    una.calculo.texto(),
+                    una.forma.texto(),
+                    una.color
+                ],
+            )?;
+        }
         ETIQUETAS_DE_GRAFICA.cambiar(&transaccion, id, &ficha.filtros.etiquetas)?;
         transaccion.commit()?;
         Ok(id)
     }
+}
 
-    /// Cambia solo el tamaño, al estirar la tarjeta.
-    pub fn cambiar_tamano_de_grafica(&self, id: i64, ancho: i64, alto: i64) -> Resultado<()> {
-        comprobar_tamano(ancho, alto)?;
-        exigir_una(self.conexion.execute(
-            "UPDATE grafica SET ancho = ?2, alto = ?3 WHERE id = ?1",
-            params![id, ancho, alto],
-        )?)
-    }
+/// Lo que enseña una gráfica. Un campo que está en la papelera se salta hasta que vuelva.
+fn leer_medidas(conexion: &Connection, grafica: i64) -> Resultado<Vec<MedidaDeGrafica>> {
+    let mut consulta = conexion.prepare(
+        "SELECT m.medida, m.campo_id, m.calculo, m.forma, m.color
+         FROM grafica_medida m LEFT JOIN campo c ON c.id = m.campo_id
+         LEFT JOIN proyecto p ON p.id = c.proyecto_id
+         WHERE m.grafica_id = ?1 AND c.borrado_en IS NULL AND p.borrado_en IS NULL
+         ORDER BY m.orden",
+    )?;
+    let filas = consulta.query_map([grafica], |fila| {
+        Ok(MedidaDeGrafica {
+            medida: MedidaGrafica::leer(&fila.get::<_, String>(0)?),
+            campo: fila.get(1)?,
+            calculo: Calculo::leer(&fila.get::<_, String>(2)?),
+            forma: Forma::leer(&fila.get::<_, String>(3)?),
+            color: fila.get(4)?,
+        })
+    })?;
+    Ok(filas.collect::<Result<_, _>>()?)
+}
 
-    /// Pone las gráficas en ese orden. Las que no estén en la lista van detrás.
-    pub fn ordenar_graficas(&mut self, ids: &[i64]) -> Resultado<()> {
-        let transaccion = self.conexion.transaction()?;
-        transaccion.execute("UPDATE grafica SET orden = orden + ?1", [ids.len() as i64])?;
-        for (orden, id) in ids.iter().enumerate() {
-            transaccion.execute(
-                "UPDATE grafica SET orden = ?2 WHERE id = ?1",
-                params![id, orden as i64 + 1],
-            )?;
-        }
-        transaccion.commit()?;
-        Ok(())
-    }
-
-    /// Quita una gráfica del panel. Como un calendario, no sale en la papelera: se recupera con
-    /// «Deshacer».
-    pub fn borrar_grafica(&self, id: i64, ahora: i64) -> Resultado<()> {
-        exigir_una(self.conexion.execute(
-            "UPDATE grafica SET borrado_en = strftime('%Y-%m-%dT%H:%M:%SZ', ?2, 'unixepoch')
-             WHERE id = ?1 AND borrado_en IS NULL",
-            params![id, ahora],
-        )?)
-    }
-
-    /// Devuelve al panel una gráfica borrada, en el sitio en el que estaba.
-    pub fn recuperar_grafica(&self, id: i64) -> Resultado<()> {
-        exigir_una(
-            self.conexion
-                .execute("UPDATE grafica SET borrado_en = NULL WHERE id = ?1", [id])?,
-        )
-    }
+/// Elimina las gráficas que se han quedado sin nada que enseñar, al eliminar un campo.
+pub(crate) fn eliminar_las_vacias(conexion: &Connection) -> Resultado<()> {
+    conexion.execute(
+        "DELETE FROM grafica WHERE (SELECT count(*) FROM grafica_medida WHERE grafica_id = grafica.id)
+           < CASE tipo WHEN 'dispersion' THEN 2 ELSE 1 END",
+        [],
+    )?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -381,27 +435,31 @@ pub(crate) mod pruebas {
     use crate::objetivos::pruebas::{dia, manana, momento};
     use crate::papelera::Tipo;
     use crate::proyectos::pruebas::ficha as proyecto;
+    use crate::tarjetas::pruebas::la_grafica;
+
+    /// La suma de algo, en barras.
+    pub fn una_medida(medida: MedidaGrafica) -> MedidaDeGrafica {
+        MedidaDeGrafica {
+            medida,
+            campo: None,
+            calculo: Calculo::Suma,
+            forma: Forma::Barras,
+            color: None,
+        }
+    }
 
     /// Una de barras que suma.
     pub fn grafica(medida: MedidaGrafica, agrupacion: Agrupacion) -> FichaGrafica {
         FichaGrafica {
             nombre: "Prueba".into(),
-            color: None,
-            tipo: TipoGrafica::Barras,
-            medida,
-            campo: None,
+            tipo: TipoGrafica::Ejes,
+            medidas: vec![una_medida(medida)],
             agrupacion,
-            calculo: Calculo::Suma,
             filtros: Filtros::default(),
             desvinculada: false,
             ancho: 2,
             alto: 1,
         }
-    }
-
-    fn nombres(base: &Base) -> Vec<String> {
-        let graficas = base.graficas().unwrap();
-        graficas.into_iter().map(|una| una.ficha.nombre).collect()
     }
 
     #[test]
@@ -410,22 +468,20 @@ pub(crate) mod pruebas {
         let graficas = base.graficas().unwrap();
         let elegido: Vec<_> = graficas
             .iter()
-            .map(|una| (una.ficha.medida, una.ficha.agrupacion, una.ficha.tipo))
+            .map(|una| {
+                (
+                    una.ficha.medidas[0].medida,
+                    una.ficha.agrupacion,
+                    una.ficha.tipo,
+                )
+            })
             .collect();
         assert_eq!(
             elegido,
             [
-                (
-                    MedidaGrafica::Escritas,
-                    Agrupacion::Dia,
-                    TipoGrafica::Barras
-                ),
-                (
-                    MedidaGrafica::Tiempo,
-                    Agrupacion::Semana,
-                    TipoGrafica::Barras
-                ),
-                (MedidaGrafica::Ritmo, Agrupacion::Hora, TipoGrafica::Barras),
+                (MedidaGrafica::Escritas, Agrupacion::Dia, TipoGrafica::Ejes),
+                (MedidaGrafica::Tiempo, Agrupacion::Semana, TipoGrafica::Ejes),
+                (MedidaGrafica::Ritmo, Agrupacion::Hora, TipoGrafica::Ejes),
                 (MedidaGrafica::Metas, Agrupacion::Dia, TipoGrafica::Cifra),
             ]
         );
@@ -435,37 +491,29 @@ pub(crate) mod pruebas {
     }
 
     #[test]
-    fn se_crea_se_cambia_se_ordena_y_se_deshace_el_borrado() {
+    fn se_crea_y_se_cambia_con_varias_medidas() {
         let mut base = en_memoria();
         let novela = base.crear_proyecto(&proyecto("Novela", 0), 0).unwrap();
         let mut nueva = grafica(MedidaGrafica::Avance, Agrupacion::Mes);
         nueva.nombre = " Avance ".into();
-        nueva.tipo = TipoGrafica::Area;
-        nueva.calculo = Calculo::Acumulado;
-        nueva.color = Some("#aa3355".into());
+        nueva.medidas[0].forma = Forma::Area;
+        nueva.medidas[0].calculo = Calculo::Acumulado;
+        nueva.medidas[0].color = Some("#aa3355".into());
+        nueva.medidas.push(una_medida(MedidaGrafica::Tiempo));
         nueva.filtros.proyecto = Some(novela);
         nueva.desvinculada = true;
         nueva.alto = 3;
         let id = base.guardar_grafica(None, &nueva).unwrap();
-
         nueva.nombre = "Avance".into();
         assert_eq!(base.graficas().unwrap()[4].ficha, nueva);
 
-        base.ordenar_graficas(&[id, 2]).unwrap();
-        assert_eq!(
-            nombres(&base)[..3],
-            ["Avance", "Tiempo por semana", "Palabras por día"]
-        );
+        nueva.medidas.swap(0, 1);
+        nueva.medidas[0].forma = Forma::Lineas;
+        base.guardar_grafica(Some(id), &nueva).unwrap();
+        assert_eq!(base.graficas().unwrap()[4].ficha, nueva);
 
-        base.cambiar_tamano_de_grafica(id, 1, 2).unwrap();
-        let puesta = &base.graficas().unwrap()[0].ficha;
-        assert_eq!((puesta.ancho, puesta.alto), (1, 2));
-
-        base.borrar_grafica(id, 0).unwrap();
-        assert!(!nombres(&base).contains(&"Avance".into()));
+        base.borrar_tarjeta(la_grafica(id), 0).unwrap();
         assert!(base.guardar_grafica(Some(id), &nueva).is_err());
-        base.recuperar_grafica(id).unwrap();
-        assert_eq!(nombres(&base)[0], "Avance");
     }
 
     #[test]
@@ -477,29 +525,53 @@ pub(crate) mod pruebas {
             assert!(base.guardar_grafica(None, &ficha).is_err(), "{ficha:?}");
         };
         falla(|una| una.nombre = "  ".into());
-        falla(|una| una.medida = MedidaGrafica::Campo);
-        falla(|una| una.campo = Some(1));
+        falla(|una| una.medidas[0].medida = MedidaGrafica::Campo);
+        falla(|una| una.medidas[0].campo = Some(1));
         falla(|una| una.ancho = 4);
-        falla(|una| una.color = Some("rojo".into()));
+        falla(|una| una.medidas[0].color = Some("rojo".into()));
         falla(|una| {
-            una.calculo = Calculo::Acumulado;
+            una.medidas[0].calculo = Calculo::Acumulado;
             una.agrupacion = Agrupacion::Proyecto;
         });
         falla(|una| {
-            una.medida = MedidaGrafica::Ritmo;
-            una.calculo = Calculo::Media;
+            una.medidas[0].medida = MedidaGrafica::Ritmo;
+            una.medidas[0].calculo = Calculo::Media;
         });
         falla(|una| {
-            una.medida = MedidaGrafica::Tiempo;
+            una.medidas[0].medida = MedidaGrafica::Tiempo;
             una.agrupacion = Agrupacion::Aplicacion;
         });
         falla(|una| {
-            una.medida = MedidaGrafica::Metas;
+            una.medidas[0].medida = MedidaGrafica::Metas;
             una.agrupacion = Agrupacion::Hora;
         });
         falla(|una| {
-            una.tipo = TipoGrafica::Lineas;
+            una.medidas[0].forma = Forma::Lineas;
             una.agrupacion = Agrupacion::Etiqueta;
+        });
+        falla(|una| una.medidas.clear());
+        // Dos veces lo mismo, o más de las que se distinguen.
+        falla(|una| una.medidas.push(una_medida(MedidaGrafica::Escritas)));
+        falla(|una| {
+            use MedidaGrafica as M;
+            una.medidas = [M::Escritas, M::Tiempo, M::Ritmo, M::Pausa, M::Salidas]
+                .map(una_medida)
+                .to_vec();
+        });
+        falla(|una| {
+            una.tipo = TipoGrafica::Cifra;
+            una.medidas.push(una_medida(MedidaGrafica::Tiempo));
+        });
+        falla(|una| una.tipo = TipoGrafica::Dispersion);
+        falla(|una| {
+            una.tipo = TipoGrafica::Dispersion;
+            una.medidas.push(una_medida(MedidaGrafica::Tiempo));
+            una.agrupacion = Agrupacion::Hora;
+        });
+        falla(|una| {
+            una.tipo = TipoGrafica::Dispersion;
+            una.medidas.push(una_medida(MedidaGrafica::Tiempo));
+            una.medidas[1].calculo = Calculo::Acumulado;
         });
     }
 
@@ -513,12 +585,32 @@ pub(crate) mod pruebas {
         };
         let campo = base.crear_campo(novela, &paginas).unwrap();
         let mut ficha = grafica(MedidaGrafica::Campo, Agrupacion::Semana);
-        ficha.campo = Some(campo);
+        ficha.medidas[0].campo = Some(campo);
         base.guardar_grafica(None, &ficha).unwrap();
+        // Con algo más que enseñar, la gráfica sigue sin él.
+        ficha.medidas.push(una_medida(MedidaGrafica::Tiempo));
+        base.guardar_grafica(None, &ficha).unwrap();
+        let medidas = |base: &Base| -> Vec<usize> {
+            let graficas = base.graficas().unwrap();
+            graficas[4..]
+                .iter()
+                .map(|una| una.ficha.medidas.len())
+                .collect()
+        };
+        assert_eq!(medidas(&base), [1, 2]);
         base.borrar(Tipo::Campo, campo, 0).unwrap();
-        assert_eq!(base.graficas().unwrap().len(), 4);
+        assert_eq!(medidas(&base), [1]);
         base.recuperar(Tipo::Campo, campo).unwrap();
-        assert_eq!(base.graficas().unwrap().len(), 5);
+        assert_eq!(medidas(&base), [1, 2]);
+        // Al eliminarlo para siempre, la que se queda sin nada se va con él.
+        base.borrar(Tipo::Campo, campo, 0).unwrap();
+        base.eliminar(Tipo::Campo, campo).unwrap();
+        let quedan = "SELECT count(*) FROM grafica";
+        let cuantas: i64 = base
+            .conexion
+            .query_row(quedan, [], |fila| fila.get(0))
+            .unwrap();
+        assert_eq!(cuantas, 5);
     }
 
     #[test]

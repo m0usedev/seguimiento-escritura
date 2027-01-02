@@ -7,7 +7,9 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use datos::graficas::{Agrupacion, Calculo, Fechas, MedidaGrafica, Periodo, TipoGrafica};
+use datos::graficas::{
+    Agrupacion, Calculo, Fechas, MedidaDeGrafica, MedidaGrafica, Periodo, TipoGrafica,
+};
 use datos::panel::Filtros;
 use datos::totales::{Dato, DatoDeTramo};
 use datos::Base;
@@ -109,22 +111,46 @@ fn cinco_anos_de_datos_se_leen_deprisa() {
         hasta: Some(ultimo),
     };
     let mut grafica = base.graficas().unwrap().remove(0).ficha;
-    grafica.tipo = TipoGrafica::Barras;
-    grafica.calculo = Calculo::Suma;
+    grafica.tipo = TipoGrafica::Ejes;
+    grafica.medidas[0].calculo = Calculo::Suma;
     for (medida, agrupacion) in [
         (MedidaGrafica::Ritmo, Agrupacion::Hora),
         (MedidaGrafica::Escritas, Agrupacion::Dia),
         (MedidaGrafica::Escritas, Agrupacion::Etiqueta),
         (MedidaGrafica::Salidas, Agrupacion::Mes),
     ] {
-        grafica.medida = medida;
+        grafica.medidas[0].medida = medida;
         grafica.agrupacion = agrupacion;
         let serie = medir(&format!("{medida:?} por {agrupacion:?}"), || {
             base.serie_de_grafica(&grafica, &todo, &fechas, &[], ahora)
                 .unwrap()
         });
         if medida == MedidaGrafica::Escritas {
-            assert_eq!(serie.total, Some(3_652.0 * 500.0));
+            assert_eq!(serie.totales[0], Some(3_652.0 * 500.0));
         }
     }
+
+    // Cuatro medidas a la vez, y las 3.652 sesiones que hay detrás de una sola barra.
+    grafica.agrupacion = Agrupacion::Dia;
+    grafica.medidas = [
+        MedidaGrafica::Escritas,
+        MedidaGrafica::Tiempo,
+        MedidaGrafica::Ritmo,
+        MedidaGrafica::Salidas,
+    ]
+    .map(|medida| MedidaDeGrafica {
+        medida,
+        ..grafica.medidas[0].clone()
+    })
+    .to_vec();
+    medir("cuatro medidas por día", || {
+        base.serie_de_grafica(&grafica, &todo, &fechas, &[], ahora)
+            .unwrap()
+    });
+    grafica.agrupacion = Agrupacion::Proyecto;
+    let elemento = medir("las sesiones de un proyecto", || {
+        base.elemento_de_grafica(&grafica, &todo, &fechas, &[], Some("1"), ahora)
+            .unwrap()
+    });
+    assert_eq!(elemento.sesiones.len(), 3_652);
 }

@@ -32,6 +32,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/020_panel.sql"),
     include_str!("../migraciones/021_tarjetas_del_panel.sql"),
     include_str!("../migraciones/022_graficas.sql"),
+    include_str!("../migraciones/023_varias_medidas.sql"),
 ];
 
 /// La base de datos abierta.
@@ -111,6 +112,7 @@ fn comprobar_relaciones(conexion: &Connection) -> Resultado<()> {
 pub(crate) mod pruebas {
     use super::*;
     use crate::ajustes::Preferencias;
+    use crate::graficas::{Calculo, Forma, MedidaGrafica, TipoGrafica};
     use crate::papelera::Tipo;
     use crate::plantillas::MetaPrincipal;
     use std::path::PathBuf;
@@ -572,6 +574,48 @@ pub(crate) mod pruebas {
         base.borrar(Tipo::Etiqueta, 4, 0).unwrap();
         base.eliminar(Tipo::Etiqueta, 4).unwrap();
         assert_eq!(puestas(&base.conexion), 2);
+    }
+
+    /// La 023 pasa las medidas a su tabla: las gráficas que había se tienen que ver igual.
+    #[test]
+    fn las_graficas_de_una_medida_siguen_igual() {
+        let conexion = Connection::open_in_memory().unwrap();
+        conexion.execute_batch("PRAGMA foreign_keys = OFF").unwrap();
+        for migracion in &MIGRACIONES[..22] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        conexion
+            .execute_batch(
+                "INSERT INTO etiqueta (id, nombre) VALUES (7, 'noche');
+                 INSERT INTO grafica (id, nombre, color, tipo, medida, agrupacion, calculo, ancho,
+                   alto, orden) VALUES (9, 'Mía', '#aa3355', 'area', 'avance', 'mes', 'acumulado',
+                   3, 2, 1);
+                 INSERT INTO grafica_etiqueta VALUES (9, 7);
+                 UPDATE grafica SET orden = orden + 1 WHERE id < 9;",
+            )
+            .unwrap();
+        conexion.execute_batch(MIGRACIONES[22]).unwrap();
+        comprobar_relaciones(&conexion).unwrap();
+        conexion.pragma_update(None, "foreign_keys", true).unwrap();
+        let base = Base {
+            conexion,
+            marcas: None,
+        };
+        let graficas = base.graficas().unwrap();
+        // Iba la primera, y sigue delante de las demás gráficas y detrás de los calendarios.
+        let mia = &graficas[0];
+        assert_eq!((mia.id, graficas.len()), (9, 5));
+        assert!(mia.orden > base.calendarios().unwrap()[1].orden);
+        assert_eq!((mia.ficha.ancho, mia.ficha.alto), (3, 2));
+        assert_eq!(mia.ficha.tipo, TipoGrafica::Ejes);
+        assert_eq!(mia.ficha.filtros.etiquetas, [7]);
+        let suya = &mia.ficha.medidas[0];
+        assert_eq!(suya.forma, Forma::Area);
+        assert_eq!(suya.medida, MedidaGrafica::Avance);
+        assert_eq!(suya.calculo, Calculo::Acumulado);
+        assert_eq!(suya.color.as_deref(), Some("#aa3355"));
+        let cifra = graficas.iter().find(|una| una.id == 4).unwrap();
+        assert_eq!(cifra.ficha.tipo, TipoGrafica::Cifra);
     }
 
     /// La plantilla de una 0.3.0 de prueba suena igual en las dos metas al actualizar.

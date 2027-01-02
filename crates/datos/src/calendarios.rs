@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::etiquetas::ETIQUETAS_DE_CALENDARIO;
 use crate::panel::Filtros;
+use crate::tarjetas::{comprobar_color, comprobar_tamano, exigir_una, AL_FINAL};
 use crate::totales::{comprobar_datos, Dato, DatoDeTramo};
 use crate::{Base, ErrorDatos, Resultado};
 
@@ -63,6 +64,8 @@ pub struct FichaCalendario {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Calendario {
     pub id: i64,
+    /// Su sitio en el panel, entre los demás calendarios y las gráficas.
+    pub orden: i64,
     #[serde(flatten)]
     pub ficha: FichaCalendario,
 }
@@ -151,45 +154,17 @@ impl FichaCalendario {
     }
 }
 
-/// Un color es como «#aa3355». Sin ninguno, se usa el de la aplicación.
-pub(crate) fn comprobar_color(color: Option<&str>) -> Resultado<()> {
-    let Some(color) = color else {
-        return Ok(());
-    };
-    let cifras = color.strip_prefix('#').unwrap_or_default();
-    if cifras.len() == 6 && cifras.chars().all(|cifra| cifra.is_ascii_hexdigit()) {
-        Ok(())
-    } else {
-        Err(ErrorDatos::NoValido("El color no es válido."))
-    }
-}
-
-pub(crate) fn comprobar_tamano(ancho: i64, alto: i64) -> Resultado<()> {
-    if (1..=3).contains(&ancho) && (1..=3).contains(&alto) {
-        Ok(())
-    } else {
-        Err(ErrorDatos::NoValido("Ese tamaño no existe."))
-    }
-}
-
-/// Falla si una orden no ha cambiado ningún calendario.
-fn exigir_uno(cambiados: usize) -> Resultado<()> {
-    if cambiados == 0 {
-        return Err(ErrorDatos::NoValido("Ese calendario ya no existe."));
-    }
-    Ok(())
-}
-
 impl Base {
     /// Los calendarios del panel, en su orden.
     pub fn calendarios(&self) -> Resultado<Vec<Calendario>> {
         let mut consulta = self.conexion.prepare(
-            "SELECT id, nombre, color, vista, combinacion, proyecto_id, plantilla_id, ancho, alto
+            "SELECT id, nombre, color, vista, combinacion, proyecto_id, plantilla_id, ancho, alto, orden
              FROM calendario WHERE borrado_en IS NULL ORDER BY orden, id",
         )?;
         let filas = consulta.query_map([], |fila| {
             Ok(Calendario {
                 id: fila.get(0)?,
+                orden: fila.get(9)?,
                 ficha: FichaCalendario {
                     nombre: fila.get(1)?,
                     color: fila.get(2)?,
@@ -208,7 +183,7 @@ impl Base {
             })
         })?;
         let mut calendarios: Vec<Calendario> = filas.collect::<Result<_, _>>()?;
-        for Calendario { id, ficha } in &mut calendarios {
+        for Calendario { id, ficha, .. } in &mut calendarios {
             ficha.medidas = leer_medidas(&self.conexion, *id)?;
             ficha.datos = leer_datos(&self.conexion, *id)?;
             ficha.filtros.etiquetas = ETIQUETAS_DE_CALENDARIO.leer(&self.conexion, *id)?;
@@ -232,14 +207,13 @@ impl Base {
             Some(id) => id,
             None => {
                 transaccion.execute(
-                    "INSERT INTO calendario (nombre, orden)
-                     SELECT '', coalesce(max(orden), 0) + 1 FROM calendario",
+                    &format!("INSERT INTO calendario (nombre, orden) VALUES ('', {AL_FINAL})"),
                     [],
                 )?;
                 transaccion.last_insert_rowid()
             }
         };
-        exigir_uno(transaccion.execute(
+        exigir_una(transaccion.execute(
             "UPDATE calendario SET nombre = ?2, color = ?3, vista = ?4, combinacion = ?5,
                proyecto_id = ?6, plantilla_id = ?7, ancho = ?8, alto = ?9
              WHERE id = ?1 AND borrado_en IS NULL",
@@ -289,55 +263,9 @@ impl Base {
 
     /// Cambia solo la vista, que se elige en el propio calendario.
     pub fn cambiar_vista_de_calendario(&self, id: i64, vista: VistaCalendario) -> Resultado<()> {
-        exigir_uno(self.conexion.execute(
+        exigir_una(self.conexion.execute(
             "UPDATE calendario SET vista = ?2 WHERE id = ?1",
             params![id, vista.texto()],
-        )?)
-    }
-
-    /// Cambia solo el tamaño, al estirar la tarjeta.
-    pub fn cambiar_tamano_de_calendario(&self, id: i64, ancho: i64, alto: i64) -> Resultado<()> {
-        comprobar_tamano(ancho, alto)?;
-        exigir_uno(self.conexion.execute(
-            "UPDATE calendario SET ancho = ?2, alto = ?3 WHERE id = ?1",
-            params![id, ancho, alto],
-        )?)
-    }
-
-    /// Pone los calendarios en ese orden. Los que no estén en la lista van detrás.
-    pub fn ordenar_calendarios(&mut self, ids: &[i64]) -> Resultado<()> {
-        let transaccion = self.conexion.transaction()?;
-        transaccion.execute(
-            "UPDATE calendario SET orden = orden + ?1",
-            [ids.len() as i64],
-        )?;
-        for (orden, id) in ids.iter().enumerate() {
-            transaccion.execute(
-                "UPDATE calendario SET orden = ?2 WHERE id = ?1",
-                params![id, orden as i64 + 1],
-            )?;
-        }
-        transaccion.commit()?;
-        Ok(())
-    }
-
-    /// Quita un calendario del panel. Se puede recuperar con «Deshacer».
-    ///
-    /// No sale en la papelera: no tiene datos, solo lo que se eligió para verlos. Se elimina
-    /// del todo cuando caduca lo de la papelera.
-    pub fn borrar_calendario(&self, id: i64, ahora: i64) -> Resultado<()> {
-        exigir_uno(self.conexion.execute(
-            "UPDATE calendario SET borrado_en = strftime('%Y-%m-%dT%H:%M:%SZ', ?2, 'unixepoch')
-             WHERE id = ?1 AND borrado_en IS NULL",
-            params![id, ahora],
-        )?)
-    }
-
-    /// Devuelve al panel un calendario borrado, en el sitio en el que estaba.
-    pub fn recuperar_calendario(&self, id: i64) -> Resultado<()> {
-        exigir_uno(self.conexion.execute(
-            "UPDATE calendario SET borrado_en = NULL WHERE id = ?1",
-            [id],
         )?)
     }
 }
@@ -474,28 +402,9 @@ pub(crate) mod pruebas {
         base.guardar_calendario(Some(id), &ficha).unwrap();
         base.cambiar_vista_de_calendario(id, VistaCalendario::Semana)
             .unwrap();
-        base.cambiar_tamano_de_calendario(id, 3, 2).unwrap();
-        assert!(base.cambiar_tamano_de_calendario(id, 4, 2).is_err());
-        (ficha.ancho, ficha.alto) = (3, 2);
         ficha.vista = VistaCalendario::Semana;
         assert_eq!(base.calendarios().unwrap()[2].ficha, ficha);
         assert!(base.guardar_calendario(Some(99), &ficha).is_err());
-    }
-
-    #[test]
-    fn se_ordenan_se_borran_y_vuelven_a_su_sitio() {
-        let mut base = en_memoria();
-        let tercero = base.guardar_calendario(None, &calendario("Otro")).unwrap();
-        base.ordenar_calendarios(&[tercero, 2, 1]).unwrap();
-        assert_eq!(nombres(&base), ["Otro", "Tiempo", "Palabras"]);
-        base.borrar_calendario(2, 1_000).unwrap();
-        assert_eq!(nombres(&base), ["Otro", "Palabras"]);
-        base.recuperar_calendario(2).unwrap();
-        assert_eq!(nombres(&base), ["Otro", "Tiempo", "Palabras"]);
-        // Cuando caduca ya no se puede recuperar.
-        base.borrar_calendario(2, 1_000).unwrap();
-        base.eliminar_caducados(1, 1_000 + 86_400).unwrap();
-        assert!(base.recuperar_calendario(2).is_err());
     }
 
     #[test]

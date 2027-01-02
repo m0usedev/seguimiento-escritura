@@ -27,6 +27,7 @@ pub mod registros;
 pub mod series;
 pub mod series_de_grafica;
 pub mod sesiones;
+pub mod tarjetas;
 pub mod totales;
 pub mod traslados;
 pub mod widgets;
