@@ -39,8 +39,10 @@ macro_rules! opciones {
 
 opciones! {
     /// Cómo se coloca todo. En `Ejes` van las barras, las líneas y las áreas, que se mezclan.
+    /// `MapaCalor` cruza los días de la semana con las horas: se guarda agrupado por horas.
     TipoGrafica {
         Ejes = "ejes", Dispersion = "dispersion", Cifra = "cifra", Tabla = "tabla",
+        Circular = "circular", MapaCalor = "mapa_calor",
     }
 }
 
@@ -157,7 +159,7 @@ impl TipoGrafica {
     /// Las medidas que puede llevar: las que menos y las que más.
     fn cuantas_medidas(self) -> (usize, usize) {
         match self {
-            Self::Cifra => (1, 1),
+            Self::Cifra | Self::Circular | Self::MapaCalor => (1, 1),
             Self::Dispersion => (2, 2),
             Self::Ejes | Self::Tabla => (1, MAXIMO_DE_MEDIDAS),
         }
@@ -171,6 +173,8 @@ impl FichaGrafica {
         if !(menos..=mas).contains(&self.medidas.len()) {
             return Err(ErrorDatos::NoValido(match self.tipo {
                 TipoGrafica::Cifra => "Una cifra lleva una sola medida.",
+                TipoGrafica::Circular => "La circular lleva una sola medida.",
+                TipoGrafica::MapaCalor => "El mapa de calor lleva una sola medida.",
                 TipoGrafica::Dispersion => "La dispersión necesita dos medidas.",
                 _ => "Elige entre una y cuatro medidas.",
             }));
@@ -190,7 +194,38 @@ impl FichaGrafica {
                 "La dispersión solo va por días, semanas o meses.",
             ));
         }
+        if self.tipo == TipoGrafica::MapaCalor && self.agrupacion != Agrupacion::Hora {
+            return Err(ErrorDatos::NoValido("El mapa de calor va por horas."));
+        }
+        if self.tipo == TipoGrafica::Circular {
+            self.comprobar_circular()?;
+        }
         comprobar_tamano(self.ancho, self.alto)
+    }
+
+    /// Falla si las partes no suman el total, que es lo que enseña una circular.
+    fn comprobar_circular(&self) -> Resultado<()> {
+        // Por etiqueta no: una sesión con dos contaría dos veces.
+        if !matches!(
+            self.agrupacion,
+            Agrupacion::Proyecto | Agrupacion::Plantilla | Agrupacion::Aplicacion
+        ) {
+            return Err(ErrorDatos::NoValido(
+                "La circular solo va por proyecto, plantilla o aplicación.",
+            ));
+        }
+        // El avance puede ser negativo, y una parte no.
+        let se_reparte = |una: &MedidaDeGrafica| {
+            !una.medida.es_proporcion()
+                && una.medida != MedidaGrafica::Avance
+                && una.calculo == Calculo::Suma
+        };
+        if !self.medidas.iter().all(se_reparte) {
+            return Err(ErrorDatos::NoValido(
+                "Esa medida no se puede repartir en una circular.",
+            ));
+        }
+        Ok(())
     }
 
     /// Falla si una medida no va con el resto de la gráfica.
@@ -573,6 +608,42 @@ pub(crate) mod pruebas {
             una.medidas.push(una_medida(MedidaGrafica::Tiempo));
             una.medidas[1].calculo = Calculo::Acumulado;
         });
+        // Una circular reparte un total: por proyecto sí, pero no por días ni por etiquetas.
+        falla(|una| una.tipo = TipoGrafica::Circular);
+        falla(|una| {
+            una.tipo = TipoGrafica::Circular;
+            una.agrupacion = Agrupacion::Etiqueta;
+        });
+        falla(|una| {
+            una.tipo = TipoGrafica::Circular;
+            una.agrupacion = Agrupacion::Proyecto;
+            una.medidas[0].calculo = Calculo::Media;
+        });
+        falla(|una| {
+            una.tipo = TipoGrafica::Circular;
+            una.agrupacion = Agrupacion::Proyecto;
+            una.medidas[0].medida = MedidaGrafica::Avance;
+        });
+        falla(|una| una.tipo = TipoGrafica::MapaCalor);
+        falla(|una| {
+            una.tipo = TipoGrafica::MapaCalor;
+            una.agrupacion = Agrupacion::Hora;
+            una.medidas.push(una_medida(MedidaGrafica::Tiempo));
+        });
+    }
+
+    #[test]
+    fn la_circular_y_el_mapa_de_calor_se_guardan() {
+        let mut base = en_memoria();
+        for (tipo, agrupacion) in [
+            (TipoGrafica::Circular, Agrupacion::Proyecto),
+            (TipoGrafica::MapaCalor, Agrupacion::Hora),
+        ] {
+            let mut ficha = grafica(MedidaGrafica::Tiempo, agrupacion);
+            ficha.tipo = tipo;
+            base.guardar_grafica(None, &ficha).unwrap();
+            assert_eq!(base.graficas().unwrap().last().unwrap().ficha, ficha);
+        }
     }
 
     #[test]

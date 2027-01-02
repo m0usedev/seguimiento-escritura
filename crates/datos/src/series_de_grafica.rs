@@ -22,7 +22,8 @@ use crate::{Base, ErrorDatos, Resultado};
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Punto {
     /// El primer día del grupo, la hora, el día de la semana (0 es lunes) o el número de lo que
-    /// sea. Vacío: lo que no tiene etiqueta, plantilla o aplicación.
+    /// sea. En un mapa de calor, el día de la semana y la hora: «2-15» es el miércoles a las 15.
+    /// Vacío: lo que no tiene etiqueta, plantilla o aplicación.
     pub clave: Option<String>,
     /// Solo lo llevan los proyectos, las etiquetas, las plantillas y las aplicaciones.
     pub nombre: Option<String>,
@@ -179,7 +180,7 @@ impl Base {
             }
             totales.push(todo.valor(una.medida, una.calculo));
             if ficha.tipo != TipoGrafica::Cifra {
-                por_medida.push(agrupar(ficha.agrupacion, una, &dias, &hechos));
+                por_medida.push(agrupar(ficha, una, &dias, &hechos));
             }
         }
         Ok(Serie {
@@ -207,7 +208,7 @@ impl Base {
         let mut partes: BTreeMap<Option<i64>, Vec<Grupo>> = BTreeMap::new();
         for (posicion, una) in ficha.medidas.iter().enumerate() {
             for hecho in self.leer_los_que_se_ven(una, ficha.agrupacion, &mirada)? {
-                if clave_de(ficha.agrupacion, &hecho).as_deref() != clave {
+                if clave_de(ficha, &hecho).as_deref() != clave {
                     continue;
                 }
                 let suyas = partes
@@ -297,12 +298,16 @@ fn primero_del_grupo(agrupacion: Agrupacion, dia: Dia) -> Dia {
 }
 
 /// La clave del grupo al que va algo, la misma que lleva su punto.
-fn clave_de(agrupacion: Agrupacion, hecho: &Hecho) -> Option<String> {
-    match agrupacion {
-        Agrupacion::Dia | Agrupacion::Semana | Agrupacion::Mes => {
-            Some(primero_del_grupo(agrupacion, hecho.dia).to_string())
+fn clave_de(ficha: &FichaGrafica, hecho: &Hecho) -> Option<String> {
+    let de_la_semana = hecho.dia.de_la_semana() as i64;
+    match ficha.agrupacion {
+        Agrupacion::Hora if ficha.tipo == TipoGrafica::MapaCalor => {
+            hecho.clave.map(|hora| format!("{de_la_semana}-{hora}"))
         }
-        Agrupacion::DiaSemana => Some((hecho.dia.de_la_semana() as i64).to_string()),
+        Agrupacion::Dia | Agrupacion::Semana | Agrupacion::Mes => {
+            Some(primero_del_grupo(ficha.agrupacion, hecho.dia).to_string())
+        }
+        Agrupacion::DiaSemana => Some(de_la_semana.to_string()),
         _ => hecho.clave.map(|clave| clave.to_string()),
     }
 }
@@ -318,13 +323,18 @@ struct Suelto {
 /// Junta lo hecho en los grupos de la gráfica. Los que van en orden salen todos, también los que
 /// están en blanco: un hueco se tiene que ver.
 fn agrupar(
-    agrupacion: Agrupacion,
+    ficha: &FichaGrafica,
     una: &MedidaDeGrafica,
     dias: &[Dia],
     hechos: &[Hecho],
 ) -> Vec<Suelto> {
+    let agrupacion = ficha.agrupacion;
     // Las claves que tienen que estar, en el orden en el que se pintan.
     let mut claves: Vec<Option<String>> = match agrupacion {
+        // Los 168 cuadros: las 24 horas del lunes, las del martes...
+        Agrupacion::Hora if ficha.tipo == TipoGrafica::MapaCalor => (0..7 * 24)
+            .map(|n| Some(format!("{}-{}", n / 24, n % 24)))
+            .collect(),
         Agrupacion::Dia | Agrupacion::Semana | Agrupacion::Mes => {
             let primeros: BTreeSet<Dia> = dias
                 .iter()
@@ -341,7 +351,7 @@ fn agrupar(
         grupos.insert(clave.clone(), Grupo::default());
     }
     for hecho in hechos {
-        let clave = clave_de(agrupacion, hecho);
+        let clave = clave_de(ficha, hecho);
         let grupo = grupos.entry(clave.clone()).or_insert_with(|| {
             claves.push(clave);
             Grupo::default()
@@ -792,6 +802,34 @@ mod pruebas {
         );
         // En una hora sin trabajar no es cero: no se sabe.
         assert_eq!(ritmo.puntos[5].valores[0], None);
+    }
+
+    #[test]
+    fn el_mapa_de_calor_cruza_los_dias_de_la_semana_con_las_horas() {
+        let (base, ..) = con_datos();
+        let mut ficha = grafica(MedidaGrafica::Tiempo, Agrupacion::Hora);
+        ficha.tipo = TipoGrafica::MapaCalor;
+        let mapa = serie(&base, &ficha);
+        assert_eq!(mapa.puntos.len(), 168);
+        assert_eq!(mapa.puntos[24].clave.as_deref(), Some("1-0"));
+        // La sesión que cruza la medianoche va del jueves a las 23 al viernes a las 0.
+        assert_eq!(
+            con_algo(&mapa),
+            pares(&[("0-10", 1_800.0), ("3-23", 1_800.0), ("4-0", 1_800.0)])
+        );
+        assert_eq!(mapa.totales[0], Some(5_400.0));
+        let elemento = base
+            .elemento_de_grafica(
+                &ficha,
+                &Filtros::default(),
+                &diciembre(),
+                &[],
+                Some("4-0"),
+                0,
+            )
+            .unwrap();
+        assert_eq!(elemento.sesiones.len(), 1);
+        assert_eq!(elemento.sesiones[0].valores, [Some(1_800.0)]);
     }
 
     #[test]

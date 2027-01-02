@@ -1,6 +1,6 @@
 //! Las sesiones ya hechas, para consultarlas.
 
-use nucleo::{bloques, partes, OrigenPausa, PausaPasada, Tramo};
+use nucleo::{bloques, partes, Bloque, OrigenPausa, PausaPasada, Tramo};
 use rusqlite::{Connection, Row};
 use serde::Serialize;
 
@@ -73,6 +73,17 @@ pub struct TiempoPorPrograma {
     pub segundos: i64,
 }
 
+/// Un trozo de la línea de tiempo de una sesión.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BloqueDeSesion {
+    pub inicio: i64,
+    pub fin: i64,
+    /// Si el tiempo corría.
+    pub trabajando: bool,
+    /// Nombre o marca, como en `TiempoPorPrograma`.
+    pub nombre: String,
+}
+
 /// Las palabras hechas en una aplicación.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PalabrasPorAplicacion {
@@ -87,7 +98,9 @@ pub struct DetalleSesion {
     pub pausas: Vec<PausaHecha>,
     /// Los programas de fuera, en orden.
     pub salidas: Vec<Salida>,
-    /// En qué se ha ido el tiempo.
+    /// La sesión de principio a fin, en orden y sin huecos.
+    pub bloques: Vec<BloqueDeSesion>,
+    /// En qué se ha ido el tiempo: los bloques, sumados por programa.
     pub reparto: Vec<TiempoPorPrograma>,
     pub aplicaciones: Vec<PalabrasPorAplicacion>,
     /// Lo que llevaba el proyecto al acabar la sesión.
@@ -132,6 +145,7 @@ impl Base {
 
     /// Las pausas, las salidas y el reparto de palabras de una sesión.
     pub fn detalle_sesion(&self, sesion: i64) -> Resultado<DetalleSesion> {
+        let bloques = self.bloques_de_sesion(sesion)?;
         Ok(DetalleSesion {
             pausas: leer_lista(
                 &self.conexion,
@@ -176,13 +190,29 @@ impl Base {
                     })
                 },
             )?,
-            reparto: self.reparto_sesion(sesion)?,
+            reparto: partes(&bloques)
+                .into_iter()
+                .map(|parte| TiempoPorPrograma {
+                    nombre: parte.nombre,
+                    trabajando: parte.trabajando,
+                    segundos: parte.segundos,
+                })
+                .collect(),
+            bloques: bloques
+                .into_iter()
+                .map(|bloque| BloqueDeSesion {
+                    inicio: bloque.inicio,
+                    fin: bloque.fin,
+                    trabajando: bloque.trabajando,
+                    nombre: bloque.nombre,
+                })
+                .collect(),
             total: total_al_acabar(&self.conexion, sesion)?,
         })
     }
 
-    /// Cuánto se ha llevado cada programa. La suma es lo que ha durado la sesión.
-    fn reparto_sesion(&self, sesion: i64) -> Resultado<Vec<TiempoPorPrograma>> {
+    /// La sesión dividida en bloques, en orden. La suma es lo que ha durado.
+    fn bloques_de_sesion(&self, sesion: i64) -> Resultado<Vec<Bloque>> {
         let (inicio, fin) = self.conexion.query_row(
             "SELECT unixepoch(inicio), unixepoch(coalesce(fin, ultima_senal))
              FROM sesion WHERE id = ?1",
@@ -224,14 +254,7 @@ impl Base {
                 })
             },
         )?;
-        Ok(partes(&bloques(inicio, fin, &pausas, &tramos))
-            .into_iter()
-            .map(|parte| TiempoPorPrograma {
-                nombre: parte.nombre,
-                trabajando: parte.trabajando,
-                segundos: parte.segundos,
-            })
-            .collect())
+        Ok(bloques(inicio, fin, &pausas, &tramos))
     }
 }
 

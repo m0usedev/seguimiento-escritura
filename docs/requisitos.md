@@ -886,10 +886,20 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Rama subida por el usuario y pull request abierta: la número 16.
   - [x] Los cambios, probados por el usuario en Windows y con su visto bueno, el 2 de enero de 2027.
   - [x] Número de versión `0.5.1` y `CHANGELOG.md`.
-  - [ ] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
-  - [ ] Pull request 16 integrada en `main`.
-  - [ ] Etiqueta `v0.5.1` creada y subida, y versión publicada con su `.exe`.
-- Antes de empezar la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
+  - [x] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
+  - [x] Pull request 16 integrada en `main`, el 2 de enero de 2027.
+  - [x] Etiqueta `v0.5.1` creada en el equipo.
+  - [ ] Etiqueta subida por el usuario (`git push origin v0.5.1`).
+  - [ ] GitHub Actions bien y versión publicada con su `.exe`.
+  - [ ] Borrar en GitHub la rama `fase-4-graficas`, ya integrada.
+- En marcha: `v0.5.2`, la circular, el mapa de calor y la línea de tiempo. Rama `fase-4-estadisticas`, creada desde `main`. El plan está aprobado el 2 de enero de 2027, más abajo.
+  - [ ] Datos: las reglas y las cifras de las dos gráficas, y los bloques de una sesión, con pruebas.
+  - [ ] Interfaz: circular y mapa de calor, con su tabla y su elemento al pulsar.
+  - [ ] Interfaz: línea de tiempo y reparto en barras.
+  - [ ] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
+  - [ ] Pruebas en la aplicación real, con permiso del usuario.
+  - [ ] Instalador, rama subida, pull request y visto bueno.
+- Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
@@ -940,6 +950,17 @@ Cambios pedidos al probar la `v0.5.1` (2 de enero de 2027):
 - **Un campo en la papelera** se quita de la gráfica hasta que vuelve. Si era lo único que enseñaba, la gráfica no se ve.
 - **«Aplicar filtros» y «Limpiar filtros».** Antes cada filtro se aplicaba al tocarlo. Ahora se eligen todos, fechas incluidas, y se aplican a la vez. Limpiar es inmediato y deja los últimos 30 días. Los filtros propios de una tarjeta siguen igual: se ven al momento y se guardan con ella.
 - **El cuarto color de las gráficas** pasa de ocre a granate. Con cuatro medidas juntas, quien no distingue bien el rojo del verde confundía el ocre con el naranja del segundo.
+
+Plan de la `v0.5.2`, aprobado por el usuario el 2 de enero de 2027. Sin dependencias nuevas ni cambios en la base de datos:
+
+- **Circular:** un anillo con el total en el centro. Una sola medida, sumada y repartida por proyecto, plantilla o aplicación. Hasta cinco partes, y el resto junto en «Otros».
+- **No se ofrece en circular** lo que no se puede repartir: el ritmo, las metas y el avance, que puede ser negativo. Por etiqueta tampoco, porque una sesión con dos contaría dos veces.
+- **Mapa de calor:** los siete días de la semana en filas y las 24 horas en columnas. Una sola medida, de las que tienen hora: las metas y los campos propios no la tienen.
+- **Su color** va en proporción a la mejor hora, sin umbrales que configurar.
+- **En las dos,** pulsar una parte o un cuadro enseña su fila y sus sesiones, y se pueden ver en tabla.
+- **Línea de tiempo de cada sesión:** una barra con los bloques en orden, un color para el rato escribiendo y uno por cada programa usado en pausa. Al pasar el ratón, qué fue, de qué hora a qué hora y cuánto duró. Vale para las sesiones que ya había.
+- **El reparto por programa** pasa de lista a barras, con las mismas cifras.
+- **Dónde salen:** en el resumen al finalizar, en el historial y en el detalle de los días del panel.
 
 Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:
 
