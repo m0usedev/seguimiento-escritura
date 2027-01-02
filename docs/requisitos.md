@@ -870,8 +870,11 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Órdenes de Tauri.
   - [x] Interfaz: ECharts, gráficas, formulario y filtro de fechas.
   - [x] Pruebas de pantalla y documentos.
-  - [ ] Pruebas en la aplicación real, con permiso del usuario: `graficas` (nueva), `panel` (comparte pantalla y filtros) y `memoria` con `SOLO_PANEL=1` (ECharts puede gastar más). Escritas y sin lanzar: falta que el usuario dé permiso.
-  - [ ] Instalador, pull request y visto bueno.
+  - [x] Pruebas en la aplicación real: `graficas`, `panel` y `memoria` con `SOLO_PANEL=1`, el 2 de enero de 2027. Con las gráficas a la vista y una sesión activa, 126 MB como mucho y 0,16 % de CPU.
+  - [x] Instalador generado desde la rama. Lleva el número 0.5.0: la versión se sube con el visto bueno.
+  - [ ] Rama subida por el usuario (`git push -u origin fase-4-graficas`) y pull request abierta.
+  - [ ] Probada por el usuario en Windows y con su visto bueno.
+  - [ ] Número de versión `0.5.1`, `CHANGELOG.md`, integrar en `main`, etiqueta y versión publicada.
 - Antes de empezar la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.

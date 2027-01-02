@@ -121,5 +121,5 @@ Los pasos 1 y 2 son los mismos. Después:
 - Pantalla: `pruebas-app/vista/graficas.mjs`, con todos los tipos y ECharts de verdad, y
   `pruebas-app/vista/panel.mjs`, con ratón y teclado, en claro, en oscuro y en la ventana
   más pequeña. También los nueve tamaños en las tres vistas.
-- Aplicación real: `pruebas-app/real/panel.mjs`, y `memoria.mjs` para el
-  consumo: con el panel abierto y una sesión activa, 116 MB como mucho y 0,23 % de CPU.
+- Aplicación real: `pruebas-app/real/panel.mjs` y `graficas.mjs`, y `memoria.mjs` para el consumo: con
+  las gráficas a la vista y una sesión activa, 126 MB como mucho y 0,16 % de CPU.
