@@ -35,11 +35,12 @@ En la carpeta de la interfaz:
 | `asa-tarjeta.ts`, `botones-tarjeta.ts` y `tiradores-tarjeta.ts` | El asa, los botones y los bordes de una tarjeta, con `tarjetas.css` para la cuadrícula |
 | `mover-tarjeta.ts` y `estirar-tarjeta.ts` | Llevar una tarjeta a otro sitio y cambiar su tamaño con el ratón |
 | `casar.ts` | Si un calendario o una gráfica se ve con los filtros puestos |
+| `barra-filtros.ts` | La barra: guarda lo elegido como borrador hasta que se aplica, y lo limpia |
 | `filtro-fechas.ts` | Las fechas de las gráficas |
 | `elegir-datos.ts` | Las casillas de los datos, ordenar los elegidos y leerlos. Sirve para cualquier elemento del panel |
 | `resumir.ts` y `datos-de-tramo.ts` | Escribir los datos elegidos y enseñar los que caben. También para cualquiera |
 | `formulario-calendario.ts` y `leer-calendario.ts` | Configurar uno, y convertir lo rellenado en una ficha |
-| `filtros-panel.ts` | Proyecto, plantilla y etiquetas. Es la barra y también los filtros propios de un calendario |
+| `filtros-panel.ts` | Proyecto, plantilla y etiquetas. Está en la barra y en los filtros propios de un calendario o una gráfica |
 | `detalle-dias.ts` | Los totales y las sesiones de los días elegidos |
 | `seleccion.ts` | Los días elegidos, los mismos en todos los calendarios |
 | `tramos.ts` | Qué días entran en una semana, un mes o un año, y qué hace cada flecha |

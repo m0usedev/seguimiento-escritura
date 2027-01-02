@@ -133,6 +133,10 @@ await ejecutar(async () => {
   await p.ev(
     `(()=>{const s=document.querySelector('app-panel > .barra select.de-proyecto');s.value='${proyecto}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
   );
+  await dormir(200);
+  await p.ev(
+    `[...document.querySelectorAll('app-barra-filtros button')].find(b=>b.textContent.trim()==='Aplicar filtros').click()`,
+  );
   await p.ev(
     `[...${suyo}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Año').click()`,
   );

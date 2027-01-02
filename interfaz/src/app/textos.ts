@@ -321,6 +321,8 @@ export const TEXTOS = {
       cualquiera: 'Cualquiera',
       enPapelera: 'En la papelera',
       quitar: 'Quitar filtros',
+      aplicar: 'Aplicar filtros',
+      limpiar: 'Limpiar filtros',
     },
     fechas: {
       titulo: 'Fechas de las gráficas',

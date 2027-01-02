@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { conMillares, hoy, masDias, rellenar } from '../../formato';
 import { TEXTOS } from '../../textos';
@@ -73,8 +73,11 @@ export class FiltroFechas {
   protected readonly textos = TEXTOS.panel.fechas;
   protected readonly periodos = Object.entries(this.textos.periodos);
   protected readonly primera = PRIMERA;
-  /** Lo escrito en los dos campos, si todavía no vale. */
-  private readonly alReves = signal<Fechas | null>(null);
+  /** Lo escrito en los dos campos, si todavía no vale. Se olvida si las fechas cambian desde fuera. */
+  readonly alReves = linkedSignal<Fechas, Fechas | null>({
+    source: () => this.fechas(),
+    computation: () => null,
+  });
 
   protected readonly aviso = computed(() => {
     const cuantos = this.dias().length;

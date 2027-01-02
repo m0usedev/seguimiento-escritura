@@ -573,17 +573,57 @@ describe('Panel', () => {
     };
     await elegir('de-proyecto', '1');
     await elegir('de-plantilla', '8');
+    // Hasta que se aplica no cambia nada.
+    expect(panel.guardarFiltros).not.toHaveBeenCalled();
+    expect(panel.dias.mock.lastCall![1]).toEqual(SIN_FILTROS);
+    await pulsar('Aplicar filtros');
+    expect(boton('Aplicar filtros').disabled).toBe(true);
     const puestos = { proyecto: 1, plantilla: 8, etiquetas: [] };
     expect(panel.guardarFiltros).toHaveBeenLastCalledWith(puestos);
     expect(panel.dias.mock.lastCall![1]).toEqual(puestos);
     await elegir('de-proyecto', '2');
+    await pulsar('Aplicar filtros');
     expect(panel.guardarFiltros).toHaveBeenLastCalledWith({
       ...puestos,
       proyecto: 2,
       plantilla: null,
     });
-    await pulsar('Quitar filtros');
+    await pulsar('Limpiar filtros');
     expect(panel.guardarFiltros).toHaveBeenLastCalledWith(SIN_FILTROS);
+    expect(boton('Limpiar filtros').disabled).toBe(true);
+  });
+
+  it('las fechas también esperan a que se apliquen, y se limpian', async () => {
+    const poner = async (selector: string, valor: string) => {
+      const campo = elemento().querySelector<HTMLInputElement>(selector)!;
+      campo.value = valor;
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+      await esperar();
+    };
+    await poner('select.de-fechas', 'entre');
+    expect(panel.guardarFechas).not.toHaveBeenCalled();
+    // Al revés no se pueden aplicar.
+    await poner('[name=desde]', '2099-01-01');
+    expect(boton('Aplicar filtros').disabled).toBe(true);
+    await poner('[name=hasta]', '2099-01-02');
+    await pulsar('Aplicar filtros');
+    const fechas = { periodo: 'entre', desde: '2099-01-01', hasta: '2099-01-02' };
+    expect(panel.guardarFechas).toHaveBeenLastCalledWith(fechas);
+    await pulsar('Limpiar filtros');
+    expect(panel.guardarFechas).toHaveBeenLastCalledWith(DE_PARTIDA);
+    expect(elemento().querySelector<HTMLSelectElement>('select.de-fechas')!.value).toBe(
+      'ultimos30',
+    );
+  });
+
+  it('limpiar sin haber aplicado solo deshace lo elegido', async () => {
+    const proyecto = elemento().querySelector<HTMLSelectElement>('select.de-proyecto')!;
+    proyecto.value = '2';
+    proyecto.dispatchEvent(new Event('change'));
+    await esperar();
+    await pulsar('Limpiar filtros');
+    expect(proyecto.value).toBe('');
+    expect(panel.guardarFiltros).not.toHaveBeenCalled();
   });
 
   it('cambia de vista y pide solo esos días', async () => {
@@ -773,11 +813,12 @@ describe('Panel', () => {
     proyecto.value = '2';
     proyecto.dispatchEvent(new Event('change'));
     await esperar();
+    await pulsar('Aplicar filtros');
     expect(nombres()).toEqual(['Palabras']);
     expect(elemento().querySelector('.aviso')!.textContent).toBe(
       'Con estos filtros no se muestra: «Tiempo».',
     );
-    await pulsar('Quitar filtros');
+    await pulsar('Limpiar filtros');
     expect(nombres()).toEqual(['Palabras', 'Tiempo']);
   });
 

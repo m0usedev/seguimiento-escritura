@@ -115,6 +115,8 @@ async function usar(oscuro) {
 
   // Las fechas y los días elegidos.
   await poner(v, '.de-fechas', 'ultimos7');
+  await dormir(200);
+  await v.pulsar('Aplicar filtros');
   await dormir(300);
   ok('siguen el filtro de fechas', (await ultima(v)).fechas.periodo === 'ultimos7');
   const dia = `document.querySelector('app-calendario-panel [data-dia="2027-01-01"]')`;

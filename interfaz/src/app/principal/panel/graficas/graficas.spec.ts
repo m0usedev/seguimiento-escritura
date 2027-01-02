@@ -424,6 +424,7 @@ describe('las gráficas en el panel', () => {
     suyo.value = proyecto;
     suyo.dispatchEvent(new Event('change'));
     await esperar();
+    await pulsar('Aplicar filtros');
   };
   const nombres = () =>
     [...elemento().querySelectorAll('.tarjetas h2')].map((uno) => uno.textContent!.trim());

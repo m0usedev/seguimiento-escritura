@@ -6,19 +6,16 @@
 <app-fallo [texto]="peticion.fallo()" />
 
 @if (lista.guardadas()) {
-  <div class="tarjeta barra" role="group" [attr.aria-label]="textos.filtros.titulo">
-    <app-filtros-panel
-      [filtros]="filtros()"
-      [proyectos]="proyectos()"
-      [plantillas]="plantillas()"
-      (cambio)="filtrar($event)"
-    />
-    <app-filtro-fechas
-      [fechas]="fechas()"
-      [dias]="seleccion.dias()"
-      (cambio)="filtrarFechas($event)"
-    />
-  </div>
+  <app-barra-filtros
+    class="tarjeta barra"
+    role="group"
+    [attr.aria-label]="textos.filtros.titulo"
+    [puesto]="puesto()"
+    [proyectos]="proyectos()"
+    [plantillas]="plantillas()"
+    [dias]="seleccion.dias()"
+    (aplicar)="filtrar($event)"
+  />
 
   @if (lista.aviso(); as aviso) {
     <p class="ayuda aviso" role="status">{{ aviso }}</p>

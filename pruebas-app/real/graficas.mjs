@@ -155,6 +155,10 @@ await ejecutar(async () => {
   await p.ev(
     `(()=>{const s=document.querySelector('select.de-fechas');s.value='ultimos7';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
   );
+  await dormir(200);
+  await p.ev(
+    `[...document.querySelectorAll('app-barra-filtros button')].find(b=>b.textContent.trim()==='Aplicar filtros').click()`,
+  );
   await dormir(700);
 
   // Lo elegido se recuerda.

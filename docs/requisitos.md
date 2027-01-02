@@ -392,7 +392,7 @@ Nada se cierra solo: al agotarse el plazo se avisa y decide el usuario.
 
 ## Panel: calendario y gráficas
 
-Es la pantalla que se ve al abrir la aplicación: calendarios y gráficas configurables en una sola zona, mezclados como se quiera. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel, salvo las fechas, que solo limitan las gráficas: los calendarios enseñan siempre todos los días. Los días elegidos en un calendario mandan sobre esas fechas.
+Es la pantalla que se ve al abrir la aplicación: calendarios y gráficas configurables en una sola zona, mezclados como se quiera. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel, salvo las fechas, que solo limitan las gráficas: los calendarios enseñan siempre todos los días. Los días elegidos en un calendario mandan sobre esas fechas. Lo que se elige en la barra no cambia nada hasta pulsar «Aplicar filtros». «Limpiar filtros» lo quita todo.
 
 ### Calendarios
 
@@ -880,7 +880,9 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
     - [x] Interfaz: una sola zona de tarjetas, varias medidas, dispersión y pulsar un elemento.
     - [x] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
     - [x] Pruebas en la aplicación real: `graficas`, `panel` y `memoria` con `SOLO_PANEL=1`, el 2 de enero de 2027. Con tres gráficas a la vista y una sesión activa, 129 MB como mucho y 0,01 % de CPU.
-    - [x] Instalador nuevo, generado desde la rama. Sigue con el número 0.5.0. Espera a que lo pruebe el usuario.
+    - [x] Instalador nuevo, generado desde la rama. Sigue con el número 0.5.0.
+    - [x] Pedido después por el usuario: «Aplicar filtros» y «Limpiar filtros». Hecho, con pruebas de Angular y de pantalla. `graficas` y `panel`, de la aplicación real, están adaptadas pero sin repetir.
+    - [x] Instalador con esos botones. Espera a que lo pruebe el usuario.
   - [ ] Rama subida por el usuario (`git push -u origin fase-4-graficas`) y pull request abierta.
   - [ ] Los cambios, probados por el usuario en Windows y con su visto bueno.
   - [ ] Número de versión `0.5.1`, `CHANGELOG.md`, integrar en `main`, etiqueta y versión publicada.
@@ -933,6 +935,7 @@ Cambios pedidos al probar la `v0.5.1` (2 de enero de 2027):
 - **La dispersión se adelanta** de la `v0.5.2`. Dos medidas, una a lo ancho y otra a lo alto, y un punto por día, semana o mes. Sin acumulado: dos cosas que solo crecen parecen siempre relacionadas.
 - **Al pulsar un elemento** de una gráfica, su tarjeta pasa a la tabla con solo esa fila y, debajo, sus sesiones. Lo añadido a mano sale aparte. Se descartaron enseñar solo la fila y marcarla en la tabla entera.
 - **Un campo en la papelera** se quita de la gráfica hasta que vuelve. Si era lo único que enseñaba, la gráfica no se ve.
+- **«Aplicar filtros» y «Limpiar filtros».** Antes cada filtro se aplicaba al tocarlo. Ahora se eligen todos, fechas incluidas, y se aplican a la vez. Limpiar es inmediato y deja los últimos 30 días. Los filtros propios de una tarjeta siguen igual: se ven al momento y se guardan con ella.
 - **El cuarto color de las gráficas** pasa de ocre a granate. Con cuatro medidas juntas, quien no distingue bien el rojo del verde confundía el ocre con el naranja del segundo.
 
 Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:

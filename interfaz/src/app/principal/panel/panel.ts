@@ -22,12 +22,12 @@ import { Fallo } from '../comun/fallo';
 import { Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
 import { AsaTarjeta } from './asa-tarjeta';
+import { BarraFiltros, Eleccion, sonIguales } from './barra-filtros';
 import { BotonesTarjeta } from './botones-tarjeta';
 import { CalendarioPanel } from './calendario-panel';
 import { Conocido, seVe, seVeGrafica } from './casar';
 import { DetalleDias } from './detalle-dias';
-import { DE_PARTIDA, FiltroFechas } from './filtro-fechas';
-import { FiltrosPanel } from './filtros-panel';
+import { DE_PARTIDA } from './filtro-fechas';
 import { FormularioCalendario } from './formulario-calendario';
 import { decirFiltros } from './frases-del-panel';
 import { graficaNueva } from './graficas/combinaciones';
@@ -48,13 +48,12 @@ import { Clase, DetalleDeDias, FichaCalendario, Filtros, SIN_FILTROS, Vista } fr
   selector: 'app-panel',
   imports: [
     AsaTarjeta,
+    BarraFiltros,
     BotonesTarjeta,
     CalendarioPanel,
     Cargando,
     DetalleDias,
     Fallo,
-    FiltroFechas,
-    FiltrosPanel,
     FormularioCalendario,
     FormularioGrafica,
     GraficaPanel,
@@ -82,6 +81,11 @@ export class Panel {
   protected readonly filtros = signal<Filtros>(SIN_FILTROS);
   /** Solo limitan las gráficas. */
   protected readonly fechas = signal<Fechas>(DE_PARTIDA);
+  /** Las dos cosas juntas. Si se vuelven a leer iguales, lo elegido sin aplicar no se pierde. */
+  protected readonly puesto = computed<Eleccion>(
+    () => ({ filtros: this.filtros(), fechas: this.fechas() }),
+    { equal: sonIguales },
+  );
   protected readonly proyectos = signal<Proyecto[]>([]);
   protected readonly plantillas = signal<Plantilla[]>([]);
   protected readonly campos = signal<Campo[]>([]);
@@ -190,14 +194,13 @@ export class Panel {
     this.version.update((version) => version + 1);
   }
 
-  protected filtrar(filtros: Filtros): void {
+  protected filtrar({ filtros, fechas }: Eleccion): void {
     this.filtros.set(filtros);
-    void this.peticion.ejecutar(() => this.panel.guardarFiltros(filtros));
-  }
-
-  protected filtrarFechas(fechas: Fechas): void {
     this.fechas.set(fechas);
-    void this.peticion.ejecutar(() => this.panel.guardarFechas(fechas));
+    void this.peticion.ejecutar(async () => {
+      await this.panel.guardarFiltros(filtros);
+      await this.panel.guardarFechas(fechas);
+    });
   }
 
   protected notaDeCalendario({ filtros }: FichaCalendario): string | null {

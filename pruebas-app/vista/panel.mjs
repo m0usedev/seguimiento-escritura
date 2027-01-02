@@ -374,6 +374,10 @@ async function colocar() {
   await f.ev(
     `(()=>{const s=document.querySelector('select.de-proyecto');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
   );
+  await dormir(200);
+  ok('sin aplicar, el filtro no cambia nada', (await f.ev(NOMBRES)) === 'General,De otro');
+  await f.foto('panel-filtro-sin-aplicar');
+  await f.pulsar('Aplicar filtros');
   await dormir(400);
   ok('lo casado con otro proyecto desaparece', (await f.ev(NOMBRES)) === 'General');
   const aviso = await f.ev(`document.querySelector('.aviso')?.textContent`);
