@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::etiquetas::ETIQUETAS_DE_CALENDARIO;
 use crate::panel::Filtros;
+use crate::totales::{comprobar_datos, Dato, DatoDeTramo};
 use crate::{Base, ErrorDatos, Resultado};
 
 /// Lo que se puede medir de un día.
@@ -51,6 +52,11 @@ pub struct FichaCalendario {
     pub combinacion: Combinacion,
     /// Se suman a los del panel.
     pub filtros: Filtros,
+    /// El tamaño de su tarjeta: 1 es pequeño, 2 es mediano y 3 es grande.
+    pub ancho: i64,
+    pub alto: i64,
+    /// Lo que se enseña junto a los días, si cabe.
+    pub datos: Vec<DatoDeTramo>,
 }
 
 /// Un calendario guardado.
@@ -139,6 +145,8 @@ impl FichaCalendario {
                 ));
             }
         }
+        comprobar_tamano(self.ancho, self.alto)?;
+        comprobar_datos(&self.datos)?;
         if let Some(color) = &self.color {
             let cifras = color.strip_prefix('#').unwrap_or_default();
             if cifras.len() != 6 || !cifras.chars().all(|cifra| cifra.is_ascii_hexdigit()) {
@@ -146,6 +154,14 @@ impl FichaCalendario {
             }
         }
         Ok(())
+    }
+}
+
+fn comprobar_tamano(ancho: i64, alto: i64) -> Resultado<()> {
+    if (1..=3).contains(&ancho) && (1..=3).contains(&alto) {
+        Ok(())
+    } else {
+        Err(ErrorDatos::NoValido("Ese tamaño no existe."))
     }
 }
 
@@ -161,7 +177,7 @@ impl Base {
     /// Los calendarios del panel, en su orden.
     pub fn calendarios(&self) -> Resultado<Vec<Calendario>> {
         let mut consulta = self.conexion.prepare(
-            "SELECT id, nombre, color, vista, combinacion, proyecto_id, plantilla_id
+            "SELECT id, nombre, color, vista, combinacion, proyecto_id, plantilla_id, ancho, alto
              FROM calendario WHERE borrado_en IS NULL ORDER BY orden, id",
         )?;
         let filas = consulta.query_map([], |fila| {
@@ -178,12 +194,16 @@ impl Base {
                         etiquetas: Vec::new(),
                     },
                     medidas: Vec::new(),
+                    ancho: fila.get(7)?,
+                    alto: fila.get(8)?,
+                    datos: Vec::new(),
                 },
             })
         })?;
         let mut calendarios: Vec<Calendario> = filas.collect::<Result<_, _>>()?;
         for Calendario { id, ficha } in &mut calendarios {
             ficha.medidas = leer_medidas(&self.conexion, *id)?;
+            ficha.datos = leer_datos(&self.conexion, *id)?;
             ficha.filtros.etiquetas = ETIQUETAS_DE_CALENDARIO.leer(&self.conexion, *id)?;
         }
         Ok(calendarios)
@@ -214,7 +234,8 @@ impl Base {
         };
         exigir_uno(transaccion.execute(
             "UPDATE calendario SET nombre = ?2, color = ?3, vista = ?4, combinacion = ?5,
-               proyecto_id = ?6, plantilla_id = ?7 WHERE id = ?1 AND borrado_en IS NULL",
+               proyecto_id = ?6, plantilla_id = ?7, ancho = ?8, alto = ?9
+             WHERE id = ?1 AND borrado_en IS NULL",
             params![
                 id,
                 nombre,
@@ -222,7 +243,9 @@ impl Base {
                 ficha.vista.texto(),
                 texto_de_combinacion(ficha.combinacion),
                 ficha.filtros.proyecto,
-                ficha.filtros.plantilla
+                ficha.filtros.plantilla,
+                ficha.ancho,
+                ficha.alto
             ],
         )?)?;
         transaccion.execute(
@@ -245,6 +268,13 @@ impl Base {
                 ],
             )?;
         }
+        transaccion.execute("DELETE FROM calendario_dato WHERE calendario_id = ?1", [id])?;
+        for (orden, elegido) in ficha.datos.iter().enumerate() {
+            transaccion.execute(
+                "INSERT INTO calendario_dato VALUES (?1, ?2, ?3, ?4)",
+                params![id, orden as i64 + 1, elegido.dato.texto(), elegido.campo],
+            )?;
+        }
         ETIQUETAS_DE_CALENDARIO.cambiar(&transaccion, id, &ficha.filtros.etiquetas)?;
         transaccion.commit()?;
         Ok(id)
@@ -255,6 +285,15 @@ impl Base {
         exigir_uno(self.conexion.execute(
             "UPDATE calendario SET vista = ?2 WHERE id = ?1",
             params![id, vista.texto()],
+        )?)
+    }
+
+    /// Cambia solo el tamaño, al estirar la tarjeta.
+    pub fn cambiar_tamano_de_calendario(&self, id: i64, ancho: i64, alto: i64) -> Resultado<()> {
+        comprobar_tamano(ancho, alto)?;
+        exigir_uno(self.conexion.execute(
+            "UPDATE calendario SET ancho = ?2, alto = ?3 WHERE id = ?1",
+            params![id, ancho, alto],
         )?)
     }
 
@@ -312,6 +351,20 @@ fn leer_medidas(conexion: &Connection, calendario: i64) -> Resultado<Vec<MedidaE
     Ok(filas.collect::<Result<_, _>>()?)
 }
 
+/// Los datos que enseña un calendario, en su orden.
+fn leer_datos(conexion: &Connection, calendario: i64) -> Resultado<Vec<DatoDeTramo>> {
+    let mut consulta = conexion.prepare(
+        "SELECT dato, campo_id FROM calendario_dato WHERE calendario_id = ?1 ORDER BY orden",
+    )?;
+    let filas = consulta.query_map([calendario], |fila| {
+        Ok(DatoDeTramo {
+            dato: Dato::leer(&fila.get::<_, String>(0)?),
+            campo: fila.get(1)?,
+        })
+    })?;
+    Ok(filas.collect::<Result<_, _>>()?)
+}
+
 /// Si un objetivo existe y no está en la papelera, ni él ni su proyecto.
 pub(crate) fn objetivo_a_la_vista(conexion: &Connection, objetivo: i64) -> Resultado<bool> {
     let encontrado: Option<i64> = conexion
@@ -329,6 +382,7 @@ pub(crate) fn objetivo_a_la_vista(conexion: &Connection, objetivo: i64) -> Resul
 pub(crate) mod pruebas {
     use super::*;
     use crate::base::pruebas::en_memoria;
+    use crate::campos::FichaCampo;
     use crate::papelera::Tipo;
     use crate::proyectos::pruebas::ficha as proyecto;
 
@@ -345,6 +399,17 @@ pub(crate) mod pruebas {
             }],
             combinacion: Combinacion::Media,
             filtros: Filtros::default(),
+            ancho: 2,
+            alto: 1,
+            datos: [
+                Dato::Escritas,
+                Dato::Tiempo,
+                Dato::DiasEscritos,
+                Dato::Media,
+                Dato::Mejor,
+            ]
+            .map(|dato| DatoDeTramo { dato, campo: None })
+            .to_vec(),
         }
     }
 
@@ -378,6 +443,22 @@ pub(crate) mod pruebas {
             objetivo: None,
             umbrales: [1.0, 2.0, 3.0, 4.0],
         });
+        let campo = FichaCampo {
+            nombre: "Páginas".into(),
+            etiquetas: vec![],
+        };
+        let paginas = base.crear_campo(novela, &campo).unwrap();
+        (ficha.ancho, ficha.alto) = (1, 3);
+        ficha.datos = vec![
+            DatoDeTramo {
+                dato: Dato::Campo,
+                campo: Some(paginas),
+            },
+            DatoDeTramo {
+                dato: Dato::Proyectos,
+                campo: None,
+            },
+        ];
         let id = base.guardar_calendario(None, &ficha).unwrap();
         assert_eq!(base.calendarios().unwrap()[2].ficha, ficha);
 
@@ -386,6 +467,9 @@ pub(crate) mod pruebas {
         base.guardar_calendario(Some(id), &ficha).unwrap();
         base.cambiar_vista_de_calendario(id, VistaCalendario::Semana)
             .unwrap();
+        base.cambiar_tamano_de_calendario(id, 3, 2).unwrap();
+        assert!(base.cambiar_tamano_de_calendario(id, 4, 2).is_err());
+        (ficha.ancho, ficha.alto) = (3, 2);
         ficha.vista = VistaCalendario::Semana;
         assert_eq!(base.calendarios().unwrap()[2].ficha, ficha);
         assert!(base.guardar_calendario(Some(99), &ficha).is_err());
@@ -421,6 +505,8 @@ pub(crate) mod pruebas {
         falla(|ficha| ficha.medidas[0].umbrales = [0.0, 250.0, 500.0, 1_000.0]);
         falla(|ficha| ficha.medidas[0].medida = MedidaDeDia::Objetivo);
         falla(|ficha| ficha.color = Some("rojo".into()));
+        falla(|ficha| ficha.alto = 0);
+        falla(|ficha| ficha.datos[0].dato = Dato::Campo);
         assert_eq!(nombres(&base), ["Palabras", "Tiempo"]);
     }
 

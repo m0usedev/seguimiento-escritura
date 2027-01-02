@@ -2,6 +2,7 @@
 
 use datos::calendarios::{Calendario, FichaCalendario, VistaCalendario};
 use datos::panel::{DetalleDeDias, DiaDeCalendario, Filtros};
+use datos::totales::Totales;
 use nucleo::Dia;
 use tauri::State;
 
@@ -36,6 +37,18 @@ pub fn dias_de_calendario(
     estado.con_base(|base| base.dias_de_calendario(&ficha, &filtros, (desde, hasta), ahora()))
 }
 
+/// Los datos que enseña un calendario junto a sus días.
+#[tauri::command(async)]
+pub fn totales_de_calendario(
+    estado: State<'_, Estado>,
+    ficha: FichaCalendario,
+    filtros: Filtros,
+    desde: Dia,
+    hasta: Dia,
+) -> Result<Totales, String> {
+    estado.con_base(|base| base.totales_de_calendario(&ficha, &filtros, (desde, hasta)))
+}
+
 /// Crea un calendario o cambia el que se indique. Devuelve su número.
 #[tauri::command(async)]
 pub fn guardar_calendario(
@@ -53,6 +66,16 @@ pub fn cambiar_vista_de_calendario(
     vista: VistaCalendario,
 ) -> Result<(), String> {
     estado.con_base(|base| base.cambiar_vista_de_calendario(id, vista))
+}
+
+#[tauri::command(async)]
+pub fn cambiar_tamano_de_calendario(
+    estado: State<'_, Estado>,
+    id: i64,
+    ancho: i64,
+    alto: i64,
+) -> Result<(), String> {
+    estado.con_base(|base| base.cambiar_tamano_de_calendario(id, ancho, alto))
 }
 
 #[tauri::command(async)]

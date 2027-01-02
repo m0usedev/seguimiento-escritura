@@ -38,6 +38,32 @@ pub struct CifrasDeDia {
     pub metas: i64,
 }
 
+impl CifrasDeDia {
+    /// Añade lo de otro día. Las sesiones, tal cual: una que esté en los dos se cuenta dos veces.
+    pub(crate) fn sumar(&mut self, otras: &Self) {
+        self.escritas += otras.escritas;
+        self.borradas += otras.borradas;
+        self.modificadas += otras.modificadas;
+        self.pegadas += otras.pegadas;
+        self.avance += otras.avance;
+        self.segundos += otras.segundos;
+        self.sesiones += otras.sesiones;
+        self.metas += otras.metas;
+    }
+
+    /// Lo que vale una medida. El tiempo, en minutos. Un objetivo no sale de estas cifras.
+    pub(crate) fn de(&self, medida: MedidaDeDia) -> f64 {
+        match medida {
+            MedidaDeDia::Escritas => self.escritas as f64,
+            MedidaDeDia::Avance => self.avance as f64,
+            MedidaDeDia::Tiempo => self.segundos as f64 / 60.0,
+            MedidaDeDia::Sesiones => self.sesiones as f64,
+            MedidaDeDia::Metas => self.metas as f64,
+            MedidaDeDia::Objetivo => 0.0,
+        }
+    }
+}
+
 /// Un día en un calendario del panel.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DiaDeCalendario {
@@ -154,12 +180,8 @@ impl Base {
                     .iter()
                     .zip(&porcentajes)
                     .map(|(elegida, porcentajes)| match elegida.medida {
-                        MedidaDeDia::Escritas => Some(del_dia.escritas as f64),
-                        MedidaDeDia::Avance => Some(del_dia.avance as f64),
-                        MedidaDeDia::Tiempo => Some(del_dia.segundos as f64 / 60.0),
-                        MedidaDeDia::Sesiones => Some(del_dia.sesiones as f64),
-                        MedidaDeDia::Metas => Some(del_dia.metas as f64),
                         MedidaDeDia::Objetivo => porcentajes.get(&dia).copied(),
+                        otra => Some(del_dia.de(otra)),
                     })
                     .collect();
                 // Lo que no se sabe no sube ni baja el nivel.
@@ -191,13 +213,7 @@ impl Base {
         let cifras = cifras_por_dia(&self.conexion, filtros, *primero, *ultimo)?;
         let mut total = CifrasDeDia::default();
         for (_, del_dia) in cifras.iter().filter(|(dia, _)| dias.contains(dia)) {
-            total.escritas += del_dia.escritas;
-            total.borradas += del_dia.borradas;
-            total.modificadas += del_dia.modificadas;
-            total.pegadas += del_dia.pegadas;
-            total.avance += del_dia.avance;
-            total.segundos += del_dia.segundos;
-            total.metas += del_dia.metas;
+            total.sumar(del_dia);
         }
 
         let mut interrupciones = Interrupciones::default();
@@ -234,7 +250,7 @@ impl Base {
 }
 
 /// Como mucho, unos años: lo que se puede llegar a ver de una vez.
-fn comprobar_tramo(desde: Dia, hasta: Dia) -> Resultado<()> {
+pub(crate) fn comprobar_tramo(desde: Dia, hasta: Dia) -> Resultado<()> {
     if (0..=36_525).contains(&hasta.desde(desde)) {
         Ok(())
     } else {
@@ -242,10 +258,19 @@ fn comprobar_tramo(desde: Dia, hasta: Dia) -> Resultado<()> {
     }
 }
 
+/// Si unas palabras `r`, de un proyecto `p`, son de una sesión elegida. Lo añadido a mano no tiene
+/// sesión: solo se puede filtrar por proyecto.
+pub(crate) const PALABRAS_ELEGIDAS: &str = "(r.sesion_id IN (SELECT id FROM elegida)
+    OR (r.sesion_id IS NULL AND r.origen = 'manual' AND p.borrado_en IS NULL
+      AND (:proyecto IS NULL OR r.proyecto_id = :proyecto)
+      AND (:otro_proyecto IS NULL OR r.proyecto_id = :otro_proyecto)
+      AND :plantilla IS NULL AND :otro_plantilla IS NULL
+      AND json_array_length(:etiquetas) = 0 AND json_array_length(:otro_etiquetas) = 0))";
+
 /// Las sesiones que pasan los dos juegos de filtros y que tocan alguno de los días pedidos.
 ///
 /// Se usa al principio de cada consulta, con los valores de `con_valores`.
-fn elegidas() -> String {
+pub(crate) fn elegidas() -> String {
     // La misma regla dos veces, con otros nombres para los valores de la segunda.
     let otra_vez = CUENTA.replace(':', ":otro_");
     format!(
@@ -257,7 +282,7 @@ fn elegidas() -> String {
 }
 
 /// Ejecuta una consulta que empieza por `elegidas` y lee sus filas.
-fn con_valores<T>(
+pub(crate) fn con_valores<T>(
     conexion: &Connection,
     consulta: &str,
     filtros: [&Filtros; 2],
@@ -286,7 +311,7 @@ fn con_valores<T>(
 }
 
 /// En qué días estuvo cada sesión, también en los de alrededor de los pedidos.
-fn dias_de_sesiones(
+pub(crate) fn dias_de_sesiones(
     conexion: &Connection,
     filtros: [&Filtros; 2],
     desde: Dia,
@@ -353,14 +378,13 @@ fn interrupciones_por_dia(
 }
 
 /// Lo hecho en cada día entre dos. Los días en blanco no salen.
-fn cifras_por_dia(
+pub(crate) fn cifras_por_dia(
     conexion: &Connection,
     filtros: [&Filtros; 2],
     desde: Dia,
     hasta: Dia,
 ) -> Resultado<BTreeMap<Dia, CifrasDeDia>> {
     // Lo corregido con el total del editor suma en el avance, pero no son palabras escritas.
-    // Lo añadido a mano no tiene sesión: solo se puede filtrar por proyecto.
     let consulta = format!(
         "{} SELECT dia, sum(escritas), sum(borradas), sum(modificadas), sum(pegadas), sum(avance),
            sum(segundos), sum(sesiones), sum(metas)
@@ -370,12 +394,7 @@ fn cifras_por_dia(
              r.escritas + r.pegadas - r.borradas AS avance, 0 AS segundos, 0 AS sesiones,
              0 AS metas
            FROM registro_palabras r JOIN proyecto p ON p.id = r.proyecto_id
-           WHERE r.dia BETWEEN :desde AND :hasta AND (r.sesion_id IN (SELECT id FROM elegida)
-             OR (r.sesion_id IS NULL AND r.origen = 'manual' AND p.borrado_en IS NULL
-               AND (:proyecto IS NULL OR r.proyecto_id = :proyecto)
-               AND (:otro_proyecto IS NULL OR r.proyecto_id = :otro_proyecto)
-               AND :plantilla IS NULL AND :otro_plantilla IS NULL
-               AND json_array_length(:etiquetas) = 0 AND json_array_length(:otro_etiquetas) = 0))
+           WHERE r.dia BETWEEN :desde AND :hasta AND {PALABRAS_ELEGIDAS}
            UNION ALL
            SELECT d.dia, 0, 0, 0, 0, 0, d.trabajado_s, 1, 0
            FROM v_sesion_dia d WHERE d.sesion_id IN (SELECT id FROM elegida)
@@ -417,6 +436,7 @@ mod pruebas {
     use crate::papelera::Tipo;
     use crate::proyectos::pruebas::ficha as proyecto;
     use crate::sesiones::Cierre;
+    use crate::totales::{Dato, DatoDeTramo};
     use nucleo::Periodo;
 
     fn cifras(base: &Base, filtros: &Filtros, desde: &str, hasta: &str) -> Vec<CifrasDeDia> {
@@ -695,6 +715,21 @@ mod pruebas {
         let detalle = base.detalle_de_dias(&Filtros::default(), &ano).unwrap();
         let tardo_el_detalle = antes_del_ano.elapsed();
         println!("detalle de un año: {tardo_el_detalle:?}");
+        // Los datos de al lado de un calendario de un año, con las listas.
+        let antes_de_los_datos = std::time::Instant::now();
+        let mut con_listas = calendario("Todo");
+        con_listas.datos = [Dato::Proyectos, Dato::Etiquetas, Dato::Plantillas]
+            .map(|dato| DatoDeTramo { dato, campo: None })
+            .to_vec();
+        let un_ano = (ano[0], ano[ano.len() - 1]);
+        let totales = base.totales_de_calendario(&con_listas, &Filtros::default(), un_ano);
+        let tardaron_los_datos = antes_de_los_datos.elapsed();
+        println!("datos de un año: {tardaron_los_datos:?}");
+        assert_eq!(totales.unwrap().proyectos[0].escritas, 365_000);
+        assert!(
+            tardaron_los_datos.as_secs_f64() < 2.0,
+            "{tardaron_los_datos:?}"
+        );
         assert_eq!(detalle.total.sesiones, 730);
         assert!(tardo_el_detalle.as_secs_f64() < 2.0, "{tardo_el_detalle:?}");
         println!("cinco años: {tardo_todo:?}; el último: {tardo_el_ano:?}");

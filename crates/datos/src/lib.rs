@@ -25,6 +25,7 @@ pub mod proyectos;
 pub mod registros;
 pub mod series;
 pub mod sesiones;
+pub mod totales;
 pub mod traslados;
 pub mod widgets;
 
