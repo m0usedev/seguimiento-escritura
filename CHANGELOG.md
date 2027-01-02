@@ -1,5 +1,17 @@
 # Cambios
 
+## v0.5.2 (2 de enero de 2027)
+
+Dos gráficas más y la línea de tiempo de cada sesión.
+
+- La circular reparte un total por proyecto, plantilla o aplicación. Si hay más de cinco partes, el resto
+  se junta en «Otros».
+- El mapa de calor enseña qué días de la semana y a qué horas escribes más.
+- En las dos, al pulsar una parte o un cuadro ves las sesiones de las que sale.
+- Cada sesión tiene una línea de tiempo con sus ratos en orden: cuándo escribías y qué programa usabas en
+  las pausas. Pasa el ratón por encima para ver las horas. Vale también para las sesiones que ya tenías.
+- El tiempo por programa se ve ahora en barras, con los mismos colores que la línea.
+
 ## v0.5.1 (2 de enero de 2027)
 
 Las gráficas del panel.

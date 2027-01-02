@@ -889,7 +889,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
   - [x] Pull request 16 integrada en `main`, el 2 de enero de 2027.
   - [x] Etiqueta `v0.5.1` creada en el equipo.
-  - [ ] Etiqueta subida por el usuario (`git push origin v0.5.1`).
+  - [x] Etiqueta subida por el usuario.
   - [ ] GitHub Actions bien y versión publicada con su `.exe`.
   - [ ] Borrar en GitHub la rama `fase-4-graficas`, ya integrada.
 - En marcha: `v0.5.2`, la circular, el mapa de calor y la línea de tiempo. Rama `fase-4-estadisticas`, creada desde `main`. El plan está aprobado el 2 de enero de 2027, más abajo.
@@ -899,8 +899,13 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
   - [x] Pruebas en la aplicación real, con permiso del usuario, el 2 de enero de 2027: solo `graficas`, ampliada con la circular, el mapa de calor y la línea de tiempo. Todo bien.
   - [x] Instalador. Lleva todavía el número `0.5.1`: se sube con el visto bueno.
-  - [ ] Rama subida por el usuario (`git push -u origin fase-4-estadisticas`) y pull request abierta.
-  - [ ] Probada por el usuario en Windows y con su visto bueno.
+  - [x] Rama subida por el usuario y pull request abierta: la número 17.
+  - [x] Probada por el usuario en Windows y con su visto bueno, el 2 de enero de 2027.
+  - [x] Número de versión `0.5.2` y `CHANGELOG.md`.
+  - [ ] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
+  - [ ] Pull request 17 integrada en `main`, y etiqueta `v0.5.2` creada y subida.
+  - [ ] GitHub Actions bien y versión publicada con su `.exe`.
+  - [ ] Borrar en GitHub la rama `fase-4-estadisticas`, ya integrada.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
