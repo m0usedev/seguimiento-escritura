@@ -62,6 +62,8 @@ await Promise.all(
       de[1] = pie;
     }
     for (let i = 1; i <= 8; i++) {
+      // La página puede seguir deslizándose un poco: el día se busca en cada paso
+      a = await cen(`[data-dia="${dia(23)}"]`);
       await raton('mouseMoved', [
         de[0] + ((a[0] - de[0]) * i) / 8,
         de[1] + ((a[1] - de[1]) * i) / 8,

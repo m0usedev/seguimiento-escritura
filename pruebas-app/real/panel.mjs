@@ -59,6 +59,9 @@ await ejecutar(async () => {
     medidas: [{ medida: 'escritas', objetivo: null, umbrales: [1, 20, 40, 1000] }],
     combinacion: 'media',
     filtros: { ...SIN_FILTROS, proyecto },
+    ancho: 2,
+    alto: 1,
+    datos: ['escritas', 'sesiones', 'proyectos'].map((dato) => ({ dato, campo: null })),
   };
   const calendario = await ordena(w, 'guardar_calendario', { id: null, ficha });
 
@@ -87,6 +90,20 @@ await ejecutar(async () => {
     JSON.stringify({ sesion, total }),
   );
 
+  const totales = await ordena(w, 'totales_de_calendario', {
+    ficha,
+    filtros: SIN_FILTROS,
+    desde: HOY,
+    hasta: HOY,
+  });
+  comprueba(
+    'los datos de la tarjeta también',
+    totales.total.escritas === sesion.escritas &&
+      totales.total.sesiones === 1 &&
+      totales.proyectos.map(({ nombre }) => nombre).join() === NOMBRE,
+    JSON.stringify(totales),
+  );
+
   // En la ventana, que se abre por el panel.
   await ordena(w, 'abrir_principal');
   let p = await conectar(true);
@@ -100,7 +117,13 @@ await ejecutar(async () => {
   await dormir(700);
   const detalle = await p.ev(`document.querySelector('app-detalle-dias')?.textContent`);
   comprueba('al elegir hoy sale su sesión', detalle?.includes(NOMBRE));
+  const datos = await p.ev(`${suyo}.querySelector('app-datos-de-tramo')?.textContent`);
+  comprueba('sus datos se leen', /Palabras escritas/.test(datos ?? ''), datos);
   await p.foto('panel-real.png');
+  await p.ev(
+    `${suyo}.querySelector('.esquina').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))`,
+  );
+  await dormir(500);
 
   // Lo que se elige se recuerda.
   await p.ev(
@@ -127,6 +150,7 @@ await ejecutar(async () => {
       `document.querySelector('app-panel > app-filtros-panel select.de-proyecto').value`,
     )) === String(proyecto),
   );
+  comprueba('y el tamaño', (await p.ev(`${suyo}.dataset.ancho`)) === '3');
   comprueba('y la vista', (await p.ev(`${suyo}.querySelectorAll('.cuadro').length`)) >= 365);
 
   // Lo que va a la papelera deja de contar.

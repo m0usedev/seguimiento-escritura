@@ -423,6 +423,18 @@ Con dos o más medidas en el mismo calendario, se calcula el nivel de cada una y
 
 Cambiar la medida o los umbrales repinta todo el calendario al momento, porque los datos guardados no cambian. Al pasar el ratón se ve el valor de cada medida y el nivel resultante.
 
+**Colocarlos.** Las tarjetas se ordenan agarrándolas por la cabecera y se estiran desde la esquina o desde un borde. Hay tres anchos y tres altos, que se combinan, y se salta al más cercano. También se puede con las flechas del teclado.
+
+**Datos a la vista.** Junto a los días salen los datos de la semana, el mes o el año que se ve. En cada calendario se elige cuáles:
+
+- Cifras: palabras escritas, avance, tiempo trabajado, días escritos, media por día escrito, mejor día, palabras por hora, sesiones y metas alcanzadas.
+- Los campos propios de los proyectos, como las páginas. Lo apuntado en una sesión cuenta en el día en que empezó.
+- Los proyectos, las etiquetas y las plantillas con los que se ha trabajado: los cuatro primeros, y cuántos más hay.
+
+Salen los que caben, en ese orden. La media y el mejor día son de la primera medida del calendario. De partida: palabras, tiempo, días escritos, media y mejor día.
+
+**Con los filtros del panel,** un calendario que no está casado con nada cuenta solo lo filtrado. El que está casado con otro proyecto, otra plantilla u otra etiqueta no se ve, y un aviso dice cuáles faltan. El que solo mide un objetivo sigue los filtros de ese objetivo.
+
 ### Gráficas
 
 Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplicarlas y borrarlas. Cada una se define con cinco elecciones:
@@ -535,7 +547,7 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `objetivo_traslado` | Lo hecho que en un objetivo se apunta a otro día, o que se ha quitado del suyo |
 | `objetivo_jornada` | De qué día viene el trabajo que se ha llevado a otro |
 | `objetivo_sesion` | Sesiones de dos días marcadas para contar también en el segundo |
-| `calendario`, `calendario_medida`, `calendario_etiqueta` | Los calendarios del panel: qué miden, sus niveles y sus filtros |
+| `calendario`, `calendario_medida`, `calendario_etiqueta`, `calendario_dato` | Los calendarios del panel: qué miden, sus niveles, sus filtros, su tamaño y los datos que enseñan |
 | `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
 | `ajuste` | Preferencias generales |
 
@@ -836,13 +848,15 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
   - [x] Pruebas en la aplicación real: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`, el 2 de enero de 2027. Con el panel abierto y una sesión activa, 106 MB como mucho y 0,13 % de CPU.
   - [x] Instalador generado desde la rama. Lleva todavía el número 0.4.3: la versión se sube con el visto bueno.
   - [x] Rama subida y pull request 15 abierta.
-  - [ ] Cambios pedidos por el usuario el 2 de enero de 2027, al ver la primera versión. Sin empezar: **falta que dé por buenos los tamaños de `docs/demo-panel.html`.**
+  - [x] Cambios pedidos por el usuario el 2 de enero de 2027, al ver la primera versión. Dio por buena `docs/demo-panel.html`. Programados, con sus pruebas de Rust, Angular y pantalla.
     - Decidido: los huecos de los días de la semana y del mes son cuadrados de color con el número dentro. Se descartaron sin número y con las semanas en columnas, como el año.
     - Decidido: ordenar las tarjetas agarrándolas. Estaba previsto para las gráficas en la `v0.5.2`; los calendarios lo llevan antes.
     - Decidido: con un filtro puesto, lo que no está casado con nada cuenta solo lo filtrado, y lo que está casado con otro proyecto, otra plantilla u otra etiqueta desaparece. Vale para todos los filtros que haya.
-    - Propuesto: en vez de botones de tamaño, estirar la tarjeta desde la esquina o un borde. Salta entre tres anchos y tres altos, que se combinan. A lo ancho salen los totales al lado; a lo alto, debajo; en las dos direcciones, los cuadrados crecen.
+    - Decidido: en vez de botones de tamaño, estirar la tarjeta desde la esquina o un borde. Salta entre tres anchos y tres altos, que se combinan. A lo ancho salen los totales al lado; a lo alto, debajo; en las dos direcciones, los cuadrados crecen.
+    - Decidido: en cada calendario se elige qué datos se ven junto a los días: cifras, campos propios (como las páginas) y los proyectos, etiquetas y plantillas de ese tiempo. Salen los que caben. La pieza es aparte, para que las gráficas de la `v0.5.1` la usen igual.
     - Para más adelante, por estudiar: que una tarjeta pequeña crezca al pasar por encima o al pulsarla.
-  - [ ] Instalador nuevo, prueba en Windows y visto bueno.
+  - [ ] Pruebas en la aplicación real de lo cambiado: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. **Esperan el permiso del usuario.**
+  - [ ] Instalador nuevo, subir la rama, prueba en Windows y visto bueno.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
@@ -1342,7 +1356,10 @@ CREATE TABLE calendario (
   proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE,
   plantilla_id INTEGER REFERENCES plantilla(id) ON DELETE CASCADE,
   orden INTEGER NOT NULL,
-  borrado_en TEXT
+  borrado_en TEXT,
+  -- El tamaño de su tarjeta, del pequeño al grande
+  ancho INTEGER NOT NULL DEFAULT 2 CHECK (ancho BETWEEN 1 AND 3),
+  alto INTEGER NOT NULL DEFAULT 1 CHECK (alto BETWEEN 1 AND 3)
 );
 
 -- Lo que mide cada uno y desde dónde empieza cada nivel
@@ -1364,6 +1381,18 @@ CREATE TABLE calendario_etiqueta (
   calendario_id INTEGER NOT NULL REFERENCES calendario(id) ON DELETE CASCADE,
   etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
   PRIMARY KEY (calendario_id, etiqueta_id)
+);
+
+-- Los datos que se ven junto a los días, en su orden
+CREATE TABLE calendario_dato (
+  calendario_id INTEGER NOT NULL REFERENCES calendario(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL,
+  dato TEXT NOT NULL CHECK (dato IN
+    ('escritas', 'avance', 'tiempo', 'dias_escritos', 'media', 'mejor', 'por_hora', 'sesiones',
+     'metas', 'proyectos', 'etiquetas', 'plantillas', 'campo')),
+  campo_id INTEGER REFERENCES campo(id) ON DELETE CASCADE,
+  PRIMARY KEY (calendario_id, orden),
+  CHECK ((dato = 'campo') = (campo_id IS NOT NULL))
 );
 
 -- Configuración de la interfaz, guardada como JSON
