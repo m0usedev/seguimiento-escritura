@@ -890,7 +890,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Pull request 16 integrada en `main`, el 2 de enero de 2027.
   - [x] Etiqueta `v0.5.1` creada en el equipo.
   - [x] Etiqueta subida por el usuario.
-  - [ ] GitHub Actions bien y versión publicada con su `.exe`.
+  - [x] GitHub Actions bien y versión publicada con su `.exe`.
   - [ ] Borrar en GitHub la rama `fase-4-graficas`, ya integrada.
 - En marcha: `v0.5.2`, la circular, el mapa de calor y la línea de tiempo. Rama `fase-4-estadisticas`, creada desde `main`. El plan está aprobado el 2 de enero de 2027, más abajo.
   - [x] Datos: las reglas y las cifras de las dos gráficas, y los bloques de una sesión, con pruebas.
