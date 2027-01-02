@@ -27,7 +27,7 @@ En la carpeta de la interfaz:
 | `tamanos.ts` | Cuánto mide el cuadrado de un día y dónde van los datos, según el sitio que haya |
 | `mover-tarjeta.ts` y `estirar-tarjeta.ts` | Llevar una tarjeta a otro sitio y cambiar su tamaño con el ratón |
 | `casar.ts` | Si un calendario se ve con los filtros puestos |
-| `elegir-datos.ts` | Las casillas de los datos, y leer las marcadas. Sirve para cualquier elemento del panel |
+| `elegir-datos.ts` | Las casillas de los datos, ordenar los elegidos y leerlos. Sirve para cualquier elemento del panel |
 | `resumir.ts` y `datos-de-tramo.ts` | Escribir los datos elegidos y enseñar los que caben. También para cualquiera |
 | `formulario-calendario.ts` y `leer-calendario.ts` | Configurar uno, y convertir lo rellenado en una ficha |
 | `filtros-panel.ts` | Proyecto, plantilla y etiquetas. Es la barra y también los filtros propios de un calendario |
@@ -64,8 +64,10 @@ No se guarda ningún total. Si corriges una sesión antigua, el calendario cambi
   `loQueCuenta` solo avisa si cambia algo de la ficha que afecte a las cifras.
 - **Cuántas columnas y filas ocupa cada tamaño** lo dice `panel.css`, que lo cambia con el ancho de la
   ventana. `estirar-tarjeta.ts` lo lee de ahí, para no tenerlo en dos sitios.
-- **Los datos que no caben se ocultan, no se quitan:** siguen ocupando su sitio, y así no hay que
-  recolocarlos cada vez que cambia el tamaño.
+- **Los datos se colocan en su orden,** y el que no cabe deja su hueco a los siguientes. Al cambiar el
+  tamaño se vuelven a probar todos.
+- **El orden de los datos es el de las casillas en la página:** `FormData` las da así, y por eso no hay
+  que guardarlo aparte mientras se configura.
 - **Un campo propio se apunta al acabar la sesión,** así que cuenta en el día en que empezó.
 - **Un calendario que solo mide un objetivo** se oculta según lo que cuente ese objetivo. El que se está
   configurando se ve siempre.

@@ -61,7 +61,7 @@ await ejecutar(async () => {
     filtros: { ...SIN_FILTROS, proyecto },
     ancho: 2,
     alto: 1,
-    datos: ['escritas', 'sesiones', 'proyectos'].map((dato) => ({ dato, campo: null })),
+    datos: ['sesiones', 'escritas', 'proyectos'].map((dato) => ({ dato, campo: null })),
   };
   const calendario = await ordena(w, 'guardar_calendario', { id: null, ficha });
 
@@ -118,7 +118,11 @@ await ejecutar(async () => {
   const detalle = await p.ev(`document.querySelector('app-detalle-dias')?.textContent`);
   comprueba('al elegir hoy sale su sesión', detalle?.includes(NOMBRE));
   const datos = await p.ev(`${suyo}.querySelector('app-datos-de-tramo')?.textContent`);
-  comprueba('sus datos se leen', /Palabras escritas/.test(datos ?? ''), datos);
+  comprueba(
+    'sus datos salen en su orden',
+    /^\s*Sesiones.*Palabras escritas/s.test(datos ?? ''),
+    datos,
+  );
   await p.foto('panel-real.png');
   await p.ev(
     `${suyo}.querySelector('.esquina').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))`,

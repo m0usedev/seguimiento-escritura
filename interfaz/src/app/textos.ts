@@ -284,7 +284,8 @@ export const TEXTOS = {
     datos: {
       titulo: 'Datos a la vista',
       ayuda:
-        'De la semana, el mes o el año que se ve. Salen los que quepan: si falta alguno, agranda la tarjeta.',
+        'De la semana, el mes o el año que se ve. Si no caben todos, salen los primeros: arrastra para ordenarlos o agranda la tarjeta.',
+      lista: 'Datos elegidos, en su orden',
       nombres: {
         escritas: 'Palabras escritas',
         avance: 'Avance',

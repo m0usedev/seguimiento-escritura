@@ -431,7 +431,7 @@ Cambiar la medida o los umbrales repinta todo el calendario al momento, porque l
 - Los campos propios de los proyectos, como las páginas. Lo apuntado en una sesión cuenta en el día en que empezó.
 - Los proyectos, las etiquetas y las plantillas con los que se ha trabajado: los cuatro primeros, y cuántos más hay.
 
-Salen los que caben, en ese orden. La media y el mejor día son de la primera medida del calendario. De partida: palabras, tiempo, días escritos, media y mejor día.
+Se ordenan arrastrándolos o con las flechas. Salen los que caben enteros, empezando por el primero; el que no cabe deja su hueco a los siguientes. La media y el mejor día son de la primera medida del calendario. De partida: palabras, tiempo, días escritos, media y mejor día.
 
 **Con los filtros del panel,** un calendario que no está casado con nada cuenta solo lo filtrado. El que está casado con otro proyecto, otra plantilla u otra etiqueta no se ve, y un aviso dice cuáles faltan. El que solo mide un objetivo sigue los filtros de ese objetivo.
 
@@ -854,6 +854,7 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
     - Decidido: con un filtro puesto, lo que no está casado con nada cuenta solo lo filtrado, y lo que está casado con otro proyecto, otra plantilla u otra etiqueta desaparece. Vale para todos los filtros que haya.
     - Decidido: en vez de botones de tamaño, estirar la tarjeta desde la esquina o un borde. Salta entre tres anchos y tres altos, que se combinan. A lo ancho salen los totales al lado; a lo alto, debajo; en las dos direcciones, los cuadrados crecen.
     - Decidido: en cada calendario se elige qué datos se ven junto a los días: cifras, campos propios (como las páginas) y los proyectos, etiquetas y plantillas de ese tiempo. Salen los que caben. La pieza es aparte, para que las gráficas de la `v0.5.1` la usen igual.
+    - Decidido el mismo día: esos datos se ordenan, para que en un tamaño pequeño salgan primero los que se quiera.
     - Para más adelante, por estudiar: que una tarjeta pequeña crezca al pasar por encima o al pulsarla.
   - [ ] Pruebas en la aplicación real de lo cambiado: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. **Esperan el permiso del usuario.**
   - [ ] Instalador nuevo, subir la rama, prueba en Windows y visto bueno.

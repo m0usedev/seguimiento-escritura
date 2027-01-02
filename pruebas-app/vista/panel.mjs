@@ -187,6 +187,19 @@ async function configurar() {
   ok('con color propio se mezcla', /color-mix/.test(await colores()));
   const sin = await v.ev(`LLAMADAS.filter(l=>l[0]==='guardar_calendario').length`);
   ok('nada se ha guardado todavía', sin === 0);
+  // Ordenar los datos: el último, arrastrado al principio, es el primero que sale.
+  const asas = await v.ev(
+    `(()=>{const a=[...document.querySelectorAll('app-elegir-datos .asa')];a[0].scrollIntoView({block:'center'});const c=b=>{const r=b.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}};return[c(a[0]),c(a.at(-1))]})()`,
+  );
+  await llevar(v, asas[1], 0, asas[0].y - asas[1].y, false);
+  await v.foto('panel-ordenando-datos');
+  await raton(v, 'mouseReleased', asas[0], { buttons: 0 });
+  await dormir(700);
+  const primero = await v.ev(
+    `document.querySelector('app-calendario-panel .dato .nombre').textContent`,
+  );
+  ok('los datos se ordenan arrastrando', /^Mejor día/.test(primero), primero);
+  await v.foto('panel-datos-ordenados');
   await v.pulsar('Guardar calendario');
   await dormir(400);
   ok('se cierra al guardar', !(await v.ev(`!!document.querySelector('app-panel form')`)));
@@ -335,7 +348,7 @@ async function colocar() {
     );
     ok(`${ancho}: los 27 tamaños caben en su tarjeta`, !fuera, fuera);
     const resumen = await t.ev(
-      `[...document.querySelectorAll('.calendarios>li')].map(l=>l.querySelector('h2').textContent.trim()+':'+l.querySelector('.reparto').style.getPropertyValue('--lado')+'/'+[...l.querySelectorAll('.dato')].filter(d=>d.style.visibility!=='hidden').length).join(' ')`,
+      `[...document.querySelectorAll('.calendarios>li')].map(l=>l.querySelector('h2').textContent.trim()+':'+l.querySelector('.reparto').style.getPropertyValue('--lado')+'/'+[...l.querySelectorAll('.dato')].filter(d=>d.style.display!=='none').length).join(' ')`,
     );
     console.log(resumen);
     await nada(t, `${ancho}, todos los tamaños`);

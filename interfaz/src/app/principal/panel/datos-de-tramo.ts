@@ -10,8 +10,8 @@ import {
 import { Renglon } from './resumir';
 
 /**
- * Los datos de unos días, en columnas. Solo se ven los que caben enteros en el sitio que le den:
- * los demás siguen ahí, ocultos, por si crece. Sirve para cualquier tarjeta del panel.
+ * Los datos de unos días, en columnas. Van en su orden y solo se ven los que caben enteros en el
+ * sitio que le den. El que no cabe deja su hueco a los siguientes, y vuelve si crece. Sirve para cualquier tarjeta del panel.
  */
 @Component({
   selector: 'app-datos-de-tramo',
@@ -97,11 +97,13 @@ export class DatosDeTramo {
       this.renglones();
       this.medido();
       const sitio = caja.getBoundingClientRect();
-      for (const dato of caja.children as HTMLCollectionOf<HTMLElement>) {
+      const datos = [...caja.children] as HTMLElement[];
+      for (const dato of datos) dato.style.display = '';
+      // De uno en uno: al quitar el que no cabe, los siguientes suben.
+      for (const dato of datos) {
         const { right, bottom } = dato.getBoundingClientRect();
-        // Oculto sigue ocupando su sitio, así que los demás no se mueven.
         const cabe = right <= sitio.right + 1 && bottom <= sitio.bottom + 1;
-        dato.style.visibility = cabe ? '' : 'hidden';
+        if (!cabe) dato.style.display = 'none';
       }
     });
   }

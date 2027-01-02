@@ -1,0 +1,39 @@
+<fieldset>
+  <legend class="rotulo">{{ textos.titulo }}</legend>
+  <p class="ayuda">{{ textos.ayuda }}</p>
+  <ul [class.moviendo]="orden.viaje()" [attr.aria-label]="textos.lista">
+    @for (opcion of puestas(); track opcion.casilla; let indice = $index) {
+      <li [class.cogida]="orden.viaje()?.desde === indice" [style.transform]="orden.desvio(indice)">
+        <button
+          type="button"
+          class="asa"
+          [attr.aria-label]="nombreDelAsa(opcion)"
+          [title]="textosDeLista.ayudaMover"
+          (keydown)="conTecla($event, indice)"
+          (pointerdown)="orden.coger($event, indice)"
+          (pointermove)="orden.mover($event)"
+          (pointerup)="orden.soltar()"
+          (pointercancel)="orden.cancelar()"
+          (click)="$event.stopPropagation()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+          </svg>
+        </button>
+        <label>
+          <input type="checkbox" [name]="opcion.casilla" checked (change)="marcar(opcion)" />
+          <span>{{ opcion.nombre }}</span>
+        </label>
+      </li>
+    }
+  </ul>
+  <div class="opciones">
+    @for (opcion of libres(); track opcion.casilla) {
+      <label>
+        <input type="checkbox" [name]="opcion.casilla" (change)="marcar(opcion)" />
+        <span>{{ opcion.nombre }}</span>
+      </label>
+    }
+  </div>
+</fieldset>
+<p class="lector" role="status">{{ anuncio() }}</p>

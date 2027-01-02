@@ -354,6 +354,8 @@ describe('Panel', () => {
     else campo(nombre).value = valor;
     campo(nombre).dispatchEvent(new Event('change', { bubbles: true }));
     await esperar(170);
+    // Y lo que tarda en llegar lo que se pide entonces.
+    await esperar();
   };
 
   /** jsdom no mide nada: todo el sitio que haya es este. */
@@ -634,12 +636,45 @@ describe('Panel', () => {
     await cambiar('dato_escritas', false);
     await cambiar('dato_proyectos', true);
     await cambiar('dato_campo_30', true);
-    const elegidos = [dato('campo', 30), dato('proyectos')];
+    const elegidos = [dato('proyectos'), dato('campo', 30)];
     expect(panel.totales.mock.lastCall![0].datos).toEqual(elegidos);
     await esperar();
     expect(calendario(0).textContent).toContain('Páginas · Novela');
     await pulsar('Guardar calendario');
     expect(panel.guardarCalendario.mock.lastCall![1].datos).toEqual(elegidos);
+  });
+
+  it('los datos se ordenan con las flechas, y salen en ese orden', async () => {
+    await pulsar('Configurar «Palabras»');
+    await cambiar('dato_sesiones', true);
+    await cambiar('dato_campo_30', true);
+    await tecla('Mover «Páginas · Novela»', 'ArrowUp');
+    await tecla('Mover «Páginas · Novela»', 'ArrowUp');
+    await esperar(170);
+    await esperar();
+    const ordenados = [dato('campo', 30), dato('escritas'), dato('sesiones')];
+    expect(panel.totales.mock.lastCall![0].datos).toEqual(ordenados);
+    const renglones = [...calendario(0).querySelectorAll('.dato > .nombre')];
+    expect(renglones.map((uno) => uno.textContent)).toEqual([
+      'Páginas · Novela',
+      'Palabras escritas',
+      'Sesiones',
+    ]);
+    await pulsar('Guardar calendario');
+    expect(panel.guardarCalendario.mock.lastCall![1].datos).toEqual(ordenados);
+  });
+
+  it('un dato de un campo que está en la papelera no se pierde al guardar', async () => {
+    panel.calendarios.mockResolvedValue([
+      { ...palabras, datos: [dato('campo', 99), dato('metas')] },
+    ]);
+    await pulsar('Semana');
+    await pulsar('Configurar «Palabras»');
+    await pulsar('Guardar calendario');
+    expect(panel.guardarCalendario.mock.lastCall![1].datos).toEqual([
+      dato('metas'),
+      dato('campo', 99),
+    ]);
   });
 
   it('sin datos elegidos no los pide', async () => {
