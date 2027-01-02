@@ -832,8 +832,8 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
 | Entrega | Qué trae |
 | --- | --- |
 | `v0.5.0` | Apartado Panel, calendarios configurables, filtros, selección de días y su detalle |
-| `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas, área, cifra destacada y tabla. También el filtro de fechas |
-| `v0.5.2` | Mover y cambiar de tamaño las gráficas; circular, dispersión y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
+| `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas, área, cifra destacada y tabla. Moverlas y cambiarlas de tamaño. También el filtro de fechas |
+| `v0.5.2` | Gráficas circular, de dispersión y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
 | `v0.5.3` | Estadísticas en el widget, y otro widget solo de estadísticas. Cierra la fase 4 |
 
 **Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
@@ -862,11 +862,18 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Instalador nuevo, generado desde la rama. Sigue llevando el número 0.4.3.
   - [x] Rama subida, probada por el usuario en Windows y con su visto bueno, el 2 de enero de 2027.
   - [x] Número de versión `0.5.0` y `CHANGELOG.md`.
-  - [ ] El usuario sube la rama, y se integra la pull request 15 en `main`.
-  - [ ] Crear la etiqueta `v0.5.0`. La sube el usuario.
+  - [x] Pull request 15 integrada en `main`.
+  - [x] Etiqueta `v0.5.0` creada en el equipo.
+  - [ ] El usuario sube la etiqueta: `git push origin v0.5.0`.
   - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador.
-  - [ ] Detallar la `v0.5.1` y esperar el visto bueno.
-- Antes de empezar la `v0.5.1`, la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
+- A la vez: `v0.5.1`, las gráficas. Rama `fase-4-graficas`, creada desde `main`. El detalle está aprobado el 2 de enero de 2027, más abajo.
+  - [ ] Datos: migración 022, las gráficas guardadas, sus cifras y el filtro de fechas, con pruebas.
+  - [ ] Órdenes de Tauri.
+  - [ ] Interfaz: ECharts, gráficas, formulario y filtro de fechas.
+  - [ ] Pruebas de pantalla y documentos.
+  - [ ] Pruebas en la aplicación real, con permiso del usuario: `graficas` (nueva), `panel` (comparte pantalla y filtros) y `memoria` con `SOLO_PANEL=1` (ECharts puede gastar más).
+  - [ ] Instalador, pull request y visto bueno.
+- Antes de empezar la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
@@ -887,6 +894,17 @@ Decidido para la fase 4, el panel:
 - **Un calendario borrado** se recupera con «Deshacer», pero no sale en la papelera: no tiene datos, solo lo que se eligió para verlos.
 - **Las pausas y las salidas** de los días elegidos van enteras al día en el que empiezan.
 - **El porcentaje de un objetivo** no se filtra con la barra del panel: el objetivo ya dice qué cuenta en él.
+
+Decidido para la `v0.5.1`, las gráficas (2 de enero de 2027):
+
+- **Van debajo de los calendarios.** Se crean, editan, duplican y borran con «Deshacer». La gráfica cambia mientras se configura.
+- **Se mueven y se estiran** como los calendarios, con las mismas piezas. Estaba previsto para la `v0.5.2`.
+- **Solo se ofrecen combinaciones con sentido.** El acumulado, por ejemplo, solo por día, semana o mes.
+- **La media** se reparte entre los días con actividad, como en los calendarios. **El máximo** es el del mejor día.
+- **El ritmo y el porcentaje de metas** no se suman: se calculan con los totales de cada grupo.
+- **De partida:** palabras por día, tiempo por semana y ritmo por hora del día, en barras, y el porcentaje de metas alcanzadas como cifra destacada.
+- **Fechas:** últimos 7, 30 o 90 días, este año, todo o entre dos fechas. De partida, 30 días. Se recuerda, y los días elegidos en un calendario mandan sobre él.
+- **Filtros de cada gráfica:** se suman a los del panel, o se desvincula de ellos. Las que son de otra cosa desaparecen, como los calendarios.
 
 Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:
 
