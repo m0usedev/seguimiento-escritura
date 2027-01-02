@@ -864,8 +864,8 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Número de versión `0.5.0` y `CHANGELOG.md`.
   - [x] Pull request 15 integrada en `main`.
   - [x] Etiqueta `v0.5.0` creada en el equipo.
-  - [ ] El usuario sube la etiqueta: `git push origin v0.5.0`.
-  - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador.
+  - [x] Etiqueta subida por el usuario.
+  - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador. Lo hace la conversación que cerró la `v0.5.0`, sin tocar archivos. Se puede ver con `gh release view v0.5.0`: al estar publicada, marcar esta línea y seguir solo con la `v0.5.1`.
 - A la vez: `v0.5.1`, las gráficas. Rama `fase-4-graficas`, creada desde `main`. El detalle está aprobado el 2 de enero de 2027, más abajo.
   - [x] Datos: migración 022, las gráficas guardadas, sus cifras y el filtro de fechas, con pruebas. También se pueden medir los campos propios.
   - [x] Órdenes de Tauri.
