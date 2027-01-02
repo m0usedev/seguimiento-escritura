@@ -54,23 +54,22 @@ const nivelDe=(v,u)=>u.filter(x=>v>=x).length;
 const med=(medida,umbrales)=>({medida,objetivo:null,umbrales});
 const cal=(id,nombre,medidas,x={})=>({id,nombre,color:null,vista:'mes',combinacion:'media',filtros:{proyecto:null,plantilla:null,etiquetas:[]},medidas,ancho:2,alto:1,datos:['escritas','tiempo','dias_escritos','media','mejor'].map(dato=>({dato,campo:null})),...x});
 D.calendarios=op.calendarios||(vacio?[]:[cal(1,'Palabras',[med('escritas',[1,250,500,1000])]),cal(2,'Tiempo',[med('tiempo',[1,15,30,60])])]);
-let FIL={proyecto:null,plantilla:null,etiquetas:[]},QUITADOS=[];
-Object.assign(O,{consultar_filtros:()=>FIL,guardar_filtros:a=>{FIL=a.filtros},listar_calendarios:()=>D.calendarios.map(c=>({...c})),
+let FIL={proyecto:null,plantilla:null,etiquetas:[]},QUITADAS=[];
+Object.assign(O,{consultar_filtros:()=>FIL,guardar_filtros:a=>{FIL=a.filtros},listar_calendarios:()=>D.calendarios.map((c,i)=>({orden:i+1,...c})),
 dias_de_calendario:({ficha,desde,hasta})=>{if(!ficha.medidas.length)throw 'Elige al menos una medida.';const r=[];for(let d=desde;d<=hasta;d=new Date(Date.parse(d)+864e5).toISOString().slice(0,10)){const c=cifrasDe(d),valores=ficha.medidas.map(m=>({escritas:c.e,avance:Math.round(c.e*.9),tiempo:c.s/60,sesiones:c.n,metas:c.n?1:0,objetivo:c.e/5})[m.medida]),ns=ficha.medidas.map((m,i)=>nivelDe(valores[i],m.umbrales));const nivel=ficha.combinacion==='mas_baja'?Math.min(...ns):ficha.combinacion==='mas_alta'?Math.max(...ns):Math.ceil(ns.reduce((a,b)=>a+b,0)/ns.length);r.push({dia:d,nivel,valores,escritas:c.e,segundos:c.s,sesiones:c.n})}return r},
 totales_de_calendario:({ficha,desde,hasta})=>{const t={escritas:0,borradas:0,modificadas:0,pegadas:0,avance:0,segundos:0,sesiones:0,metas:0},m=ficha.medidas[0].medida;let dias=0,mejor=null;for(let d=desde;d<=hasta;d=new Date(Date.parse(d)+864e5).toISOString().slice(0,10)){const c=cifrasDe(d);if(!c.e)continue;dias++;t.escritas+=c.e;t.avance+=Math.round(c.e*.9);t.segundos+=c.s;t.sesiones+=c.n;t.metas++;const v=m==='tiempo'?c.s/60:c.e;if(!mejor||v>mejor.valor)mejor={dia:d,valor:v}}
 const partes=(...n)=>t.escritas?n.map((nombre,i)=>({nombre,escritas:Math.round(t.escritas/(i+2)),segundos:Math.round(t.segundos/(i+2))})):[];
 return{total:t,dias_escritos:dias,medida:m,media:dias?(m==='tiempo'?t.segundos/60:t.escritas)/dias:null,mejor,por_hora:t.segundos?Math.round(t.escritas/t.segundos*3600):null,proyectos:partes('Novela','Diario'),etiquetas:partes('noche','escaleta','revisión','esquema','ideas'),plantillas:partes('Mañanas'),campos:ficha.datos.filter(d=>d.campo!==null).map(d=>({campo:d.campo,nombre:D.campos.find(c=>c.id===d.campo).nombre,proyecto:'Novela',suma:42}))}},
-cambiar_tamano_de_calendario:a=>{D.calendarios=D.calendarios.map(c=>c.id===a.id?{...c,ancho:a.ancho,alto:a.alto}:c)},
 guardar_calendario:a=>{const id=a.id??90+D.calendarios.length;const c={...a.ficha,id};D.calendarios=a.id===null?[...D.calendarios,c]:D.calendarios.map(x=>x.id===id?c:x);return id},
-cambiar_vista_de_calendario:a=>{D.calendarios=D.calendarios.map(c=>c.id===a.id?{...c,vista:a.vista}:c)},ordenar_calendarios:a=>{D.calendarios=a.ids.map(i=>D.calendarios.find(c=>c.id===i))},
-borrar_calendario:a=>{QUITADOS=D.calendarios.filter(c=>c.id===a.id);D.calendarios=D.calendarios.filter(c=>c.id!==a.id)},recuperar_calendario:()=>{D.calendarios=[...D.calendarios,...QUITADOS].sort((a,b)=>a.id-b.id)},
+cambiar_vista_de_calendario:a=>{D.calendarios=D.calendarios.map(c=>c.id===a.id?{...c,vista:a.vista}:c)},
 detalle_de_dias:a=>{const t={escritas:0,borradas:0,modificadas:0,pegadas:0,avance:0,segundos:0,sesiones:0,metas:0};for(const d of a.dias){const c=cifrasDe(d);t.escritas+=c.e;t.avance+=Math.round(c.e*.9);t.borradas+=c.e-Math.round(c.e*.9);t.segundos+=c.s;t.sesiones+=c.n;t.metas+=c.n?1:0}
 const sesiones=Array.from({length:t.sesiones},(_,i)=>({...ficha(9,'Novela','#7c3aed',640),id:500+i,a_medias:i===1}));return{total:t,interrupciones:{pausas:t.sesiones*2,pausa_s:t.sesiones*340,salidas:t.sesiones,fuera_s:t.sesiones*120},sesiones}}});
-const gra=(id,nombre,medida,agrupacion,x={})=>({id,nombre,color:null,tipo:'barras',medida,campo:null,agrupacion,calculo:'suma',filtros:{proyecto:null,plantilla:null,etiquetas:[]},desvinculada:false,ancho:2,alto:1,...x});
+// Una gráfica de una medida, o de las que lleve «medidas»: cada una, con lo que cambie de la suma en barras.
+const gra=(id,nombre,medida,agrupacion,{medidas=[{medida}],...x}={})=>({id,orden:100+id,nombre,tipo:'ejes',medidas:medidas.map(m=>({campo:null,calculo:'suma',forma:'barras',color:null,...m})),agrupacion,filtros:{proyecto:null,plantilla:null,etiquetas:[]},desvinculada:false,ancho:2,alto:1,...x});
 D.graficas=op.graficas?op.graficas.map((g,i)=>gra(i+1,g.nombre,g.medida,g.agrupacion,g)):(vacio?[]:[gra(1,'Palabras por día','escritas','dia'),gra(2,'Tiempo por semana','tiempo','semana'),gra(3,'Ritmo por hora del día','ritmo','hora'),gra(4,'Metas alcanzadas','metas','dia',{tipo:'cifra',ancho:1})]);
-let FEC=op.fechas||{periodo:'ultimos30',desde:null,hasta:null},SIN=[];
+let FEC=op.fechas||{periodo:'ultimos30',desde:null,hasta:null};
 const fecha=t=>new Date(t).toISOString().slice(0,10),masDias=(d,n)=>fecha(Date.parse(d)+n*864e5);
-const serie=({ficha:g,fechas:f,dias})=>{const hoy=fecha(Date.now()),n={ultimos7:7,ultimos30:30,ultimos90:90,este_anio:+hoy.slice(8)+30*(+hoy.slice(5,7)-1),todo:400}[f.periodo];
+const serieDeUna=({ficha:g,fechas:f,dias})=>{const hoy=fecha(Date.now()),n={ultimos7:7,ultimos30:30,ultimos90:90,este_anio:+hoy.slice(8)+30*(+hoy.slice(5,7)-1),todo:400}[f.periodo];
 const desde=dias.length?dias[0]:f.periodo==='entre'?f.desde:masDias(hoy,1-n),hasta=dias.length?dias.at(-1):f.periodo==='entre'?f.hasta:hoy;
 const esta=d=>!dias.length||dias.includes(d),de=c=>({escritas:c.e,modificadas:0,pegadas:0,borradas:Math.round(c.e*.1),avance:g.conNegativos?c.e-600:Math.round(c.e*.9),tiempo:c.s,pausa:c.n*340,fuera:c.n*120,salidas:c.n,sesiones:c.n,campo:c.n*3})[g.medida]??c.e;
 const grupos=new Map();let total=0,e=0,seg=0;const clave=d=>g.agrupacion==='semana'?masDias(d,-((new Date(d).getUTCDay()+6)%7)):g.agrupacion==='mes'?d.slice(0,8)+'01':d;
@@ -84,10 +83,17 @@ else if(g.agrupacion==='hora')puntos=Array.from({length:24},(_,i)=>P(String(i),i
 else if(g.agrupacion==='dia_semana')puntos=Array.from({length:7},(_,i)=>P(String(i),una?total*(.7+i/10):total*(i+1)/28));
 else{let suma=0;puntos=[...grupos].map(([k,q])=>P(k,una?proporcion(q.e,q.s):g.calculo==='acumulado'?suma+=q.v:q.v))}
 return{puntos,total,desde,hasta}};
+// Cada medida por su lado, y luego juntas: un punto lleva un valor por medida.
+const serie=a=>{const s=a.ficha.medidas.map(m=>serieDeUna({...a,ficha:{...a.ficha,...m}}));
+return{puntos:s[0].puntos.map(({valor,...p},i)=>({...p,valores:s.map(u=>u.puntos[i]?.valor??null)})),totales:s.map(u=>u.total),desde:s[0].desde,hasta:s[0].hasta}};
+const elemento=a=>{const p=serie(a).puntos.find(p=>p.clave===a.clave);if(!p)throw 'Ese elemento ya no está.';const n=op.sesiones_detras??3;
+return{sesiones:Array.from({length:n},(_,i)=>({...ficha(9,'Novela','#7c3aed',640),id:700+i,valores:p.valores.map(v=>v===null?null:v/n)})),a_mano:p.valores.map((v,i)=>i?null:50)}};
+const lugarDe=c=>c==='calendario'?'calendarios':'graficas',cambiar=(t,x)=>{const l=lugarDe(t.clase);D[l]=D[l].map(c=>c.id===t.id?{...c,...x}:c)};
 Object.assign(O,{consultar_fechas:()=>FEC,guardar_fechas:a=>{FEC=a.fechas},listar_graficas:()=>D.graficas.map(g=>({...g})),serie_de_grafica:serie,
 guardar_grafica:a=>{const id=a.id??90+D.graficas.length,g={...a.ficha,id};D.graficas=a.id===null?[...D.graficas,g]:D.graficas.map(x=>x.id===id?g:x);return id},
-cambiar_tamano_de_grafica:a=>{D.graficas=D.graficas.map(g=>g.id===a.id?{...g,ancho:a.ancho,alto:a.alto}:g)},ordenar_graficas:a=>{D.graficas=a.ids.map(i=>D.graficas.find(g=>g.id===i))},
-borrar_grafica:a=>{SIN=D.graficas.filter(g=>g.id===a.id);D.graficas=D.graficas.filter(g=>g.id!==a.id)},recuperar_grafica:()=>{D.graficas=[...D.graficas,...SIN].sort((a,b)=>a.id-b.id)}});
+elemento_de_grafica:elemento,
+cambiar_tamano_de_tarjeta:a=>cambiar(a.tarjeta,{ancho:a.ancho,alto:a.alto}),ordenar_tarjetas:a=>a.tarjetas.forEach((t,i)=>cambiar(t,{orden:i+1})),
+borrar_tarjeta:({tarjeta:t})=>{const l=lugarDe(t.clase);QUITADAS=D[l].filter(c=>c.id===t.id);D[l]=D[l].filter(c=>c.id!==t.id)},recuperar_tarjeta:({tarjeta:t})=>{const l=lugarDe(t.clase);D[l]=[...D[l],...QUITADAS]}});
 window.__TAURI_EVENT_PLUGIN_INTERNALS__={unregisterListener(){}};
 window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:op.ventana||'principal'}},transformCallback:f=>{cb[++n]=f;return n},invoke:async(c,a)=>{if(c==='plugin:event|listen'){(oyentes[a.event]??=[]).push(a.handler);return ++n}
  LLAMADAS.push([c,a]); const tarda=op.tardan?.[c]??op.tarda; if(tarda)await new Promise(r=>setTimeout(r,tarda)); if((op.fallan||[]).includes(c))throw 'No se ha podido leer la base de datos.'; return structuredClone(O[c]?.(a)??null)}};

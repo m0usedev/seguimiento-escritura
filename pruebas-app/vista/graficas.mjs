@@ -1,5 +1,6 @@
-// Las gráficas del panel: que se dibujen de verdad con ECharts en todos sus tipos, que sigan las
-// fechas y los días elegidos, su formulario y que quepan en la ventana más pequeña.
+// Las gráficas del panel: que se dibujen de verdad con ECharts en todos sus tipos, con una y con
+// varias medidas, mezcladas con los calendarios. Que sigan las fechas y los días elegidos, que al
+// pulsar un elemento salga lo suyo, su formulario y que quepan en la ventana más pequeña.
 import { abrir, dormir } from './nav.mjs';
 import { simulado } from './simulado.mjs';
 
@@ -12,9 +13,9 @@ const HOY = '2027-01-02';
 
 /** Baja hasta una gráfica y espera a que ECharts llegue y termine de dibujar. */
 async function ver(v, id) {
-  await v.ev(`document.querySelector('.graficas [data-tarjeta="${id}"]').scrollIntoView()`);
+  await v.ev(`document.querySelector('[data-tarjeta="grafica-${id}"]').scrollIntoView()`);
   for (let i = 0; i < 40; i++) {
-    if (await v.ev(`!!document.querySelector('.graficas [data-tarjeta="${id}"] svg path')`)) break;
+    if (await v.ev(`!!document.querySelector('[data-tarjeta="grafica-${id}"] svg path')`)) break;
     await dormir(50);
   }
   await dormir(800);
@@ -32,6 +33,24 @@ const poner = (v, selector, valor, suceso = 'change') =>
     `(()=>{const c=document.querySelector('${selector}');c.value=${JSON.stringify(valor)};c.dispatchEvent(new Event('${suceso}',{bubbles:true}))})()`,
   );
 const pedidas = (v) => v.ev(`LLAMADAS.filter(l=>l[0]==='serie_de_grafica').length`);
+const suya = (id) => `document.querySelector('[data-tarjeta="grafica-${id}"]')`;
+/** Pulsa de verdad un punto de una gráfica, dicho en partes de su ancho y de su alto. */
+async function pulsarEn(v, id, ancho, alto) {
+  const { x, y } = await v.ev(
+    `(()=>{const r=${suya(id)}.querySelector('.lienzo').getBoundingClientRect();return{x:r.x+r.width*${ancho},y:r.y+r.height*${alto}}})()`,
+  );
+  await v.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await v.cdp('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      button: 'left',
+      clickCount: 1,
+    });
+  }
+  await dormir(500);
+}
 const ultima = (v) => v.ev(`LLAMADAS.filter(l=>l[0]==='serie_de_grafica').at(-1)[1]`);
 
 /** Las de fábrica, y lo que se hace con ellas. */
@@ -49,7 +68,7 @@ async function usar(oscuro) {
   await ver(v, 3);
   await v.foto(`graficas-${que}-abajo`);
   const colores = await v.ev(
-    `[...document.querySelectorAll('.graficas [data-tarjeta="1"] svg path')].map(p=>p.getAttribute('fill')?.toLowerCase())`,
+    `[...document.querySelectorAll('[data-tarjeta="grafica-1"] svg path')].map(p=>p.getAttribute('fill')?.toLowerCase())`,
   );
   const suyo = oscuro ? '#0fa596' : '#0d9488';
   ok(`${que}: las barras llevan el color del tema`, colores.includes(suyo), [...new Set(colores)]);
@@ -61,25 +80,38 @@ async function usar(oscuro) {
   // El globo, con el ratón encima.
   await ver(v, 1);
   const donde = await v.ev(
-    `(()=>{const r=document.querySelector('.graficas [data-tarjeta="1"] .lienzo').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`,
+    `(()=>{const r=document.querySelector('[data-tarjeta="grafica-1"] .lienzo').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`,
   );
   await v.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...donde });
   await dormir(400);
   const globo = await v.ev(
-    `document.querySelector('.graficas [data-tarjeta="1"] .lienzo').textContent`,
+    `document.querySelector('[data-tarjeta="grafica-1"] .lienzo').textContent`,
   );
   ok('el globo dice la cifra y el día', /palabras?.* de 202[67]/.test(globo), globo.slice(-60));
   await v.foto('graficas-globo');
 
   await v.ev(
-    `[...document.querySelectorAll('.graficas [data-tarjeta="1"] button')].find(b=>b.textContent.includes('tabla')).click()`,
+    `[...document.querySelectorAll('[data-tarjeta="grafica-1"] button')].find(b=>b.textContent.includes('tabla')).click()`,
   );
   await dormir(200);
   const filas = await v.ev(
-    `document.querySelectorAll('.graficas [data-tarjeta="1"] tbody tr').length`,
+    `document.querySelectorAll('[data-tarjeta="grafica-1"] tbody tr').length`,
   );
   ok('la tabla tiene una fila por día', filas === 30, filas);
   await v.foto('graficas-tabla');
+
+  // Un elemento, pulsando en lo alto de su columna, donde no hay barra.
+  await v.pulsar('Ver la gráfica');
+  await ver(v, 1);
+  await pulsarEn(v, 1, 0.5, 0.15);
+  const clave = await v.ev(`LLAMADAS.filter(l=>l[0]==='elemento_de_grafica').at(-1)?.[1].clave`);
+  ok('al pulsar una columna se pide lo de ese día', /^202[67]-/.test(clave), clave);
+  const quedan = await v.ev(
+    `[...${suya(1)}.querySelectorAll('tbody tr')].map(t=>t.textContent.trim())`,
+  );
+  ok('queda su fila, con sus sesiones y lo añadido a mano', quedan.length === 6, quedan.length);
+  await v.foto('graficas-elemento');
+  await v.pulsar('Ver la gráfica');
 
   // Las fechas y los días elegidos.
   await poner(v, '.de-fechas', 'ultimos7');
@@ -114,15 +146,24 @@ async function configurar() {
     simulado: simulado({ fecha: HOY }),
   });
   await dormir(500);
-  await v.pulsar('Nueva gráfica');
+  await v.pulsar('Nueva tarjeta');
+  await dormir(300);
+  await v.foto('graficas-nueva');
+  await v.ev(`document.querySelectorAll('app-nueva-tarjeta .globo button')[1].click()`);
   await dormir(1000);
   await v.foto('graficas-formulario');
-  await poner(v, 'form [name=tipo]', 'area');
-  await poner(v, 'form [name=calculo]', 'acumulado');
+  await poner(v, 'form [name=forma_0]', 'area');
+  await poner(v, 'form [name=calculo_0]', 'acumulado');
   await poner(v, 'form [name=nombre]', 'Todo lo escrito', 'input');
   await dormir(1200);
-  ok('al acumular se ve al momento', (await ultima(v)).ficha.calculo === 'acumulado');
+  ok('al acumular se ve al momento', (await ultima(v)).ficha.medidas[0].calculo === 'acumulado');
   await v.foto('graficas-formulario-area');
+  await v.pulsar('Añadir otra medida');
+  await v.pulsar('Añadir otra medida');
+  await dormir(1200);
+  ok('con tres medidas', (await ultima(v)).ficha.medidas.length === 3);
+  await nada(v, 'configurando tres medidas');
+  await v.foto('graficas-formulario-varias');
   const antes = await pedidas(v);
   await v.pulsar('Guardar gráfica');
   await dormir(900);
@@ -158,15 +199,13 @@ const DE_TODO = [
     nombre: 'Ritmo',
     medida: 'ritmo',
     agrupacion: 'dia',
-    tipo: 'lineas',
+    medidas: [{ medida: 'ritmo', forma: 'lineas' }],
     ancho: 2,
   },
   {
     nombre: 'Área',
-    medida: 'escritas',
+    medidas: [{ medida: 'escritas', forma: 'area', calculo: 'acumulado' }],
     agrupacion: 'mes',
-    tipo: 'area',
-    calculo: 'acumulado',
   },
   {
     nombre: 'Tabla',
@@ -190,6 +229,74 @@ const DE_TODO = [
   },
 ];
 
+/** Con varias medidas, y lo que más cuesta de ellas. */
+const LINEA = { medida: 'tiempo', forma: 'lineas' };
+const DE_VARIAS = [
+  {
+    nombre: 'Palabras y tiempo',
+    medidas: [{ medida: 'escritas' }, LINEA],
+    ancho: 3,
+  },
+  {
+    nombre: 'Las cuatro',
+    medidas: [
+      { medida: 'escritas' },
+      LINEA,
+      { medida: 'sesiones', forma: 'area' },
+      { medida: 'ritmo', forma: 'lineas' },
+    ],
+    ancho: 3,
+    alto: 2,
+  },
+  {
+    nombre: 'Con negativos',
+    medidas: [{ medida: 'avance' }, LINEA],
+    conNegativos: true,
+  },
+  {
+    nombre: 'Relación',
+    tipo: 'dispersion',
+    medidas: [{ medida: 'tiempo' }, { medida: 'escritas' }],
+  },
+  {
+    nombre: 'Por proyecto',
+    medidas: [{ medida: 'escritas' }, { medida: 'tiempo' }],
+    agrupacion: 'proyecto',
+    alto: 2,
+  },
+  {
+    nombre: 'Tabla de tres',
+    tipo: 'tabla',
+    medidas: [{ medida: 'escritas' }, { medida: 'tiempo' }, { medida: 'ritmo' }],
+  },
+].map((una) => ({ agrupacion: 'dia', ancho: 2, ...una }));
+
+async function varias(oscuro) {
+  const que = oscuro ? 'varias-oscuro' : 'varias';
+  const op = { fecha: HOY, graficas: DE_VARIAS };
+  const v = await abrir({
+    ancho: 1200,
+    alto: 900,
+    oscuro,
+    simulado: simulado(op),
+  });
+  await dormir(500);
+  for (const id of [1, 2, 3, 5]) {
+    await ver(v, id);
+    await v.foto(`graficas-${que}-${id}`);
+  }
+  if (!oscuro) {
+    await ver(v, 4);
+    const puntos = await v.ev(`${suya(4)}.querySelectorAll('svg path').length`);
+    ok('la dispersión pinta puntos', puntos > 5, puntos);
+    const leyenda = await v.ev(`${suya(2)}.querySelectorAll('.totales .muestra').length`);
+    ok('cada medida sale en la leyenda', leyenda === 4, leyenda);
+  }
+  await nada(v, que);
+  sinErrores(v, que);
+  await v.cerrar();
+}
+
 async function tipos() {
   const op = { fecha: HOY, graficas: DE_TODO, fechas: { periodo: 'todo' } };
   const v = await abrir({ ancho: 1200, alto: 900, simulado: simulado(op) });
@@ -199,7 +306,7 @@ async function tipos() {
     await v.foto(`graficas-tipos-${id}`);
   }
   const aviso = await v.ev(
-    `document.querySelector('.graficas [data-tarjeta="2"] app-lienzo').textContent`,
+    `document.querySelector('[data-tarjeta="grafica-2"] app-lienzo').textContent`,
   );
   ok('avisa de las etiquetas que no caben', /Hay \d+ más/.test(aviso));
   await nada(v, 'todos los tipos');
@@ -210,20 +317,18 @@ async function tipos() {
 async function pequena() {
   const op = {
     fecha: HOY,
-    graficas: DE_TODO.slice(0, 4),
+    graficas: [...DE_TODO.slice(0, 3), DE_VARIAS[1]],
     fechas: { periodo: 'entre', desde: '2026-12-01', hasta: HOY },
   };
   const v = await abrir({ ancho: 600, alto: 440, simulado: simulado(op) });
   await dormir(500);
   await nada(v, 'pequeña');
   await v.foto('graficas-pequena-filtros');
-  for (const id of [1, 3]) {
+  for (const id of [1, 4]) {
     await ver(v, id);
     await v.foto(`graficas-pequena-${id}`);
   }
-  await v.ev(
-    `document.querySelector('.graficas [data-tarjeta="1"] app-botones-tarjeta button').click()`,
-  );
+  await v.ev(`${suya(4)}.querySelector('app-botones-tarjeta button').click()`);
   await dormir(900);
   await nada(v, 'pequeña, configurando');
   await v.foto('graficas-pequena-formulario');
@@ -241,7 +346,7 @@ async function raras() {
   await dormir(500);
   await ver(v, 1);
   const tapada = await v.ev(
-    `document.querySelector('.graficas [data-tarjeta="1"] .dentro').classList.contains('ofuscado')`,
+    `document.querySelector('[data-tarjeta="grafica-1"] .dentro').classList.contains('ofuscado')`,
   );
   ok('con la sesión ofuscada, lo de hoy no se lee', tapada);
   await v.foto('graficas-ofuscada');
@@ -250,13 +355,14 @@ async function raras() {
   const rota = simulado({ fecha: HOY, fallan: ['serie_de_grafica'] });
   const f = await abrir({ ancho: 1200, alto: 840, simulado: rota });
   await dormir(700);
-  const texto = await f.ev(`document.querySelector('.graficas').textContent`);
+  const texto = await f.ev(`document.querySelector('.tarjetas').textContent`);
   ok('si no se puede leer, lo dice', texto.includes('No se ha podido leer'));
   await f.cerrar();
 }
 
 await Promise.all([usar(false), configurar()]);
 await Promise.all([usar(true), tipos()]);
+await Promise.all([varias(false), varias(true)]);
 await Promise.all([pequena(), raras()]);
 console.log(mal ? `${mal} mal` : 'Todo bien');
 process.exit(mal ? 1 : 0);

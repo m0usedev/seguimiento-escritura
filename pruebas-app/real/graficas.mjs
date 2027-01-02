@@ -1,4 +1,5 @@
-// Las gráficas con la base de verdad: que cuadren con la sesión, que se dibujen y que se recuerden.
+// Las gráficas con la base de verdad: que cuadren con la sesión, con una y con varias medidas, que
+// se dibujen, que al pulsar un elemento salga su sesión y que se recuerden.
 import {
   bd,
   dormir,
@@ -22,6 +23,14 @@ const HOY = [ahora.getFullYear(), ahora.getMonth() + 1, ahora.getDate()]
 const SIN_FILTROS = { proyecto: null, plantilla: null, etiquetas: [] };
 const ULTIMOS = { periodo: 'ultimos30', desde: null, hasta: null };
 const NOMBRE = 'E2E graficas';
+const mide = (medida, mas = {}) => ({
+  medida,
+  campo: null,
+  calculo: 'suma',
+  forma: 'barras',
+  color: null,
+  ...mas,
+});
 
 await ejecutar(async () => {
   abrir();
@@ -41,24 +50,27 @@ await ejecutar(async () => {
       await ordena(w, 'eliminar', { tipo: 'proyecto', id });
     }
     const suyas = (await ordena(w, 'listar_graficas')).filter(({ nombre }) => nombre === NOMBRE);
-    for (const { id } of suyas) await ordena(w, 'borrar_grafica', { id });
+    for (const { id } of suyas)
+      await ordena(w, 'borrar_tarjeta', { tarjeta: { clase: 'grafica', id } });
   };
   await recoger();
   await ordena(w, 'guardar_filtros', { filtros: SIN_FILTROS });
   await ordena(w, 'guardar_fechas', { fechas: ULTIMOS });
   await ordena(w, 'crear_proyecto', {
-    ficha: { nombre: NOMBRE, color: '#ea580c', palabras_iniciales: 0, etiquetas: [] },
+    ficha: {
+      nombre: NOMBRE,
+      color: '#ea580c',
+      palabras_iniciales: 0,
+      etiquetas: [],
+    },
     plantillas: [],
   });
   const proyecto = (await proyectos()).find(({ nombre }) => nombre === NOMBRE).id;
   const ficha = {
     nombre: NOMBRE,
-    color: '#7c3aed',
-    tipo: 'barras',
-    medida: 'escritas',
-    campo: null,
+    tipo: 'ejes',
+    medidas: [mide('escritas', { color: '#7c3aed' }), mide('tiempo', { forma: 'lineas' })],
     agrupacion: 'dia',
-    calculo: 'suma',
     filtros: { ...SIN_FILTROS, proyecto },
     desvinculada: false,
     ancho: 2,
@@ -88,23 +100,27 @@ await ejecutar(async () => {
       fechas: ULTIMOS,
       dias,
     });
-  const suma = ({ puntos }) => puntos.reduce((total, { valor }) => total + (valor ?? 0), 0);
+  const suma = ({ puntos }) => puntos.reduce((total, { valores }) => total + (valores[0] ?? 0), 0);
   for (const agrupacion of ['dia', 'semana', 'mes', 'hora', 'proyecto', 'aplicacion']) {
-    const suya = await serie({ agrupacion });
+    const suya = await serie({ agrupacion, medidas: [mide('escritas')] });
     comprueba(
       `por ${agrupacion}, lo de la sesión`,
-      sesion.escritas > 0 && suya.total === sesion.escritas && suma(suya) === sesion.escritas,
-      `${suya.total} y ${suma(suya)} de ${sesion.escritas}`,
+      sesion.escritas > 0 && suya.totales[0] === sesion.escritas && suma(suya) === sesion.escritas,
+      `${suya.totales[0]} y ${suma(suya)} de ${sesion.escritas}`,
     );
   }
-  const tiempo = await serie({ medida: 'tiempo' });
-  comprueba('el tiempo también', tiempo.total === sesion.trabajado_s, tiempo.total);
+  const [palabras, tiempo] = (await serie({})).totales;
+  comprueba(
+    'las dos medidas a la vez',
+    palabras === sesion.escritas && tiempo === sesion.trabajado_s,
+    `${palabras} y ${tiempo}`,
+  );
 
   // En la ventana.
   await ordena(w, 'abrir_principal');
   let p = await conectar(true);
   await dormir(1200);
-  const suya = `document.querySelector('.graficas [data-tarjeta="${grafica}"]')`;
+  const suya = `document.querySelector('[data-tarjeta="grafica-${grafica}"]')`;
   /** Baja hasta ella y espera a que llegue ECharts. */
   const verla = async () => {
     await p.ev(`${suya}.scrollIntoView()`);
@@ -118,9 +134,21 @@ await ejecutar(async () => {
     `[...${suya}.querySelectorAll('svg path')].some(t=>t.getAttribute('fill')?.toLowerCase()==='#7c3aed')`,
   );
   comprueba('se dibuja en la aplicación, con su color', pintado);
-  const total = await p.ev(`${suya}.querySelector('.total').textContent`);
+  const total = await p.ev(`${suya}.querySelector('.totales').textContent`);
   comprueba('con la cifra de la sesión', total.includes(String(sesion.escritas)), total);
   await p.foto('graficas-real.png');
+  // Desde la tabla, que es como se llega con el teclado. El clic en el dibujo se mira en `vista/`.
+  await p.ev(
+    `[...${suya}.querySelectorAll('button')].find(b=>b.textContent.includes('Ver en tabla')).click()`,
+  );
+  await dormir(300);
+  await p.ev(
+    `[...${suya}.querySelectorAll('tbody tr')].find(t=>t.textContent.includes('${sesion.escritas} ')).querySelector('button').click()`,
+  );
+  await dormir(600);
+  const sesiones = await p.ev(`${suya}.querySelectorAll('.cuando').length`);
+  comprueba('al pulsar el día sale su sesión', sesiones === 1, sesiones);
+  await p.foto('graficas-real-elemento.png');
   await p.ev(
     `${suya}.querySelector('.esquina').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))`,
   );
@@ -147,7 +175,7 @@ await ejecutar(async () => {
 
   // Lo que va a la papelera deja de contar.
   await ordena(w, 'borrar', { tipo: 'sesion', id: sesion.id });
-  comprueba('una sesión borrada no cuenta', !(await serie({}, [HOY])).total);
+  comprueba('una sesión borrada no cuenta', !(await serie({}, [HOY])).totales[0]);
 
   await recoger();
   await ordena(w, 'guardar_filtros', { filtros: filtrosDeAntes });
