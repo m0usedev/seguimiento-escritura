@@ -35,13 +35,10 @@ pub fn elegir_elementos_del_widget(
     Ok(())
 }
 
-/// El único widget que hay de momento. Lo crea la migración 009.
-const WIDGET: i64 = 1;
-
 /// Las pestañas del widget, con todo lo que tienen puesto.
 #[tauri::command(async)]
 pub fn consultar_pizarra(estado: State<'_, Estado>) -> Result<Pizarra, String> {
-    estado.con_base(|base| base.pizarra(WIDGET))
+    estado.con_base(|base| base.pizarra(widget::NUMERO))
 }
 
 /// Cambia la pizarra entera por otra, también los paneles que ahora están ocultos.
@@ -51,7 +48,8 @@ pub fn guardar_pizarra(
     estado: State<'_, Estado>,
     pizarra: Pizarra,
 ) -> Result<(), String> {
-    estado.con_base(|base| base.guardar_pizarra(WIDGET, &pizarra))?;
+    estado.con_base(|base| base.guardar_pizarra(widget::NUMERO, &pizarra))?;
+    widget::ensanchar(&aplicacion, pizarra.ancho)?;
     avisar(&aplicacion);
     Ok(())
 }

@@ -86,11 +86,15 @@ fn sitio(
     monitores: &[Monitor],
     medidas: (f64, f64),
 ) -> Option<((i32, i32), (i32, i32))> {
-    // Con muchos objetivos no puede ser más alto que la pantalla: lo que no cabe se desplaza.
+    // No puede ser más grande que la pantalla: lo que no cabe a lo ancho baja, y a lo alto se
+    // desplaza.
     let tamano_en = |monitor: &Monitor| {
         let en_pixeles = |medida: f64| (medida * monitor.escala).round() as i32;
-        let maximo = monitor.libre.alto - 2 * en_pixeles(MARGEN);
-        (en_pixeles(medidas.0), en_pixeles(medidas.1).min(maximo))
+        let margenes = 2 * en_pixeles(MARGEN);
+        (
+            en_pixeles(medidas.0).min(monitor.libre.ancho - margenes),
+            en_pixeles(medidas.1).min(monitor.libre.alto - margenes),
+        )
     };
     let conectado = |id: &str| monitores.iter().find(|monitor| monitor.id == id);
     let principal = monitores
@@ -255,13 +259,19 @@ mod pruebas {
     }
 
     #[test]
-    fn nunca_es_mas_alto_que_la_pantalla() {
+    fn nunca_es_mas_grande_que_la_pantalla() {
         let en = |monitor| {
             let arriba = lugar(Cuadro::ArribaIzquierda, monitor, None);
             sitio(&arriba, false, &dos(), (280.0, 5000.0))
         };
         assert_eq!(en("A"), Some(((40, 40), (280, 870))));
         assert_eq!(en("B"), Some(((2080, 80), (560, 790))));
+        // A lo ancho, en el monitor con la escala al doble
+        let ancho = lugar(Cuadro::ArribaIzquierda, "B", None);
+        assert_eq!(
+            sitio(&ancho, false, &dos(), (1260.0, 200.0)),
+            Some(((2080, 80), (1840, 400)))
+        );
     }
 
     #[test]

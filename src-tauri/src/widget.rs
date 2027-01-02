@@ -1,5 +1,5 @@
-//! La ventana del widget: pequeña, sin marco y pegada al escritorio. Dentro tiene dos vistas,
-//! los objetivos y la sesión, y cambia de alto según lo que ocupe la que se ve.
+//! La ventana del widget: pequeña, sin marco y pegada al escritorio. Dentro tiene una pizarra
+//! con pestañas. Su ancho se elige, y su alto es el de la pestaña que se ve.
 //!
 //! Al usarla pasa delante de las demás y vuelve al escritorio cuando se pulsa otra ventana.
 //! Con la chincheta puesta se queda siempre delante.
@@ -58,19 +58,31 @@ const HASTA_DESTRUIRLO: Duration = Duration::from_millis(300);
 /// Cuánto se queda delante una noticia si Windows no le da el foco al widget.
 const DELANTE_SIN_FOCO: Duration = Duration::from_secs(10);
 
-/// Lo que mide de ancho al 100 %.
-const ANCHO: f64 = 280.0;
+/// El único widget que hay de momento. Lo crea la migración 009.
+pub const NUMERO: i64 = 1;
 
-/// Lo que mide de alto al 100 %. Empieza con lo que ocupa la sesión, y después es lo que diga
-/// la página, que depende de la vista y de cuántos objetivos enseñe.
-static ALTO: Mutex<f64> = Mutex::new(260.0);
+/// Lo que mide la ventana al 100 %.
+#[derive(Clone, Copy, PartialEq)]
+struct Medida {
+    /// El elegido para la pizarra. Se lee de la base de datos al crear la ventana.
+    ancho: f64,
+    /// Empieza con lo que ocupa la sesión, y después es lo que diga la página, que depende de lo
+    /// que haya en la pestaña.
+    alto: f64,
+}
+
+static MEDIDA: Mutex<Medida> = Mutex::new(Medida {
+    ancho: 280.0,
+    alto: 260.0,
+});
 
 /// Crea el widget oculto, lo ancla al escritorio y después lo muestra.
 pub fn crear(aplicacion: &AppHandle) -> Result<(), String> {
-    let fijado = aplicacion
+    let (fijado, elegido) = aplicacion
         .state::<Estado>()
-        .con_base(|base| base.widget_fijado())?;
+        .con_base(|base| Ok((base.widget_fijado()?, base.pizarra(NUMERO)?.ancho)))?;
     FIJADO.store(fijado, Ordering::Relaxed);
+    con_medida(|medida| medida.ancho = elegido as f64);
 
     let (ancho, alto) = medidas(aplicacion);
     let ventana = WebviewWindowBuilder::new(aplicacion, NOMBRE, WebviewUrl::default())
@@ -149,10 +161,28 @@ pub fn aplicar_zoom(aplicacion: &AppHandle) -> Result<(), String> {
 /// La página dice cuánto ocupa de alto, al 100 %. La ventana cambia con ella sin despegarse de
 /// su sitio.
 pub fn medir(aplicacion: &AppHandle, alto: f64) -> Result<(), String> {
-    if !alto.is_finite() || alto <= 0.0 || con_alto(|antes| *antes == alto) {
+    if !alto.is_finite() || alto <= 0.0 {
         return Ok(());
     }
-    con_alto(|antes| *antes = alto);
+    cambiar_medida(aplicacion, |medida| medida.alto = alto)
+}
+
+/// Le pone el ancho elegido para la pizarra. El alto lo dirá después la página, cuando se haya
+/// recolocado lo de dentro.
+pub fn ensanchar(aplicacion: &AppHandle, ancho: i64) -> Result<(), String> {
+    cambiar_medida(aplicacion, |medida| medida.ancho = ancho as f64)
+}
+
+/// Cambia lo que mide y, si de verdad es otra cosa, ajusta la ventana.
+fn cambiar_medida(aplicacion: &AppHandle, cambio: impl FnOnce(&mut Medida)) -> Result<(), String> {
+    let distinta = con_medida(|medida| {
+        let antes = *medida;
+        cambio(medida);
+        *medida != antes
+    });
+    if !distinta {
+        return Ok(());
+    }
     match aplicacion.get_webview_window(NOMBRE) {
         Some(ventana) => colocar(aplicacion, &ventana),
         None => Ok(()),
@@ -167,12 +197,13 @@ fn colocar(aplicacion: &AppHandle, ventana: &WebviewWindow) -> Result<(), String
 /// Lo que ocupa la ventana en una pantalla al 100 %, con el zoom elegido.
 fn medidas(aplicacion: &AppHandle) -> (f64, f64) {
     let zoom = zoom(aplicacion);
-    (ANCHO * zoom, con_alto(|alto| *alto) * zoom)
+    let Medida { ancho, alto } = con_medida(|medida| *medida);
+    (ancho * zoom, alto * zoom)
 }
 
-/// Lee o cambia el alto. Nadie lo retiene mientras habla con una ventana.
-fn con_alto<T>(accion: impl FnOnce(&mut f64) -> T) -> T {
-    accion(&mut ALTO.lock().unwrap_or_else(PoisonError::into_inner))
+/// Lee o cambia lo que mide. Nadie la retiene mientras habla con una ventana.
+fn con_medida<T>(accion: impl FnOnce(&mut Medida) -> T) -> T {
+    accion(&mut MEDIDA.lock().unwrap_or_else(PoisonError::into_inner))
 }
 
 /// Elige en qué parte de qué monitor aparece, y lo lleva allí si está abierto.
