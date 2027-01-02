@@ -826,7 +826,7 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
 **Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
 
 - Publicada: `v0.4.3`, los logros de serie, integrada en `main`, con su etiqueta y su instalador en GitHub. **La fase 3 está terminada.**
-- En marcha: `v0.5.0`, el panel con sus calendarios. Rama `fase-4-calendarios`, creada desde `main`, todavía solo en el ordenador. El plan está aprobado.
+- En marcha: `v0.5.0`, el panel con sus calendarios. Rama `fase-4-calendarios`, creada desde `main` y subida a GitHub. El plan está aprobado.
 - **Siguiente paso:** el primero sin marcar de esta lista. Lo decidido está más abajo.
   - [x] Núcleo: los niveles de intensidad y cómo se combinan, con pruebas.
   - [x] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Cinco años de datos se leen en 0,26 s sin optimizar.
@@ -835,7 +835,7 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
   - [x] Pruebas de pantalla, `docs/panel.md` y `DESIGN.md`.
   - [x] Pruebas en la aplicación real: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`, el 2 de enero de 2027. Con el panel abierto y una sesión activa, 106 MB como mucho y 0,13 % de CPU.
   - [x] Instalador generado desde la rama. Lleva todavía el número 0.4.3: la versión se sube con el visto bueno.
-  - [ ] **Espera al usuario:** subir la rama. Después, pull request.
+  - [x] Rama subida y pull request 15 abierta.
   - [ ] **Espera al usuario:** probarlo en Windows y dar el visto bueno.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
