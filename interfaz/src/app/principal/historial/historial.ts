@@ -7,12 +7,10 @@ import { NucleoService } from '../../nucleo.service';
 import { Peticion } from '../../peticion';
 import { TEXTOS } from '../../textos';
 import { CamposCierre } from '../campos/cierre';
-import { CifrasSesion } from '../campos/cifras-sesion';
-import { Reparto, nombrePrograma } from '../campos/reparto';
+import { DetalleDeSesion } from '../campos/detalle-sesion';
 import { BorradoService } from '../borrado.service';
 import { Cargando } from '../comun/cargando';
 import { Fallo } from '../comun/fallo';
-import { ListaLogros } from '../comun/lista-logros';
 import { Aviso } from '../comun/aviso';
 import {
   Campo,
@@ -29,16 +27,14 @@ import { leerCierre, leerFormulario } from '../formularios';
 @Component({
   selector: 'app-historial',
   imports: [
-    ListaLogros,
     Aviso,
     CamposCierre,
     Cargando,
-    CifrasSesion,
+    DetalleDeSesion,
     Fallo,
     HlmButtonImports,
     HlmInputImports,
     Recolocar,
-    Reparto,
   ],
   templateUrl: './historial.html',
   styleUrl: './historial.css',
@@ -55,7 +51,6 @@ export class Historial {
   protected readonly duracion = duracion;
   protected readonly fechaYHora = fechaYHora;
   protected readonly hora = hora;
-  protected readonly nombrePrograma = nombrePrograma;
   protected readonly peticion = new Peticion();
 
   protected readonly sesiones = signal<FichaSesion[] | null>(null);
@@ -181,11 +176,5 @@ export class Historial {
     if (!correcto) return;
     this.abierta.set(null);
     this.enEdicion.set(null);
-  }
-
-  /** «10:31 – 10:40 · 9:00». Todo lo de una sesión finalizada tiene final. */
-  protected tramo(inicio: number, fin: number | null): string {
-    const final = fin ?? inicio;
-    return `${hora(inicio)} – ${hora(final)} · ${duracion(final - inicio)}`;
   }
 }
