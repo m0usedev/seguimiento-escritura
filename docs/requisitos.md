@@ -392,7 +392,7 @@ Nada se cierra solo: al agotarse el plazo se avisa y decide el usuario.
 
 ## Panel: calendario y gráficas
 
-Es la pantalla que se ve al abrir la aplicación: calendarios arriba y gráficas configurables debajo. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel.
+Es la pantalla que se ve al abrir la aplicación: calendarios arriba y gráficas configurables debajo. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel, salvo las fechas, que solo limitan las gráficas: los calendarios enseñan siempre todos los días. Los días elegidos en un calendario mandan sobre esas fechas.
 
 ### Calendarios
 
@@ -432,6 +432,8 @@ Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplic
 3. **Agrupación:** hora del día, día de la semana, día, semana, mes, proyecto, etiqueta, plantilla o aplicación.
 4. **Filtros propios:** se suman a los del panel, o la gráfica se desvincula de ellos.
 5. **Cálculo:** suma, media, máximo o acumulado.
+
+Al agrupar por etiqueta, una sesión cuenta entera en cada una de las suyas. La gráfica avisa de que las barras suman más que el total, y no se ofrece en circular.
 
 El panel trae cuatro gráficas de partida: palabras por día, tiempo por semana, ritmo por hora del día y metas alcanzadas.
 
@@ -732,6 +734,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
 | Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1`, `v0.4.2` y `v0.4.3` |
+| Entregas de la fase 4 | `v0.5.0`, `v0.5.1` y `v0.5.2` |
 
 ### Cómo se publica una versión
 
@@ -811,17 +814,44 @@ La fase 3 se hizo en seis entregas. Cada una tuvo su rama, su instalador y su vi
 | `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan |
 | `v0.4.3` | Logros de serie: rachas, constancia, récords y progreso. Cierra la fase 3 |
 
-**Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
+La fase 4 se hace en tres entregas, también con su rama, su instalador y su visto bueno:
+
+| Entrega | Qué trae |
+| --- | --- |
+| `v0.5.0` | Apartado Panel, calendarios configurables, filtros, selección de días y su detalle |
+| `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas, área, cifra destacada y tabla. También el filtro de fechas |
+| `v0.5.2` | Mover y cambiar de tamaño las gráficas; circular, dispersión y mapa de calor; línea de tiempo de cada sesión. Cierra la fase 4 |
+
+**Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
 
 - Publicada: `v0.4.3`, los logros de serie, integrada en `main`, con su etiqueta y su instalador en GitHub. **La fase 3 está terminada.**
-- En marcha: nada.
-- **Siguiente paso:** la fase 4, el panel. No se empieza hasta que el usuario lo diga. Lo primero es proponerle un plan, con sus entregas, y esperar a que lo apruebe.
-- Falta borrar en GitHub la rama ya integrada, si sigue ahí: `git push origin --delete fase-3-logros-de-serie`. Lo hace el usuario.
+- En marcha: `v0.5.0`, el panel con sus calendarios. Rama `fase-4-calendarios`, creada desde `main`, todavía solo en el ordenador. El plan está aprobado.
+- **Siguiente paso:** el primero sin marcar de esta lista. Lo decidido está más abajo.
+  - [ ] Núcleo: los niveles de intensidad y cómo se combinan, con pruebas.
+  - [ ] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Medir con cinco años de datos antes de hacer la interfaz.
+  - [ ] Órdenes de Tauri.
+  - [ ] Interfaz: apartado, filtros, calendarios de semana, mes y año, selección, detalle y configuración.
+  - [ ] Pruebas de pantalla y en la aplicación real (`panel`, `objetivos-raton`, `objetivos-dias` y `memoria`), avisando antes al usuario. `docs/panel.md` y `DESIGN.md`.
+  - [ ] Instalador, pull request y prueba del usuario.
+- Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
 - Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario probó el widget a mano y va bien.
+
+Decidido para la fase 4, el panel:
+
+- **Cada día recibe lo hecho en él,** también en las sesiones que cruzan la medianoche. En los totales cuentan una vez.
+- **Lo añadido a mano** cuenta al filtrar por proyecto, pero no con etiquetas o plantilla, porque no tiene sesión. Con varias etiquetas basta con que la sesión tenga una. Como en los objetivos.
+- **Una sesión abierta** cuenta con lo que ya tiene guardado.
+- **Metas alcanzadas:** las de tiempo y palabras de las sesiones, en el día en que se alcanzaron.
+- **Porcentaje de un objetivo:** en uno diario, lo hecho ese día sobre su meta de entonces. En los demás, lo que se llevaba del periodo al acabar el día.
+- **Umbrales de fábrica** de las demás medidas: avance, como palabras; sesiones y metas, 1, 2, 3 y 4; porcentaje, 1, 50, 75 y 100.
+- **De partida:** dos calendarios, palabras y tiempo, uno al lado del otro y en el mes actual.
+- **El filtro de fechas** llega con las gráficas, en la `v0.5.1`: antes no haría nada.
+- **Selección:** una sola para todos los calendarios. Con el teclado, Mayús + flechas y Ctrl + Espacio.
+- **«Añadir a un informe»** espera a la fase 5.
 
 Decidido para la `v0.4.0`:
 
