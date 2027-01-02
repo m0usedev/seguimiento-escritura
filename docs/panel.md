@@ -62,4 +62,5 @@ No se guarda ningún total. Si corriges una sesión antigua, el calendario cambi
 - Angular: `panel.spec.ts`.
 - Pantalla: `pruebas-app/vista/panel.mjs`, con ratón y teclado, en claro, en oscuro y en la ventana
   más pequeña.
-- Aplicación real: `pruebas-app/real/panel.mjs`, y `memoria.mjs` para el consumo con el panel abierto.
+- Aplicación real: `pruebas-app/real/panel.mjs`, y `memoria.mjs` para el
+  consumo: con el panel abierto y una sesión activa, 106 MB como mucho y 0,13 % de CPU.
