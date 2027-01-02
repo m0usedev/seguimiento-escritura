@@ -109,6 +109,31 @@ await ejecutar(async () => {
       `${suya.totales[0]} y ${suma(suya)} de ${sesion.escritas}`,
     );
   }
+  const enMapa = { tipo: 'mapa_calor', agrupacion: 'hora', medidas: [mide('escritas')] };
+  const mapa = await serie(enMapa);
+  comprueba(
+    'en el mapa de calor, un cuadro por día y hora, y lo de la sesión',
+    mapa.puntos.length === 168 && suma(mapa) === sesion.escritas,
+    `${mapa.puntos.length} cuadros, ${suma(mapa)} de ${sesion.escritas}`,
+  );
+  const enCirculo = { tipo: 'circular', agrupacion: 'proyecto', medidas: [mide('escritas')] };
+  const circular = await ordena(w, 'guardar_grafica', {
+    id: null,
+    ficha: { ...ficha, ...enCirculo },
+  });
+  await ordena(w, 'guardar_grafica', { id: null, ficha: { ...ficha, ...enMapa } });
+
+  // Los ratos de la línea de tiempo van seguidos y suman lo mismo que el reparto.
+  const { bloques, reparto } = await ordena(w, 'consultar_detalle', { id: sesion.id });
+  const dura = (lista) => lista.reduce((todo, { inicio, fin }) => todo + fin - inicio, 0);
+  const repartido = reparto.reduce((todo, { segundos }) => todo + segundos, 0);
+  comprueba(
+    'los ratos de la sesión van seguidos y cuadran con el reparto',
+    bloques.length > 0 &&
+      bloques.every(({ inicio }, i) => !i || inicio === bloques[i - 1].fin) &&
+      dura(bloques) === repartido,
+    `${bloques.length} ratos, ${dura(bloques)} s y ${repartido} s`,
+  );
   const [palabras, tiempo] = (await serie({})).totales;
   comprueba(
     'las dos medidas a la vez',
@@ -149,6 +174,24 @@ await ejecutar(async () => {
   const sesiones = await p.ev(`${suya}.querySelectorAll('.cuando').length`);
   comprueba('al pulsar el día sale su sesión', sesiones === 1, sesiones);
   await p.foto('graficas-real-elemento.png');
+  const anillo = `document.querySelector('[data-tarjeta="grafica-${circular}"]')`;
+  await p.ev(`${anillo}.scrollIntoView()`);
+  await dormir(1500);
+  const partes = await p.ev(`${anillo}.querySelector('.leyenda')?.textContent`);
+  comprueba('la circular se dibuja, con su proyecto', partes?.includes(NOMBRE), partes);
+  await p.foto('graficas-real-circular.png');
+  await p.ev(`document.querySelector('[data-apartado=sesiones]').click()`);
+  await dormir(700);
+  await p.ev(
+    `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Ver detalle').click()`,
+  );
+  await dormir(700);
+  const ratos = await p.ev(`document.querySelectorAll('app-reparto .linea > span').length`);
+  comprueba('el historial enseña su línea de tiempo', ratos === bloques.length, ratos);
+  await p.ev(`document.querySelector('app-reparto').scrollIntoView({block:'center'})`);
+  await p.foto('graficas-real-linea.png');
+  await p.ev(`document.querySelector('[data-apartado=panel]').click()`);
+  await dormir(1000);
   await p.ev(
     `${suya}.querySelector('.esquina').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))`,
   );

@@ -897,7 +897,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Interfaz: circular y mapa de calor, con su tabla y su elemento al pulsar.
   - [x] Interfaz: línea de tiempo y reparto en barras.
   - [x] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
-  - [ ] Pruebas en la aplicación real, con permiso del usuario.
+  - [ ] Pruebas en la aplicación real, con permiso del usuario. Solo `graficas`, ya ampliada con la circular, el mapa de calor y la línea de tiempo. Pendiente de que dé permiso.
   - [ ] Instalador, rama subida, pull request y visto bueno.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
