@@ -1,0 +1,117 @@
+<div class="fila">
+  <ng-content select="[data-asa]" />
+  <h2 class="subtitulo" [title]="ficha().nombre">{{ ficha().nombre }}</h2>
+  <ng-content />
+</div>
+<!-- Si ya se llama como lo que mide, no se repite -->
+@if (nota() !== ficha().nombre) {
+  <p class="ayuda nota" [title]="nota()">{{ nota() }}</p>
+}
+
+@if (fallo(); as fallo) {
+  <p class="ayuda" role="status">{{ fallo }}</p>
+}
+
+@if (visto(); as visto) {
+  @if (visto.ficha.tipo !== 'cifra' && visto.hay) {
+    <ul class="totales">
+      @for (total of visto.totales; track $index) {
+        <li>
+          @if (total.color; as color) {
+            <span class="muestra {{ total.forma }}" [style.--color]="color"></span>
+          }
+          @if (total.nombre; as nombre) {
+            <span>{{ nombre }}</span>
+          }
+          <strong class="cifra" [class.ofuscado]="tapada()" [attr.aria-hidden]="tapada()">
+            {{ total.cifra }}
+          </strong>
+          @if (!total.nombre) {
+            <span class="ayuda">{{ total.queEs }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="cuerpo">
+    <div class="dentro" [class.ofuscado]="tapada()" [inert]="tapada()">
+      @if (!visto.hay) {
+        <p class="centro ayuda">{{ textos.sinDatos }}</p>
+      } @else if (visto.ficha.tipo === 'cifra') {
+        <div class="centro">
+          <p class="enorme">
+            @if (cifra(); as cifra) {
+              <app-cifra [valor]="cifra.valor" />
+              <span class="unidad">{{ cifra.unidad }}</span>
+            } @else {
+              {{ visto.totales[0].cifra }}
+            }
+          </p>
+          <p class="ayuda">{{ visto.totales[0].queEs }}</p>
+        </div>
+      } @else if (enTabla() || visto.elegido || !visto.seDibuja) {
+        <app-tabla-grafica
+          [ficha]="visto.ficha"
+          [serie]="visto.serie"
+          [nombres]="visto.nombres"
+          [elegido]="visto.elegido"
+          [elemento]="elemento()"
+          (pulsado)="elegir($event)"
+        />
+      } @else {
+        <!-- ECharts pesa: llega cuando la gráfica está a la vista -->
+        @defer (on viewport) {
+          <app-lienzo
+            role="img"
+            [attr.aria-label]="resumen()"
+            [ficha]="visto.ficha"
+            [serie]="visto.serie"
+            [nombres]="visto.nombres"
+            (pulsado)="elegirEnElDibujo($event)"
+          />
+        } @placeholder {
+          <div class="hueco"></div>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="pie">
+    <p class="ayuda">
+      {{ visto.fechas }}
+      @if (tapada()) {
+        · {{ textos.tapada }}
+      }
+      @if (visto.repiteSesiones) {
+        <br />{{ textos.avisoEtiquetas }}
+      }
+    </p>
+    <div class="modos">
+      @if (visto.elegido) {
+        <button
+          type="button"
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          data-sonido="pestana"
+          (click)="verTablaEntera()"
+        >
+          {{ textos.tablaEntera }}
+        </button>
+      }
+      @if (visto.seDibuja && visto.hay) {
+        <button
+          type="button"
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          data-sonido="pestana"
+          (click)="alternar()"
+        >
+          {{ enTabla() || visto.elegido ? textos.verGrafica : textos.verTabla }}
+        </button>
+      }
+    </div>
+  </div>
+}

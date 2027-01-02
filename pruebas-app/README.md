@@ -37,7 +37,10 @@ Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira.
 2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`,
    `ir-al-objetivo.mjs`, `calendario-del-widget.mjs`, `datos-del-widget.mjs` o `logros-de-serie.mjs`
 
-`panel.mjs` también, para los calendarios del panel.
+`panel.mjs` también, para los calendarios del panel, y `graficas.mjs`, para las gráficas: los tipos,
+varias medidas, pulsar un elemento y el formulario. Las dos clases van en la misma cuadrícula, y cada tarjeta
+se busca por su clave: `[data-tarjeta="grafica-1"]` o `[data-tarjeta="calendario-1"]`. Los dibujos de
+ECharts solo se comprueban aquí y en la aplicación real: las pruebas de Angular no lo cargan.
 
 No las lances mientras se compila: leen la misma carpeta que se está rehaciendo.
 Lánzalas de una en una: cada una abre varios navegadores y, todas juntas, se cuelgan o fallan sin motivo.

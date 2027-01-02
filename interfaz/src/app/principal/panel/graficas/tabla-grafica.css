@@ -1,0 +1,93 @@
+.hoja {
+  height: 100%;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--card);
+  vertical-align: bottom;
+}
+
+th,
+td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 8px;
+}
+
+/* Para que una fecha no se parta en cuatro. Si no cabe todo, se desplaza */
+th:first-child {
+  min-width: 144px;
+}
+
+td,
+thead th:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: normal;
+}
+
+td {
+  white-space: nowrap;
+}
+
+.muestra {
+  display: inline-block;
+  margin-right: 4px;
+}
+
+/* Se pulsa en toda la fila, y no solo en su nombre */
+tbody tr {
+  position: relative;
+}
+
+th > button {
+  text-align: left;
+  cursor: pointer;
+}
+
+th > button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+tr:has(> th > button:hover) {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.elegida {
+  font-weight: 600;
+}
+
+.sesiones > tr:first-child > th {
+  padding-top: 16px;
+}
+
+.cuando {
+  display: block;
+}
+
+.ninguna {
+  text-align: left;
+  white-space: normal;
+}
+
+.hoja > button {
+  margin-top: 8px;
+}

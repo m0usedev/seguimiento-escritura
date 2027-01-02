@@ -268,8 +268,15 @@ export const TEXTOS = {
     solo: 'Solo: {filtros}',
     proyectoPerdido:
       'Su proyecto está en la papelera, así que no hay nada que contar. Recupéralo o cambia los filtros.',
-    nuevo: 'Nuevo calendario',
-    vacio: 'Aquí verás tus días de escritura de un vistazo. Crea un calendario para empezar.',
+    /** Las dos clases de tarjeta que se pueden crear. */
+    nuevo: {
+      boton: 'Nueva tarjeta',
+      calendario: 'Calendario',
+      deCalendario: 'Tus días, con un color según lo que hagas',
+      grafica: 'Gráfica',
+      deGrafica: 'Cómo evoluciona una medida o cómo se relacionan varias',
+    },
+    vacio: 'Aquí verás cómo vas. Crea un calendario o una gráfica para empezar.',
     configurar: 'Configurar «{nombre}»',
     duplicar: 'Duplicar «{nombre}»',
     borrar: 'Borrar «{nombre}»',
@@ -280,7 +287,7 @@ export const TEXTOS = {
     oculto: 'Con estos filtros no se muestra: {nombres}.',
     ocultos: 'Con estos filtros no se muestran: {nombres}.',
     copia: '{nombre} (copia)',
-    borrado: 'Calendario borrado.',
+    borradas: { calendario: 'Calendario borrado.', grafica: 'Gráfica borrada.' },
     datos: {
       titulo: 'Datos a la vista',
       ayuda:
@@ -314,6 +321,176 @@ export const TEXTOS = {
       cualquiera: 'Cualquiera',
       enPapelera: 'En la papelera',
       quitar: 'Quitar filtros',
+      aplicar: 'Aplicar filtros',
+      limpiar: 'Limpiar filtros',
+    },
+    fechas: {
+      titulo: 'Fechas de las gráficas',
+      periodos: {
+        ultimos7: 'Últimos 7 días',
+        ultimos30: 'Últimos 30 días',
+        ultimos90: 'Últimos 90 días',
+        este_anio: 'Este año',
+        todo: 'Todo',
+        entre: 'Entre dos fechas',
+      },
+      desde: 'Desde',
+      hasta: 'Hasta',
+      alReves: 'La primera fecha tiene que ir antes que la segunda.',
+      /** Según sean uno o varios los días elegidos en un calendario. */
+      mandan: [
+        'Las gráficas muestran el día elegido en el calendario.',
+        'Las gráficas muestran los {dias} días elegidos en el calendario.',
+      ],
+    },
+    graficas: {
+      desvinculada: 'No sigue los filtros del panel',
+      sinDatos: 'No hay nada en estas fechas con los filtros puestos.',
+      tapada: 'Los datos de hoy están ocultos.',
+      verTabla: 'Ver en tabla',
+      verGrafica: 'Ver la gráfica',
+      tablaEntera: 'Ver la tabla entera',
+      /** Lo que se dice de cada barra, punto o fila que se puede pulsar. */
+      verSesiones: 'Ver las sesiones de «{nombre}»',
+      sesiones: 'Sesiones',
+      sinSesiones: 'No hay ninguna sesión detrás.',
+      aMano: 'Añadido a mano',
+      verMas: 'Ver {cuantas} más',
+      avisoEtiquetas:
+        'Una sesión con varias etiquetas cuenta entera en cada una: juntas pueden sumar más que el total.',
+      /** Las que no caben dibujadas. */
+      faltan: 'Hay {cuantas} más. Salen todas en la tabla.',
+      unaMas: 'Hay una más. Sale en la tabla.',
+      nada: '–',
+      tipos: {
+        ejes: 'Barras y líneas',
+        dispersion: 'Dispersión',
+        cifra: 'Cifra destacada',
+        tabla: 'Tabla',
+      },
+      /** Cómo se dibuja cada medida. */
+      formas: { barras: 'Barras', lineas: 'Línea', area: 'Área' },
+      medidas: {
+        escritas: 'Palabras escritas',
+        avance: 'Avance',
+        borradas: 'Palabras borradas',
+        modificadas: 'Palabras modificadas',
+        pegadas: 'Palabras pegadas',
+        tiempo: 'Tiempo trabajado',
+        pausa: 'Tiempo en pausa',
+        sesiones: 'Sesiones',
+        salidas: 'Salidas',
+        fuera: 'Tiempo fuera',
+        ritmo: 'Ritmo',
+        metas: 'Metas alcanzadas',
+        campo: 'Un campo propio',
+      },
+      campoPerdido: 'Campo borrado',
+      agrupaciones: {
+        dia: 'Día',
+        semana: 'Semana',
+        mes: 'Mes',
+        dia_semana: 'Día de la semana',
+        hora: 'Hora del día',
+        proyecto: 'Proyecto',
+        etiqueta: 'Etiqueta',
+        plantilla: 'Plantilla',
+        aplicacion: 'Aplicación',
+      },
+      /** Se lee detrás de la medida: «Ritmo por hora del día». */
+      por: '{medida} por {grupo}',
+      /** En una de dispersión: «Palabras escritas según tiempo trabajado, por día». */
+      segun: '{alta} según {ancha}, por {grupo}',
+      /** Una medida que no es una suma: «Palabras escritas (media)». */
+      conCalculo: '{medida} ({calculo})',
+      calculosCortos: { media: 'media', maximo: 'mejor día', acumulado: 'acumulado' },
+      /** Lo que cuenta cada eje, cuando hay dos. */
+      unidades: {
+        palabras: 'palabras',
+        tiempo: 'tiempo',
+        ritmo: 'palabras por hora',
+        metas: 'metas',
+        sesiones: 'sesiones',
+        salidas: 'salidas',
+      },
+      calculos: {
+        suma: 'Suma',
+        media: 'Media por día con actividad',
+        maximo: 'El mejor día',
+        acumulado: 'Acumulado',
+      },
+      /** Qué es la cifra de toda la gráfica. */
+      totales: {
+        suma: 'en total',
+        media: 'de media al día',
+        maximo: 'en el mejor día',
+        acumulado: 'en total',
+      },
+      enConjunto: 'en conjunto',
+      /** En singular y en plural. */
+      salidas: ['salida', 'salidas'],
+      porHora: '{valor} palabras por hora',
+      porciento: '{valor} %',
+      horas: '{valor} h',
+      minutos: '{valor} min',
+      delAl: 'Del {desde} al {hasta}',
+      deHora: 'De {desde}:00 a {hasta}:00',
+      diasDeLaSemana: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+      /** Lo que no tiene ninguna. */
+      sin: {
+        proyecto: 'Sin proyecto',
+        etiqueta: 'Sin etiqueta',
+        plantilla: 'Sin plantilla',
+        aplicacion: 'Sin aplicación',
+      },
+      formulario: {
+        ejemplo: 'Palabras por semana',
+        tipo: 'Tipo',
+        /** Lo que enseña cada tipo. */
+        infoTipo: {
+          ejes: 'Cada medida puede ir en barras, en línea o en área. Las que se cuentan igual comparten escala. Si no, cada una lleva la suya: que dos líneas se crucen no quiere decir nada.',
+          dispersion:
+            'Un punto por día, semana o mes, con una medida a lo ancho y otra a lo alto. Si al crecer una crece la otra, los puntos suben hacia la derecha.',
+          cifra: 'Una sola cifra, en grande.',
+          tabla: 'Una fila por grupo y una columna por medida.',
+        },
+        medidaNumero: 'Medida {numero}',
+        aLoAncho: 'A lo ancho',
+        aLoAlto: 'A lo alto',
+        anadir: 'Añadir otra medida',
+        quitar: 'Quitar {cual}',
+        forma: 'Forma',
+        color: 'Color',
+        colorDeSiempre: 'Usar el de siempre',
+        medida: 'Qué mide',
+        campo: 'Campo propio',
+        agrupacion: 'Agrupado por',
+        calculo: 'Cálculo',
+        ayudaCalculo:
+          'La media se reparte entre los días con actividad. El acumulado suma a cada uno lo de los anteriores.',
+        ayudaFiltros: 'Se suman a los de la barra del panel, salvo que la desvincules.',
+        desvinculada: 'No seguir los filtros del panel',
+        infoDesvinculada:
+          'No hace caso del proyecto, la plantilla ni las etiquetas de la barra. Las fechas y los días elegidos le afectan igual.',
+        guardar: 'Guardar gráfica',
+        info: {
+          escritas: 'Todas las palabras que escribes, aunque luego las borres.',
+          avance: 'Lo que crece el texto: lo escrito y pegado menos lo borrado.',
+          borradas: 'Las palabras que quitas.',
+          modificadas: 'Las palabras que ya estaban y cambias.',
+          pegadas: 'Las palabras que llegan al pegar un texto.',
+          tiempo: 'El tiempo de las sesiones sin las pausas.',
+          pausa: 'Lo que duran las pausas. Van enteras al momento en el que empiezan.',
+          sesiones: 'Una que pasa de medianoche sale en los dos días, pero en el total es una.',
+          salidas: 'Las veces que te vas a otro programa.',
+          fuera: 'El tiempo que pasas en otros programas.',
+          ritmo:
+            'Palabras escritas entre horas trabajadas. Se calcula con los totales de cada grupo.',
+          metas:
+            'De las metas de tiempo y de palabras que pones, qué parte alcanzas. Solo cuentan las sesiones terminadas.',
+          campo: 'Lo que apuntas al acabar una sesión, como las páginas.',
+        },
+      },
     },
     formulario: {
       ejemplo: 'Palabras de la novela',

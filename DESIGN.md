@@ -60,7 +60,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 
 | Apartado | Pregunta que responde |
 | --- | --- |
-| Panel (el que se abre primero) | ¿Cómo voy? Calendarios arriba y gráficas debajo |
+| Panel (el que se abre primero) | ¿Cómo voy? Calendarios y gráficas en una sola zona, mezclados como se quiera |
 | Objetivos | ¿Cuánto me toca y llego a tiempo? |
 | Sesiones | ¿Qué he hecho? Historial y plantillas |
 | Proyectos | ¿Qué estoy escribiendo? |
@@ -98,7 +98,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
   --chart-1: #0D9488;
   --chart-2: #EA580C;
   --chart-3: #7C3AED;
-  --chart-4: #B57A05;
+  --chart-4: #9D174D;
 
   --heat-0: #E8EDED;
   --heat-1: #B5E3DC;
@@ -128,7 +128,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
   --chart-1: #0FA596;
   --chart-2: #E0662B;
   --chart-3: #9B7BF0;
-  --chart-4: #B58310;
+  --chart-4: #C2255C;
 
   --heat-0: #22282B;
   --heat-1: #12443F;
@@ -284,17 +284,30 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 | ¿Cuánto cada día o semana? | Barras |
 | ¿Cómo evoluciono? | Línea o área |
 | ¿A qué hora rindo más? | Mapa de calor |
+| ¿Cómo van varias medidas a la vez? | Barras, líneas y áreas superpuestas |
 | ¿Hay relación entre dos medidas? | Dispersión |
 | ¿Cómo se reparte el total? | Barras; circular solo si el usuario la elige |
 
-- Un solo eje vertical. Palabras y tiempo van en dos gráficas.
-- Más de cuatro series, o más de cinco sectores, se agrupan en «Otros».
+- Hasta cuatro medidas superpuestas. Las que se cuentan igual comparten escala. La primera unidad va en el eje de la izquierda, la segunda en el de la derecha y las demás sin eje: su cifra sale al pasar el ratón. Con dos unidades o más, cada eje lleva su nombre encima.
+- Todas las escalas empiezan en cero, a la misma altura. Que dos medidas de distinta unidad se crucen no significa nada: para ver si van juntas está la dispersión.
+- El área va detrás de las barras, para no teñirlas, y las líneas delante.
+- En la dispersión, la primera medida va a lo ancho y la segunda a lo alto, las dos con nombre y cuadrícula. Un punto por día, semana o mes, y sin los que no tienen nada.
+- Más de cinco sectores se agrupan en «Otros».
 - Cada proyecto o aplicación conserva su color aunque cambien los filtros.
-- Dos o más series llevan leyenda; una sola, no.
+- Dos o más series llevan leyenda; una sola, no. La leyenda son los totales: una muestra con la forma de la medida (cuadro, línea o área), su nombre y su cifra.
 - Cuadrícula horizontal muy suave. Barras desde cero, con el extremo redondeado. Líneas de 2 px.
 - Al pasar el ratón: fecha y valor exacto. Los datos se pueden ver también en tabla.
 - Los colores se leen de las variables CSS y la gráfica se repinta al cambiar de tema.
 - Al abrir el panel, las barras crecen desde la base. Al filtrar, pasan del valor anterior al nuevo.
+- Lo que tiene nombre (proyectos, etiquetas, plantillas y aplicaciones) va en barras tumbadas, de mayor a menor y con su cifra al lado, sin eje. Se dibujan las que caben, y debajo se dice cuántas faltan: salen en la tabla. Lo que no tiene proyecto o etiqueta va en gris.
+- Cada medida usa `--chart-1` a `--chart-4` según su orden, o el color que se le ponga. Con una sola medida, el color de un proyecto o una etiqueta manda sobre ella; con varias, el color dice qué medida es.
+- `--chart-4` era ocre y se cambió por granate: con deuteranopía, el ocre no se distinguía del naranja de `--chart-2`.
+- Se pulsa en toda la columna, no solo en la barra. La tarjeta pasa a la tabla con esa fila y sus sesiones. Con el teclado se llega por «Ver en tabla»: cada fila es un botón.
+- En una tabla de varias medidas, las celdas van sin unidad: la dicen los totales de encima.
+- Con más de 12 puntos, una línea va sin marcas, salvo que tenga huecos: un punto suelto no se vería.
+- La cifra destacada mide 40 px y va en `--foreground`. `--prize` es solo de los premios.
+- Debajo del título se dice qué mide y con qué filtros, salvo que se llame igual. Al pie, las fechas que se ven.
+- Con la sesión ofuscada, una gráfica que incluye hoy se desenfoca entera, no responde al ratón y lo dice al pie.
 
 ## 8. Widget
 

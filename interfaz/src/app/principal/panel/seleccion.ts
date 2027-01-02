@@ -1,6 +1,9 @@
 import { signal } from '@angular/core';
 import { diasEntreLosDos } from './tramos';
 
+/** Lo que se espera sin elegir otro día antes de pedir nada: al arrastrar cambian muchos. */
+export const ANTES_DE_PEDIR = 120;
+
 /** Los días elegidos, los mismos en todos los calendarios del panel. */
 export class Seleccion {
   private readonly elegidos = signal<readonly string[]>([]);

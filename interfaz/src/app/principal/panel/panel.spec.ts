@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import type { Mocked } from 'vitest';
 import { hoy, masDias } from '../../formato';
 import { NucleoService, SIN_SESION } from '../../nucleo.service';
@@ -11,7 +11,11 @@ import { describir, fondoDe, nombrarDias } from './frases-del-panel';
 import { DE_FABRICA } from './leer-calendario';
 import { Panel } from './panel';
 import { PanelService } from './panel.service';
-import { seVe } from './casar';
+import { simularGlobos } from '../comun/globos.falso';
+import { seVe, seVeGrafica } from './casar';
+import { graficaNueva } from './graficas/combinaciones';
+import { DE_PARTIDA, FiltroFechas } from './filtro-fechas';
+import { Fechas, FichaGrafica } from './graficas/tipos';
 import { resumir } from './resumir';
 import { Seleccion } from './seleccion';
 import { masCercano, repartir, semanasDe } from './tamanos';
@@ -226,6 +230,8 @@ describe('lo que se ve con los filtros puestos', () => {
       { id: 4, nombre: 'escaleta', proyecto_id: 1 },
     ],
     objetivos: new Map([[5, con({ proyecto: 1 })]]),
+    proyectos: [],
+    campos: [{ id: 30, proyecto_id: 1 }] as unknown as Campo[],
   };
   const ve = (suyos: Partial<Filtros>, barra: Partial<Filtros>, objetivo: number | null = null) =>
     seVe(
@@ -264,6 +270,66 @@ describe('lo que se ve con los filtros puestos', () => {
     expect(ve({}, { proyecto: 2 }, 5)).toBe(false);
     expect(ve({}, { proyecto: 1 }, 5)).toBe(true);
   });
+
+  it('una gráfica se esconde igual, salvo que esté desvinculada', () => {
+    const veGrafica = (cambios: Partial<FichaGrafica>, proyecto: number) =>
+      seVeGrafica({ ...graficaNueva(), ...cambios }, con({ proyecto }), conocido);
+    const suyos = { filtros: con({ proyecto: 1 }) };
+    expect(veGrafica(suyos, 2)).toBe(false);
+    expect(veGrafica({ ...suyos, desvinculada: true }, 2)).toBe(true);
+    // Un campo propio es de un proyecto. Si además mide otra cosa, todavía cuenta algo.
+    const [palabras] = graficaNueva().medidas;
+    const paginas = { ...palabras, medida: 'campo' as const, campo: 30 };
+    expect(veGrafica({ medidas: [paginas] }, 2)).toBe(false);
+    expect(veGrafica({ medidas: [paginas] }, 1)).toBe(true);
+    expect(veGrafica({ medidas: [paginas, palabras] }, 2)).toBe(true);
+  });
+});
+
+describe('el filtro de fechas', () => {
+  const montar = async (fechas: Fechas, dias: string[] = []) => {
+    const pantalla = TestBed.createComponent(FiltroFechas);
+    const cambio = vi.fn();
+    pantalla.componentInstance.cambio.subscribe(cambio);
+    pantalla.componentRef.setInput('fechas', fechas);
+    pantalla.componentRef.setInput('dias', dias);
+    await pantalla.whenStable();
+    const elemento = pantalla.nativeElement as HTMLElement;
+    const poner = async (campo: string, valor: string) => {
+      const suyo = elemento.querySelector<HTMLInputElement>(campo)!;
+      suyo.value = valor;
+      suyo.dispatchEvent(new Event('change', { bubbles: true }));
+      await pantalla.whenStable();
+    };
+    return { elemento, cambio, poner };
+  };
+
+  it('al pedir dos fechas propone los últimos 30 días', async () => {
+    const { cambio, poner } = await montar(DE_PARTIDA);
+    await poner('select', 'entre');
+    const [desde, hasta] = [masDias(hoy(), -29), hoy()];
+    expect(cambio).toHaveBeenCalledExactlyOnceWith({ periodo: 'entre', desde, hasta });
+  });
+
+  it('no acepta un año a medio teclear ni las fechas al revés', async () => {
+    const entre = { periodo: 'entre', desde: '2026-12-01', hasta: '2026-12-10' } as const;
+    const { elemento, cambio, poner } = await montar(entre);
+    await poner('[name=desde]', '0202-12-05');
+    await poner('[name=desde]', '2026-12-20');
+    expect(cambio).not.toHaveBeenCalled();
+    expect(elemento.textContent).toContain('tiene que ir antes');
+    await poner('[name=hasta]', '2026-12-25');
+    expect(cambio).toHaveBeenCalledExactlyOnceWith({
+      periodo: 'entre',
+      desde: '2026-12-20',
+      hasta: '2026-12-25',
+    });
+  });
+
+  it('avisa de que mandan los días elegidos', async () => {
+    const { elemento } = await montar(DE_PARTIDA, ['2026-12-01', '2026-12-02']);
+    expect(elemento.textContent).toContain('los 2 días elegidos');
+  });
 });
 
 describe('Panel', () => {
@@ -272,6 +338,7 @@ describe('Panel', () => {
   const diario = { id: 2, nombre: 'Diario', color: '#aa3366', archivado: false } as Proyecto;
   const palabras: Calendario = {
     id: 1,
+    orden: 1,
     nombre: 'Palabras',
     color: null,
     vista: 'mes',
@@ -285,6 +352,7 @@ describe('Panel', () => {
   const tiempo: Calendario = {
     ...palabras,
     id: 2,
+    orden: 2,
     nombre: 'Tiempo',
     medidas: [{ medida: 'tiempo', objetivo: null, umbrales: DE_FABRICA.tiempo }],
   };
@@ -370,6 +438,13 @@ describe('Panel', () => {
     );
   afterAll(() => vi.unstubAllGlobals());
 
+  /** Cómo se dice al núcleo cuál es. */
+  const cual = (id: number) => ({ clase: 'calendario', id });
+  const enPanel = (id: number) =>
+    elemento().querySelector<HTMLElement>(`[data-tarjeta="calendario-${id}"]`)!;
+
+  beforeAll(simularGlobos);
+
   beforeEach(async () => {
     vi.resetAllMocks();
     medir(700, 320);
@@ -395,6 +470,9 @@ describe('Panel', () => {
       return Promise.resolve(vi.fn());
     });
     panel.filtros.mockResolvedValue(SIN_FILTROS);
+    panel.fechas.mockResolvedValue({ periodo: 'ultimos30', desde: null, hasta: null });
+    // Las gráficas tienen sus pruebas en `graficas/graficas.spec.ts`.
+    panel.graficas.mockResolvedValue([]);
     panel.calendarios.mockResolvedValue([palabras, tiempo]);
     panel.dias.mockImplementation((_ficha, _filtros, desde, hasta) =>
       Promise.resolve(
@@ -410,6 +488,7 @@ describe('Panel', () => {
     );
     panel.detalle.mockResolvedValue(detalle(1));
     TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         { provide: DatosService, useValue: datos },
         { provide: PanelService, useValue: panel },
@@ -494,17 +573,57 @@ describe('Panel', () => {
     };
     await elegir('de-proyecto', '1');
     await elegir('de-plantilla', '8');
+    // Hasta que se aplica no cambia nada.
+    expect(panel.guardarFiltros).not.toHaveBeenCalled();
+    expect(panel.dias.mock.lastCall![1]).toEqual(SIN_FILTROS);
+    await pulsar('Aplicar filtros');
+    expect(boton('Aplicar filtros').disabled).toBe(true);
     const puestos = { proyecto: 1, plantilla: 8, etiquetas: [] };
     expect(panel.guardarFiltros).toHaveBeenLastCalledWith(puestos);
     expect(panel.dias.mock.lastCall![1]).toEqual(puestos);
     await elegir('de-proyecto', '2');
+    await pulsar('Aplicar filtros');
     expect(panel.guardarFiltros).toHaveBeenLastCalledWith({
       ...puestos,
       proyecto: 2,
       plantilla: null,
     });
-    await pulsar('Quitar filtros');
+    await pulsar('Limpiar filtros');
     expect(panel.guardarFiltros).toHaveBeenLastCalledWith(SIN_FILTROS);
+    expect(boton('Limpiar filtros').disabled).toBe(true);
+  });
+
+  it('las fechas también esperan a que se apliquen, y se limpian', async () => {
+    const poner = async (selector: string, valor: string) => {
+      const campo = elemento().querySelector<HTMLInputElement>(selector)!;
+      campo.value = valor;
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+      await esperar();
+    };
+    await poner('select.de-fechas', 'entre');
+    expect(panel.guardarFechas).not.toHaveBeenCalled();
+    // Al revés no se pueden aplicar.
+    await poner('[name=desde]', '2099-01-01');
+    expect(boton('Aplicar filtros').disabled).toBe(true);
+    await poner('[name=hasta]', '2099-01-02');
+    await pulsar('Aplicar filtros');
+    const fechas = { periodo: 'entre', desde: '2099-01-01', hasta: '2099-01-02' };
+    expect(panel.guardarFechas).toHaveBeenLastCalledWith(fechas);
+    await pulsar('Limpiar filtros');
+    expect(panel.guardarFechas).toHaveBeenLastCalledWith(DE_PARTIDA);
+    expect(elemento().querySelector<HTMLSelectElement>('select.de-fechas')!.value).toBe(
+      'ultimos30',
+    );
+  });
+
+  it('limpiar sin haber aplicado solo deshace lo elegido', async () => {
+    const proyecto = elemento().querySelector<HTMLSelectElement>('select.de-proyecto')!;
+    proyecto.value = '2';
+    proyecto.dispatchEvent(new Event('change'));
+    await esperar();
+    await pulsar('Limpiar filtros');
+    expect(proyecto.value).toBe('');
+    expect(panel.guardarFiltros).not.toHaveBeenCalled();
   });
 
   it('cambia de vista y pide solo esos días', async () => {
@@ -525,7 +644,9 @@ describe('Panel', () => {
   });
 
   it('crea uno con dos medidas y se ve antes de guardarlo', async () => {
-    await pulsar('Nuevo calendario');
+    await pulsar('Nueva tarjeta');
+    elemento().querySelector<HTMLButtonElement>('app-nueva-tarjeta .globo button')!.click();
+    await esperar();
     await cambiar('nombre', 'De noche');
     await cambiar('mide_tiempo', true);
     await cambiar('tiempo_4', '90');
@@ -571,31 +692,29 @@ describe('Panel', () => {
   const ESTIRAR =
     'Tamaño de «Palabras»: mediano de ancho, pequeño de alto. Estira o usa las flechas';
   const nombres = () =>
-    [...elemento().querySelectorAll('.calendarios h2')].map((h2) => h2.textContent.trim());
+    [...elemento().querySelectorAll('.tarjetas h2')].map((h2) => h2.textContent.trim());
 
   it('los cambia de sitio con las flechas, los duplica y los borra', async () => {
     await tecla(MOVER, 'ArrowRight');
     expect(panel.ordenar).not.toHaveBeenCalled();
     await tecla(MOVER, 'ArrowLeft');
     expect(nombres()).toEqual(['Tiempo', 'Palabras']);
-    expect(panel.ordenar).toHaveBeenCalledWith([2, 1]);
+    expect(panel.ordenar).toHaveBeenCalledWith([cual(2), cual(1)]);
     await pulsar('Duplicar «Tiempo»');
     const [id, copia] = panel.guardarCalendario.mock.lastCall!;
     expect([id, copia.nombre, 'id' in copia]).toEqual([null, 'Tiempo (copia)', false]);
     expect(copia).toMatchObject({ ancho: 2, alto: 1, datos: [dato('escritas')] });
     await pulsar('Borrar «Palabras»');
-    expect(panel.borrar).toHaveBeenCalledWith(1);
+    expect(panel.borrar).toHaveBeenCalledWith(cual(1));
   });
 
   it('se arrastran, y con Escape vuelven a su sitio', async () => {
-    const tarjeta = (id: number) =>
-      elemento().querySelector<HTMLElement>(`[data-tarjeta="${id}"]`)!;
     const raton = (tipo: string, donde: EventTarget, x: number) =>
       donde.dispatchEvent(new PointerEvent(tipo, { bubbles: true, button: 0, clientX: x }));
     // jsdom tampoco sabe qué hay debajo del ratón.
-    document.elementFromPoint = () => tarjeta(1);
+    document.elementFromPoint = () => enPanel(1);
     const llevar = () => {
-      raton('pointerdown', tarjeta(2).querySelector('h2')!, 10);
+      raton('pointerdown', enPanel(2).querySelector('h2')!, 10);
       raton('pointermove', window, 12);
       expect(nombres()).toEqual(['Palabras', 'Tiempo']);
       raton('pointermove', window, 60);
@@ -608,7 +727,7 @@ describe('Panel', () => {
     llevar();
     raton('pointerup', window, 60);
     await esperar();
-    expect(panel.ordenar).toHaveBeenCalledExactlyOnceWith([2, 1]);
+    expect(panel.ordenar).toHaveBeenCalledExactlyOnceWith([cual(2), cual(1)]);
   });
 
   it('cambia de tamaño con las flechas sin volver a pedir los días', async () => {
@@ -616,9 +735,8 @@ describe('Panel', () => {
     await tecla(ESTIRAR, 'ArrowUp');
     expect(panel.cambiarTamano).not.toHaveBeenCalled();
     await tecla(ESTIRAR, 'ArrowRight');
-    const [id, tamano] = panel.cambiarTamano.mock.lastCall!;
-    expect([id, tamano.ancho, tamano.alto]).toEqual([1, 3, 1]);
-    expect(elemento().querySelector<HTMLElement>('[data-tarjeta="1"]')!.dataset['ancho']).toBe('3');
+    expect(panel.cambiarTamano).toHaveBeenLastCalledWith(cual(1), { ancho: 3, alto: 1 });
+    expect(enPanel(1).dataset['ancho']).toBe('3');
     expect(panel.dias.mock.calls.length).toBe(pedidos);
   });
 
@@ -695,11 +813,12 @@ describe('Panel', () => {
     proyecto.value = '2';
     proyecto.dispatchEvent(new Event('change'));
     await esperar();
+    await pulsar('Aplicar filtros');
     expect(nombres()).toEqual(['Palabras']);
     expect(elemento().querySelector('.aviso')!.textContent).toBe(
       'Con estos filtros no se muestra: «Tiempo».',
     );
-    await pulsar('Quitar filtros');
+    await pulsar('Limpiar filtros');
     expect(nombres()).toEqual(['Palabras', 'Tiempo']);
   });
 

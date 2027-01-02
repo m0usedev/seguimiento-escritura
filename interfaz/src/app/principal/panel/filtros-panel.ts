@@ -44,7 +44,7 @@ import { Filtros, SIN_FILTROS } from './tipos';
       [conCrear]="false"
       (cambio)="cambiarEtiquetas($event)"
     />
-    @if (hay()) {
+    @if (conQuitar() && hay()) {
       <button
         type="button"
         hlmBtn
@@ -71,6 +71,8 @@ export class FiltrosPanel {
   readonly filtros = input.required<Filtros>();
   readonly proyectos = input.required<readonly Proyecto[]>();
   readonly plantillas = input.required<readonly Plantilla[]>();
+  /** La barra del panel lleva su propio botón, que limpia también las fechas. */
+  readonly conQuitar = input(true);
   readonly cambio = output<Filtros>();
 
   protected readonly textos = TEXTOS.panel.filtros;

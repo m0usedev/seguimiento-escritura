@@ -83,6 +83,11 @@ await ejecutar(async () => {
   await p.ev(
     `[...document.querySelectorAll('app-calendario-panel button')].filter(b=>b.textContent.trim()==='Mes').forEach(b=>b.click())`,
   );
+  // Las gráficas: ECharts no se carga hasta que están a la vista.
+  await p.ev(`document.querySelector('app-grafica-panel').scrollIntoView()`);
+  await dormir(4000);
+  const dibujadas = await p.ev(`document.querySelectorAll('app-lienzo svg').length`);
+  await mide(`Gráficas (${dibujadas} dibujadas)`);
   const id = (await ordena(w, 'consultar_sesion')).numero;
   await ordena(w, 'abrir_resumen');
   await ordena(w, 'cerrar_resumen', {

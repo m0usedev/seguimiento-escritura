@@ -49,6 +49,12 @@ impl Dia {
         Self::de(ano, mes, 1)
     }
 
+    /// El 1 de enero de su año.
+    pub fn primero_de_anio(self) -> Self {
+        let (ano, _, _) = self.partes();
+        Self::de(ano, 1, 1)
+    }
+
     /// El último día de su mes.
     pub fn ultimo_de_mes(self) -> Self {
         // Desde el día 1, a 31 días siempre se está en el mes siguiente.

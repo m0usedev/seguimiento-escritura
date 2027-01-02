@@ -1,0 +1,107 @@
+/*
+ * Seis columnas y filas de 64 px. Aquí se dice cuántas ocupa cada tamaño, del pequeño al grande:
+ * `estirar-tarjeta.ts` lo lee de aquí.
+ */
+.tarjetas {
+  --columnas-1: 2;
+  --columnas-2: 3;
+  --columnas-3: 6;
+  --filas-1: 6;
+  --filas-2: 8;
+  --filas-3: 10;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* Crecen si hace falta: la que se configura no tiene un alto fijo */
+  grid-auto-rows: minmax(64px, auto);
+  grid-auto-flow: row dense;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.tarjetas > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  grid-row: span var(--filas);
+  grid-column: span var(--columnas);
+  min-width: 0;
+}
+
+/* Una cifra suelta no necesita tanto alto como un mes o una gráfica */
+.tarjetas > .baja {
+  --filas-1: 4;
+  --filas-2: 6;
+  --filas-3: 8;
+}
+
+[data-ancho='1'] {
+  --columnas: var(--columnas-1);
+}
+
+[data-ancho='2'] {
+  --columnas: var(--columnas-2);
+}
+
+[data-ancho='3'] {
+  --columnas: var(--columnas-3);
+}
+
+[data-alto='1'] {
+  --filas: var(--filas-1);
+}
+
+[data-alto='2'] {
+  --filas: var(--filas-2);
+}
+
+[data-alto='3'] {
+  --filas: var(--filas-3);
+}
+
+.contenido {
+  flex: 1;
+}
+
+/* Al configurar hace falta sitio, pero lo de dentro se ve del tamaño que va a tener */
+.tarjetas > .editando {
+  grid-row: auto;
+  grid-column: 1 / -1;
+}
+
+.editando > .contenido {
+  flex: none;
+  width: calc((100% + 48px) * var(--columnas) / 6 - 48px);
+  height: calc(var(--filas) * 80px - 48px);
+}
+
+/* --- Mover --- */
+
+.tarjetas > li:not(.editando) ::ng-deep .fila {
+  cursor: grab;
+  user-select: none;
+}
+
+.tarjetas > .en-la-mano {
+  z-index: 5;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 30%);
+  cursor: grabbing;
+  pointer-events: none;
+}
+
+.tarjetas > .estirando {
+  z-index: 4;
+}
+
+/* Con menos sitio, el pequeño y el mediano miden lo mismo. Con muy poco, los tres */
+@container pagina (max-width: 880px) {
+  .tarjetas {
+    --columnas-1: 3;
+  }
+}
+
+@container pagina (max-width: 640px) {
+  .tarjetas {
+    --columnas-1: 6;
+    --columnas-2: 6;
+  }
+}

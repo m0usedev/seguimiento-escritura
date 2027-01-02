@@ -42,7 +42,7 @@ await ejecutar(async () => {
     for (const { id } of (await ordena(w, 'listar_calendarios')).filter(
       ({ nombre }) => nombre === NOMBRE,
     )) {
-      await ordena(w, 'borrar_calendario', { id });
+      await ordena(w, 'borrar_tarjeta', { tarjeta: { clase: 'calendario', id } });
     }
   };
   await recoger();
@@ -109,7 +109,7 @@ await ejecutar(async () => {
   let p = await conectar(true);
   await dormir(1200);
   comprueba('se abre por el panel', await p.ev(`!!document.querySelector('app-panel')`));
-  const suyo = `[...document.querySelectorAll('.calendarios > li')].find(l=>l.textContent.includes('${NOMBRE}'))`;
+  const suyo = `[...document.querySelectorAll('.tarjetas > li')].find(l=>l.textContent.includes('${NOMBRE}'))`;
   const deHoy = `${suyo}.querySelector('[data-dia="${HOY}"]')`;
   const rotulo = await p.ev(`${deHoy}.getAttribute('aria-label')`);
   comprueba('el calendario pinta lo escrito', /Nivel 3 de 4/.test(rotulo), rotulo);
@@ -131,7 +131,11 @@ await ejecutar(async () => {
 
   // Lo que se elige se recuerda.
   await p.ev(
-    `(()=>{const s=document.querySelector('app-panel > app-filtros-panel select.de-proyecto');s.value='${proyecto}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+    `(()=>{const s=document.querySelector('app-panel > .barra select.de-proyecto');s.value='${proyecto}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+  );
+  await dormir(200);
+  await p.ev(
+    `[...document.querySelectorAll('app-barra-filtros button')].find(b=>b.textContent.trim()==='Aplicar filtros').click()`,
   );
   await p.ev(
     `[...${suyo}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Año').click()`,
@@ -150,9 +154,8 @@ await ejecutar(async () => {
   await dormir(1200);
   comprueba(
     'al reabrir sigue el filtro',
-    (await p.ev(
-      `document.querySelector('app-panel > app-filtros-panel select.de-proyecto').value`,
-    )) === String(proyecto),
+    (await p.ev(`document.querySelector('app-panel > .barra select.de-proyecto').value`)) ===
+      String(proyecto),
   );
   comprueba('y el tamaño', (await p.ev(`${suyo}.dataset.ancho`)) === '3');
   comprueba('y la vista', (await p.ev(`${suyo}.querySelectorAll('.cuadro').length`)) >= 365);
@@ -162,7 +165,7 @@ await ejecutar(async () => {
   const sin = await ordena(w, 'detalle_de_dias', { filtros, dias: [HOY] });
   comprueba('una sesión borrada no cuenta', sin.total.escritas === 0 && !sin.sesiones.length);
 
-  await ordena(w, 'borrar_calendario', { id: calendario });
+  await ordena(w, 'borrar_tarjeta', { tarjeta: { clase: 'calendario', id: calendario } });
   await recoger();
   await ordena(w, 'guardar_filtros', { filtros: filtrosDeAntes });
   if (actual) await ordena(w, 'elegir_proyecto', { id: actual });

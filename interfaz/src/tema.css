@@ -20,6 +20,12 @@
   --warning: #b45309;
   --destructive: #b91c1c;
 
+  /* Las medidas de una gráfica, por su orden. Se distinguen también con daltonismo */
+  --chart-1: #0d9488;
+  --chart-2: #ea580c;
+  --chart-3: #7c3aed;
+  --chart-4: #9d174d;
+
   --heat-0: #e8eded;
   --heat-1: #b5e3dc;
   --heat-2: #6cc5ba;
@@ -48,6 +54,11 @@
   --success: #4ade80;
   --warning: #fbbf24;
   --destructive: #f87171;
+
+  --chart-1: #0fa596;
+  --chart-2: #e0662b;
+  --chart-3: #9b7bf0;
+  --chart-4: #c2255c;
 
   --heat-0: #22282b;
   --heat-1: #12443f;

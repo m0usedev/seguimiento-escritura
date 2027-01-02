@@ -1,0 +1,211 @@
+@if (actual(); as actual) {
+  <form class="formulario" #formulario (submit)="enviar($event)">
+    <label class="campo ancho">
+      {{ comun.nombre }}
+      <input
+        hlmInput
+        name="nombre"
+        required
+        maxlength="120"
+        [placeholder]="textos.ejemplo"
+        [value]="ficha().nombre"
+        (input)="poner({ nombre: valor($event) })"
+      />
+    </label>
+    <div class="campo">
+      <span class="con-info">
+        <label for="grafica-tipo">{{ textos.tipo }}</label>
+        <app-info [texto]="textos.infoTipo[actual.tipo]" />
+      </span>
+      <select hlmInput id="grafica-tipo" name="tipo" (change)="elegir('tipo', $event)">
+        @for (tipo of tipos; track tipo) {
+          <option [value]="tipo" [selected]="tipo === actual.tipo">
+            {{ nombres.tipos[tipo] }}
+          </option>
+        }
+      </select>
+    </div>
+    @if (actual.tipo !== 'cifra') {
+      <label class="campo">
+        {{ textos.agrupacion }}
+        <select hlmInput name="agrupacion" (change)="elegir('agrupacion', $event)">
+          @for (agrupacion of agrupaciones(actual); track agrupacion) {
+            <option [value]="agrupacion" [selected]="agrupacion === actual.agrupacion">
+              {{ nombres.agrupaciones[agrupacion] }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+
+    @for (una of actual.medidas; track $index; let lugar = $index) {
+      <fieldset class="formulario medida" [attr.aria-label]="rotulo(actual, lugar)">
+        <div class="campo">
+          <span class="con-info">
+            <label [for]="'grafica-medida-' + lugar">
+              {{ actual.medidas.length > 1 ? rotulo(actual, lugar) : textos.medida }}
+            </label>
+            <app-info [texto]="textos.info[una.medida]" />
+          </span>
+          <select
+            hlmInput
+            [id]="'grafica-medida-' + lugar"
+            [name]="'medida_' + lugar"
+            (change)="elegirMedida(lugar, $event)"
+          >
+            @for (medida of medidas(); track medida) {
+              <option
+                [value]="medida"
+                [selected]="medida === una.medida"
+                [disabled]="agotada(actual, lugar, medida)"
+              >
+                {{ nombres.medidas[medida] }}
+              </option>
+            }
+          </select>
+        </div>
+        @if (una.medida === 'campo') {
+          <label class="campo">
+            {{ textos.campo }}
+            <select
+              hlmInput
+              [name]="'campo_' + lugar"
+              (change)="ponerEn(lugar, { campo: +valor($event) })"
+            >
+              @for (campo of campos(); track campo.id) {
+                <option
+                  [value]="campo.id"
+                  [selected]="campo.id === una.campo"
+                  [disabled]="campoAgotado(actual, lugar, campo.id)"
+                >
+                  {{ campo.nombre }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        @if (calculos(actual, una).length) {
+          <div class="campo">
+            <span class="con-info">
+              <label [for]="'grafica-calculo-' + lugar">{{ textos.calculo }}</label>
+              <app-info [texto]="textos.ayudaCalculo" />
+            </span>
+            <select
+              hlmInput
+              [id]="'grafica-calculo-' + lugar"
+              [name]="'calculo_' + lugar"
+              (change)="elegirEn(lugar, 'calculo', $event)"
+            >
+              @for (calculo of calculos(actual, una); track calculo) {
+                <option
+                  [value]="calculo"
+                  [selected]="calculo === una.calculo"
+                  [disabled]="cogido(actual, lugar, calculo)"
+                >
+                  {{ nombres.calculos[calculo] }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+        @if (formas(actual).length) {
+          <label class="campo">
+            {{ textos.forma }}
+            <select hlmInput [name]="'forma_' + lugar" (change)="elegirEn(lugar, 'forma', $event)">
+              @for (forma of formas(actual); track forma) {
+                <option [value]="forma" [selected]="forma === una.forma">
+                  {{ nombres.formas[forma] }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        @if (llevaColor(actual, lugar)) {
+          <div class="campo">
+            <label [for]="'grafica-color-' + lugar">{{ textos.color }}</label>
+            <span class="de-color">
+              <input
+                hlmInput
+                type="color"
+                [id]="'grafica-color-' + lugar"
+                [name]="'color_' + lugar"
+                [value]="colorDe(una, lugar)"
+                (input)="ponerEn(lugar, { color: valor($event) })"
+              />
+              @if (una.color) {
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  data-sonido="quitar"
+                  (click)="ponerEn(lugar, { color: null })"
+                >
+                  {{ textos.colorDeSiempre }}
+                </button>
+              }
+            </span>
+          </div>
+        }
+        @if (sePuedeQuitar(actual)) {
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            data-sonido="quitar"
+            [attr.aria-label]="quitarla(una)"
+            [title]="quitarla(una)"
+            (click)="quitar(lugar)"
+          >
+            <ng-icon name="lucideX" />
+          </button>
+        }
+      </fieldset>
+    }
+    @if (cabeOtra(actual)) {
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        size="sm"
+        class="anadir"
+        data-sonido="abrir"
+        (click)="anadir()"
+      >
+        <ng-icon name="lucidePlus" />
+        {{ textos.anadir }}
+      </button>
+    }
+
+    <fieldset>
+      <legend class="rotulo">{{ deCalendario.filtros }}</legend>
+      <p class="ayuda">{{ textos.ayudaFiltros }}</p>
+      <span class="con-info">
+        <label class="casilla">
+          <input
+            name="desvinculada"
+            type="checkbox"
+            [checked]="actual.desvinculada"
+            (change)="poner({ desvinculada: marcada($event) })"
+          />
+          {{ textos.desvinculada }}
+        </label>
+        <app-info [texto]="textos.infoDesvinculada" />
+      </span>
+      <app-filtros-panel
+        [filtros]="actual.filtros"
+        [proyectos]="conocido().proyectos"
+        [plantillas]="conocido().plantillas"
+        (cambio)="poner({ filtros: $event })"
+      />
+    </fieldset>
+
+    <div class="acciones">
+      <button type="submit" hlmBtn [disabled]="ocupado()">{{ textos.guardar }}</button>
+      <button type="button" hlmBtn variant="ghost" data-sonido="cerrar" (click)="cancelar.emit()">
+        {{ comun.cancelar }}
+      </button>
+    </div>
+  </form>
+}

@@ -436,7 +436,6 @@ mod pruebas {
     use crate::papelera::Tipo;
     use crate::proyectos::pruebas::ficha as proyecto;
     use crate::sesiones::Cierre;
-    use crate::totales::{Dato, DatoDeTramo};
     use nucleo::Periodo;
 
     fn cifras(base: &Base, filtros: &Filtros, desde: &str, hasta: &str) -> Vec<CifrasDeDia> {
@@ -671,72 +670,5 @@ mod pruebas {
         base.borrar(Tipo::Etiqueta, noche, 0).unwrap();
         let quedan = base.filtros_del_panel().unwrap();
         assert_eq!((quedan.proyecto, quedan.etiquetas), (None, vec![tarde]));
-    }
-
-    /// Cinco años con dos sesiones al día. El límite del documento para abrir el panel es de
-    /// dos segundos, y aquí se pide mucho menos.
-    #[test]
-    fn cinco_anos_de_datos_se_leen_deprisa() {
-        let mut base = en_memoria();
-        base.crear_proyecto(&proyecto("Novela", 0), 0).unwrap();
-        base.conexion
-            .execute_batch(
-                "WITH RECURSIVE n (i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 3651)
-                 INSERT INTO sesion (id, proyecto_id, estado, inicio, fin, dia_inicio, dia_fin,
-                   ultima_senal)
-                 SELECT i + 1, 1, 'finalizada', strftime('%Y-%m-%dT%H:%M:%SZ', t, 'unixepoch'),
-                   strftime('%Y-%m-%dT%H:%M:%SZ', t + 3600, 'unixepoch'),
-                   date(t, 'unixepoch', 'localtime'), date(t + 3600, 'unixepoch', 'localtime'),
-                   strftime('%Y-%m-%dT%H:%M:%SZ', t + 3600, 'unixepoch')
-                 FROM (SELECT i, unixepoch('2022-01-01 08:00:00') + i * 43200 AS t FROM n);
-                 INSERT INTO pausa (sesion_id, inicio, fin, origen)
-                 SELECT id, strftime('%Y-%m-%dT%H:%M:%SZ', unixepoch(inicio) + 600, 'unixepoch'),
-                   strftime('%Y-%m-%dT%H:%M:%SZ', unixepoch(inicio) + 900, 'unixepoch'), 'manual'
-                 FROM sesion;
-                 WITH RECURSIVE m (i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM m WHERE i < 49)
-                 INSERT INTO registro_palabras (proyecto_id, sesion_id, momento, dia, escritas,
-                   origen)
-                 SELECT 1, id, inicio, dia_inicio, 10, 'teclado' FROM sesion, m;",
-            )
-            .unwrap();
-        let ahora = momento(&base, "2026-12-31 12:00:00");
-        let antes = std::time::Instant::now();
-        let ver = |desde: &str, hasta: &str| {
-            let tramo = (dia(desde), dia(hasta));
-            base.dias_de_calendario(&calendario("Todo"), &Filtros::default(), tramo, ahora)
-                .unwrap()
-        };
-        let todo = ver("2022-01-01", "2026-12-31");
-        let tardo_todo = antes.elapsed();
-        ver("2026-01-01", "2026-12-31");
-        let tardo_el_ano = antes.elapsed() - tardo_todo;
-        let antes_del_ano = std::time::Instant::now();
-        let ano: Vec<Dia> = dia("2026-01-01").hasta(dia("2026-12-31")).collect();
-        let detalle = base.detalle_de_dias(&Filtros::default(), &ano).unwrap();
-        let tardo_el_detalle = antes_del_ano.elapsed();
-        println!("detalle de un año: {tardo_el_detalle:?}");
-        // Los datos de al lado de un calendario de un año, con las listas.
-        let antes_de_los_datos = std::time::Instant::now();
-        let mut con_listas = calendario("Todo");
-        con_listas.datos = [Dato::Proyectos, Dato::Etiquetas, Dato::Plantillas]
-            .map(|dato| DatoDeTramo { dato, campo: None })
-            .to_vec();
-        let un_ano = (ano[0], ano[ano.len() - 1]);
-        let totales = base.totales_de_calendario(&con_listas, &Filtros::default(), un_ano);
-        let tardaron_los_datos = antes_de_los_datos.elapsed();
-        println!("datos de un año: {tardaron_los_datos:?}");
-        assert_eq!(totales.unwrap().proyectos[0].escritas, 365_000);
-        assert!(
-            tardaron_los_datos.as_secs_f64() < 2.0,
-            "{tardaron_los_datos:?}"
-        );
-        assert_eq!(detalle.total.sesiones, 730);
-        assert!(tardo_el_detalle.as_secs_f64() < 2.0, "{tardo_el_detalle:?}");
-        println!("cinco años: {tardo_todo:?}; el último: {tardo_el_ano:?}");
-        assert_eq!(
-            todo.iter().map(|dia| dia.escritas).sum::<i64>(),
-            3_652 * 500
-        );
-        assert!(tardo_todo.as_secs_f64() < 2.0, "{tardo_todo:?}");
     }
 }

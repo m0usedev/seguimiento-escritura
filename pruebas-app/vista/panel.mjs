@@ -78,7 +78,7 @@ async function elegir() {
   const abierto = `!!document.querySelector('app-panel')&&document.querySelector('[data-apartado=panel]').getAttribute('aria-current')`;
   ok('es lo primero que se ve', !!(await v.ev(abierto)));
   const altos = await v.ev(
-    `[...document.querySelectorAll('.calendarios>li')].map(l=>Math.round(l.getBoundingClientRect().top))`,
+    `[...document.querySelectorAll('.tarjetas>li:has(app-calendario-panel)')].map(l=>Math.round(l.getBoundingClientRect().top))`,
   );
   ok('dos calendarios, uno al lado del otro', altos.length === 2 && altos[0] === altos[1], altos);
   await irAlMes(v, 0);
@@ -245,10 +245,10 @@ async function vacio() {
   await v.cerrar();
 }
 
-const MEDIDAS = `[...document.querySelectorAll('.calendarios>li')].map(l=>{const r=l.getBoundingClientRect();return[l.dataset.ancho,l.dataset.alto,Math.round(r.width),Math.round(r.height)].join()}).join(' ')`;
-const NOMBRES = `[...document.querySelectorAll('.calendarios h2')].map(h=>h.textContent.trim()).join()`;
+const MEDIDAS = `[...document.querySelectorAll('.tarjetas>li:has(app-calendario-panel)')].map(l=>{const r=l.getBoundingClientRect();return[l.dataset.ancho,l.dataset.alto,Math.round(r.width),Math.round(r.height)].join()}).join(' ')`;
+const NOMBRES = `[...document.querySelectorAll('.tarjetas app-calendario-panel h2')].map(h=>h.textContent.trim()).join()`;
 /** Dónde está algo de una tarjeta, llevado antes a la vista. */
-const donde = (v, selector, tarjeta = 1) =>
+const donde = (v, selector, tarjeta = 'calendario-1') =>
   v.ev(
     `(()=>{const d=document.querySelector('[data-tarjeta="${tarjeta}"] ${selector}');d.scrollIntoView({block:'nearest'});const r=d.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`,
   );
@@ -288,14 +288,14 @@ async function colocar() {
   ok('el borde, solo el ancho', (await v.ev(MEDIDAS)).startsWith('1,2,'), await v.ev(MEDIDAS));
   await llevar(v, await donde(v, '.tirador.pie'), 0, -200);
   ok('y el de abajo, solo el alto', (await v.ev(MEDIDAS)).startsWith('1,1,'), await v.ev(MEDIDAS));
-  ok('se guarda al soltar', (await llamadas('cambiar_tamano_de_calendario')) === 3);
+  ok('se guarda al soltar', (await llamadas('cambiar_tamano_de_tarjeta')) === 3);
   ok('sin volver a leer los días', (await llamadas('dias_de_calendario')) === dias);
 
-  await v.ev(`document.querySelector('[data-tarjeta="1"] .esquina').focus()`);
+  await v.ev(`document.querySelector('[data-tarjeta="calendario-1"] .esquina').focus()`);
   await tecla(v, 'ArrowRight', 39);
   ok('también con las flechas', (await v.ev(MEDIDAS)).startsWith('2,1,'));
   await dormir(400);
-  const [una, otra] = [await donde(v, 'h2', 1), await donde(v, 'h2', 2)];
+  const [una, otra] = [await donde(v, 'h2', 'calendario-1'), await donde(v, 'h2', 'calendario-2')];
   await llevar(v, una, otra.x - una.x, 30, false);
   await v.foto('panel-moviendo');
   await raton(v, 'mouseReleased', otra, { buttons: 0 });
@@ -305,8 +305,8 @@ async function colocar() {
     (await v.ev(NOMBRES)) === 'Tiempo,Palabras',
     await v.ev(NOMBRES),
   );
-  ok('y se guarda una vez', (await llamadas('ordenar_calendarios')) === 1);
-  await v.ev(`document.querySelector('[data-tarjeta="1"] .asa').focus()`);
+  ok('y se guarda una vez', (await llamadas('ordenar_tarjetas')) === 1);
+  await v.ev(`document.querySelector('[data-tarjeta="calendario-1"] .asa').focus()`);
   await tecla(v, 'ArrowLeft', 37);
   await dormir(400);
   ok('y con las flechas', (await v.ev(NOMBRES)) === 'Palabras,Tiempo', await v.ev(NOMBRES));
@@ -344,11 +344,11 @@ async function colocar() {
     });
     await dormir(1200);
     const fuera = await t.ev(
-      `[...document.querySelectorAll('.calendarios>li')].filter(l=>{const c=l.querySelector('.cuerpo').getBoundingClientRect(),d=l.querySelector('.dias').getBoundingClientRect(),t=l.querySelector('app-datos-de-tramo')?.getBoundingClientRect(),r=l.getBoundingClientRect(),p=l.querySelector('.frase').getBoundingClientRect();return d.bottom>c.bottom+1||d.right>c.right+1||p.bottom>r.bottom||(t&&t.top<d.bottom-1&&t.left<d.right-1)}).map(l=>l.querySelector('h2').textContent.trim()).join(', ')`,
+      `[...document.querySelectorAll('.tarjetas>li:has(app-calendario-panel)')].filter(l=>{const c=l.querySelector('.cuerpo').getBoundingClientRect(),d=l.querySelector('.dias').getBoundingClientRect(),t=l.querySelector('app-datos-de-tramo')?.getBoundingClientRect(),r=l.getBoundingClientRect(),p=l.querySelector('.frase').getBoundingClientRect();return d.bottom>c.bottom+1||d.right>c.right+1||p.bottom>r.bottom||(t&&t.top<d.bottom-1&&t.left<d.right-1)}).map(l=>l.querySelector('h2').textContent.trim()).join(', ')`,
     );
     ok(`${ancho}: los 27 tamaños caben en su tarjeta`, !fuera, fuera);
     const resumen = await t.ev(
-      `[...document.querySelectorAll('.calendarios>li')].map(l=>l.querySelector('h2').textContent.trim()+':'+l.querySelector('.reparto').style.getPropertyValue('--lado')+'/'+[...l.querySelectorAll('.dato')].filter(d=>d.style.display!=='none').length).join(' ')`,
+      `[...document.querySelectorAll('.tarjetas>li:has(app-calendario-panel)')].map(l=>l.querySelector('h2').textContent.trim()+':'+l.querySelector('.reparto').style.getPropertyValue('--lado')+'/'+[...l.querySelectorAll('.dato')].filter(d=>d.style.display!=='none').length).join(' ')`,
     );
     console.log(resumen);
     await nada(t, `${ancho}, todos los tamaños`);
@@ -374,6 +374,10 @@ async function colocar() {
   await f.ev(
     `(()=>{const s=document.querySelector('select.de-proyecto');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
   );
+  await dormir(200);
+  ok('sin aplicar, el filtro no cambia nada', (await f.ev(NOMBRES)) === 'General,De otro');
+  await f.foto('panel-filtro-sin-aplicar');
+  await f.pulsar('Aplicar filtros');
   await dormir(400);
   ok('lo casado con otro proyecto desaparece', (await f.ev(NOMBRES)) === 'General');
   const aviso = await f.ev(`document.querySelector('.aviso')?.textContent`);

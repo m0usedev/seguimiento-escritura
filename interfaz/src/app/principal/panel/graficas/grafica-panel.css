@@ -1,0 +1,116 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fila {
+  gap: 4px;
+}
+
+h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+h2,
+.nota {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Los totales. Con varias medidas, también la leyenda */
+.totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.totales > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+
+/* Con varias, más pequeñas: el sitio es para el dibujo */
+.totales > li:not(:only-child) > .cifra {
+  font-size: 14px;
+}
+
+/* La muestra se dibuja como la medida, así no solo se distingue por el color */
+.totales > li > .muestra {
+  align-self: center;
+}
+
+.muestra.lineas {
+  width: 16px;
+  height: 3px;
+}
+
+.muestra.area {
+  border-top: 2px solid var(--color);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color) 24%, transparent);
+}
+
+/* Lo de dentro no lo estira: así se mide el sitio que hay, y no el que pide */
+.cuerpo {
+  position: relative;
+  flex: 1;
+  min-height: 96px;
+}
+
+.dentro {
+  position: absolute;
+  inset: 0;
+}
+
+.hueco {
+  height: 100%;
+}
+
+.centro {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 100%;
+  text-align: center;
+}
+
+.enorme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 8px;
+  font-size: 40px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.unidad {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+  /* La esquina es para cambiar el tamaño */
+  padding-right: 20px;
+}
+
+.modos {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

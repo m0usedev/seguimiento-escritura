@@ -120,9 +120,11 @@ impl Base {
 
     /// Los totales de una sesión, aunque no haya terminado.
     pub fn ficha_sesion(&self, sesion: i64) -> Resultado<FichaSesion> {
-        let mut ficha =
-            self.conexion
-                .query_row(&format!("{FICHA} WHERE v.id = ?1"), [sesion], leer_ficha)?;
+        // Al elegir muchos días se piden cientos seguidas: la consulta se prepara una sola vez.
+        let mut ficha = self
+            .conexion
+            .prepare_cached(&format!("{FICHA} WHERE v.id = ?1"))?
+            .query_row([sesion], leer_ficha)?;
         ficha.etiquetas = ETIQUETAS_DE_SESION.leer(&self.conexion, sesion)?;
         ficha.campos = leer_valores(&self.conexion, sesion)?;
         Ok(ficha)

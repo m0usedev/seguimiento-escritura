@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { Elemento, Fechas, FichaGrafica, Grafica, Serie } from './graficas/tipos';
 import { Tamano } from './tamanos';
 import {
   Calendario,
+  CualTarjeta,
   DetalleDeDias,
   DiaDeCalendario,
   FichaCalendario,
@@ -11,7 +13,7 @@ import {
   Vista,
 } from './tipos';
 
-/** Peticiones del panel. Cada una es una orden de `src-tauri/src/ordenes/panel.rs`. */
+/** Peticiones del panel. Cada una es una orden de `panel.rs` o `graficas.rs`, en `src-tauri/src/ordenes/`. */
 @Injectable({ providedIn: 'root' })
 export class PanelService {
   /** Los que se dejaron puestos la última vez. */
@@ -55,23 +57,64 @@ export class PanelService {
     return invoke('cambiar_vista_de_calendario', { id, vista });
   }
 
-  cambiarTamano(id: number, { ancho, alto }: Tamano): Promise<void> {
-    return invoke('cambiar_tamano_de_calendario', { id, ancho, alto });
-  }
-
-  ordenar(ids: number[]): Promise<void> {
-    return invoke('ordenar_calendarios', { ids });
-  }
-
-  borrar(id: number): Promise<void> {
-    return invoke('borrar_calendario', { id });
-  }
-
-  recuperar(id: number): Promise<void> {
-    return invoke('recuperar_calendario', { id });
-  }
-
   detalle(filtros: Filtros, dias: readonly string[]): Promise<DetalleDeDias> {
     return invoke('detalle_de_dias', { filtros, dias });
+  }
+
+  // --- Las gráficas ---
+
+  fechas(): Promise<Fechas> {
+    return invoke('consultar_fechas');
+  }
+
+  guardarFechas(fechas: Fechas): Promise<void> {
+    return invoke('guardar_fechas', { fechas });
+  }
+
+  graficas(): Promise<Grafica[]> {
+    return invoke('listar_graficas');
+  }
+
+  /** Vale también para una que aún no se ha guardado. Los días elegidos mandan sobre las fechas. */
+  serie(
+    ficha: FichaGrafica,
+    filtros: Filtros,
+    fechas: Fechas,
+    dias: readonly string[],
+  ): Promise<Serie> {
+    return invoke('serie_de_grafica', { ficha, filtros, fechas, dias });
+  }
+
+  guardarGrafica(id: number | null, ficha: FichaGrafica): Promise<number> {
+    return invoke('guardar_grafica', { id, ficha });
+  }
+
+  /** Lo que hay detrás de una barra, de un punto o de una fila. */
+  elemento(
+    ficha: FichaGrafica,
+    filtros: Filtros,
+    fechas: Fechas,
+    dias: readonly string[],
+    clave: string | null,
+  ): Promise<Elemento> {
+    return invoke('elemento_de_grafica', { ficha, filtros, fechas, dias, clave });
+  }
+
+  // --- Las tarjetas, sean de la clase que sean ---
+
+  cambiarTamano(tarjeta: CualTarjeta, { ancho, alto }: Tamano): Promise<void> {
+    return invoke('cambiar_tamano_de_tarjeta', { tarjeta, ancho, alto });
+  }
+
+  ordenar(tarjetas: CualTarjeta[]): Promise<void> {
+    return invoke('ordenar_tarjetas', { tarjetas });
+  }
+
+  borrar(tarjeta: CualTarjeta): Promise<void> {
+    return invoke('borrar_tarjeta', { tarjeta });
+  }
+
+  recuperar(tarjeta: CualTarjeta): Promise<void> {
+    return invoke('recuperar_tarjeta', { tarjeta });
   }
 }
