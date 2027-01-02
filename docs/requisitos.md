@@ -856,8 +856,9 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
     - Decidido: en cada calendario se elige qué datos se ven junto a los días: cifras, campos propios (como las páginas) y los proyectos, etiquetas y plantillas de ese tiempo. Salen los que caben. La pieza es aparte, para que las gráficas de la `v0.5.1` la usen igual.
     - Decidido el mismo día: esos datos se ordenan, para que en un tamaño pequeño salgan primero los que se quiera.
     - Para más adelante, por estudiar: que una tarjeta pequeña crezca al pasar por encima o al pulsarla.
-  - [ ] Pruebas en la aplicación real de lo cambiado: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. **Esperan el permiso del usuario.**
-  - [ ] Instalador nuevo, subir la rama, prueba en Windows y visto bueno.
+  - [x] Pruebas en la aplicación real de lo cambiado, el 2 de enero de 2027: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. Con el panel abierto y una sesión activa, 116 MB como mucho y 0,23 % de CPU.
+  - [x] Instalador nuevo, generado desde la rama. Sigue llevando el número 0.4.3.
+  - [ ] **Espera al usuario:** subir la rama, probarlo en Windows y dar el visto bueno.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.

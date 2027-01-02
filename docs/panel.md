@@ -82,5 +82,4 @@ No se guarda ningún total. Si corriges una sesión antigua, el calendario cambi
 - Pantalla: `pruebas-app/vista/panel.mjs`, con ratón y teclado, en claro, en oscuro y en la ventana
   más pequeña. También los nueve tamaños en las tres vistas.
 - Aplicación real: `pruebas-app/real/panel.mjs`, y `memoria.mjs` para el
-  consumo: con el panel abierto y una sesión activa, 106 MB como mucho y 0,13 % de CPU. Son de la
-  primera versión: faltan con las tarjetas que se estiran.
+  consumo: con el panel abierto y una sesión activa, 116 MB como mucho y 0,23 % de CPU.
