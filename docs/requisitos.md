@@ -916,9 +916,10 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Tercera muestra, con eso y con sesiones simuladas: `docs/demo-widget-pizarra.html`. Es la que vale.
   - [x] Probada por el usuario: le gusta todo, menos lo que sale al interrumpir.
   - [x] En la misma muestra, al interrumpir sale un panel aparte, solo con la sesión.
-  - [ ] El usuario prueba ese panel y confirma dónde sale y qué pasa si no hay panel de sesión.
-  - [ ] Plan detallado y su visto bueno. Nada programado hasta entonces.
-- Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
+  - [x] Probado y aprobado por el usuario el 2 de enero de 2027, con lo que se proponía.
+  - [x] Plan detallado, en el apartado de la `v0.5.3`.
+  - [ ] Visto bueno del usuario al plan. Nada programado hasta entonces.
+- Antes de empezar la `v0.5.3` se espera el visto bueno a su plan, que está en su apartado. Lleva tres propuestas marcadas.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
@@ -990,7 +991,7 @@ Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se
 - **Al empezar una sesión,** desde un objetivo o desde donde sea, se va a donde esté su panel: se abre su pestaña y empieza allí.
 - **Sin panel de sesión** funciona como si no hubiera widget: la sesión se lleva en la aplicación.
 - **Al interrumpir** sale delante un panel aparte, solo con la sesión: la noticia, las cifras, «Seguir» y «Finalizar». Desaparece al elegir. Los widgets no se mueven, ni cambian de pestaña ni pasan delante. Decidido por el usuario al probar la tercera muestra; antes pasaba delante el widget entero. En la `v0.5.3` sustituye a lo que dice «Interrumpir al cumplir la meta» sobre qué pasa delante.
-- **Propuesto para ese panel, por confirmar:**
+- **Ese panel,** aprobado por el usuario el 2 de enero de 2027:
   - Sale en la esquina del widget que tiene la sesión. Si está quitado o no hay, en el centro.
   - Sin panel de sesión en ningún widget sale también él, en lugar de la aplicación entera. Así hay una sola regla y sobra el ajuste de qué pasa delante.
   - Se queda hasta que se elige, aunque se vaya a otra ventana. Hoy deja de estar por encima al cambiar de ventana.
@@ -1007,6 +1008,22 @@ Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se
   - Si el widget de la sesión está quitado al empezar una, vuelve.
   - Se hace en dos entregas: la `v0.5.3`, la pizarra con paneles, grupos, pestañas y anchos en un solo widget; la `v0.5.4`, varios widgets.
 - **Por comprobar antes de varios widgets:** cada uno es una ventana más. Hay que medir la memoria con dos y con tres, porque el límite con sesión activa es de 120 MB.
+
+Plan de la `v0.5.3`, **pendiente del visto bueno del usuario**. Sin dependencias nuevas:
+
+1. **Datos.** Migración 024: pestañas, grupos y paneles del widget, ya preparada para varios widgets. Lo que hay pasa solo a dos pestañas, «Objetivos» y «Sesión», con el mismo orden y el mismo calendario. La base de datos impide que haya dos paneles de sesión.
+2. **Medir la memoria pronto,** con un widget ancho y varias estadísticas, antes de seguir. Hoy la sesión activa llega a unos 117 MB de los 120. Si no cabe, se para y se decide con el usuario.
+3. **La pizarra:** pestañas, columnas, grupos y paneles, ancho a saltos, y la sesión en su panel. Empezar una sesión abre su pestaña. Los datos ofuscados dejan de tapar los objetivos.
+4. **Editar,** con el lápiz: arrastrar, agrupar, poner al lado, crear pestañas y ponerles nombre, y todo también con el teclado y con el menú «⋯».
+5. **Estadísticas,** dibujadas a mano en pequeño: el widget no carga ECharts. Solo se vuelven a leer al guardar la sesión, cada 10 segundos, y si están a la vista.
+6. **El panel al interrumpir:** una ventana pequeña que se crea en el momento y se destruye al elegir, como la de los logros. Conserva la celebración del premio y el freno del teclado.
+7. **Cerrar:** pruebas, documentos, instalador y prueba del usuario en Windows.
+
+Propuestas dentro del plan, **por confirmar**:
+
+- **Qué estadísticas se pueden poner:** «Cifras de hoy» y las gráficas y calendarios que el usuario ya tiene en el Panel, en pequeño. Así no se configuran dos veces. Quedan fuera las tablas y la dispersión, que no se leen en tan poco sitio.
+- **Sus fechas:** cada una elige su periodo en el widget; de fábrica, los últimos 30 días. No siguen los filtros del Panel, para que no cambien al tocarlos allí.
+- **En Ajustes,** la lista de objetivos del widget se cambia por un botón «Editar el widget», que lo abre en modo edición. Sobra también el ajuste de qué ventana da la noticia.
 
 Decidido para la `v0.4.0`:
 
