@@ -130,7 +130,7 @@ impl Base {
 
 /// Lo apuntado en una sesión, sin los campos que están en la papelera.
 pub(crate) fn leer_valores(conexion: &Connection, sesion: i64) -> Resultado<Vec<Valor>> {
-    let mut consulta = conexion.prepare(
+    let mut consulta = conexion.prepare_cached(
         "SELECT sc.campo_id, sc.valor FROM sesion_campo sc
          JOIN campo c ON c.id = sc.campo_id AND c.borrado_en IS NULL
          WHERE sc.sesion_id = ?1 ORDER BY c.nombre COLLATE NOCASE, c.id",
