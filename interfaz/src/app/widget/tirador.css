@@ -1,0 +1,64 @@
+app-tirador {
+  position: absolute;
+  z-index: 2;
+  top: 48px;
+  bottom: 48px;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+app-tirador.izquierda {
+  left: 0;
+}
+
+app-tirador.derecha {
+  right: 0;
+}
+
+app-tirador::before {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 3px;
+  height: 32px;
+  margin-top: -16px;
+  border-radius: 2px;
+  background: var(--border);
+  content: '';
+  opacity: 0;
+  transition: opacity 200ms;
+}
+
+app-tirador:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+
+/* Los anchos que hay, en medio del widget */
+.anchos {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.anchos span {
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.anchos .puesto {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}

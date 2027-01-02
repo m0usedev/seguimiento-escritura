@@ -1,11 +1,5 @@
-app-vista-objetivos {
+app-panel-objetivo {
   display: block;
-}
-
-.barras {
-  display: grid;
-  gap: 12px;
-  padding-bottom: 4px;
 }
 
 /* El nombre y el estado; la barra; y los datos con sus botones. La columna de en medio es del
@@ -63,8 +57,13 @@ app-barra-objetivo {
   margin-left: 8px;
 }
 
-.empezar {
+.empezar,
+.ver-sesion {
   color: var(--primary);
+}
+
+.ver-sesion .punto {
+  fill: currentColor;
 }
 
 .empezar:disabled {
@@ -72,17 +71,4 @@ app-barra-objetivo {
   color: var(--muted-foreground);
   opacity: 0.5;
   cursor: default;
-}
-
-.vacio {
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
-
-.elegir {
-  min-height: 32px;
-  border-radius: var(--radius);
-  background: var(--heat-0);
-  color: inherit;
-  font-weight: 600;
 }

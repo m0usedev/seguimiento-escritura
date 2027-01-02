@@ -3,7 +3,7 @@
 //! Se lee y se guarda entera. Mover un panel puede cambiar a la vez su grupo, su columna y hasta
 //! las pestañas que quedan, así que es más sencillo volver a escribirla que buscar qué ha cambiado.
 
-use rusqlite::{params, Row, Transaction};
+use rusqlite::{params, Connection, Row, Transaction};
 use serde::{Deserialize, Serialize};
 
 use crate::graficas::Periodo;
@@ -120,6 +120,12 @@ impl Pizarra {
             .iter()
             .flat_map(|una| una.columnas.iter().flatten());
         grupos.flat_map(|grupo| &grupo.paneles)
+    }
+
+    /// Si tiene el panel de la sesión.
+    pub fn tiene_sesion(&self) -> bool {
+        self.paneles()
+            .any(|panel| panel.contenido == Contenido::Sesion)
     }
 
     /// Falla si no se puede guardar.
@@ -296,6 +302,14 @@ impl Base {
     }
 }
 
+/// Los objetivos que tienen panel, una vez cada uno.
+pub(crate) fn objetivos_en_la_pizarra(conexion: &Connection) -> Resultado<Vec<i64>> {
+    let mut consulta = conexion
+        .prepare("SELECT DISTINCT objetivo_id FROM widget_panel WHERE objetivo_id IS NOT NULL")?;
+    let filas = consulta.query_map([], |fila| fila.get(0))?;
+    Ok(filas.collect::<Result<_, _>>()?)
+}
+
 /// Guarda un grupo en su columna y en su puesto. Uno sin paneles no se guarda.
 fn guardar_grupo(
     transaccion: &Transaction,
@@ -436,6 +450,35 @@ mod pruebas {
             base.guardar_pizarra(1, &pizarra).unwrap();
             assert_eq!(base.pizarra(1).unwrap(), pizarra);
         }
+    }
+
+    #[test]
+    fn los_objetivos_puestos_salen_una_vez_y_sin_los_archivados() {
+        let mut base = en_memoria();
+        let [uno, dos, tres] = [0; 3].map(|_| nuevo_objetivo(&mut base));
+        let salen = |base: &Base| -> Vec<i64> {
+            let todos = base.objetivos_del_widget(0).unwrap();
+            todos.iter().map(|objetivo| objetivo.id).collect()
+        };
+        // Uno nuevo no aparece solo
+        assert!(salen(&base).is_empty());
+        let con = |objetivo| vec![vec![grupo(&[Objetivo { objetivo }])]];
+        let pizarra = Pizarra {
+            ancho: 280,
+            paginas: vec![
+                pagina("Una", con(tres)),
+                pagina("Otra", con(uno)),
+                pagina("Repetido", con(tres)),
+            ],
+        };
+        assert!(!pizarra.tiene_sesion());
+        base.guardar_pizarra(1, &pizarra).unwrap();
+        assert_eq!(salen(&base), [uno, tres]);
+        base.archivar_objetivo(uno, true).unwrap();
+        base.archivar_objetivo(dos, true).unwrap();
+        assert_eq!(salen(&base), [tres]);
+        base.archivar_objetivo(uno, false).unwrap();
+        assert_eq!(salen(&base), [uno, tres]);
     }
 
     #[test]

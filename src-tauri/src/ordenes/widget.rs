@@ -1,9 +1,9 @@
 //! Órdenes de la ventana del widget: qué enseña, la chincheta, mostrarlo, quitarlo,
 //! dónde aparece y avisar de que se usa.
 
-use datos::objetivos::VistaDelWidget;
+use datos::objetivos::VistaObjetivo;
 use datos::pizarra::{Opcion, Pizarra};
-use datos::widgets::{Cuadro, Elegible, Elemento};
+use datos::widgets::Cuadro;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
@@ -11,28 +11,10 @@ use crate::estado::{ahora, Estado};
 use crate::ordenes::objetivos::avisar;
 use crate::widget;
 
-/// Los objetivos que enseña, en su orden y con cómo van hoy, y dónde va el calendario.
+/// Los objetivos que tiene puestos, en cualquier pestaña, y cómo van hoy.
 #[tauri::command(async)]
-pub fn objetivos_del_widget(estado: State<'_, Estado>) -> Result<VistaDelWidget, String> {
-    estado.con_base(|base| base.vista_del_widget(ahora()))
-}
-
-/// El calendario y los objetivos en marcha, con cuáles enseña.
-#[tauri::command(async)]
-pub fn elementos_para_elegir(estado: State<'_, Estado>) -> Result<Vec<Elegible>, String> {
-    estado.con_base(|base| base.elementos_para_elegir())
-}
-
-/// Elige qué enseña y en qué orden.
-#[tauri::command(async)]
-pub fn elegir_elementos_del_widget(
-    aplicacion: AppHandle,
-    estado: State<'_, Estado>,
-    elementos: Vec<Elemento>,
-) -> Result<(), String> {
-    estado.con_base(|base| base.elegir_elementos_del_widget(&elementos))?;
-    avisar(&aplicacion);
-    Ok(())
+pub fn objetivos_del_widget(estado: State<'_, Estado>) -> Result<Vec<VistaObjetivo>, String> {
+    estado.con_base(|base| base.objetivos_del_widget(ahora()))
 }
 
 /// Las pestañas del widget, con todo lo que tienen puesto.
@@ -88,6 +70,18 @@ pub fn consultar_widget(aplicacion: AppHandle) -> bool {
 #[tauri::command(async)]
 pub fn mostrar_widget(aplicacion: AppHandle) {
     widget::traer(&aplicacion);
+}
+
+/// Trae el widget para cambiar lo que enseña. Lo piden los ajustes.
+#[tauri::command(async)]
+pub fn editar_widget(aplicacion: AppHandle) {
+    widget::traer_para_editar(&aplicacion);
+}
+
+/// Si se ha pedido editarlo y la página aún no lo ha recogido.
+#[tauri::command(async)]
+pub fn recoger_edicion_del_widget() -> bool {
+    widget::recoger_edicion()
 }
 
 /// Quita el widget. La aplicación y la sesión siguen en marcha.

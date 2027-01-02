@@ -101,13 +101,32 @@ mod pruebas {
     use super::*;
     use crate::base::pruebas::en_memoria;
     use crate::objetivos::pruebas::ficha;
-    use crate::widgets::Elemento;
+    use crate::pizarra::{Contenido, Grupo, Pagina, Panel, Pizarra};
     use nucleo::Periodo;
 
     fn elegido(dato: &str, formato: &str) -> DatoElegido {
         DatoElegido {
             dato: dato.into(),
             formato: formato.into(),
+        }
+    }
+
+    /// Una pizarra con un solo panel o en blanco.
+    fn pizarra_con(objetivo: Option<i64>) -> Pizarra {
+        let grupo = |objetivo| Grupo {
+            nombre: None,
+            en_fila: false,
+            paneles: vec![Panel {
+                contenido: Contenido::Objetivo { objetivo },
+                oculto: false,
+            }],
+        };
+        Pizarra {
+            ancho: 280,
+            paginas: vec![Pagina {
+                nombre: "Una".into(),
+                columnas: vec![objetivo.map(grupo).into_iter().collect()],
+            }],
         }
     }
 
@@ -128,13 +147,11 @@ mod pruebas {
 
         // No se pierden al cambiar el objetivo ni al quitarlo del widget y volver a ponerlo.
         base.guardar_objetivo(Some(uno), &diario, 0).unwrap();
-        for elementos in [vec![Elemento::Objetivo(uno)], vec![]] {
-            base.elegir_elementos_del_widget(&elementos).unwrap();
+        for puesto in [Some(uno), None, Some(uno)] {
+            base.guardar_pizarra(1, &pizarra_con(puesto)).unwrap();
         }
-        base.elegir_elementos_del_widget(&[Elemento::Objetivo(uno)])
-            .unwrap();
-        let vista = base.vista_del_widget(0).unwrap();
-        assert_eq!(vista.objetivos[0].datos_widget, suyos);
+        let puestos = base.objetivos_del_widget(0).unwrap();
+        assert_eq!(puestos[0].datos_widget, suyos);
 
         // Se pueden quitar todos.
         base.elegir_datos_del_widget(uno, &[]).unwrap();

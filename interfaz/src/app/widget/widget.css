@@ -7,12 +7,12 @@ main.cumplida::before {
   box-shadow: inset 0 0 0 3px var(--prize);
 }
 
-/* El primero de los botones cuando no hay proyecto delante: todos van a la derecha */
-.editar-objetivos {
+/* El primero de los botones: todos van a la derecha */
+.editar-pizarra {
   margin-left: auto;
 }
 
-.editar-objetivos[aria-pressed='true'],
+.editar-pizarra[aria-pressed='true'],
 .candado[aria-pressed='true'] {
   color: var(--primary);
 }
@@ -33,71 +33,11 @@ main.cumplida::before {
   width: calc(100vw - 32px);
 }
 
-/* Sin sesión es un desplegable; con ella, un botón que abre la aplicación */
-.proyecto {
-  flex: 1;
-  min-width: 0;
-  min-height: 32px;
-  margin: -6px 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-select.proyecto {
-  flex: 0 1 auto;
-  margin-right: auto;
-  border-radius: var(--radius);
-}
-
-button.proyecto {
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.elegido::before,
-.proyecto option::before {
-  content: '';
-  display: inline-block;
-  flex: none;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border-radius: 4px;
-  background: var(--color, var(--muted-foreground));
-  vertical-align: -1px;
-}
-
-.proyecto option::before {
-  margin-right: 0;
-}
-
-.proyecto:hover .elegido,
-.proyecto.elegido:hover {
-  text-decoration: underline;
-}
-
-/* Las opciones no pueden salirse de la ventana: ocupan lo que hay bajo la cabecera */
-.plantilla::picker(select),
-.proyecto::picker(select) {
-  position-area: none;
-  inset: 44px 16px auto;
-  width: auto;
-  max-height: calc(100vh - 56px);
-  scrollbar-width: none;
-  margin: 0;
-}
-
 /* Las pestañas. El fondo de la elegida lo mueve `indicador.ts` */
 nav {
   position: relative;
-  display: grid;
+  display: flex;
   flex: none;
-  grid-template-columns: 1fr 1fr;
   gap: 4px;
 }
 
@@ -111,6 +51,7 @@ nav .luz {
 nav button {
   position: relative;
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -130,17 +71,86 @@ nav button[aria-current] {
   color: var(--foreground);
 }
 
-nav svg {
+nav .mas {
   flex: none;
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
+  width: 32px;
+  font-size: 16px;
 }
 
-nav .contando {
-  color: var(--primary);
+nav .senalado {
+  box-shadow: inset 0 0 0 2px var(--primary);
 }
 
-.lleva {
-  font-variant-numeric: tabular-nums;
+.suyo-pestana {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dice en qué pestaña está la sesión, y si cuenta */
+.punto-sesion {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.punto-sesion.contando {
+  background: var(--primary);
+}
+
+/* El nombre de la pestaña abierta, al editar */
+.nombre-pestana {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.nombre-pestana input {
+  flex: 1;
+  min-width: 0;
+}
+
+.nombre-pestana button {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  background: var(--heat-0);
+  color: inherit;
+  font-size: 12px;
+}
+
+/* Lo que se ve al arrastrar: en qué hueco entra y qué va a pasar */
+.raya {
+  position: fixed;
+  z-index: 3;
+  border-radius: 2px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.etiqueta {
+  position: fixed;
+  z-index: 4;
+  overflow: hidden;
+  max-width: calc(50vw - 16px);
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--card);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  transform: translate(12px, 12px);
+  pointer-events: none;
+}
+
+.etiqueta.hacia-izquierda {
+  transform: translate(calc(-100% - 12px), 12px);
+}
+
+.etiqueta strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

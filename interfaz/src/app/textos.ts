@@ -134,11 +134,9 @@ export const TEXTOS = {
     soltar: 'Devolver al escritorio',
     bloquear: 'Bloquear para no moverlo',
     desbloquear: 'Desbloquear para poder moverlo',
-    vistas: 'Qué enseña el widget',
-    sesion: 'Sesión',
+    vistas: 'Pestañas del widget',
   },
   widgetObjetivos: {
-    titulo: 'Objetivos',
     abrir: 'Abrir «{nombre}» en la aplicación',
     abrirDia: 'Abrir el {dia} en la aplicación',
     /** Cortos, para que quepan dos en cada línea. */
@@ -150,18 +148,69 @@ export const TEXTOS = {
     },
     empezar: 'Empezar «{nombre}» con lo que queda para hoy',
     haySesion: 'Hay una sesión sin finalizar',
-    vacio: 'Aquí se ven los objetivos que elijas.',
-    elegir: 'Elegir objetivos',
-    terminar: 'Terminar',
+    verSesion: 'Ver la sesión',
   },
-  elegirObjetivos: {
-    lista: 'Lo que se puede enseñar',
-    calendario: 'Calendario',
+  pizarra: {
+    editar: 'Editar el widget',
+    terminar: 'Terminar',
+    vacia: 'Pizarra en blanco. Pulsa el lápiz para poner algo.',
+    vaciaAlEditar: 'Pizarra en blanco. Arrastra aquí algo o elígelo abajo.',
+    /** Lo que tiene siempre el mismo nombre. El resto se llama como en la aplicación. */
+    paneles: {
+      sesion: 'Sesión',
+      calendario: 'Calendario de objetivos',
+      cifras_hoy: 'Cifras de hoy',
+    },
+    /** El nombre de un grupo que no tiene uno propio. */
+    grupos: { objetivos: 'Objetivos', estadisticas: 'Estadísticas', mezcla: 'Grupo' },
+    pestanaNueva: 'Pestaña {numero}',
+    anadirPestana: 'Pestaña nueva',
+    nombrePestana: 'Nombre de la pestaña',
+    borrarPestana: 'Borrar',
+    ayudaBorrarPestana: 'Borrar esta pestaña con sus paneles. Lo que enseñan no se borra',
+    nombreGrupo: 'Nombre del grupo',
+    mover: 'Mover «{nombre}»',
+    ayudaMover:
+      'Arrástralo, o usa las flechas del teclado. Con Mayúsculas y una flecha se junta con lo de ese lado',
+    menu: 'Más opciones de «{nombre}»',
+    aPestana: 'Llevar a «{nombre}»',
+    aPestanaNueva: 'Llevar a una pestaña nueva',
+    sacar: 'Sacar del grupo',
+    enFila: 'Poner en fila',
+    apilar: 'Poner uno debajo de otro',
+    separar: 'Separar el grupo',
+    datos: 'Elegir qué datos de «{nombre}» se ven',
+    quitar: 'Quitar «{nombre}» del widget',
+    lados: {
+      izquierda: 'a la izquierda',
+      derecha: 'a la derecha',
+      arriba: 'encima',
+      abajo: 'debajo',
+    },
+    juntado: 'junto al grupo de al lado',
+    /** Lo que pasará al soltar lo que se arrastra. */
+    soltar: {
+      quieto: 'Se queda donde está',
+      pestana: 'A «{nombre}»',
+      nueva: 'A una pestaña nueva',
+      juntar: 'Juntar con «{nombre}»',
+      orden: 'Cambiar de orden',
+      alLado: 'Aparte, {lado}',
+    },
+    ancho: 'Ancho del widget',
+    ayudaAncho: 'Arrastra para cambiar el ancho, o usa las flechas del teclado',
+    bandeja: {
+      titulo: 'Poner en esta pestaña',
+      traerSesion: 'Traer la sesión aquí',
+      objetivos: 'Objetivos',
+      sinObjetivos: 'No tienes ningún objetivo en marcha. Créalo en la aplicación, en Objetivos.',
+    },
+  },
+  /** Las listas que se ordenan arrastrando. */
+  listaOrdenable: {
     mover: 'Mover «{nombre}»',
     ayudaMover: 'Arrástralo, o usa las flechas del teclado',
     movido: '{nombre}: puesto {puesto} de {total}',
-    sinNinguno: 'No tienes ningún objetivo en marcha. Créalo en la aplicación, en Objetivos.',
-    editar: 'Elegir qué datos de «{nombre}» se ven',
   },
   datosDelWidget: {
     titulo: 'En el widget',
@@ -1173,9 +1222,10 @@ export const TEXTOS = {
   },
   ajustesWidget: {
     titulo: 'Widget',
-    objetivos: 'Qué objetivos enseña y en qué orden',
-    ayudaObjetivos:
-      'También se eligen en el propio widget. Con el lápiz de cada uno decides qué datos suyos se ven.',
+    contenido: 'Lo que enseña',
+    ayudaContenido:
+      'Se elige en el propio widget: qué paneles tiene, en qué pestañas y cómo se agrupan. Es lo mismo que pulsar su lápiz.',
+    editar: 'Editar el widget',
     bloquear: 'Bloquear el widget',
     ayudaBloquear:
       'No se puede arrastrar. Sus botones funcionan igual, y también se cambia con su candado.',

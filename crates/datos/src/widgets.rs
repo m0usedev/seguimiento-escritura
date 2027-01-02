@@ -1,48 +1,12 @@
-//! El widget: qué objetivos enseña, si enseña el calendario, si tiene puesta la chincheta y dónde aparece.
+//! El widget: si tiene puesta la chincheta y dónde aparece. Lo que enseña está en `pizarra.rs`.
 //!
 //! La tabla `widget` tiene una sola fila, que crea la migración 009 con el número 1.
 
 use nucleo::Lado;
-use rusqlite::{params, Connection};
+use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 use crate::{Base, ErrorDatos, Resultado};
-
-/// Una de las piezas que puede enseñar la vista de los objetivos.
-///
-/// A la interfaz le llega, y de ella viene, como un número: el del objetivo, o vacío si es el
-/// calendario. De la conversión se encargan los dos `From` de abajo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "Option<i64>", into = "Option<i64>")]
-pub enum Elemento {
-    Calendario,
-    Objetivo(i64),
-}
-
-impl From<Option<i64>> for Elemento {
-    fn from(numero: Option<i64>) -> Self {
-        numero.map_or(Self::Calendario, Self::Objetivo)
-    }
-}
-
-impl From<Elemento> for Option<i64> {
-    fn from(elemento: Elemento) -> Self {
-        match elemento {
-            Elemento::Calendario => None,
-            Elemento::Objetivo(id) => Some(id),
-        }
-    }
-}
-
-/// Un elemento de los que puede enseñar el widget.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Elegible {
-    pub id: Elemento,
-    /// Vacío en el calendario: su nombre lo pone la interfaz.
-    pub nombre: Option<String>,
-    /// Si el widget lo enseña.
-    pub elegido: bool,
-}
 
 /// En qué parte del monitor aparece.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,65 +84,6 @@ pub struct LugarWidget {
 }
 
 impl Base {
-    /// El calendario y los objetivos en marcha: primero lo que enseña el widget, en su orden, y
-    /// después lo demás, con el calendario al final.
-    pub fn elementos_para_elegir(&self) -> Resultado<Vec<Elegible>> {
-        let mut consulta = self.conexion.prepare(
-            "SELECT id, nombre, orden IS NOT NULL FROM (
-               SELECT o.id, o.nombre, w.orden
-               FROM objetivo o
-               LEFT JOIN widget_objetivo w ON w.objetivo_id = o.id
-               LEFT JOIN proyecto p ON p.id = o.proyecto_id
-               WHERE o.archivado = 0 AND o.borrado_en IS NULL AND p.borrado_en IS NULL
-               UNION ALL
-               SELECT NULL, NULL, orden_calendario FROM widget
-             )
-             ORDER BY orden IS NULL, orden, id IS NULL, id",
-        )?;
-        let filas = consulta.query_map([], |fila| {
-            Ok(Elegible {
-                id: Elemento::from(fila.get::<_, Option<i64>>(0)?),
-                nombre: fila.get(1)?,
-                elegido: fila.get(2)?,
-            })
-        })?;
-        Ok(filas.collect::<Result<_, _>>()?)
-    }
-
-    /// Elige qué enseña el widget y en qué orden.
-    ///
-    /// Los objetivos que están archivados o en la papelera no se pueden elegir, así que siguen como
-    /// estaban: si se recuperan, vuelven a salir.
-    pub fn elegir_elementos_del_widget(&mut self, elementos: &[Elemento]) -> Resultado<()> {
-        let para_elegir = self.elementos_para_elegir()?;
-        let transaccion = self.conexion.transaction()?;
-        // Primero se quita todo lo que se puede elegir
-        for uno in para_elegir {
-            match uno.id {
-                Elemento::Calendario => {
-                    transaccion.execute("UPDATE widget SET orden_calendario = NULL", [])?
-                }
-                Elemento::Objetivo(id) => transaccion
-                    .execute("DELETE FROM widget_objetivo WHERE objetivo_id = ?1", [id])?,
-            };
-        }
-        // Y después se pone lo elegido, numerado desde el 1
-        for (orden, elemento) in (1_i64..).zip(elementos) {
-            match elemento {
-                Elemento::Calendario => {
-                    transaccion.execute("UPDATE widget SET orden_calendario = ?1", [orden])?
-                }
-                Elemento::Objetivo(id) => transaccion.execute(
-                    "INSERT INTO widget_objetivo (widget_id, objetivo_id, orden) VALUES (1, ?1, ?2)
-                     ON CONFLICT (widget_id, objetivo_id) DO UPDATE SET orden = excluded.orden",
-                    [*id, orden],
-                )?,
-            };
-        }
-        transaccion.commit()?;
-        Ok(())
-    }
-
     /// Si el widget tiene puesta la chincheta.
     pub fn widget_fijado(&self) -> Resultado<bool> {
         Ok(self
@@ -240,20 +145,6 @@ impl Base {
     }
 }
 
-/// Lo que enseña el widget, en su orden. Salen también los objetivos archivados y los borrados.
-pub(crate) fn elementos_elegidos(conexion: &Connection) -> Resultado<Vec<Elemento>> {
-    let mut consulta = conexion.prepare(
-        "SELECT objetivo_id AS id, orden FROM widget_objetivo
-         UNION ALL
-         SELECT NULL, orden_calendario FROM widget WHERE orden_calendario IS NOT NULL
-         ORDER BY orden, id",
-    )?;
-    let filas = consulta.query_map([], |fila| {
-        Ok(Elemento::from(fila.get::<_, Option<i64>>(0)?))
-    })?;
-    Ok(filas.collect::<Result<_, _>>()?)
-}
-
 /// Comprueba que había un widget que cambiar.
 fn exigir_uno(cambiados: usize) -> Resultado<()> {
     if cambiados == 0 {
@@ -266,9 +157,6 @@ fn exigir_uno(cambiados: usize) -> Resultado<()> {
 mod pruebas {
     use super::*;
     use crate::base::pruebas::en_memoria;
-    use crate::objetivos::pruebas::ficha;
-    use nucleo::Periodo;
-    use Elemento::{Calendario, Objetivo};
 
     #[test]
     fn de_fabrica_aparece_arriba_a_la_izquierda_del_principal() {
@@ -302,102 +190,5 @@ mod pruebas {
         assert!(!base.widget_fijado().unwrap());
         base.fijar_widget(true).unwrap();
         assert!(base.widget_fijado().unwrap());
-    }
-
-    #[test]
-    fn ensena_los_objetivos_elegidos_en_su_orden() {
-        let mut base = en_memoria();
-        let diario = ficha(Periodo::Diario, 500.0);
-        let [uno, dos, tres] = [0; 3].map(|_| base.guardar_objetivo(None, &diario, 0).unwrap());
-        let salen = |base: &Base| -> Vec<i64> {
-            let vista = base.vista_del_widget(0).unwrap();
-            vista.objetivos.iter().map(|vista| vista.id).collect()
-        };
-        // Aquí solo se miran los objetivos: el calendario tiene su prueba.
-        let para_elegir = |base: &Base| -> Vec<(i64, bool)> {
-            let todos = base.elementos_para_elegir().unwrap();
-            todos
-                .iter()
-                .filter_map(|una| Option::from(una.id).map(|id: i64| (id, una.elegido)))
-                .collect()
-        };
-        let elegir = |base: &mut Base, objetivos: &[i64]| {
-            let elementos: Vec<_> = objetivos.iter().map(|id| Objetivo(*id)).collect();
-            base.elegir_elementos_del_widget(&elementos).unwrap();
-        };
-        // Uno nuevo no aparece solo.
-        assert!(salen(&base).is_empty());
-
-        elegir(&mut base, &[tres, uno]);
-        assert_eq!(salen(&base), [tres, uno]);
-        assert_eq!(
-            para_elegir(&base),
-            [(tres, true), (uno, true), (dos, false)]
-        );
-        elegir(&mut base, &[uno, dos, tres]);
-        assert_eq!(salen(&base), [uno, dos, tres]);
-
-        // Archivado no sale ni se puede elegir. Aunque entre medias se cambien los demás,
-        // vuelve al sacarlo del archivo.
-        base.archivar_objetivo(dos, true).unwrap();
-        assert_eq!(para_elegir(&base), [(uno, true), (tres, true)]);
-        elegir(&mut base, &[tres]);
-        assert_eq!(salen(&base), [tres]);
-        base.archivar_objetivo(dos, false).unwrap();
-        assert_eq!(salen(&base), [tres, dos]);
-    }
-
-    #[test]
-    fn el_calendario_se_pone_se_ordena_y_se_quita_como_un_objetivo() {
-        let mut base = en_memoria();
-        let diario = ficha(Periodo::Diario, 500.0);
-        let [uno, dos] = [0; 2].map(|_| base.guardar_objetivo(None, &diario, 0).unwrap());
-        let puesto = |base: &Base| base.vista_del_widget(0).unwrap().calendario;
-        let para_elegir = |base: &Base| -> Vec<(Elemento, bool)> {
-            let todos = base.elementos_para_elegir().unwrap();
-            todos.iter().map(|una| (una.id, una.elegido)).collect()
-        };
-        // De fábrica no sale, pero se puede elegir.
-        assert_eq!(puesto(&base), None);
-        assert_eq!(
-            para_elegir(&base),
-            [
-                (Objetivo(uno), false),
-                (Objetivo(dos), false),
-                (Calendario, false)
-            ]
-        );
-
-        base.elegir_elementos_del_widget(&[Objetivo(dos), Calendario, Objetivo(uno)])
-            .unwrap();
-        assert_eq!(puesto(&base), Some(1));
-        assert_eq!(
-            para_elegir(&base),
-            [
-                (Objetivo(dos), true),
-                (Calendario, true),
-                (Objetivo(uno), true)
-            ]
-        );
-        // Su puesto se cuenta entre las barras que se ven: la de uno archivado no está.
-        base.archivar_objetivo(dos, true).unwrap();
-        assert_eq!(puesto(&base), Some(0));
-        base.archivar_objetivo(dos, false).unwrap();
-        assert_eq!(puesto(&base), Some(1));
-
-        // Puede estar solo.
-        base.elegir_elementos_del_widget(&[Calendario]).unwrap();
-        let vista = base.vista_del_widget(0).unwrap();
-        assert_eq!((vista.objetivos.len(), vista.calendario), (0, Some(0)));
-        base.elegir_elementos_del_widget(&[Objetivo(uno)]).unwrap();
-        assert_eq!(puesto(&base), None);
-    }
-
-    #[test]
-    fn la_interfaz_ve_el_calendario_como_un_numero_vacio() {
-        for (elemento, numero) in [(Objetivo(4), Some(4)), (Calendario, None)] {
-            assert_eq!(Option::<i64>::from(elemento), numero);
-            assert_eq!(Elemento::from(numero), elemento);
-        }
     }
 }

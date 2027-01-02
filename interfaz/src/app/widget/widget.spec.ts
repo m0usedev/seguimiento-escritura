@@ -3,9 +3,35 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, Recompensa, SIN_SESION, VistaSesion } from '../nucleo.service';
 import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
+import { numerar } from '../pizarra/pizarra';
+import { PizarraService } from '../pizarra/pizarra.service';
+import { Opcion, Pizarra } from '../pizarra/tipos';
 import { EN_SILENCIO, PreferenciasService } from '../preferencias.service';
 import { SonidoService } from '../sonido.service';
 import { Widget } from './widget';
+
+/** Las dos pestañas de fábrica, con un objetivo. */
+const DE_FABRICA = {
+  ancho: 280,
+  paginas: [
+    {
+      nombre: 'Objetivos',
+      columnas: [
+        [
+          {
+            nombre: null,
+            en_fila: false,
+            paneles: [{ tipo: 'objetivo', objetivo: 4, oculto: false }],
+          },
+        ],
+      ],
+    },
+    {
+      nombre: 'Sesión',
+      columnas: [[{ nombre: null, en_fila: false, paneles: [{ tipo: 'sesion', oculto: false }] }]],
+    },
+  ],
+} as unknown as Pizarra;
 
 describe('Widget', () => {
   const sesion = signal<VistaSesion>(SIN_SESION);
@@ -34,11 +60,19 @@ describe('Widget', () => {
   };
   const objetivos = {
     objetivos: signal<Objetivo[]>([]),
-    calendario: signal<number | null>(null),
     leer: vi.fn<() => Promise<void>>(),
-    paraElegir: vi.fn(),
     alCambiar: vi.fn(),
     alGuardar: vi.fn(),
+  };
+  const pizarra = signal<Pizarra | null>(null);
+  const servicio = {
+    actual: pizarra,
+    opciones: signal<Opcion[]>([]),
+    leer: vi.fn<() => Promise<void>>(),
+    leerOpciones: vi.fn(),
+    guardar: vi.fn<(nueva: Pizarra) => Promise<void>>(),
+    recogerEdicion: vi.fn<() => Promise<boolean>>(),
+    alPedirEdicion: vi.fn<(recoger: () => void) => Promise<void>>(),
   };
   let alMedir: () => void;
   const sonido = { tocar: vi.fn() };
@@ -84,7 +118,20 @@ describe('Widget', () => {
     nucleo.conectar.mockResolvedValue(undefined);
     nucleo.medirWidget.mockResolvedValue(undefined);
     objetivos.leer.mockResolvedValue(undefined);
-    objetivos.paraElegir.mockResolvedValue([]);
+    pizarra.set(numerar(DE_FABRICA, null));
+    servicio.opciones.set([
+      { tipo: 'sesion', nombre: null },
+      { tipo: 'objetivo', objetivo: 4, nombre: 'Novela' },
+      { tipo: 'calendario', nombre: null },
+    ]);
+    servicio.leer.mockResolvedValue(undefined);
+    servicio.leerOpciones.mockResolvedValue(undefined);
+    servicio.guardar.mockImplementation((nueva) => {
+      pizarra.set(nueva);
+      return Promise.resolve();
+    });
+    servicio.recogerEdicion.mockResolvedValue(false);
+    servicio.alPedirEdicion.mockResolvedValue(undefined);
     objetivos.alCambiar.mockResolvedValue(vi.fn());
     objetivos.alGuardar.mockResolvedValue(vi.fn());
     sesion.set(SIN_SESION);
@@ -93,6 +140,7 @@ describe('Widget', () => {
       providers: [
         { provide: NucleoService, useValue: nucleo },
         { provide: ObjetivosDelWidget, useValue: objetivos },
+        { provide: PizarraService, useValue: servicio },
         { provide: SonidoService, useValue: sonido },
         { provide: PreferenciasService, useValue: preferencias },
       ],
@@ -124,29 +172,163 @@ describe('Widget', () => {
     expect(elegida()).toBe('Objetivos');
   });
 
-  it('la pestaña de la sesión dice cuánto se lleva, salvo ofuscada', async () => {
-    const abierta = { ...SIN_SESION, trabajado_s: 2560, meta_minutos: 30 };
-    sesion.set({ ...abierta, situacion: 'en_pausa' });
+  it('si se cambia de pestaña durante la sesión, al acabar se queda en ella', async () => {
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
     await pantalla.whenStable();
-    expect(texto('.lleva')).toBe('42:40');
-    expect(pestana('Sesión').textContent).toContain('En pausa');
-    sesion.set({ ...abierta, situacion: 'en_pausa', ofuscada: true });
-    await pantalla.whenStable();
-    expect(elemento().querySelector('.lleva')).toBeNull();
-  });
-
-  it('el lápiz deja elegir los objetivos, y se acaba al cambiar de vista', async () => {
-    const lapiz = () => elemento().querySelector<HTMLElement>('.editar-objetivos')!;
-    lapiz().click();
-    await pantalla.whenStable();
-    expect(elemento().querySelector('app-elegir-objetivos')).not.toBeNull();
-    await verSesion();
     pestana('Objetivos').click();
     await pantalla.whenStable();
-    expect(lapiz().getAttribute('aria-pressed')).toBe('false');
-    // Sin ninguno, lo ofrece también en medio.
-    await pulsar('Elegir objetivos');
+    pestana('Sesión').click();
+    await pantalla.whenStable();
+    sesion.set(SIN_SESION);
+    await pantalla.whenStable();
+    expect(elegida()).toBe('Sesión');
+  });
+
+  it('la pestaña de la sesión dice cómo está', async () => {
+    expect(elemento().querySelector('.punto-sesion')).toBeNull();
+    sesion.set({ ...SIN_SESION, situacion: 'en_pausa' });
+    await pantalla.whenStable();
+    expect(pestana('Sesión').textContent).toContain('En pausa');
+    expect(pestana('Sesión').querySelector('.punto-sesion.contando')).toBeNull();
+    sesion.set({ ...SIN_SESION, situacion: 'activa', contando: true });
+    await pantalla.whenStable();
+    expect(pestana('Sesión').querySelector('.punto-sesion.contando')).not.toBeNull();
+  });
+
+  const lapiz = () => elemento().querySelector<HTMLElement>('.editar-pizarra')!;
+  const editar = async () => {
+    lapiz().click();
+    await pantalla.whenStable();
+  };
+  /** Lo que hay en cada pestaña, con los grupos entre corchetes. */
+  const puesto = () =>
+    pizarra()!.paginas.map(({ nombre, columnas }) => [
+      nombre,
+      columnas.map((columna) =>
+        columna.map(({ paneles }) => paneles.map(({ tipo }) => tipo).join('+')),
+      ),
+    ]);
+
+  it('con una sola pestaña no hay barra, salvo al editar', async () => {
+    pizarra.set({ ...pizarra()!, paginas: pizarra()!.paginas.slice(1) });
+    await pantalla.whenStable();
+    expect(elemento().querySelector('nav')).toBeNull();
+    expect(elemento().querySelector('app-vista-sesion')).not.toBeNull();
+    await editar();
+    expect(elemento().querySelectorAll('nav button')).toHaveLength(2);
+    expect(boton('Borrar')).toBeUndefined();
+  });
+
+  it('en blanco dice cómo empezar', async () => {
+    pizarra.set(numerar({ ancho: 280, paginas: [{ id: 0, nombre: 'Mía', columnas: [] }] }, null));
+    await pantalla.whenStable();
+    expect(texto('.vacia')).toBe('Pizarra en blanco. Pulsa el lápiz para poner algo.');
+  });
+
+  it('al editar se pone lo de la bandeja, y la sesión se trae en vez de repetirse', async () => {
+    await editar();
     expect(lapiz().getAttribute('aria-pressed')).toBe('true');
+    expect(servicio.leerOpciones).toHaveBeenCalledOnce();
+    await pulsar('+ Calendario de objetivos');
+    expect(puesto()).toEqual([
+      ['Objetivos', [['objetivo', 'calendario']]],
+      ['Sesión', [['sesion']]],
+    ]);
+    // Su pestaña se queda vacía y desaparece.
+    await pulsar('Traer la sesión aquí');
+    expect(puesto()).toEqual([['Objetivos', [['objetivo', 'calendario', 'sesion']]]]);
+    elemento().querySelector<HTMLElement>('[aria-label="Quitar «Novela» del widget"]')!.click();
+    await pantalla.whenStable();
+    expect(puesto()).toEqual([['Objetivos', [['calendario', 'sesion']]]]);
+  });
+
+  it('las pestañas se añaden, se nombran, se ordenan y se borran', async () => {
+    await editar();
+    elemento().querySelector<HTMLElement>('nav .mas')!.click();
+    await pantalla.whenStable();
+    expect(elegida()).toBe('Pestaña 3');
+    const nombre = () => elemento().querySelector<HTMLInputElement>('[name=nombre_pestana]')!;
+    for (const escrito of [' Cifras ', '  ']) {
+      nombre().value = escrito;
+      nombre().dispatchEvent(new Event('change', { bubbles: true }));
+      await pantalla.whenStable();
+      // En blanco conserva el que tenía.
+      expect(elegida()).toBe('Cifras');
+    }
+    pestana('Cifras').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    await pantalla.whenStable();
+    expect(puesto().map(([suyo]) => suyo)).toEqual(['Objetivos', 'Cifras', 'Sesión']);
+    await pulsar('Borrar');
+    expect(puesto().map(([suyo]) => suyo)).toEqual(['Objetivos', 'Sesión']);
+    expect(elegida()).toBe('Objetivos');
+  });
+
+  it('las flechas mueven un panel, el foco va con él y se lee a dónde ha ido', async () => {
+    await editar();
+    await pulsar('+ Calendario de objetivos');
+    const asa = () =>
+      elemento().querySelector<HTMLElement>('[aria-label="Mover «Calendario de objetivos»"]')!;
+    asa().focus();
+    asa().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await pantalla.whenStable();
+    expect(puesto()[0]).toEqual(['Objetivos', [['objetivo'], ['calendario']]]);
+    expect(pizarra()!.ancho).toBe(440);
+    expect(document.activeElement).toBe(asa());
+    expect(texto('[role=status]')).toBe('Calendario de objetivos: a la derecha');
+    const juntar = { key: 'ArrowLeft', shiftKey: true };
+    asa().dispatchEvent(new KeyboardEvent('keydown', juntar));
+    await pantalla.whenStable();
+    expect(puesto()[0]).toEqual(['Objetivos', [['objetivo+calendario']]]);
+    expect(pizarra()!.ancho).toBe(280);
+  });
+
+  it('el menú lleva a otra pestaña y la abre, y separa un grupo', async () => {
+    await editar();
+    const elegir = async (nombre: string, opcion: string) => {
+      const menu = elemento().querySelector<HTMLSelectElement>(
+        `select[aria-label="Más opciones de «${nombre}»"]`,
+      )!;
+      menu.value = [...menu.options].find((una) => una.textContent!.trim() === opcion)!.value;
+      menu.dispatchEvent(new Event('change', { bubbles: true }));
+      await pantalla.whenStable();
+      expect(menu.value).toBe('');
+    };
+    await elegir('Novela', 'Llevar a «Sesión»');
+    expect(puesto()).toEqual([['Sesión', [['sesion', 'objetivo']]]]);
+    const asa = elemento().querySelector<HTMLElement>('[aria-label="Mover «Novela»"]')!;
+    asa.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true }));
+    await pantalla.whenStable();
+    await elegir('Grupo', 'Poner en fila');
+    expect(pizarra()!.ancho).toBe(440);
+    await elegir('Grupo', 'Separar el grupo');
+    expect(puesto()).toEqual([['Sesión', [['sesion', 'objetivo']]]]);
+    await elegir('Novela', 'Llevar a una pestaña nueva');
+    expect(puesto().map(([suyo]) => suyo)).toEqual(['Sesión', 'Novela']);
+    expect(elegida()).toBe('Novela');
+  });
+
+  it('el borde cambia el ancho a saltos', async () => {
+    const borde = elemento().querySelector('app-tirador.derecha')!;
+    for (const [key, ancho] of [
+      ['ArrowLeft', 280],
+      ['ArrowRight', 440],
+      ['ArrowRight', 600],
+      ['ArrowLeft', 440],
+    ] as const) {
+      borde.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await pantalla.whenStable();
+      expect(pizarra()!.ancho).toBe(ancho);
+    }
+  });
+
+  it('se abre editando si lo piden los ajustes, y empezar una sesión lo acaba', async () => {
+    servicio.recogerEdicion.mockResolvedValue(true);
+    servicio.alPedirEdicion.mock.calls[0][0]();
+    await esperar();
+    expect(lapiz().getAttribute('aria-pressed')).toBe('true');
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
+    await pantalla.whenStable();
+    expect(lapiz().getAttribute('aria-pressed')).toBe('false');
   });
 
   it('el candado está siempre, y bloquea y desbloquea', async () => {
@@ -387,7 +569,7 @@ describe('Widget', () => {
     expect(fuera()).toBe(false);
   });
 
-  it('silencia todo de una vez, desde la cabecera de las dos vistas', async () => {
+  it('silencia todo de una vez, desde la cabecera de todas las pestañas', async () => {
     const enCabecera = () =>
       elemento().querySelectorAll('header [aria-label="Silenciar la aplicación y el widget"]')
         .length;

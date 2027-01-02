@@ -1,0 +1,60 @@
+<section class="objetivo">
+  <h2 class="nombre" [title]="objetivo().nombre">{{ objetivo().nombre }}</h2>
+  @if (objetivo().situacion.estado !== 'sin_plazo') {
+    <p class="como-va" [style.color]="colores[objetivo().situacion.estado]">
+      {{ estados[objetivo().situacion.estado] }}
+    </p>
+  }
+  <app-barra-objetivo
+    [nombre]="objetivo().nombre"
+    [situacion]="objetivo().situacion"
+    [unidad]="unidad()"
+    [color]="color()"
+  />
+  <div class="datos">
+    @for (uno of datos(); track uno.dato) {
+      <p [class.hoy]="uno.dato === 'hoy'">{{ uno.texto }}</p>
+    }
+  </div>
+  <div class="botones">
+    <button
+      type="button"
+      class="icono"
+      data-sonido="abrir"
+      [attr.aria-label]="conNombre(textos.abrir)"
+      [title]="conNombre(textos.abrir)"
+      (click)="abrir()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" />
+      </svg>
+    </button>
+    @if (enSuSesion()) {
+      <button
+        type="button"
+        class="icono ver-sesion"
+        data-sonido="abrir"
+        [attr.aria-label]="textos.verSesion"
+        [title]="textos.verSesion"
+        (click)="verSesion.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <circle class="punto" cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="icono empezar"
+        data-sonido="empezar"
+        [attr.aria-label]="conNombre(textos.empezar)"
+        [title]="conSesion() ? textos.haySesion : conNombre(textos.empezar)"
+        [disabled]="conSesion() || peticion.ocupado()"
+        (click)="empezar()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+      </button>
+    }
+  </div>
+</section>

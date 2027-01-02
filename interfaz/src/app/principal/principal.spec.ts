@@ -14,7 +14,7 @@ import {
   Plantilla,
   Proyecto,
 } from './datos.service';
-import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
+import { PizarraService } from '../pizarra/pizarra.service';
 import { Objetivo } from '../objetivos/tipos';
 import { opcionesNormales } from './formularios';
 import { PanelService } from './panel/panel.service';
@@ -150,7 +150,7 @@ describe('Principal', () => {
     ofuscar: vi.fn(),
     mostrarLogros: vi.fn(),
   };
-  const delWidget = { paraElegir: vi.fn(), elegir: vi.fn(), alCambiar: vi.fn() };
+  const pizarra = { editarWidget: vi.fn() };
   const preferencias = { actuales: signal(EN_SILENCIO), cambiar: vi.fn() };
   const sonido = { tocar: vi.fn(), probar: vi.fn() };
   /** Un doble por cada función del servicio, para no repetir la lista. */
@@ -269,8 +269,6 @@ describe('Principal', () => {
     datos.detalle.mockResolvedValue(detalle);
     datos.papelera.mockResolvedValue([]);
     datos.compartidas.mockResolvedValue([]);
-    delWidget.paraElegir.mockResolvedValue([]);
-    delWidget.alCambiar.mockResolvedValue(vi.fn());
     datos.objetivos.mockResolvedValue([]);
     datos.objetivosDeSesion.mockResolvedValue([]);
     nucleo.recogerEdicion.mockResolvedValue(null);
@@ -280,7 +278,7 @@ describe('Principal', () => {
         { provide: NucleoService, useValue: nucleo },
         { provide: DatosService, useValue: datos },
         { provide: PanelService, useValue: panel },
-        { provide: ObjetivosDelWidget, useValue: delWidget },
+        { provide: PizarraService, useValue: pizarra },
         { provide: PreferenciasService, useValue: preferencias },
         { provide: SonidoService, useValue: sonido },
       ],
@@ -909,16 +907,10 @@ describe('Principal', () => {
     expect(elemento().textContent).toContain('El monitor elegido no está conectado');
   });
 
-  it('elige qué objetivos enseña el widget', async () => {
-    delWidget.paraElegir.mockResolvedValue([
-      { id: 4, nombre: 'Diario', elegido: true },
-      { id: 6, nombre: 'Novela', elegido: false },
-    ]);
+  it('desde los ajustes se abre el widget para editarlo', async () => {
     await irA('ajustes');
-    const casillas = elemento().querySelectorAll<HTMLInputElement>('[name=objetivo_del_widget]');
-    casillas[1].click();
-    await esperar();
-    expect(delWidget.elegir).toHaveBeenCalledWith([4, 6]);
+    await pulsar('Editar el widget');
+    expect(pizarra.editarWidget).toHaveBeenCalledOnce();
   });
 
   it('el resumen dice lo que falta hoy en sus objetivos', async () => {

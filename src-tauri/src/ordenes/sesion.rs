@@ -7,9 +7,9 @@ use tauri::{AppHandle, State, WebviewWindow};
 
 use crate::estado::{Edicion, Estado};
 use crate::ordenes::objetivos::avisar;
-use crate::principal;
 use crate::sesion_en_marcha::{Encargo, Respuesta};
 use crate::vista::{Vista, VistaRecompensa};
+use crate::{principal, widget};
 
 /// Sesiones que se enseñan en el historial.
 const EN_EL_HISTORIAL: i64 = 50;
@@ -23,10 +23,8 @@ pub fn consultar_sesion(estado: State<'_, Estado>) -> Vista {
 /// Inicia con la plantilla elegida. Si no hay proyecto, abre la ventana para elegirlo.
 #[tauri::command(async)]
 pub fn iniciar_sesion(aplicacion: AppHandle, estado: State<'_, Estado>) -> Result<(), String> {
-    if estado.encargar(Encargo::Iniciar)? == Respuesta::FaltaProyecto {
-        principal::abrir(&aplicacion);
-    }
-    Ok(())
+    let respuesta = estado.encargar(Encargo::Iniciar)?;
+    tras_iniciar(&aplicacion, respuesta)
 }
 
 /// Inicia con lo que queda hoy de un objetivo. Si no hay proyecto, abre la ventana para
@@ -37,20 +35,30 @@ pub fn iniciar_objetivo(
     estado: State<'_, Estado>,
     id: i64,
 ) -> Result<(), String> {
-    if estado.encargar(Encargo::IniciarObjetivo(id))? == Respuesta::FaltaProyecto {
-        principal::abrir(&aplicacion);
-    }
-    Ok(())
+    let respuesta = estado.encargar(Encargo::IniciarObjetivo(id))?;
+    tras_iniciar(&aplicacion, respuesta)
 }
 
 /// Inicia con lo que se ha rellenado a mano.
 #[tauri::command(async)]
 pub fn iniciar_a_mano(
+    aplicacion: AppHandle,
     estado: State<'_, Estado>,
     proyecto: i64,
     opciones: Opciones,
 ) -> Result<(), String> {
-    estado.encargar(Encargo::IniciarAMano { proyecto, opciones })?;
+    let respuesta = estado.encargar(Encargo::IniciarAMano { proyecto, opciones })?;
+    tras_iniciar(&aplicacion, respuesta)
+}
+
+/// Abre lo que haga falta: la ventana principal para elegir el proyecto o, si la sesión ya ha
+/// empezado, el sitio en el que se lleva. Un fallo al enseñarla no la detiene.
+fn tras_iniciar(aplicacion: &AppHandle, respuesta: Respuesta) -> Result<(), String> {
+    if respuesta == Respuesta::FaltaProyecto {
+        principal::abrir(aplicacion);
+    } else if let Err(error) = widget::ensenar_sesion(aplicacion) {
+        eprintln!("no se pudo enseñar la sesión: {error}");
+    }
     Ok(())
 }
 

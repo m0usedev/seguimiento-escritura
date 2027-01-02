@@ -170,6 +170,19 @@ export const verVista = async (c, nombre = 'Sesión') => {
   );
   await dormir(500);
 };
+/** La pizarra con una pestaña de objetivos, `null` es el calendario, y otra de la sesión. */
+export const conObjetivos = (elementos, ancho = 280) => {
+  const suelto = (panel) => ({ nombre: null, en_fila: false, paneles: [panel] });
+  const panelDe = (id) =>
+    id === null ? { tipo: 'calendario' } : { tipo: 'objetivo', objetivo: id };
+  return {
+    ancho,
+    paginas: [
+      { nombre: 'Objetivos', columnas: [elementos.map((id) => suelto(panelDe(id)))] },
+      { nombre: 'Sesión', columnas: [[suelto({ tipo: 'sesion' })]] },
+    ],
+  };
+};
 /* Deja la base de desarrollo sin sesión abierta y el widget en la vista de la sesión, y devuelve proyecto y aplicación de prueba */
 async function limpia(c) {
   let v = await ordena(c, 'consultar_sesion');

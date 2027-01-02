@@ -9,63 +9,22 @@
   data-tauri-drag-region="deep"
 >
   <header>
-    @if (vista() === 'objetivos') {
-      <!-- No se ve: no cabe con los botones, y ya lo dice su pestaña -->
-      <h1 class="lector">{{ deObjetivos.titulo }}</h1>
-      <button
-        type="button"
-        class="icono editar-objetivos"
-        [attr.aria-pressed]="editando()"
-        [attr.aria-label]="deObjetivos.elegir"
-        [title]="editando() ? deObjetivos.terminar : deObjetivos.elegir"
-        (click)="editando.set(!editando())"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          @if (editando()) {
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          } @else {
-            <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
-          }
-        </svg>
-      </button>
-    } @else {
-      @if (sesion().proyectos.length) {
-        <select
-          class="proyecto"
-          [attr.aria-label]="textos.proyecto"
-          [title]="textos.proyecto"
-          (change)="elegirProyecto($event)"
-        >
-          <!-- Lo que se ve cerrado. (ver `desplegable.css`) -->
-          <button type="button" class="elegido" [style.--color]="sesion().proyecto?.color">
-            {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
-          </button>
-          @if (!sesion().proyecto) {
-            <option value="" disabled selected>{{ textos.sinProyecto }}</option>
-          }
-          @for (proyecto of sesion().proyectos; track proyecto.id) {
-            <option
-              [value]="proyecto.id"
-              [selected]="proyecto.id === sesion().proyecto?.id"
-              [style.--color]="proyecto.color"
-            >
-              {{ proyecto.nombre }}
-            </option>
-          }
-        </select>
-      } @else {
-        <button
-          type="button"
-          class="proyecto elegido"
-          data-sonido="abrir"
-          [title]="textos.abrir"
-          [style.--color]="sesion().proyecto?.color"
-          (click)="abrir('abrirPrincipal')"
-        >
-          {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
-        </button>
-      }
-    }
+    <button
+      type="button"
+      class="icono editar-pizarra"
+      [attr.aria-pressed]="tablero.editando()"
+      [attr.aria-label]="dePizarra.editar"
+      [title]="tablero.editando() ? dePizarra.terminar : dePizarra.editar"
+      (click)="editar(!tablero.editando())"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        @if (tablero.editando()) {
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        } @else {
+          <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+        }
+      </svg>
+    </button>
     <button
       type="button"
       class="icono"
@@ -142,46 +101,106 @@
   <!-- Si no cabe entero en la pantalla, se desplaza -->
   <div class="cuerpo" #cuerpo>
     <div class="contenido" #contenido>
-      @if (conectado()) {
-        @if (vista() === 'objetivos') {
-          <app-vista-objetivos [editando]="editando()" (elegir)="editando.set(true)" />
-        } @else {
-          <app-vista-sesion [marcador]="marcador()" />
+      @if (conectado() && tablero.pagina(); as pagina) {
+        <app-pagina [pagina]="pagina" [marcador]="marcador()" (verSesion)="irALaSesion()" />
+        @if (tablero.editando()) {
+          <app-bandeja />
         }
+      } @else if (marco.peticion.fallo(); as fallo) {
+        <p class="fallo" role="alert" [title]="fallo">{{ fallo }}</p>
       }
     </div>
   </div>
 
-  <nav [attr.aria-label]="textos.vistas" [appIndicador]="vista()">
-    <button
-      type="button"
-      data-sonido="pestana"
-      [attr.aria-current]="vista() === 'objetivos' ? 'page' : null"
-      (click)="vista.set('objetivos')"
-    >
-      {{ deObjetivos.titulo }}
-    </button>
-    <button
-      type="button"
-      data-sonido="pestana"
-      #pestanaSesion
-      [attr.aria-current]="vista() === 'sesion' ? 'page' : null"
-      [title]="conSesion() ? marcador().estado : ''"
-      (click)="vista.set('sesion')"
-    >
-      @if (conSesion()) {
-        <!-- El dibujo dice si cuenta o está parada. El lector de pantalla lo lee -->
-        <svg viewBox="0 0 24 24" aria-hidden="true" [class.contando]="sesion().contando">
-          <path [attr.d]="sesion().contando ? 'M6 3l15 9-15 9z' : 'M5 4h5v16H5zM14 4h5v16h-5z'" />
-        </svg>
+  @if (tablero.editando() && tablero.pagina(); as pagina) {
+    <div class="nombre-pestana">
+      <input
+        type="text"
+        maxlength="40"
+        name="nombre_pestana"
+        [attr.aria-label]="dePizarra.nombrePestana"
+        [title]="dePizarra.nombrePestana"
+        [value]="pagina.nombre"
+        (change)="nombrar($event)"
+      />
+      @if (tablero.paginas().length > 1) {
+        <button
+          type="button"
+          data-sonido="cerrar"
+          [title]="dePizarra.ayudaBorrarPestana"
+          (click)="borrarPestana()"
+        >
+          {{ dePizarra.borrarPestana }}
+        </button>
       }
-      {{ textos.sesion }}
-      @if (conSesion()) {
-        <span class="lector">{{ marcador().estado }}</span>
-        @if (!sesion().ofuscada) {
-          <span class="lleva">{{ marcador().trabajado }}</span>
-        }
+    </div>
+  }
+  <!-- Con una sola pestaña no hace falta elegir -->
+  @if (tablero.editando() || tablero.paginas().length > 1) {
+    <nav [attr.aria-label]="textos.vistas" [appIndicador]="indicador()">
+      @for (pagina of tablero.paginas(); track pagina.id) {
+        @let conLaSesion = conSesion() && pagina === tablero.paginaSesion();
+        <button
+          type="button"
+          data-sonido="pestana"
+          [attr.data-pagina]="pagina.id"
+          [attr.aria-current]="pagina === tablero.pagina() ? 'page' : null"
+          [class.viaja]="arrastre.lleva({ pagina: pagina.id })"
+          [class.senalado]="arrastre.viaje()?.senala === pagina.id"
+          [title]="conLaSesion ? pagina.nombre + ': ' + marcador().estado : pagina.nombre"
+          (click)="tablero.abrir(pagina.id)"
+          (pointerdown)="cogerPestana($event, pagina)"
+          (keydown)="conTecla($event, pagina)"
+        >
+          @if (conLaSesion) {
+            <!-- El lector de pantalla lee lo que dice el punto -->
+            <span class="punto-sesion" [class.contando]="sesion().contando"></span>
+          }
+          <span class="suyo-pestana">{{ pagina.nombre }}</span>
+          @if (conLaSesion) {
+            <span class="lector">{{ marcador().estado }}</span>
+          }
+        </button>
       }
-    </button>
-  </nav>
+      @if (tablero.editando()) {
+        <button
+          type="button"
+          class="mas"
+          [class.senalado]="arrastre.viaje()?.senala === 'mas'"
+          [attr.aria-label]="dePizarra.anadirPestana"
+          [title]="dePizarra.anadirPestana"
+          (click)="tablero.anadirPagina()"
+        >
+          +
+        </button>
+      }
+    </nav>
+  }
+  @if (!marco.bloqueado()) {
+    <app-tirador lado="izquierda" />
+    <app-tirador lado="derecha" />
+  }
+  <p class="lector" role="status">{{ tablero.anuncio() }}</p>
 </main>
+
+@if (arrastre.viaje(); as viaje) {
+  @if (viaje.raya; as raya) {
+    <div
+      class="raya"
+      [style.left.px]="raya.left"
+      [style.top.px]="raya.top"
+      [style.width.px]="raya.width"
+      [style.height.px]="raya.height"
+    ></div>
+  }
+  <!-- Va con el ratón, hacia el lado en el que cabe -->
+  <p
+    class="etiqueta"
+    [class.hacia-izquierda]="viaje.x > mitad()"
+    [style.left.px]="viaje.x"
+    [style.top.px]="viaje.y"
+  >
+    <strong>{{ viaje.nombre }}</strong>
+    {{ viaje.texto }}
+  </p>
+}

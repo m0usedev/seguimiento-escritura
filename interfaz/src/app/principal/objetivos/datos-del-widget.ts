@@ -37,7 +37,7 @@ interface Fila {
   selector: 'app-datos-del-widget',
   imports: [Fallo, HlmButtonImports, HlmInputImports],
   templateUrl: './datos-del-widget.html',
-  styleUrls: ['../../objetivos/elegir-objetivos.css', './datos-del-widget.css'],
+  styleUrls: ['../../objetivos/lista-ordenable.css', './datos-del-widget.css'],
 })
 export class DatosDelWidget implements OnInit {
   readonly objetivo = input.required<Objetivo>();
@@ -48,7 +48,7 @@ export class DatosDelWidget implements OnInit {
   private readonly servicio = inject(DatosService);
 
   protected readonly textos = TEXTOS.datosDelWidget;
-  protected readonly textosDeLista = TEXTOS.elegirObjetivos;
+  protected readonly textosDeLista = TEXTOS.listaOrdenable;
   protected readonly peticion = new Peticion();
   /** Primero los que se enseñan, en su orden. Solo se leen al abrir: después mandan los cambios. */
   protected readonly filas = signal<Fila[]>([]);

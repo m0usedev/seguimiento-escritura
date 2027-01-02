@@ -16,13 +16,16 @@ use tauri::{
 };
 
 use crate::estado::Estado;
-use crate::{colocacion, textos};
+use crate::{colocacion, principal, textos};
 
 /// Nombre interno de la ventana. Los permisos de `capabilities/widget.json` lo usan.
 const NOMBRE: &str = "widget";
 
 /// Nombre del aviso de que el widget se ha abierto o se ha quitado.
 const AVISO_WIDGET: &str = "widget";
+
+/// El aviso de que se quiere editar lo que enseña.
+const AVISO_EDITAR: &str = "editar_widget";
 
 /// Nombre del aviso de que hay otros monitores, para el dibujo de los ajustes.
 const AVISO_MONITORES: &str = "monitores";
@@ -48,6 +51,9 @@ static LLAMANDO: AtomicBool = AtomicBool::new(false);
 
 /// Si el widget estaba quitado y ha vuelto solo para dar una noticia. Después se quita.
 static SOLO_NOTICIA: AtomicBool = AtomicBool::new(false);
+
+/// Si los ajustes han pedido editar lo que enseña y la página aún no lo ha recogido.
+static EDITAR: AtomicBool = AtomicBool::new(false);
 
 /// Lo que tarda en irse de la pantalla. Un poco más que su animación, en `widget.css`.
 const HASTA_OCULTARLO: Duration = Duration::from_millis(300);
@@ -267,6 +273,20 @@ fn mostrar(aplicacion: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Al empezar una sesión, la enseña donde se lleva. Si el widget tiene su panel y está quitado,
+/// vuelve, sin quitarle el foco a nadie. Si no lo tiene, se lleva en la ventana principal.
+pub fn ensenar_sesion(aplicacion: &AppHandle) -> Result<(), String> {
+    let pizarra = aplicacion
+        .state::<Estado>()
+        .con_base(|base| base.pizarra(NUMERO))?;
+    if !pizarra.tiene_sesion() {
+        principal::abrir(aplicacion);
+    } else if !abierto(aplicacion) {
+        mostrar(aplicacion)?;
+    }
+    Ok(())
+}
+
 /// Si la chincheta está puesta.
 pub fn fijado() -> bool {
     FIJADO.load(Ordering::Relaxed)
@@ -307,6 +327,21 @@ pub fn traer(aplicacion: &AppHandle) {
             eprintln!("no se pudo traer el widget: {error}");
         }
     });
+}
+
+/// Trae el widget y le pide que se ponga a editar. Si no estaba abierto, la página lo pregunta
+/// en cuanto carga, porque el aviso se habría perdido.
+pub fn traer_para_editar(aplicacion: &AppHandle) {
+    EDITAR.store(true, Ordering::Relaxed);
+    traer(aplicacion);
+    if let Err(error) = aplicacion.emit_to(NOMBRE, AVISO_EDITAR, ()) {
+        eprintln!("no se pudo avisar al widget: {error}");
+    }
+}
+
+/// Si se ha pedido editarlo. Solo se puede recoger una vez.
+pub fn recoger_edicion() -> bool {
+    EDITAR.swap(false, Ordering::Relaxed)
 }
 
 /// Trae el widget para dar una noticia y lo deja delante hasta que se va a otra ventana.

@@ -1,0 +1,138 @@
+<div class="columnas" [class.editando]="editando()">
+  @for (columna of columnas(); track columna[0].id) {
+    <div class="columna" [style.--peso]="pesoDe(columna)">
+      @for (grupo of columna; track grupo.id) {
+        @let paneles = visiblesDe(grupo);
+        @let junto = paneles.length > 1;
+        @let nombre = tablero.nombreDeLoSuelto(grupo);
+        <div
+          class="grupo"
+          [class.junto]="junto"
+          [class.fila]="grupo.en_fila"
+          [class.viaja]="arrastre.lleva({ grupo: grupo.id })"
+          [class.senalado]="arrastre.viaje()?.senala === grupo.id"
+          [attr.data-grupo]="grupo.id"
+        >
+          @if (junto && editando()) {
+            <div class="mando">
+              <button
+                type="button"
+                class="asa"
+                data-sonido="ninguno"
+                [attr.aria-label]="conNombre(textos.mover, nombre)"
+                [title]="textos.ayudaMover"
+                (pointerdown)="arrastre.coger($event, { grupo: grupo.id }, nombre)"
+                (keydown)="tablero.conFlecha($event, { grupo: grupo.id })"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+                </svg>
+              </button>
+              <input
+                type="text"
+                maxlength="40"
+                name="nombre_grupo"
+                [attr.aria-label]="textos.nombreGrupo"
+                [placeholder]="nombre"
+                [value]="grupo.nombre ?? ''"
+                (change)="nombrar(grupo, $event)"
+              />
+              <app-menu-mover
+                [carga]="{ grupo: grupo.id }"
+                [nombre]="nombre"
+                [enFila]="grupo.en_fila"
+                (fila)="ponerEnFila(grupo)"
+                (separar)="separar(grupo)"
+              />
+            </div>
+          } @else if (junto) {
+            <h3>{{ nombre }}</h3>
+          }
+          <div class="piezas">
+            @for (panel of paneles; track panel.id) {
+              @let carga = cargaDe(grupo, panel);
+              @let suyo = tablero.nombreDeContenido(panel);
+              <!-- La sesión no es una pieza: al aparecer, cada cosa suya llega por su cuenta -->
+              <div
+                class="panel"
+                [class.pieza]="panel.tipo !== 'sesion'"
+                [class.viaja]="arrastre.lleva({ panel: panel.id })"
+                [attr.data-panel]="panel.id"
+              >
+                @if (editando()) {
+                  <div class="mando">
+                    <button
+                      type="button"
+                      class="asa"
+                      data-sonido="ninguno"
+                      [attr.aria-label]="conNombre(textos.mover, suyo)"
+                      [title]="textos.ayudaMover"
+                      (pointerdown)="arrastre.coger($event, carga, suyo)"
+                      (keydown)="tablero.conFlecha($event, carga)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+                      </svg>
+                    </button>
+                    <span class="suyo" [title]="suyo">{{ suyo }}</span>
+                    @if (panel.tipo === 'objetivo') {
+                      <button
+                        type="button"
+                        class="icono"
+                        data-sonido="abrir"
+                        [attr.aria-label]="conNombre(textos.datos, suyo)"
+                        [title]="conNombre(textos.datos, suyo)"
+                        (click)="elegirDatos(panel)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+                        </svg>
+                      </button>
+                    }
+                    <app-menu-mover
+                      [carga]="carga"
+                      [nombre]="suyo"
+                      [grupo]="junto ? grupo.id : null"
+                    />
+                    <button
+                      type="button"
+                      class="icono"
+                      data-sonido="cerrar"
+                      [attr.aria-label]="conNombre(textos.quitar, suyo)"
+                      [title]="conNombre(textos.quitar, suyo)"
+                      (click)="quitar(panel)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
+                    </button>
+                  </div>
+                }
+                @switch (panel.tipo) {
+                  @case ('sesion') {
+                    <app-vista-sesion [marcador]="marcador()" />
+                  }
+                  @case ('objetivo') {
+                    @if (objetivoDe(panel); as objetivo) {
+                      <app-panel-objetivo [objetivo]="objetivo" (verSesion)="verSesion.emit()" />
+                    }
+                  }
+                  @case ('calendario') {
+                    <app-calendario-pequeno [version]="version()" />
+                  }
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  } @empty {
+    <p class="vacia pieza" [class.editando]="editando()">
+      {{ editando() ? textos.vaciaAlEditar : textos.vacia }}
+    </p>
+  }
+</div>
+@if (fallo(); as fallo) {
+  <p class="fallo" role="alert" [title]="fallo">{{ fallo }}</p>
+}

@@ -19,12 +19,13 @@ h3 {
   font-weight: 600;
 }
 
+/* En una columna estrecha, los días encogen a lo ancho. Siguen midiendo 32 px de alto */
 .iniciales,
 .rejilla {
   display: grid;
-  grid-template-columns: repeat(7, 32px);
+  grid-template-columns: repeat(7, minmax(0, 32px));
   justify-content: space-between;
-  row-gap: 4px;
+  gap: 4px 1px;
 }
 
 .iniciales {
@@ -96,7 +97,7 @@ h3 {
 
 .leyenda {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(114px, 1fr));
   gap: 4px 8px;
   margin: 8px 0 0;
   padding: 0;

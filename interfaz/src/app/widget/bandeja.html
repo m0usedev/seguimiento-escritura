@@ -1,0 +1,17 @@
+<h3>{{ textos.titulo }}</h3>
+<div class="fichas">
+  @for (ficha of [...sesion(), ...objetivos()]; track ficha.clave) {
+    <button
+      type="button"
+      data-sonido="marcar"
+      [title]="ficha.nombre"
+      (pointerdown)="arrastre.coger($event, ficha.carga, ficha.nombre)"
+      (click)="poner(ficha)"
+    >
+      {{ ficha.traer ? textos.traerSesion : '+ ' + ficha.nombre }}
+    </button>
+  }
+</div>
+@if (sinObjetivos()) {
+  <p>{{ textos.sinObjetivos }}</p>
+}

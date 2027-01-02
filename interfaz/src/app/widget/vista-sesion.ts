@@ -18,7 +18,7 @@ import { Marco } from './marco';
 /** Lo que se pide al pulsar cada botón. */
 type Orden = 'abrirResumen' | 'iniciar' | 'pausar' | 'seguir';
 
-/** La sesión en el widget: su plantilla, el tiempo, el avance, las metas y sus botones. */
+/** La sesión en el widget: su proyecto y su plantilla, el tiempo, el avance, las metas y sus botones. */
 @Component({
   selector: 'app-vista-sesion',
   imports: [Cifra],
@@ -63,6 +63,15 @@ export class VistaSesion {
   protected cambiarLogros(): void {
     if (!this.conLogros()) return;
     void this.peticion.ejecutar(() => this.nucleo.mostrarLogros(!this.sesion().logros));
+  }
+
+  protected abrirPrincipal(): void {
+    void this.peticion.ejecutar(() => this.nucleo.abrirPrincipal());
+  }
+
+  protected elegirProyecto(suceso: Event): void {
+    const id = Number((suceso.target as HTMLSelectElement).value);
+    void this.peticion.ejecutar(() => this.nucleo.elegirProyecto(id));
   }
 
   protected editar(tipo: 'plantilla' | 'proyecto', id: number): void {

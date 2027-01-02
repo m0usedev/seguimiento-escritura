@@ -2,12 +2,14 @@
 <app-fallo [texto]="peticion.fallo()" />
 
 <div class="grid gap-4">
-  <div class="tarjeta">
-    <p class="mb-3">
-      {{ textos.objetivos }}
-      <span class="ayuda block">{{ textos.ayudaObjetivos }}</span>
+  <div class="tarjeta flex flex-wrap items-center justify-between gap-3">
+    <p>
+      {{ textos.contenido }}
+      <span class="ayuda block">{{ textos.ayudaContenido }}</span>
     </p>
-    <app-elegir-objetivos />
+    <button type="button" hlmBtn variant="outline" data-sonido="abrir" (click)="editar()">
+      {{ textos.editar }}
+    </button>
   </div>
 
   <app-lugar-widget />

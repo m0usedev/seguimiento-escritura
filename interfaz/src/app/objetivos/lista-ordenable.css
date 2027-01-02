@@ -1,3 +1,4 @@
+/* Una lista que se ordena con `orden-de-lista.ts`: la fila, el asa y la casilla */
 :host {
   display: block;
 }
@@ -27,10 +28,6 @@ li {
   border-radius: var(--radius);
 }
 
-li.sin-ninguno {
-  height: auto;
-}
-
 .moviendo li:not(.cogida) {
   transition: transform 420ms var(--firme);
 }
@@ -40,8 +37,7 @@ li.sin-ninguno {
   background: var(--heat-0);
 }
 
-.asa,
-.lapiz {
+.asa {
   flex: none;
   width: 32px;
   height: 32px;
@@ -59,12 +55,7 @@ li.sin-ninguno {
   touch-action: none;
 }
 
-.lapiz {
-  cursor: pointer;
-}
-
-.asa:hover,
-.lapiz:hover {
+.asa:hover {
   background: var(--heat-0);
 }
 
@@ -72,8 +63,7 @@ li.sin-ninguno {
   cursor: grabbing;
 }
 
-.asa svg,
-.lapiz svg {
+.asa svg {
   display: block;
   fill: none;
   stroke: currentColor;

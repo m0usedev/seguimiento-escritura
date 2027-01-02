@@ -50,7 +50,17 @@ main.montando::before {
 }
 
 main:is(.montando, .fuera)
-  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .pieza, nav) {
+  :is(
+    header > *,
+    .proyecto,
+    .plantilla,
+    .editar > *,
+    .cifras > *,
+    .estado,
+    footer > *,
+    .pieza,
+    nav
+  ) {
   --x: 0;
   --y: 0;
   --giro-pieza: 0deg;
@@ -58,7 +68,17 @@ main:is(.montando, .fuera)
 }
 
 main.montando
-  :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .pieza, nav) {
+  :is(
+    header > *,
+    .proyecto,
+    .plantilla,
+    .editar > *,
+    .cifras > *,
+    .estado,
+    footer > *,
+    .pieza,
+    nav
+  ) {
   animation: encaja 420ms calc(130ms + var(--orden) * 45ms) var(--muelle) backwards;
 }
 
@@ -111,7 +131,18 @@ main.fuera {
   pointer-events: none;
 }
 
-main.fuera :is(header > *, .plantilla, .editar > *, .cifras > *, .estado, footer > *, .pieza, nav) {
+main.fuera
+  :is(
+    header > *,
+    .proyecto,
+    .plantilla,
+    .editar > *,
+    .cifras > *,
+    .estado,
+    footer > *,
+    .pieza,
+    nav
+  ) {
   animation: suelta 130ms calc(var(--orden) * 10ms) ease-in forwards;
 }
 

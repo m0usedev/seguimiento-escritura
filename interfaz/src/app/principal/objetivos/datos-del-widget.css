@@ -1,4 +1,4 @@
-/* Se suma a la hoja de `elegir-objetivos`, de la que salen el asa, la casilla y el arrastre.
+/* Se suma a la hoja de `lista-ordenable.css`, de la que salen el asa, la casilla y el arrastre.
    Cada dato lleva su nombre y su forma arriba y, debajo, cómo queda */
 :host {
   display: grid;

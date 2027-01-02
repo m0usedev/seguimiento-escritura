@@ -12,6 +12,7 @@ import {
   PREF,
   ejecutar,
   verVista,
+  conObjetivos,
   abrir,
 } from './comun.mjs';
 await ejecutar(async () => {
@@ -32,17 +33,13 @@ await ejecutar(async () => {
     }),
   });
   await dormir(400);
-  const puestos = (await ordena(w, 'elementos_para_elegir'))
-    .filter((uno) => uno.elegido)
-    .map((uno) => uno.id);
-  const sinCalendario = puestos.filter((id) => id !== null);
-  await ordena(w, 'elegir_elementos_del_widget', { elementos: sinCalendario });
+  const antes = await ordena(w, 'consultar_pizarra');
+  const objetivos = (await ordena(w, 'opciones_de_la_pizarra')).flatMap((o) => o.objetivo ?? []);
+  await ordena(w, 'guardar_pizarra', { pizarra: conObjetivos(objetivos) });
   const vistas = process.env.SOLO_PANEL ? [] : ['Sesión', 'Objetivos', 'Calendario', 'Logros'];
   for (const vista of vistas) {
     if (vista === 'Calendario') {
-      await ordena(w, 'elegir_elementos_del_widget', {
-        elementos: [...sinCalendario, null],
-      });
+      await ordena(w, 'guardar_pizarra', { pizarra: conObjetivos([...objetivos, null]) });
     } else if (vista === 'Logros') {
       await ordena(w, 'guardar_preferencias', {
         preferencias: {
@@ -63,7 +60,7 @@ await ejecutar(async () => {
       (await medir('sesion', 12)).slice(0, 160),
     );
   }
-  await ordena(w, 'elegir_elementos_del_widget', { elementos: puestos });
+  await ordena(w, 'guardar_pizarra', { pizarra: antes });
   // Con la ventana principal en el panel: primero por meses y después con los años a la vista.
   await ordena(w, 'abrir_principal');
   const p = await conectar(true);

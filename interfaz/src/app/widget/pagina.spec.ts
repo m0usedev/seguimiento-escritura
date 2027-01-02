@@ -1,15 +1,19 @@
-import { signal } from '@angular/core';
+import { ElementRef, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NucleoService, SIN_SESION, VistaSesion } from '../nucleo.service';
 import { ESPERA_DEL_CALENDARIO } from '../objetivos/lineas';
 import { MesLeido, ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
 import { Peticion } from '../peticion';
+import { PizarraService } from '../pizarra/pizarra.service';
+import { Contenido, Pagina as Hoja } from '../pizarra/tipos';
 import { SonidoService } from '../sonido.service';
+import { Arrastre } from './arrastre';
 import { Marco } from './marco';
-import { VistaObjetivos } from './vista-objetivos';
+import { Pagina } from './pagina';
+import { Tablero } from './tablero';
 
-describe('VistaObjetivos', () => {
+describe('Pagina', () => {
   const novela = {
     id: 4,
     nombre: 'Novela',
@@ -19,7 +23,7 @@ describe('VistaObjetivos', () => {
     nombre_campo: null,
     formato: 'cantidad',
     desde: '2026-12-01',
-    en_la_sesion: true,
+    en_la_sesion: false,
     datos_widget: [
       { dato: 'progreso', formato: 'como_el_objetivo' },
       { dato: 'hoy', formato: 'frase' },
@@ -39,17 +43,14 @@ describe('VistaObjetivos', () => {
     nombre: 'Páginas',
     medida: 'campo',
     nombre_campo: 'Páginas',
-    en_la_sesion: false,
     situacion: { ...novela.situacion, estado: 'sin_plazo', cuota: null },
   } as unknown as Objetivo;
 
   const sesion = signal<VistaSesion>(SIN_SESION);
   const nucleo = { sesion, editar: vi.fn() };
   const objetivos = signal<Objetivo[]>([]);
-  const calendario = signal<number | null>(null);
   const servicio = {
     objetivos,
-    calendario,
     leerMes: vi.fn<(primero: string) => Promise<MesLeido>>(),
     leer: vi.fn<() => Promise<void>>(),
     iniciar: vi.fn(),
@@ -57,7 +58,7 @@ describe('VistaObjetivos', () => {
     alGuardar: vi.fn<(accion: () => void) => Promise<() => void>>(),
   };
   const dejar = vi.fn();
-  let pantalla: ComponentFixture<VistaObjetivos>;
+  let pantalla: ComponentFixture<Pagina>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
   const boton = (nombre: string) =>
@@ -69,11 +70,26 @@ describe('VistaObjetivos', () => {
     await pantalla.whenStable();
   };
 
+  const CALENDARIO: Contenido = { tipo: 'calendario' };
+  const objetivo = (id: number): Contenido => ({ tipo: 'objetivo', objetivo: id });
+  /** Una columna con cada cosa suelta. */
+  const poner = async (...contenidos: Contenido[]) => {
+    const paneles = contenidos.map((uno, i) => ({ ...uno, id: i + 1, oculto: false }));
+    const columna = paneles.map((panel) => ({
+      id: 100 + panel.id,
+      nombre: null,
+      en_fila: false,
+      paneles: [panel],
+    }));
+    const hoja: Hoja = { id: 1, nombre: 'Una', columnas: columna.length ? [columna] : [] };
+    pantalla.componentRef.setInput('pagina', hoja);
+    await esperar();
+  };
+
   beforeEach(async () => {
     vi.resetAllMocks();
     sesion.set(SIN_SESION);
     objetivos.set([novela, paginas]);
-    calendario.set(null);
     servicio.leerMes.mockImplementation((primero) =>
       Promise.resolve({ primero, objetivos: [], meses: [] }),
     );
@@ -86,12 +102,16 @@ describe('VistaObjetivos', () => {
         { provide: NucleoService, useValue: nucleo },
         { provide: ObjetivosDelWidget, useValue: servicio },
         { provide: SonidoService, useValue: { tocar: vi.fn() } },
+        Tablero,
+        Arrastre,
+        { provide: ElementRef, useValue: new ElementRef(document.body) },
+        { provide: PizarraService, useValue: { actual: signal(null), opciones: signal([]) } },
         { provide: Marco, useValue: { peticion: new Peticion() } },
       ],
     });
-    pantalla = TestBed.createComponent(VistaObjetivos);
-    pantalla.componentRef.setInput('editando', false);
-    await esperar();
+    pantalla = TestBed.createComponent(Pagina);
+    pantalla.componentRef.setInput('marcador', {});
+    await poner(objetivo(4), objetivo(5));
   });
 
   it('enseña cada objetivo con su estado y lo que queda hoy', () => {
@@ -163,36 +183,54 @@ describe('VistaObjetivos', () => {
     expect(elemento().querySelector('.ofuscado')).toBeNull();
   });
 
-  it('sin objetivos ofrece elegirlos', async () => {
-    const elegir = vi.fn();
-    pantalla.componentInstance.elegir.subscribe(elegir);
-    objetivos.set([]);
+  it('el de la sesión en marcha lleva a ella', async () => {
+    const ver = vi.fn();
+    pantalla.componentInstance.verSesion.subscribe(ver);
+    objetivos.set([{ ...novela, en_la_sesion: true }, paginas]);
+    sesion.set({ ...SIN_SESION, situacion: 'activa' });
     await esperar();
-    boton('Elegir objetivos').click();
-    expect(elegir).toHaveBeenCalledOnce();
+    expect(elemento().querySelectorAll('.empezar')).toHaveLength(1);
+    boton('Ver la sesión').click();
+    expect(ver).toHaveBeenCalledOnce();
   });
 
-  it('el calendario va en su puesto, y solo se lee si está puesto', async () => {
-    expect(elemento().querySelector('app-calendario-pequeno')).toBeNull();
+  it('el calendario solo se lee si está puesto, y los objetivos también', async () => {
     expect(servicio.leerMes).not.toHaveBeenCalled();
-    calendario.set(1);
-    await esperar();
-    const piezas = [...elemento().querySelectorAll('.pieza')].map((pieza) => pieza.localName);
-    expect(piezas).toEqual(['section', 'app-calendario-pequeno', 'section']);
+    await poner(objetivo(4), CALENDARIO);
+    const puestos = [...elemento().querySelectorAll('.panel')].map(
+      (panel) => panel.firstElementChild!.localName,
+    );
+    expect(puestos).toEqual(['app-panel-objetivo', 'app-calendario-pequeno']);
     expect(servicio.leerMes).toHaveBeenCalledOnce();
+    await poner(CALENDARIO);
+    servicio.leer.mockClear();
+    servicio.alGuardar.mock.calls[0][0]();
+    await esperar();
+    expect(servicio.leer).not.toHaveBeenCalled();
   });
 
-  it('con el calendario solo no ofrece elegir objetivos', async () => {
-    objetivos.set([]);
-    calendario.set(0);
+  it('un grupo lleva su nombre, y lo oculto no se enseña', async () => {
+    const panel = (id: number, oculto = false) => ({
+      tipo: 'objetivo' as const,
+      objetivo: id,
+      id,
+      oculto,
+    });
+    const grupo = (id: number, ...paneles: ReturnType<typeof panel>[]) => ({
+      id,
+      nombre: null,
+      en_fila: false,
+      paneles,
+    });
+    const columnas = [[grupo(7, panel(4), panel(5))], [grupo(8, panel(6, true))]];
+    pantalla.componentRef.setInput('pagina', { id: 1, nombre: 'Una', columnas });
     await esperar();
-    expect(elemento().querySelector('.vacio')).toBeNull();
-    expect(elemento().querySelector('app-calendario-pequeno')).not.toBeNull();
+    expect(elemento().querySelectorAll('.columna')).toHaveLength(1);
+    expect(elemento().querySelector('.junto h3')!.textContent).toBe('Objetivos');
   });
 
   it('al escribir, el calendario se lee como mucho cada 15 segundos', async () => {
-    calendario.set(0);
-    await esperar();
+    await poner(CALENDARIO, objetivo(4));
     vi.useFakeTimers();
     try {
       const guardar = servicio.alGuardar.mock.calls[0][0];

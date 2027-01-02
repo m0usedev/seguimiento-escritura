@@ -1,3 +1,39 @@
+@if (sesion().proyectos.length) {
+  <select
+    class="proyecto"
+    [attr.aria-label]="textos.proyecto"
+    [title]="textos.proyecto"
+    (change)="elegirProyecto($event)"
+  >
+    <!-- Lo que se ve cerrado. (ver `desplegable.css`) -->
+    <button type="button" class="elegido" [style.--color]="sesion().proyecto?.color">
+      {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+    </button>
+    @if (!sesion().proyecto) {
+      <option value="" disabled selected>{{ textos.sinProyecto }}</option>
+    }
+    @for (proyecto of sesion().proyectos; track proyecto.id) {
+      <option
+        [value]="proyecto.id"
+        [selected]="proyecto.id === sesion().proyecto?.id"
+        [style.--color]="proyecto.color"
+      >
+        {{ proyecto.nombre }}
+      </option>
+    }
+  </select>
+} @else {
+  <button
+    type="button"
+    class="proyecto elegido"
+    data-sonido="abrir"
+    [title]="textos.abrir"
+    [style.--color]="sesion().proyecto?.color"
+    (click)="abrirPrincipal()"
+  >
+    {{ sesion().proyecto?.nombre ?? textos.sinProyecto }}
+  </button>
+}
 @if (sesion().situacion === 'ninguna') {
   @if (sesion().plantillas.length) {
     <select
@@ -58,9 +94,7 @@
 }
 
 <div>
-  @if (peticion.fallo(); as fallo) {
-    <p class="fallo" role="alert" [title]="fallo">{{ fallo }}</p>
-  } @else if (sesion().fallo_al_guardar) {
+  @if (sesion().fallo_al_guardar) {
     <p class="fallo" role="alert">{{ deSesion.falloAlGuardar }}</p>
   } @else {
     <p

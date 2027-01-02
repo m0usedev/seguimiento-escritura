@@ -37,6 +37,9 @@ Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira.
 2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`,
    `ir-al-objetivo.mjs`, `calendario-del-widget.mjs`, `datos-del-widget.mjs` o `logros-de-serie.mjs`
 
+`pizarra.mjs` comprueba la pizarra del widget: que quepa en cada ancho, también al editar, y arrastrar con el
+ratón. Deja sus capturas en `salida/`. Con `simulado({ pizarra })` se elige qué enseña el widget.
+
 `linea-de-tiempo.mjs` comprueba la línea de una sesión y su reparto en barras.
 
 `panel.mjs` también, para los calendarios del panel, y `graficas.mjs`, para las gráficas: los tipos,

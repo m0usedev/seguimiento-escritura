@@ -37,7 +37,7 @@ interface Opcion {
 @Component({
   selector: 'app-elegir-datos',
   templateUrl: './elegir-datos.html',
-  styleUrls: ['../../objetivos/elegir-objetivos.css', './elegir-datos.css'],
+  styleUrls: ['../../objetivos/lista-ordenable.css', './elegir-datos.css'],
 })
 export class ElegirDatos implements OnInit {
   /** Los que están elegidos al abrirlo. Después mandan los cambios. */
@@ -51,7 +51,7 @@ export class ElegirDatos implements OnInit {
   private readonly inyector = inject(Injector);
 
   protected readonly textos = TEXTOS.panel.datos;
-  protected readonly textosDeLista = TEXTOS.elegirObjetivos;
+  protected readonly textosDeLista = TEXTOS.listaOrdenable;
   /** Las casillas elegidas, en su orden. */
   private readonly marcadas = signal<readonly string[]>([]);
   /** Lo que lee el lector de pantalla al mover uno con el teclado. */
