@@ -324,22 +324,25 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 
 - Se entiende en un segundo. Una cifra principal, su progreso y el estado.
 - No toma el foco por su cuenta mientras se escribe, salvo que se haya pedido con «Interrumpir al cumplir la meta». Al pulsarlo sí lo recibe.
-- **Dos vistas, Objetivos y Sesión.** La cabecera arriba y las pestañas abajo no se mueven: solo cambia lo de en medio, que entra 32 px desde el lado de su pestaña, en 340 ms. El fondo de la pestaña elegida se desliza, como en la barra lateral.
-- Con una sesión abierta, su pestaña lleva un triángulo si cuenta y dos barras si está parada, con el tiempo. Es donde bota el premio cuando se miran los objetivos.
-- La vista de la sesión mide lo mismo antes, durante y después, para que la ventana no dé saltos. La de objetivos crece con sus barras: nombre y estado arriba, la barra, y debajo los datos elegidos, con sus dos botones a la derecha, siempre arriba, junto a la barra.
-- **Elegir y ordenar objetivos:** la misma lista en el widget y en los ajustes. Una casilla en cada uno y, en los elegidos, un asa de puntos para arrastrarlo o moverlo con las flechas. Los demás le hacen sitio. Con «Escape» vuelve a donde estaba.
-- A la derecha de cada objetivo, el lápiz abre en la ventana principal qué datos suyos se ven. El calendario no lo lleva.
+- **Es una pizarra con paneles.** La cabecera arriba y las pestañas abajo no se mueven: solo cambia lo de en medio, que entra 32 px desde el lado de su pestaña, en 340 ms. El fondo de la pestaña elegida se desliza, como en la barra lateral. Con una sola pestaña no hay barra.
+- **Los paneles no llevan marco ni título:** se separan con espacio, 16 px. Solo un grupo lleva fondo, el más suave de la paleta, y su nombre en pequeño. Así el widget de siempre se ve igual que antes.
+- Cuatro anchos: 280, 440, 600 y 840. Las columnas se reparten el hueco según lo que llevan de lado. Una barra corta su texto en otra línea, sin encoger la letra.
+- Con una sesión abierta, su pestaña lleva un punto de 7 px: de color si cuenta, gris si está parada. El lector de pantalla lo lee. Es donde bota el premio cuando se mira otra pestaña.
+- El panel de la sesión mide lo mismo antes, durante y después, para que la ventana no dé saltos. Los de objetivos crecen con sus datos: nombre y estado arriba, la barra, y debajo los datos elegidos, con sus dos botones a la derecha, siempre arriba, junto a la barra.
+- **Al editar,** cada cosa que se puede mover lleva un borde a rayas y una fila con el asa de puntos, su nombre, «⋯» y ✕. Un objetivo lleva además el lápiz, que abre en la ventana principal qué datos suyos se ven. Debajo, la bandeja con lo que se puede poner. El lápiz de la cabecera pasa a ser una marca de visto.
+- **Al arrastrar,** lo que se lleva se atenúa en su sitio y una etiqueta junto al ratón dice lo que pasará al soltar: «Juntar con…», «Aparte, a la derecha», «A una pestaña nueva». Si va a juntarse, el otro se rodea con el color de acción; si va a quedar al lado, sale una raya en el hueco. El borde mide el 22 % del panel, 32 px como mucho. Al soltar, todo se desliza a su sitio.
+- **Al tirar del borde** del widget salen los cuatro anchos, con el que quedará marcado. La ventana cambia al soltar, de una vez.
 - **Los datos de un objetivo** se eligen en un panel de su tarjeta, que también abre «Editar widget», con la misma casilla y la misma asa. Cada fila mide 68 px: arriba el nombre y, si está marcado, su forma en un desplegable; debajo, en color secundario, cómo queda ahora mismo con sus cifras. Si ahora no dice nada, lo avisa.
 - En el widget, cada dato va en su línea y sin punto final. El de hoy lleva el color del texto; los demás, el secundario.
-- **El calendario pequeño:** días de 32 px con el número y, debajo, un solo icono. Los mismos que en el grande: la diana y el tinte si toca algo, la taza o el paraguas si es libre, y la bandera, que manda sobre los demás. Hoy lleva el número relleno y el día elegido, el borde. Ocupa solo las semanas que tiene el mes, sin huecos debajo.
-- Debajo, siempre a la vista, una leyenda de los cuatro iconos en dos columnas, en el color de los textos secundarios.
+- **El calendario pequeño:** días de 32 px, más estrechos si la columna no da para más, con el número y, debajo, un solo icono. Los mismos que en el grande: la diana y el tinte si toca algo, la taza o el paraguas si es libre, y la bandera, que manda sobre los demás. Hoy lleva el número relleno y el día elegido, el borde. Ocupa solo las semanas que tiene el mes, sin huecos debajo.
+- Debajo, siempre a la vista, una leyenda de los cuatro iconos en dos columnas, o en una si no caben, en el color de los textos secundarios.
 - Su detalle lleva, a la derecha de la fecha, el botón de abrir de las barras, con el mismo dibujo.
 - Su detalle aparece con un fundido y la ventana crece de una vez: cambiarla de tamaño en cada fotograma daría tirones.
-- En la cabecera, en las dos vistas: inicio, silencio, candado, chincheta y quitar. Delante va lo propio de cada vista, el lápiz o el proyecto. «Objetivos» no lleva título a la vista, porque no cabe y ya lo dice su pestaña.
+- En la cabecera, a la derecha y siempre iguales: el lápiz, inicio, silencio, candado, chincheta y quitar. El proyecto va en el panel de la sesión.
 - El candado está siempre en la cabecera, junto a la chincheta: cerrado y en color de acción si está bloqueado; abierto y en gris si no.
 - El sitio en el que aparece se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px. Queda a 40 px del borde de la pantalla.
 - Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan, ni tampoco los objetivos y las estadísticas.
-- Al crear una recompensa para el widget, mide memoria y CPU con `docs/medir-consumo.ps1`, en las dos vistas.
+- Al crear una recompensa para el widget, mide memoria y CPU con `docs/medir-consumo.ps1`, en la pestaña de la sesión y en otra.
 
 ## 9. Textos y accesibilidad
 

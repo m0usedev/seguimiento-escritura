@@ -463,31 +463,45 @@ Van en el resumen y en el detalle del historial:
 
 El widget es una ventana pequeña y sin marco de la propia aplicación, colocada sobre el escritorio. No usa el panel de widgets de Windows 11, porque ese panel [solo aparece al abrirlo](https://learn.microsoft.com/windows/apps/design/widgets) y aquí la barra debe estar siempre visible.
 
-Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
+Es una **pizarra en blanco** donde se ponen paneles (`v0.5.3`). De momento hay un solo widget; varios, en la `v0.5.4`.
 
-| Vista | Qué muestra | Qué permite hacer |
+| Panel | Qué muestra | Qué permite hacer |
 | --- | --- | --- |
-| Objetivos | Las barras que se elijan, con la cuota de hoy y el estado si tienen plazo | Abrir el objetivo en la aplicación, empezar una sesión con lo que queda para hoy, y elegir y ordenar las barras |
 | Sesión | Tiempo, palabras y metas de la sesión abierta, o el proyecto y la plantilla de la próxima | Iniciar desde plantilla, pausar, reanudar y finalizar |
+| Un objetivo | Su barra, con los datos elegidos | Abrirlo en la aplicación y empezar una sesión con lo que queda para hoy |
+| Calendario de objetivos | El mes, con lo que toca cada día | Ver el detalle de un día y abrirlo en la aplicación |
 
-**Qué vista se ve**
+**La pizarra**
 
-- Se abre en Objetivos. Si hay una sesión a medias, en Sesión, para continuarla o finalizarla.
-- Pasa sola a Sesión al empezar una, desde donde sea, y cuando se para al cumplir la meta.
-- Vuelve sola a Objetivos al guardar y cerrar el resumen.
-- El resto del tiempo manda la pestaña. Cambiar de vista no pausa la sesión ni la reanuda: estar en el widget sigue siendo una salida, con el margen de siempre.
-- Con una sesión abierta, su pestaña enseña el tiempo y si cuenta o está en pausa. Con los datos ofuscados, el tiempo no sale.
+- **Pestañas:** las que se quieran, abajo, con el nombre que se quiera. Con una sola no sale la barra. De fábrica hay dos, «Objetivos» y «Sesión», con lo que el widget ya enseñaba.
+- **Columnas y grupos:** los paneles van uno debajo de otro o de lado, y se pueden juntar en un grupo, que se mueve entero, lleva nombre y se apila o se pone en fila.
+- **El ancho va a saltos,** 280, 440, 600 u 840, tirando de un borde o con las flechas del teclado. Crece solo cuando se pone algo al lado y no cabe, y no baja de lo que ocupa lo que hay de lado. Con el candado puesto no se estira.
+- **La sesión es un panel más, pero solo hay uno.** Si ya está puesto, la bandeja ofrece «Traer la sesión aquí». Los demás se pueden repetir.
+- **Se edita con el lápiz** de la cabecera o con «Editar el widget», en los ajustes, que lo muestra si estaba quitado. Cada cambio se guarda al momento. Editando, debajo sale una bandeja con lo que se puede poner.
+- **Arrastrando:** en medio de otro panel se junta con él; en su borde queda al lado. Sobre una pestaña va a ella, y si se espera un momento, se abre. Sobre «+» estrena una pestaña. Una etiqueta junto al ratón dice lo que va a pasar, y con «Escape» no cambia nada.
+- **Con el teclado,** las flechas mueven lo que tiene el foco y, con Mayúsculas, lo juntan con lo de ese lado. El menú «⋯» lleva a otra pestaña, saca del grupo y separa.
+- Una pestaña que se queda vacía al llevarse su contenido desaparece. Lo que se quita del widget no se borra.
+- Un objetivo archivado o en la papelera no se ve, pero conserva su sitio por si vuelve. Uno nuevo no aparece solo.
+
+**Qué pestaña se ve**
+
+- Se abre en la primera. Si hay una sesión a medias, en la que tiene el panel de la sesión, para continuarla o finalizarla.
+- Pasa sola a la de la sesión al empezar una, desde donde sea, y cuando se para al cumplir la meta. Si el widget estaba quitado, vuelve. Empezar una también cierra la edición.
+- Al guardar y cerrar el resumen vuelve sola a la que había antes, si no se ha cambiado de pestaña entretanto.
+- El resto del tiempo manda la pestaña. Cambiarla no pausa la sesión ni la reanuda: estar en el widget sigue siendo una salida, con el margen de siempre.
+- Con una sesión abierta, su pestaña lleva un punto, de color si cuenta y gris si está en pausa.
+- **Sin panel de sesión,** al empezar una se abre la aplicación, que es donde se lleva.
 
 **Los objetivos del widget**
 
-- Se elige cuáles se ven y en qué orden, arrastrándolos o con las flechas del teclado. Se hace con el lápiz del widget o en los ajustes, y se guarda al momento.
-- Uno nuevo no aparece solo. Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir. Si no queda ninguno, un botón lleva a elegirlos.
+- Los cumplidos siguen hasta quitarlos, y los archivados o borrados dejan de salir.
+- El de la sesión abierta cambia el botón de empezar por uno que lleva a ella.
 - **Datos de cada objetivo** (`v0.4.1`): debajo de su barra salen los que se elijan, en el orden y de la forma que se quiera. Cada objetivo tiene los suyos.
-  - Se eligen en la ventana principal, en un panel de su tarjeta. Lo abren «Editar widget», junto a «Editar» en la tarjeta, y el lápiz que lleva cada objetivo en la lista del widget y en la de los ajustes. Se guardan al momento, y se conservan aunque el objetivo se quite del widget.
+  - Se eligen en la ventana principal, en un panel de su tarjeta. Lo abren «Editar widget», junto a «Editar» en la tarjeta, y el lápiz que lleva cada objetivo al editar el widget. Se guardan al momento, y se conservan aunque el objetivo se quite del widget.
   - Hay diez: lo que llevas, lo que queda para hoy, lo que falta para la meta, cuándo acaba, el tiempo que queda, lo que queda del máximo de horas, sesiones o días, cuándo acabarás a tu ritmo, la ventaja o el retraso, el ritmo que necesitas y el de ahora.
   - Cada uno tiene sus formas: cantidad o porcentaje, fecha corta o con su nombre, días, semanas o días de escritura, al día o por hora…
   - De fábrica salen los dos primeros. Se pueden quitar todos. Uno que ahora no dice nada, como la fecha de un objetivo sin plazo, no ocupa sitio.
-- **Calendario pequeño** (`v0.4.1`): otro elemento de esta vista, que se pone, se quita y se ordena con las barras. De fábrica no sale.
+- **Calendario pequeño** (`v0.4.1`): otro panel. De fábrica no sale.
   - Es de todos los objetivos en marcha, tengan o no barra en el widget.
   - Cada día enseña lo que toca: si hay trabajo previsto, si es libre y si es una fecha límite. De los días pasados solo sale el número. Debajo del mes, una leyenda dice qué es cada icono.
   - Al pulsar un día sale debajo, para leer, lo hecho y lo que toca en cada objetivo. Al pulsarlo otra vez se cierra.
@@ -499,12 +513,12 @@ Es uno solo, con dos vistas. Dos pestañas, siempre abajo, pasan de una a otra:
 
 - Está pegado al escritorio, detrás de las demás ventanas. Nunca toma el foco por su cuenta. Al pulsarlo o arrastrarlo pasa delante y recibe el foco, y vuelve al escritorio al pulsar otra ventana.
 - Un clic en el icono junto al reloj trae delante el widget; si está quitado, abre la ventana principal. El menú sale con el botón derecho, y desde él o desde la ventana principal se muestra y se oculta.
-- Un botón de silencio, en la cabecera del widget, en sus dos vistas, y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
+- Un botón de silencio, en la cabecera del widget y en la ventana principal, calla de una vez todo lo que suena: las dos ventanas y las alarmas de las metas. Es el mismo en los dos sitios, se recuerda y no cambia los sonidos elegidos.
 - Una chincheta lo deja siempre por encima. Se recuerda al cerrar la aplicación.
 - Un botón ✕ lo quita, sin cerrar la aplicación ni parar la sesión. Vuelve con «Mostrar widget» o al abrir de nuevo la aplicación.
 - Pegado al escritorio, el widget sigue visible con Win + D: el dueño de su ventana es la del escritorio, y por eso sube con ella. No hace falta escuchar los cambios de foco. Si el Explorador de Windows se reinicia, el widget se vuelve a crear.
 - Se arrastra con el ratón desde cualquier parte que no sea un botón, también desde las barras. Un candado, siempre en la cabecera, lo bloquea para no moverlo sin querer y lo desbloquea; también se cambia en los ajustes. Bloqueado, los botones siguen funcionando.
-- Su tamaño se cambia solo con el zoom, no estirando los bordes. El alto es el de la vista que enseña y, si no cabe en la pantalla, se desplaza por dentro. Al crecer no se separa de su cuadro.
+- Su tamaño cambia con el zoom y con el ancho elegido. El alto es el de la pestaña que enseña y, si no cabe en la pantalla, se desplaza por dentro. Al crecer no se separa de su cuadro.
 - **Dónde aparece:** se elige en los ajustes sobre un dibujo de los monitores, colocados como en Windows, con nueve cuadros en cada uno: esquinas, bordes y centro. Al elegir uno, va allí en el momento.
 - **Al arrastrarlo,** se queda donde se suelta hasta que se vuelve a abrir la aplicación o se elige un cuadro. Entonces aparece en el cuadro. Con «Donde lo dejé» vuelve siempre al último sitio.
 - Si el monitor elegido no está conectado, pasa al principal, y vuelve al conectarlo.
@@ -921,9 +935,9 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Visto bueno del usuario al plan y a sus tres propuestas, el 2 de enero de 2027.
   - [x] 1. Datos: migración 024 y `pizarra.rs`, con pruebas. La interfaz todavía no lo usa: el widget sigue con las tablas de antes, que se quitan con la migración 025 en el paso 3.
   - [x] 2. Memoria medida el 2 de enero de 2027, con estadísticas dibujadas por la prueba: 73 MB como hoy, 94 a 840 px y 96 como mucho con seis o doce estadísticas. La CPU no pasa del 0,18 %. Cabe, así que se sigue. Al acabar se repite con las de verdad, en `memoria`.
-  - [ ] 3. La pizarra: pestañas, grupos, paneles y anchos. Es lo siguiente. Empieza por `interfaz/src/app/widget/`, con las órdenes `consultar_pizarra`, `guardar_pizarra` y `opciones_de_la_pizarra`, que ya están en el núcleo, y por `ANCHO`, en `src-tauri/src/widget.rs`, que hoy es fijo. El modelo y los gestos, en `docs/demo-widget-pizarra.html`. Los paneles que llegan con `oculto` no se pintan, pero hay que devolverlos al guardar o se pierden.
-  - [ ] 4. Editar: arrastrar, teclado y menú.
-  - [ ] 5. Estadísticas en pequeño.
+  - [x] 3. La pizarra: pestañas, columnas, grupos, paneles y anchos. Empezar una sesión abre su pestaña, y los datos ofuscados tapan solo la sesión. La migración 025 quita la lista de antes.
+  - [x] 4. Editar con el lápiz: arrastrar, teclado, menú «⋯», pestañas y el botón de los ajustes. El 3 y el 4 se hicieron juntos, el 2 de enero de 2027, porque sin la lista de antes hacía falta otra forma de elegir. Con pruebas de Rust, Angular y pantalla (`vista/pizarra.mjs`). En la aplicación real no se ha probado todavía: `widget-objetivos` y `memoria` están adaptadas, sin pasar. Se pide permiso al entregar.
+  - [ ] 5. Estadísticas en pequeño. Es lo siguiente. La pizarra ya guarda `cifras_hoy`, `grafica` y `calendario_panel`, pero la bandeja no los ofrece y `pagina.html` no los pinta. Empieza por ahí.
   - [ ] 6. El panel al interrumpir.
   - [ ] 7. Pruebas, documentos e instalador.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
@@ -1607,17 +1621,52 @@ CREATE TABLE widget (
   ultimo_x INTEGER,
   ultimo_y INTEGER,
   fijado INTEGER NOT NULL DEFAULT 0 CHECK (fijado IN (0, 1)), -- la chincheta
-  orden_calendario INTEGER       -- su puesto entre los objetivos. Vacío: no se enseña
+  ancho INTEGER NOT NULL DEFAULT 280                           -- a saltos: 280, 440, 600 u 840
 );
 
--- Qué objetivos enseña y en qué orden
-CREATE TABLE widget_objetivo (
+-- Las pestañas del widget, de izquierda a derecha
+CREATE TABLE widget_pagina (
+  id INTEGER PRIMARY KEY,
   widget_id INTEGER NOT NULL REFERENCES widget(id) ON DELETE CASCADE,
-  objetivo_id INTEGER NOT NULL REFERENCES objetivo(id) ON DELETE CASCADE,
-  orden INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (widget_id, objetivo_id)
+  nombre TEXT NOT NULL,
+  orden INTEGER NOT NULL
 );
-CREATE INDEX i_widget_objetivo ON widget_objetivo (objetivo_id);
+CREATE INDEX i_widget_pagina ON widget_pagina (widget_id);
+
+-- Uno o varios paneles que se mueven juntos. Un panel suelto es un grupo de uno
+CREATE TABLE widget_grupo (
+  id INTEGER PRIMARY KEY,
+  pagina_id INTEGER NOT NULL REFERENCES widget_pagina(id) ON DELETE CASCADE,
+  columna INTEGER NOT NULL,      -- de izquierda a derecha
+  orden INTEGER NOT NULL,        -- dentro de su columna, de arriba abajo
+  nombre TEXT,                   -- vacío: lo pone la interfaz
+  en_fila INTEGER NOT NULL DEFAULT 0 CHECK (en_fila IN (0, 1))
+);
+CREATE INDEX i_widget_grupo ON widget_grupo (pagina_id);
+
+-- «calendario» es el de los objetivos, y «calendario_panel», uno de los del panel
+CREATE TABLE widget_panel (
+  id INTEGER PRIMARY KEY,
+  grupo_id INTEGER NOT NULL REFERENCES widget_grupo(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN
+    ('sesion', 'objetivo', 'calendario', 'cifras_hoy', 'grafica', 'calendario_panel')),
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE,
+  grafica_id INTEGER REFERENCES grafica(id) ON DELETE CASCADE,
+  calendario_id INTEGER REFERENCES calendario(id) ON DELETE CASCADE,
+  -- Las fechas de una gráfica, que aquí no siguen a las del panel
+  periodo TEXT CHECK (periodo IN ('ultimos7', 'ultimos30', 'ultimos90', 'este_anio', 'todo')),
+  CHECK ((tipo = 'objetivo') = (objetivo_id IS NOT NULL)),
+  CHECK ((tipo = 'grafica') = (grafica_id IS NOT NULL)),
+  CHECK ((tipo = 'grafica') = (periodo IS NOT NULL)),
+  CHECK ((tipo = 'calendario_panel') = (calendario_id IS NOT NULL))
+);
+CREATE INDEX i_widget_panel ON widget_panel (grupo_id);
+CREATE INDEX i_widget_panel_objetivo ON widget_panel (objetivo_id);
+CREATE INDEX i_widget_panel_grafica ON widget_panel (grafica_id);
+CREATE INDEX i_widget_panel_calendario ON widget_panel (calendario_id);
+-- La sesión solo puede estar en un sitio, entre todos los widgets y todas las pestañas
+CREATE UNIQUE INDEX u_widget_panel_sesion ON widget_panel (tipo) WHERE tipo = 'sesion';
 
 -- Qué datos enseña el widget de cada objetivo. Va aparte para no perderlos al quitarlo de él
 CREATE TABLE objetivo_dato_widget (

@@ -1,6 +1,6 @@
-# El widget con objetivos y sesión (v0.4.0) con su calendario y sus datos (v0.4.1)
+# El widget: la pizarra (v0.5.3), los objetivos (v0.4.0), su calendario y sus datos (v0.4.1)
 
-Tercera y cuarta entregas de la fase 3. Aquí se explica cómo está hecho; las reglas están en
+Aquí se explica cómo está hecho; las reglas están en
 [`requisitos.md`](requisitos.md).
 
 ## Quién hace qué
@@ -8,50 +8,87 @@ Tercera y cuarta entregas de la fase 3. Aquí se explica cómo está hecho; las 
 | Dónde | Qué hace |
 | --- | --- |
 | `crates/datos/migraciones/014_…` y `015_…` | La chincheta, y qué objetivos enseña el widget y en qué orden |
+| `crates/datos/migraciones/024_…` y `025_…` | La pizarra, rellena con lo que ya enseñaba el widget, y adiós a la lista de antes |
+| `crates/datos/src/pizarra.rs` | Lee, comprueba y guarda la pizarra, y qué se puede poner en ella |
 | `crates/datos/migraciones/016_…` | El puesto del calendario entre los objetivos |
 | `crates/datos/migraciones/017_…` | Qué datos enseña de cada objetivo |
 | `crates/datos/src/datos_widget.rs` | Lee y guarda esos datos, y cuáles existen |
-| `crates/datos/src/widgets.rs` | Lee y guarda su sitio, su chincheta y su lista de elementos: objetivos y calendario |
+| `crates/datos/src/widgets.rs` | Lee y guarda su sitio y su chincheta |
 | `crates/datos/src/objetivos.rs` | Los objetivos del widget, los de una sesión y con qué empezar uno |
 | `crates/nucleo/src/plan.rs` | `para_una_sesion`: cuánto pedir a la sesión que empieza |
-| `src-tauri/src/widget.rs` | La ventana: crearla, traerla, quitarla y cambiar su alto |
+| `src-tauri/src/widget.rs` | La ventana: crearla, traerla, quitarla y cambiar su ancho y su alto |
 | `src-tauri/src/colocacion.rs` | La lleva a su cuadro, también cuando crece |
 | `src-tauri/src/ordenes/widget.rs` | Lo que puede pedir la interfaz |
-| `interfaz/src/app/widget/widget.ts` | La cabecera, las pestañas y qué vista se ve |
-| `interfaz/src/app/widget/vistas.ts` | `vistaTras`: cuándo cambia de vista sola |
-| `interfaz/src/app/widget/vista-objetivos.ts` y `vista-sesion.ts` | Cada una de las vistas |
+| `interfaz/src/app/widget/widget.ts` | La cabecera, las pestañas y cuánto mide |
+| `interfaz/src/app/pizarra/pizarra.ts` y `mover.ts` | Las cuentas de la pizarra: pesos, anchos y qué queda al mover algo. Sin Angular |
+| `interfaz/src/app/pizarra/pizarra.service.ts` | La pide y la guarda |
+| `interfaz/src/app/widget/tablero.ts` | La pestaña abierta, si se edita y los cambios |
+| `interfaz/src/app/widget/arrastre.ts` | Mover con el ratón: qué hay debajo y qué pasará al soltar |
+| `interfaz/src/app/widget/pagina.ts` | Una pestaña: columnas, grupos y paneles, y cuándo releer sus datos |
+| `interfaz/src/app/widget/bandeja.ts`, `menu-mover.ts` y `tirador.ts` | Lo que se puede poner, el menú «⋯» y el borde que cambia el ancho |
+| `interfaz/src/app/widget/vistas.ts` | `trasSesion`: cuándo cambia de pestaña sola |
+| `interfaz/src/app/widget/panel-objetivo.ts` y `vista-sesion.ts` | El panel de un objetivo y el de la sesión |
 | `interfaz/src/app/widget/calendario-pequeno.ts` | El mes, con lo que toca cada día y su detalle |
 | `interfaz/src/app/objetivos/lineas.ts` | Qué se dice de un objetivo en un día. Lo comparten los dos calendarios |
 | `interfaz/src/app/widget/marco.ts` y `marco.css` | Aparecer, desaparecer, chincheta, candado, opacidad y zoom |
-| `interfaz/src/app/objetivos/elegir-objetivos.ts` | La lista para elegirlos y ordenarlos, en el widget y en los ajustes |
-| `interfaz/src/app/objetivos/orden-de-lista.ts` | Ordenar una lista arrastrando o con las flechas. Lo usan esa y la de los datos |
+| `interfaz/src/app/objetivos/orden-de-lista.ts` | Ordenar una lista arrastrando o con las flechas. Lo usan la de los datos y la del panel |
 | `interfaz/src/app/objetivos/datos-widget.ts` | Qué datos hay, sus formas y cómo se escribe cada uno |
 | `interfaz/src/app/principal/objetivos/datos-del-widget.ts` | El panel para elegirlos, en la tarjeta del objetivo |
-| `interfaz/src/app/objetivos/objetivos-del-widget.service.ts` | Pide y guarda los objetivos del widget |
+| `interfaz/src/app/objetivos/objetivos-del-widget.service.ts` | Pide los objetivos del widget |
 | `interfaz/src/app/principal/ajustes/ajustes-widget.ts` | El widget en los ajustes |
 | `interfaz/src/app/principal/resumen/para-hoy.ts` | Lo que falta hoy, en el resumen |
 
 La 014 dejaba tener varios widgets. Se probó así y se cambió de idea; como ya estaba aplicada, la 015
 junta todos los objetivos en el único que queda.
 
-## Qué vista se ve
+## La pizarra
 
-`vista` es un `linkedSignal` que sigue a la sesión. Cada vez que la sesión cambia, `vistaTras` compara
-cómo estaba y cómo está: si acaba de empezar, de cumplir la meta o de terminar, dice a qué vista ir; si
-no, deja la que había. Las pestañas escriben en la misma señal, así que lo elegido a mano dura hasta el
-siguiente de esos cambios.
+**Cómo se guarda.** Un widget tiene páginas, las pestañas; cada página, grupos, con su columna y su orden;
+y cada grupo, paneles. Un panel suelto es un grupo de uno, así que no hay dos casos. La interfaz recibe y
+devuelve la pizarra entera: guardar borra lo anterior y lo escribe otra vez en una transacción.
 
-Cada vista se crea al enseñarla y se destruye al dejarla. Por eso los objetivos solo se piden mientras
+**Los números.** Lo que llega de la base de datos no trae `id`. Los pone `numerar`, en la interfaz, y al
+releer conserva los que había: así Angular mueve cada panel en vez de crearlo de nuevo.
+
+**Lo oculto.** Un objetivo archivado llega con `oculto`. No se pinta ni cuenta para el ancho, pero viaja de
+vuelta al guardar: si no, se perdería su sitio.
+
+**El ancho.** `pesoDe` dice cuántos paneles lleva de lado una columna y `anchoPara`, el menor ancho en el
+que caben. Al mover algo se usa ese ancho si es mayor, y nunca se baja de él al estirar. La ventana la
+cambia `ensanchar`, en `widget.rs`, al guardar.
+
+**De soltar un panel a la base de datos:**
+
+1. El asa llama a `Arrastre.coger`. Mientras se mueve el ratón, mira qué hay debajo y deja en `viaje` el
+   destino, la raya y el texto de la etiqueta.
+2. Al soltar, `Tablero.llevar` pide a `mover` la pizarra nueva. `mover` no cambia la que recibe: devuelve
+   otra, o la misma si no tiene sentido.
+3. `PizarraService.guardar` la enseña ya y la manda con `guardar_pizarra`, de una en una. Si falla, relee
+   la que vale.
+
+El teclado y el menú «⋯» acaban en el mismo `llevar`.
+
+**Editar desde los ajustes.** `editar_widget` muestra el widget, lo apunta en `EDITAR` y avisa. La página lo
+recoge con `recoger_edicion_del_widget`, también si se acaba de crear y no llegó a oír el aviso.
+
+## Qué pestaña se ve
+
+Cada vez que la sesión cambia, `trasSesion` compara cómo estaba y cómo está: si acaba de empezar o de
+cumplir la meta, se abre la pestaña de su panel; si acaba de terminar, se vuelve a la de antes, salvo que se
+haya pulsado otra entretanto. Si al empezar no hay panel de sesión, `ensenar_sesion`, en Rust, abre la
+aplicación.
+
+Cada pestaña se crea al enseñarla y se destruye al dejarla. Por eso los objetivos solo se piden mientras
 se ven, y el marcador se calcula fuera, en `widget.ts`: también lo usa la pestaña.
 
-Las vistas no separan sus estilos (`ViewEncapsulation.None`) porque comparten los botones y los textos
-de `marco.css`. A cambio, las clases de una valen en la otra: no repitas nombres.
+Los componentes no separan sus estilos (`ViewEncapsulation.None`) porque comparten los botones y los textos
+de `marco.css`. A cambio, las clases de uno valen en los otros: no repitas nombres.
 
 ## Cómo cambia de alto
 
 1. `ResizeObserver` avisa cuando el contenido ocupa otra cosa. `widget.ts` le suma la cabecera y las
    pestañas y lo manda con `medir_widget`.
-2. `medir`, en `widget.rs`, lo guarda en `ALTO`.
+2. `medir`, en `widget.rs`, lo guarda en `MEDIDA`, junto al ancho.
 3. `colocar` cambia el tamaño de la ventana y la lleva otra vez a su cuadro, para que crezca hacia
    dentro. Como mucho mide lo que la pantalla; si no cabe, el contenido se desplaza.
 
@@ -73,16 +110,11 @@ una sesión, al recibir el foco y una sola vez a medianoche. Nada pregunta en bu
 
 ## El calendario
 
-**Cómo se guarda.** `widget.orden_calendario` y `widget_objetivo.orden` comparten numeración: con las
-barras en el 1 y el 3, el calendario va en el 2. Vacío, no se enseña. En Rust cada pieza es un
-`Elemento`; a la interfaz le llega como un número, el del objetivo, o vacío si es el calendario.
-
-`objetivos_del_widget` devuelve las barras y cuántas van delante del calendario. Se cuentan solo las
-que se ven, así que una archivada no lo descoloca.
+Es un panel más de la pizarra.
 
 **Cómo llega el mes:**
 
-1. `vista-objetivos.ts` sube `version` cuando hay que leerlo otra vez. Si cambia un objetivo, se recibe
+1. `pagina.ts` sube `version` cuando hay que leerlo otra vez. Si cambia un objetivo, se recibe
    el foco, empieza o acaba una sesión o llega la medianoche, en el momento. Si solo se ha escrito, como
    mucho cada 15 segundos: leer un mes recorre todo el historial.
 2. `calendario-pequeno.ts` pide el mes con `calendario_de_todos` y los nombres con `listar_objetivos`.
@@ -106,14 +138,13 @@ descartó: dejaba un hueco vacío casi todos los meses.
 ## Los datos de cada objetivo
 
 **Cómo se guardan.** `objetivo_dato_widget` tiene una fila por dato elegido, con su forma y su orden. Va
-aparte de `widget_objetivo`, que se borra y se vuelve a escribir al cambiar la lista: así lo elegido no
+aparte de la pizarra, que se borra y se vuelve a escribir en cada cambio: así lo elegido no
 se pierde al quitar el objetivo del widget. Sin filas, solo se ve la barra. Uno nuevo empieza con lo que
 lleva y lo de hoy, que es lo que se enseñaba antes; por eso la 017 se lo pone también a los que ya había.
 
 **Del lápiz al widget:**
 
-1. El lápiz manda `editar` con `Edicion::ObjetivoEnWidget`, igual que al abrir un objetivo. En los
-   ajustes hace lo mismo, aunque ya se esté en la ventana.
+1. El lápiz manda `editar` con `Edicion::ObjetivoEnWidget`, igual que al abrir un objetivo.
 2. `objetivos.ts` abre el panel `widget` en su tarjeta y baja hasta ella. «Editar widget», en la propia
    tarjeta, lo abre sin encargo.
 3. Cada cambio se guarda al momento con `elegir_datos_del_widget`, de uno en uno.
@@ -140,11 +171,11 @@ sesión la próxima vez.
 
 - **`AtomicBool` y `Mutex` en un `static`**: un dato que ven todos los hilos. El primero vale para un sí
   o un no; el segundo, para lo demás, y hay que abrirlo para leerlo.
-- **Pasar una función como dato**: `con_alto(|alto| ...)` abre el `Mutex`, hace lo que se le pide y lo
+- **Pasar una función como dato**: `con_medida(|medida| ...)` abre el `Mutex`, hace lo que se le pide y lo
   cierra. Así nadie lo retiene mientras habla con una ventana, que podría bloquear las dos.
-- **`#[serde(from, into)]`**: `Elemento` viaja como otro tipo, un número que puede faltar. Las dos
-  conversiones son los `impl From`, y así dentro de Rust nadie tiene que recordar qué significa vacío.
-- **`let … else`**: saca el número de un `Objetivo(id)` y, si no lo es, hace otra cosa y sigue con el
-  siguiente.
-- **Transacción**: al guardar la lista se borra la anterior y se escribe la nueva dentro de una. Si algo
+- **`#[serde(tag = "tipo")]`**: `Contenido` es un `enum` y viaja como un objeto con su `tipo`. Cada variante
+  lleva solo lo suyo: un objetivo, su número; la sesión, nada.
+- **`#[serde(flatten)]`**: mete los campos de una estructura dentro de otra. Un panel viaja como su contenido
+  más `oculto`, sin un nivel de más.
+- **Transacción**: al guardar la pizarra se borra la anterior y se escribe la nueva dentro de una. Si algo
   falla a mitad, queda la de antes.
