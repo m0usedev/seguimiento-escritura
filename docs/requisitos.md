@@ -893,7 +893,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Etiqueta subida por el usuario.
   - [x] GitHub Actions bien y versión publicada con su `.exe`.
   - [x] Borrada en GitHub la rama `fase-4-graficas`, ya integrada.
-- En marcha: `v0.5.2`, la circular, el mapa de calor y la línea de tiempo. Rama `fase-4-estadisticas`, creada desde `main`. El plan está aprobado el 2 de enero de 2027, más abajo.
+- Publicada: `v0.5.2`, la circular, el mapa de calor y la línea de tiempo. Rama `fase-4-estadisticas`, creada desde `main`. El plan está aprobado el 2 de enero de 2027, más abajo.
   - [x] Datos: las reglas y las cifras de las dos gráficas, y los bloques de una sesión, con pruebas.
   - [x] Interfaz: circular y mapa de calor, con su tabla y su elemento al pulsar.
   - [x] Interfaz: línea de tiempo y reparto en barras.
@@ -906,7 +906,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
   - [x] Pull request 17 integrada en `main` y etiqueta `v0.5.2` creada en el equipo, el 2 de enero de 2027.
   - [x] Etiqueta subida por el usuario.
-  - [ ] GitHub Actions bien y versión publicada con su `.exe`.
+  - [x] GitHub Actions bien y versión publicada con su `.exe`, el 2 de enero de 2027.
   - [x] Borrada en GitHub la rama `fase-4-estadisticas`, ya integrada.
 - En marcha: `v0.5.3`, las estadísticas en el widget. Rama `fase-4-widget-estadisticas`, creada desde `main`.
   - [x] Muestra con cuatro alternativas, que se pueden mover, agrupar y estirar: `docs/demo-widget-estadisticas.html`.
@@ -920,8 +920,8 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Plan detallado, en el apartado de la `v0.5.3`.
   - [x] Visto bueno del usuario al plan y a sus tres propuestas, el 2 de enero de 2027.
   - [x] 1. Datos: migración 024 y `pizarra.rs`, con pruebas. La interfaz todavía no lo usa: el widget sigue con las tablas de antes, que se quitan con la migración 025 en el paso 3.
-  - [ ] 2. Memoria medida con un widget ancho y varias estadísticas.
-  - [ ] 3. La pizarra: pestañas, grupos, paneles y anchos.
+  - [x] 2. Memoria medida el 2 de enero de 2027, con estadísticas dibujadas por la prueba: 73 MB como hoy, 94 a 840 px y 96 como mucho con seis o doce estadísticas. La CPU no pasa del 0,18 %. Cabe, así que se sigue. Al acabar se repite con las de verdad, en `memoria`.
+  - [ ] 3. La pizarra: pestañas, grupos, paneles y anchos. Es lo siguiente. Empieza por `interfaz/src/app/widget/`, con las órdenes `consultar_pizarra`, `guardar_pizarra` y `opciones_de_la_pizarra`, que ya están en el núcleo, y por `ANCHO`, en `src-tauri/src/widget.rs`, que hoy es fijo. El modelo y los gestos, en `docs/demo-widget-pizarra.html`. Los paneles que llegan con `oculto` no se pintan, pero hay que devolverlos al guardar o se pierden.
   - [ ] 4. Editar: arrastrar, teclado y menú.
   - [ ] 5. Estadísticas en pequeño.
   - [ ] 6. El panel al interrumpir.
@@ -1018,7 +1018,7 @@ Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se
 Plan de la `v0.5.3`, aprobado por el usuario el 2 de enero de 2027. Sin dependencias nuevas:
 
 1. **Datos.** Migración 024: pestañas, grupos y paneles del widget, ya preparada para varios widgets. Lo que hay pasa solo a dos pestañas, «Objetivos» y «Sesión», con el mismo orden y el mismo calendario. La base de datos impide que haya dos paneles de sesión.
-2. **Medir la memoria pronto,** con un widget ancho y varias estadísticas, antes de seguir. Hoy la sesión activa llega a unos 117 MB de los 120. Si no cabe, se para y se decide con el usuario.
+2. **Medir la memoria pronto,** con un widget ancho y varias estadísticas, antes de seguir. Si no cabe, se para y se decide con el usuario.
 3. **La pizarra:** pestañas, columnas, grupos y paneles, ancho a saltos, y la sesión en su panel. Empezar una sesión abre su pestaña. Los datos ofuscados dejan de tapar los objetivos.
 4. **Editar,** con el lápiz: arrastrar, agrupar, poner al lado, crear pestañas y ponerles nombre, y todo también con el teclado y con el menú «⋯».
 5. **Estadísticas,** dibujadas a mano en pequeño: el widget no carga ECharts. Solo se vuelven a leer al guardar la sesión, cada 10 segundos, y si están a la vista.
