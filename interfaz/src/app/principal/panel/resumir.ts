@@ -44,7 +44,10 @@ function escribir(totales: Totales, { dato, campo }: DatoDeTramo): Renglon | nul
     case 'dias_escritos':
       return { nombre, valor: conMillares(totales.dias_escritos) };
     case 'media':
-      return { nombre, valor: media === null ? nada : conUnidad(media, medida) };
+      return {
+        nombre: nombreDeLaMedia(medida),
+        valor: media === null ? nada : conUnidad(media, medida),
+      };
     case 'mejor': {
       if (!mejor) return { nombre, valor: nada };
       const [, mes, dia] = mejor.dia.split('-').map(Number);
@@ -59,6 +62,11 @@ function escribir(totales: Totales, { dato, campo }: DatoDeTramo): Renglon | nul
     default:
       return enLista(nombre, totales[dato], medida);
   }
+}
+
+/** Se dice entre qué días se reparte: un día de revisar tiene tiempo, pero no palabras. */
+function nombreDeLaMedia(medida: MedidaDeDia): string {
+  return medida === 'tiempo' ? textos.datos.mediaTrabajada : textos.datos.mediaEscrita;
 }
 
 /** «307 palabras», «42:10» o «1,5 sesiones». */

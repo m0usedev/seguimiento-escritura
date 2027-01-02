@@ -427,11 +427,11 @@ Cambiar la medida o los umbrales repinta todo el calendario al momento, porque l
 
 **Datos a la vista.** Junto a los días salen los datos de la semana, el mes o el año que se ve. En cada calendario se elige cuáles:
 
-- Cifras: palabras escritas, avance, tiempo trabajado, días escritos, media por día escrito, mejor día, palabras por hora, sesiones y metas alcanzadas.
+- Cifras: palabras escritas, avance, tiempo trabajado, días escritos, media por día, mejor día, palabras por hora, sesiones y metas alcanzadas.
 - Los campos propios de los proyectos, como las páginas. Lo apuntado en una sesión cuenta en el día en que empezó.
 - Los proyectos, las etiquetas y las plantillas con los que se ha trabajado: los cuatro primeros, y cuántos más hay.
 
-Se ordenan arrastrándolos o con las flechas. Salen los que caben enteros, empezando por el primero; el que no cabe deja su hueco a los siguientes. La media y el mejor día son de la primera medida del calendario. De partida: palabras, tiempo, días escritos, media y mejor día.
+Se ordenan arrastrándolos o con las flechas. Salen los que caben enteros, empezando por el primero; el que no cabe deja su hueco a los siguientes. La media y el mejor día son de la primera medida del calendario. La media se reparte entre los días escritos; la de tiempo, entre los días con tiempo trabajado, porque se puede revisar sin escribir. De partida: palabras, tiempo, días escritos, media y mejor día.
 
 **Con los filtros del panel,** un calendario que no está casado con nada cuenta solo lo filtrado. El que está casado con otro proyecto, otra plantilla u otra etiqueta no se ve, y un aviso dice cuáles faltan. El que solo mide un objetivo sigue los filtros de ese objetivo.
 
@@ -856,6 +856,7 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
     - Decidido: en cada calendario se elige qué datos se ven junto a los días: cifras, campos propios (como las páginas) y los proyectos, etiquetas y plantillas de ese tiempo. Salen los que caben. La pieza es aparte, para que las gráficas de la `v0.5.1` la usen igual.
     - Decidido el mismo día: esos datos se ordenan, para que en un tamaño pequeño salgan primero los que se quiera.
     - Para más adelante, por estudiar: que una tarjeta pequeña crezca al pasar por encima o al pulsarla.
+    - Decidido el mismo día: la media de un calendario de tiempo se reparte entre los días trabajados, no entre los escritos.
   - [x] Pruebas en la aplicación real de lo cambiado, el 2 de enero de 2027: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. Con el panel abierto y una sesión activa, 116 MB como mucho y 0,23 % de CPU.
   - [x] Instalador nuevo, generado desde la rama. Sigue llevando el número 0.4.3.
   - [ ] **Espera al usuario:** subir la rama, probarlo en Windows y dar el visto bueno.

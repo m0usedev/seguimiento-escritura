@@ -22,7 +22,7 @@ pub enum Dato {
     Avance,
     Tiempo,
     DiasEscritos,
-    /// La media por día escrito.
+    /// La media por día escrito o, si es de tiempo, por día trabajado.
     Media,
     Mejor,
     PorHora,
@@ -170,11 +170,16 @@ fn totales(
     let por_dia = cifras_por_dia(conexion, filtros, desde, hasta)?;
     let mut total = CifrasDeDia::default();
     let mut dias_escritos = 0;
+    // Revisar sin escribir nada también es trabajar: la media del tiempo cuenta esos días.
+    let mut dias_trabajados = 0;
     let mut mejor: Option<MejorDia> = None;
     for (dia, cifras) in &por_dia {
         total.sumar(cifras);
         if cifras.escritas > 0 {
             dias_escritos += 1;
+        }
+        if cifras.segundos > 0 {
+            dias_trabajados += 1;
         }
         let valor = cifras.de(medida);
         // Con dos iguales se queda el primero.
@@ -202,10 +207,14 @@ fn totales(
         }
         leer_partes(conexion, filtros, (desde, hasta), origen, grupo)
     };
+    let dias_de_la_media = match medida {
+        MedidaDeDia::Tiempo => dias_trabajados,
+        _ => dias_escritos,
+    };
     Ok(Totales {
         dias_escritos,
         medida,
-        media: (dias_escritos > 0).then(|| total.de(medida) / dias_escritos as f64),
+        media: (dias_de_la_media > 0).then(|| total.de(medida) / dias_de_la_media as f64),
         mejor,
         por_hora: (total.segundos > 0).then(|| total.escritas * 3_600 / total.segundos),
         proyectos: partes(
@@ -443,16 +452,25 @@ mod pruebas {
         for (horas, palabras) in [
             (("2026-12-10 10:00:00", "2026-12-10 11:00:00"), 100),
             (("2026-12-11 10:00:00", "2026-12-11 10:20:00"), 500),
+            // Un día de revisar, sin escribir nada.
+            (("2026-12-12 10:00:00", "2026-12-12 10:10:00"), 0),
         ] {
             let escrito = [(horas.0, None, palabras)];
             sesion(&mut base, novela, None, horas, &escrito, &Cierre::default());
         }
         let mut ficha = con(&[]);
+        let de_palabras = base
+            .totales_de_calendario(&ficha, &Filtros::default(), diciembre())
+            .unwrap();
+        assert_eq!(
+            (de_palabras.media, de_palabras.dias_escritos),
+            (Some(300.0), 2)
+        );
         ficha.medidas[0].medida = MedidaDeDia::Tiempo;
         let mes = base
             .totales_de_calendario(&ficha, &Filtros::default(), diciembre())
             .unwrap();
-        assert_eq!(mes.media, Some(40.0));
+        assert_eq!((mes.media, mes.dias_escritos), (Some(30.0), 2));
         let mejor = mes.mejor.unwrap();
         assert_eq!((mejor.dia, mejor.valor), (dia("2026-12-10"), 60.0));
     }

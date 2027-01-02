@@ -77,7 +77,8 @@ No se guarda ningún total. Si corriges una sesión antigua, el calendario cambi
 ## Cómo se ha comprobado
 
 - Rust: la sesión que cruza la medianoche, cada filtro, que la suma de los días coincide con el
-  historial, y que cinco años de datos se leen en menos de dos segundos.
+  historial, y que cinco años de datos se leen en menos de dos segundos. Esta última mide
+  el reloj: si se lanza a la vez que las de Angular puede fallar sin motivo, así que va sola.
 - Angular: `panel.spec.ts`.
 - Pantalla: `pruebas-app/vista/panel.mjs`, con ratón y teclado, en claro, en oscuro y en la ventana
   más pequeña. También los nueve tamaños en las tres vistas.

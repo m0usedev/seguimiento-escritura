@@ -175,7 +175,7 @@ describe('los datos de un tramo', () => {
   it('si lo que mide es tiempo, habla de tiempo', () => {
     const deTiempo: Totales = { ...TOTALES, medida: 'tiempo', media: 30.5 };
     const [media, proyectos] = resumir(deTiempo, [dato('media'), dato('proyectos')]);
-    expect(media.valor).toBe('30:30');
+    expect(media).toEqual({ nombre: 'Media por día trabajado', valor: '30:30' });
     expect(proyectos.lista![0].valor).toBe('2:30:00');
   });
 });
