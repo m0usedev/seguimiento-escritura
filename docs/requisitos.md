@@ -859,7 +859,12 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
     - Decidido el mismo día: la media de un calendario de tiempo se reparte entre los días trabajados, no entre los escritos.
   - [x] Pruebas en la aplicación real de lo cambiado, el 2 de enero de 2027: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. Con el panel abierto y una sesión activa, 116 MB como mucho y 0,23 % de CPU.
   - [x] Instalador nuevo, generado desde la rama. Sigue llevando el número 0.4.3.
-  - [ ] **Espera al usuario:** subir la rama, probarlo en Windows y dar el visto bueno.
+  - [x] Rama subida, probada por el usuario en Windows y con su visto bueno, el 2 de enero de 2027.
+  - [x] Número de versión `0.5.0` y `CHANGELOG.md`.
+  - [ ] El usuario sube la rama, y se integra la pull request 15 en `main`.
+  - [ ] Crear la etiqueta `v0.5.0`. La sube el usuario.
+  - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador.
+  - [ ] Detallar la `v0.5.1` y esperar el visto bueno.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
