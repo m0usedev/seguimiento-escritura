@@ -1,0 +1,21 @@
+.calendarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.calendarios > li {
+  min-width: 0;
+}
+
+/* Un año no cabe en media ventana, y al configurar hace falta sitio */
+.calendarios > .entero {
+  grid-column: 1 / -1;
+}
+
+.botones {
+  display: flex;
+  flex: none;
+}

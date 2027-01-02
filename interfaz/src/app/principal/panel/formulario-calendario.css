@@ -1,0 +1,31 @@
+:host {
+  display: block;
+  margin-top: 16px;
+}
+
+fieldset {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.medida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 16px;
+  padding: 4px 0;
+}
+
+.medida > .con-info {
+  flex: 0 0 248px;
+}
+
+.niveles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.niveles input {
+  width: 88px;
+}

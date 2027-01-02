@@ -1,0 +1,76 @@
+<section class="tarjeta despliega" aria-live="polite">
+  <div class="fila">
+    <h2 class="subtitulo">{{ titulo() }}</h2>
+    <button
+      type="button"
+      hlmBtn
+      variant="ghost"
+      size="sm"
+      data-sonido="cerrar"
+      (click)="cerrar.emit()"
+    >
+      {{ textos.quitar }}
+    </button>
+  </div>
+  <dl class="fichero" [class.ofuscado]="ofuscado()" [attr.aria-hidden]="ofuscado()">
+    @for (cifra of cifras(); track cifra.nombre) {
+      <div>
+        <dt class="ayuda">{{ cifra.nombre }}</dt>
+        <dd>{{ cifra.valor }}</dd>
+      </div>
+    }
+  </dl>
+
+  <app-fallo [texto]="peticion.fallo()" />
+  <ul>
+    @for (sesion of visibles(); track sesion.id) {
+      <li>
+        <div class="fila">
+          <div class="min-w-0">
+            <h3 class="subtitulo flex items-center gap-2">
+              <span class="muestra" [style.--color]="sesion.color"></span>
+              {{ sesion.proyecto }}
+            </h3>
+            <p class="ayuda">
+              {{ fechaYHora(sesion.inicio) }} – {{ hora(sesion.fin) }}
+              @if (sesion.plantilla) {
+                · {{ sesion.plantilla }}
+              }
+            </p>
+          </div>
+          <p class="cifras" [class.ofuscado]="ofuscado()" [attr.aria-hidden]="ofuscado()">
+            <span class="cifra">{{ conMillares(sesion.avance) }}</span> {{ comun.palabras }} ·
+            {{ duracion(sesion.trabajado_s) }}
+          </p>
+        </div>
+        @if (sesion.a_medias) {
+          <p class="ayuda">{{ textos.aMedias }}</p>
+        }
+        @if (abierta()?.id === sesion.id && abierta(); as abierta) {
+          <app-detalle-sesion class="despliega" [ficha]="sesion" [detalle]="abierta.detalle" />
+        }
+        @if (!ofuscado()) {
+          <button
+            type="button"
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            class="-ml-3"
+            [attr.data-sonido]="abierta()?.id === sesion.id ? 'cerrar' : 'abrir'"
+            [attr.aria-expanded]="abierta()?.id === sesion.id"
+            (click)="alternar(sesion.id)"
+          >
+            {{ abierta()?.id === sesion.id ? historial.ocultar : historial.detalle }}
+          </button>
+        }
+      </li>
+    } @empty {
+      <li class="ayuda">{{ textos.ninguna }}</li>
+    }
+  </ul>
+  @if (quedan() > 0) {
+    <button type="button" hlmBtn variant="outline" data-sonido="abrir" (click)="verMas()">
+      {{ textoVerMas() }}
+    </button>
+  }
+</section>

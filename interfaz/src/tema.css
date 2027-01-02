@@ -21,7 +21,10 @@
   --destructive: #b91c1c;
 
   --heat-0: #e8eded;
+  --heat-1: #b5e3dc;
   --heat-2: #6cc5ba;
+  --heat-3: #249a8d;
+  --heat-4: #0b5f58;
 
   --radius: 10px;
   --radius-card: 16px;
@@ -47,5 +50,8 @@
   --destructive: #f87171;
 
   --heat-0: #22282b;
+  --heat-1: #12443f;
   --heat-2: #15716a;
+  --heat-3: #1fa396;
+  --heat-4: #5eead4;
 }

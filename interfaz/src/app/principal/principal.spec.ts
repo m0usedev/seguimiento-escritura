@@ -17,6 +17,8 @@ import {
 import { ObjetivosDelWidget } from '../objetivos/objetivos-del-widget.service';
 import { Objetivo } from '../objetivos/tipos';
 import { opcionesNormales } from './formularios';
+import { PanelService } from './panel/panel.service';
+import { SIN_FILTROS } from './panel/tipos';
 import { Principal } from './principal';
 
 describe('Principal', () => {
@@ -140,6 +142,9 @@ describe('Principal', () => {
   const datos = Object.fromEntries(
     Object.getOwnPropertyNames(DatosService.prototype).map((nombre) => [nombre, vi.fn()]),
   ) as unknown as Mocked<DatosService>;
+  const panel = Object.fromEntries(
+    Object.getOwnPropertyNames(PanelService.prototype).map((nombre) => [nombre, vi.fn()]),
+  ) as unknown as Mocked<PanelService>;
   let pantalla: ComponentFixture<Principal>;
 
   const elemento = () => pantalla.nativeElement as HTMLElement;
@@ -213,6 +218,9 @@ describe('Principal', () => {
     vi.resetAllMocks();
     document.documentElement.classList.add('quieto');
     sesion.set(SIN_SESION);
+    datos.alGuardar.mockResolvedValue(vi.fn());
+    panel.filtros.mockResolvedValue(SIN_FILTROS);
+    panel.calendarios.mockResolvedValue([]);
     datos.logros.mockResolvedValue([]);
     datos.proyectos.mockResolvedValue([novela]);
     datos.aplicaciones.mockResolvedValue([obsidian]);
@@ -254,6 +262,7 @@ describe('Principal', () => {
       providers: [
         { provide: NucleoService, useValue: nucleo },
         { provide: DatosService, useValue: datos },
+        { provide: PanelService, useValue: panel },
         { provide: ObjetivosDelWidget, useValue: delWidget },
         { provide: PreferenciasService, useValue: preferencias },
         { provide: SonidoService, useValue: sonido },
@@ -261,6 +270,9 @@ describe('Principal', () => {
     });
     pantalla = TestBed.createComponent(Principal);
     await esperar();
+    // Se abre por el panel, que tiene sus propias pruebas.
+    expect(elemento().querySelector('app-panel')).not.toBeNull();
+    await irA('sesiones');
   });
 
   it('enseña los proyectos con su total y sus etiquetas', async () => {
@@ -1100,7 +1112,7 @@ describe('Principal', () => {
 
   it('cada botón suena según lo que hace', async () => {
     await irA('ajustes');
-    expect(sonido.tocar).toHaveBeenLastCalledWith('pestana', 4);
+    expect(sonido.tocar).toHaveBeenLastCalledWith('pestana', 5);
     await pulsar('Copiar ahora');
     expect(sonido.tocar).toHaveBeenLastCalledWith('pulsar', 0);
   });

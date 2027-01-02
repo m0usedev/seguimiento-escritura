@@ -1,0 +1,96 @@
+<div class="fila">
+  <h2 class="subtitulo flex items-center gap-2">
+    @if (ficha().color; as color) {
+      <span class="muestra" [style.--color]="color"></span>
+    }
+    {{ ficha().nombre }}
+  </h2>
+  <ng-content />
+</div>
+@if (nota(); as nota) {
+  <p class="ayuda">{{ nota }}</p>
+}
+
+<div class="vistas" role="group" [attr.aria-label]="textos.vista">
+  @for (vista of vistas; track vista[0]) {
+    <button
+      type="button"
+      data-sonido="pestana"
+      [attr.aria-pressed]="ficha().vista === vista[0]"
+      (click)="cambiarVista.emit(vista[0])"
+    >
+      {{ vista[1] }}
+    </button>
+  }
+  @if (leido() && !conHoy()) {
+    <button type="button" class="hoy" data-sonido="pestana" (click)="irAHoy()">
+      {{ textos.hoy }}
+    </button>
+  }
+</div>
+
+@if (fallo(); as fallo) {
+  <p class="ayuda" role="status">{{ fallo }}</p>
+}
+
+@if (leido(); as leido) {
+  @if (leido.vista !== 'mes') {
+    <div class="nombre">
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        data-sonido="pestana"
+        [attr.aria-label]="textos.anteriores[leido.vista]"
+        [title]="textos.anteriores[leido.vista]"
+        (click)="ir(-1)"
+      >
+        <ng-icon name="lucideChevronLeft" />
+      </button>
+      <h3 class="subtitulo" aria-live="polite">{{ titulo() }}</h3>
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        data-sonido="pestana"
+        [attr.aria-label]="textos.siguientes[leido.vista]"
+        [title]="textos.siguientes[leido.vista]"
+        (click)="ir(1)"
+      >
+        <ng-icon name="lucideChevronRight" />
+      </button>
+    </div>
+  }
+  <!-- Los días son botones: aquí solo se atiende lo que se hace con ellos -->
+  <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+  <div
+    class="dias"
+    (pointerdown)="empezar($event)"
+    (pointerover)="pasarPor($event)"
+    (pointerleave)="dejar()"
+    (click)="pulsar($event)"
+    (keydown)="teclear($event)"
+    (focusin)="senalar($event)"
+    (focusout)="dejar()"
+  >
+    @if (leido.vista === 'mes') {
+      <app-mes [mes]="mes()" [conGlobo]="false" (pasar)="dia.set($event)">
+        <ng-template #casilla let-uno>
+          <span class="tinte" [style.background]="uno.fondo"></span>
+        </ng-template>
+      </app-mes>
+    } @else {
+      <app-cuadricula-dias [dias]="pintados()" [vista]="leido.vista" (pasar)="dia.set($event)" />
+    }
+  </div>
+  <p class="ayuda frase">{{ frase() }}</p>
+  <p class="ayuda leyenda" aria-hidden="true">
+    {{ textos.menos }}
+    @for (fondo of niveles(); track $index) {
+      <span [style.background]="fondo"></span>
+    }
+    {{ textos.mas }}
+  </p>
+}

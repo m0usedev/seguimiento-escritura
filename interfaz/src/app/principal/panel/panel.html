@@ -1,0 +1,139 @@
+<div class="cabecera">
+  <h1 class="titulo">{{ titulo }}</h1>
+  <button
+    type="button"
+    hlmBtn
+    data-sonido="abrir"
+    [disabled]="!calendarios() || creando()"
+    (click)="crear()"
+  >
+    <ng-icon name="lucidePlus" />
+    {{ textos.nuevo }}
+  </button>
+</div>
+
+<app-fallo [texto]="peticion.fallo()" />
+
+@if (calendarios()) {
+  <app-filtros-panel
+    class="tarjeta"
+    role="group"
+    [attr.aria-label]="textos.filtros.titulo"
+    [filtros]="filtros()"
+    [proyectos]="proyectos()"
+    [plantillas]="plantillas()"
+    (cambio)="filtrar($event)"
+  />
+
+  <ul class="calendarios por-piezas">
+    @for (tarjeta of tarjetas(); track tarjeta.id; let primero = $first, ultimo = $last) {
+      <li class="tarjeta" [class.entero]="tarjeta.editando || tarjeta.ficha.vista === 'anio'">
+        <app-calendario-panel
+          [ficha]="tarjeta.ficha"
+          [filtros]="filtros()"
+          [seleccion]="seleccion"
+          [version]="version()"
+          [objetivos]="objetivos()"
+          [nota]="nota(tarjeta.ficha)"
+          (cambiarVista)="cambiarVista(tarjeta, $event)"
+        >
+          @if (!tarjeta.editando) {
+            <div class="botones">
+              @if (!primero) {
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="ghost"
+                  size="icon"
+                  data-sonido="pestana"
+                  [attr.aria-label]="con(textos.antes, tarjeta.ficha)"
+                  [title]="con(textos.antes, tarjeta.ficha)"
+                  (click)="mover(tarjeta, -1)"
+                >
+                  <ng-icon name="lucideArrowLeft" />
+                </button>
+              }
+              @if (!ultimo && tarjetas()[$index + 1].id !== null) {
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="ghost"
+                  size="icon"
+                  data-sonido="pestana"
+                  [attr.aria-label]="con(textos.despues, tarjeta.ficha)"
+                  [title]="con(textos.despues, tarjeta.ficha)"
+                  (click)="mover(tarjeta, 1)"
+                >
+                  <ng-icon name="lucideArrowRight" />
+                </button>
+              }
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                data-sonido="abrir"
+                [attr.aria-label]="con(textos.configurar, tarjeta.ficha)"
+                [title]="con(textos.configurar, tarjeta.ficha)"
+                (click)="editar(tarjeta)"
+              >
+                <ng-icon name="lucidePencil" />
+              </button>
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                data-sonido="abrir"
+                [attr.aria-label]="con(textos.duplicar, tarjeta.ficha)"
+                [title]="con(textos.duplicar, tarjeta.ficha)"
+                (click)="duplicar(tarjeta)"
+              >
+                <ng-icon name="lucideCopy" />
+              </button>
+              <button
+                type="button"
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                data-sonido="quitar"
+                [attr.aria-label]="con(textos.borrar, tarjeta.ficha)"
+                [title]="con(textos.borrar, tarjeta.ficha)"
+                (click)="borrar(tarjeta)"
+              >
+                <ng-icon name="lucideTrash2" />
+              </button>
+            </div>
+          }
+        </app-calendario-panel>
+        @if (tarjeta.editando) {
+          <app-formulario-calendario
+            class="despliega"
+            [ficha]="tarjeta.ficha"
+            [proyectos]="proyectos()"
+            [plantillas]="plantillas()"
+            [objetivos]="objetivos()"
+            [ocupado]="peticion.ocupado()"
+            (cambio)="probar($event)"
+            (guardar)="guardar(tarjeta.id, $event)"
+            (cancelar)="cancelar()"
+          />
+        }
+      </li>
+    }
+  </ul>
+  @if (!tarjetas().length) {
+    <p class="vacio">{{ textos.vacio }}</p>
+  }
+
+  @if (detalle(); as detalle) {
+    <app-detalle-dias
+      [dias]="detalle.dias"
+      [detalle]="detalle.suyo"
+      [ofuscado]="ofuscado()"
+      (cerrar)="seleccion.quitar()"
+    />
+  }
+} @else {
+  <app-cargando [peticion]="peticion" />
+}

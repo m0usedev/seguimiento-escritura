@@ -75,6 +75,8 @@ export class MesEnCuadricula {
   readonly mes = input.required<Mes>();
   /** Días pequeños, solo con su número. */
   readonly compacto = input(false);
+  /** Si el nombre de cada día sale también al dejar el ratón encima. */
+  readonly conGlobo = input(true);
   /** Si un día se puede llevar a otro. */
   readonly arrastrable = input(false);
   /** Se quiere ver otro mes: su primer día. */

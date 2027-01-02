@@ -26,8 +26,8 @@ main {
   max-width: 880px;
 }
 
-/* Este tiene dos columnas */
-app-objetivos.apartado {
+/* Estos tienen dos columnas */
+:is(app-panel, app-objetivos).apartado {
   max-width: 1200px;
 }
 

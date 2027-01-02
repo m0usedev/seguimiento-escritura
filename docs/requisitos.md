@@ -830,8 +830,8 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
 - **Siguiente paso:** el primero sin marcar de esta lista. Lo decidido está más abajo.
   - [x] Núcleo: los niveles de intensidad y cómo se combinan, con pruebas.
   - [x] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Cinco años de datos se leen en 0,26 s sin optimizar.
-  - [ ] Órdenes de Tauri.
-  - [ ] Interfaz: apartado, filtros, calendarios de semana, mes y año, selección, detalle y configuración.
+  - [x] Órdenes de Tauri.
+  - [x] Interfaz: apartado, filtros, calendarios de semana, mes y año, selección, detalle y configuración.
   - [ ] Pruebas de pantalla y en la aplicación real (`panel`, `objetivos-raton`, `objetivos-dias` y `memoria`), avisando antes al usuario. `docs/panel.md` y `DESIGN.md`.
   - [ ] Instalador, pull request y prueba del usuario.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
