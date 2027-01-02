@@ -11,14 +11,15 @@ const PASO = 8;
 interface Avisos {
   alCoger: () => void;
   /** Ponerla en el sitio de otra, y dejar la página ya pintada. */
-  alPasar: (una: number, otra: number) => void;
+  alPasar: (una: string, otra: string) => void;
   alSoltar: () => void;
   /** Dejarlo todo como estaba. */
   alCancelar: () => void;
 }
 
 interface Viaje {
-  id: number;
+  /** La de su `data-tarjeta`. */
+  clave: string;
   tarjeta: HTMLElement;
   /** Dónde se pulsó, en la ventana y dentro de la tarjeta. */
   x: number;
@@ -47,14 +48,14 @@ export class MoverTarjeta {
     private readonly avisos: Avisos,
   ) {}
 
-  preparar(suceso: PointerEvent, id: number): void {
+  preparar(suceso: PointerEvent, clave: string): void {
     if (suceso.button !== 0 || this.viaje) return;
-    const tarjeta = this.cuadricula().querySelector<HTMLElement>(`[data-tarjeta="${id}"]`);
+    const tarjeta = this.cuadricula().querySelector<HTMLElement>(`[data-tarjeta="${clave}"]`);
     if (!tarjeta) return;
     const { left, top } = tarjeta.getBoundingClientRect();
     const [x, y] = [suceso.clientX, suceso.clientY];
     this.viaje = {
-      id,
+      clave,
       tarjeta,
       x,
       y,
@@ -108,7 +109,8 @@ export class MoverTarjeta {
     if (otra === viaje.debajo || ahora - viaje.cambio < ENTRE_CAMBIOS) return;
     viaje.debajo = otra;
     viaje.cambio = ahora;
-    const cambio = () => this.avisos.alPasar(viaje.id, Number(otra.dataset['tarjeta']));
+    const suya = otra.dataset['tarjeta'] ?? '';
+    const cambio = () => this.avisos.alPasar(viaje.clave, suya);
     deslizar(this.cuadricula(), cambio, viaje.tarjeta);
     this.colocar(viaje);
   }

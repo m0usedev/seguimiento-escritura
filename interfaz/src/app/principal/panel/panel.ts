@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -10,9 +11,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucidePlus } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { hoy } from '../../formato';
 import { NucleoService } from '../../nucleo.service';
 import { ESPERA_DEL_CALENDARIO } from '../../objetivos/lineas';
@@ -26,22 +24,26 @@ import { EtiquetasService } from '../etiquetas.service';
 import { AsaTarjeta } from './asa-tarjeta';
 import { BotonesTarjeta } from './botones-tarjeta';
 import { CalendarioPanel } from './calendario-panel';
-import { Conocido, seVe } from './casar';
+import { Conocido, seVe, seVeGrafica } from './casar';
 import { DetalleDias } from './detalle-dias';
 import { DE_PARTIDA, FiltroFechas } from './filtro-fechas';
 import { FiltrosPanel } from './filtros-panel';
 import { FormularioCalendario } from './formulario-calendario';
 import { decirFiltros } from './frases-del-panel';
-import { GraficasPanel } from './graficas/graficas-panel';
-import { Fechas } from './graficas/tipos';
+import { graficaNueva } from './graficas/combinaciones';
+import { FormularioGrafica } from './graficas/formulario-grafica';
+import { decirMedidas } from './graficas/frases-de-graficas';
+import { GraficaPanel } from './graficas/grafica-panel';
+import { Fechas, FichaGrafica } from './graficas/tipos';
 import { calendarioNuevo } from './leer-calendario';
-import { ListaDeTarjetas, Tarjeta } from './lista-de-tarjetas';
+import { ListaDeTarjetas } from './lista-de-tarjetas';
+import { NuevaTarjeta } from './nueva-tarjeta';
 import { PanelService } from './panel.service';
 import { ANTES_DE_PEDIR, Seleccion } from './seleccion';
 import { TiradoresTarjeta } from './tiradores-tarjeta';
-import { DetalleDeDias, FichaCalendario, Filtros, SIN_FILTROS, Vista } from './tipos';
+import { Clase, DetalleDeDias, FichaCalendario, Filtros, SIN_FILTROS, Vista } from './tipos';
 
-/** Cómo voy: los calendarios, el detalle de los días que se elijan y las gráficas. */
+/** Cómo voy: los calendarios y las gráficas, mezclados, y el detalle de los días que se elijan. */
 @Component({
   selector: 'app-panel',
   imports: [
@@ -54,12 +56,12 @@ import { DetalleDeDias, FichaCalendario, Filtros, SIN_FILTROS, Vista } from './t
     FiltroFechas,
     FiltrosPanel,
     FormularioCalendario,
-    GraficasPanel,
-    HlmButtonImports,
-    NgIcon,
+    FormularioGrafica,
+    GraficaPanel,
+    NgTemplateOutlet,
+    NuevaTarjeta,
     TiradoresTarjeta,
   ],
-  viewProviders: [provideIcons({ lucidePlus })],
   templateUrl: './panel.html',
   styleUrls: ['./tarjetas.css', './panel.css'],
   // Con la ventana abierta de un día para otro, hoy ya no sería hoy.
@@ -89,7 +91,9 @@ export class Panel {
   protected readonly detalle = signal<{ dias: readonly string[]; suyo: DetalleDeDias } | null>(
     null,
   );
-  /** Sube cada vez que hay que volver a leer los días. */
+  /** Los días elegidos, cuando se deja de arrastrar: las gráficas solo cuentan esos. */
+  protected readonly diasQuietos = signal<readonly string[]>([]);
+  /** Sube cada vez que hay que volver a leer los días y las gráficas. */
   protected readonly version = signal(0);
   private espera?: ReturnType<typeof setTimeout>;
   private readonly situacion = computed(() => this.sesion().situacion);
@@ -106,21 +110,16 @@ export class Panel {
   );
 
   private readonly cuadricula = viewChild.required<ElementRef<HTMLElement>>('cuadricula');
-  protected readonly lista = new ListaDeTarjetas<FichaCalendario>({
-    ordenes: {
-      listar: () => this.panel.calendarios(),
-      guardar: (id, ficha) => this.panel.guardarCalendario(id, ficha),
-      cambiarTamano: (id, tamano) => this.panel.cambiarTamano(id, tamano),
-      ordenar: (ids) => this.panel.ordenar(ids),
-      borrar: (id) => this.panel.borrar(id),
-      recuperar: (id) => this.panel.recuperar(id),
-    },
+  protected readonly lista = new ListaDeTarjetas({
+    panel: this.panel,
     peticion: this.peticion,
     sonido: inject(SonidoService),
     pintar: () => this.vista.detectChanges(),
     cuadricula: () => this.cuadricula().nativeElement,
-    seVe: (uno) => seVe(uno, this.filtros(), this.conocido()),
-    borrada: this.textos.borrado,
+    seVe: (una) =>
+      una.clase === 'calendario'
+        ? seVe(una.ficha, this.filtros(), this.conocido())
+        : seVeGrafica(una.ficha, this.filtros(), this.conocido()),
   });
 
   constructor() {
@@ -147,6 +146,11 @@ export class Panel {
         vigente = false;
         clearTimeout(espera);
       });
+    });
+    effect((alRepetir) => {
+      const dias = this.seleccion.dias();
+      const espera = setTimeout(() => this.diasQuietos.set(dias), ANTES_DE_PEDIR);
+      alRepetir(() => clearTimeout(espera));
     });
     // Mientras se escribe, se ponen al día cada pocos segundos como mucho.
     const escucha = this.datos.alGuardar(() => {
@@ -196,19 +200,39 @@ export class Panel {
     void this.peticion.ejecutar(() => this.panel.guardarFechas(fechas));
   }
 
-  protected nota({ filtros }: FichaCalendario): string | null {
+  protected notaDeCalendario({ filtros }: FichaCalendario): string | null {
     return decirFiltros(filtros, this.conocido());
   }
 
-  // --- Cambiar los calendarios ---
+  /** «Palabras escritas por día · Solo: Novela». */
+  protected notaDeGrafica(ficha: FichaGrafica): string {
+    const partes = [
+      decirMedidas(ficha, this.campos()),
+      ficha.desvinculada ? this.textos.graficas.desvinculada : null,
+      decirFiltros(ficha.filtros, this.conocido()),
+    ];
+    return partes.filter(Boolean).join(' · ');
+  }
 
-  protected crear(): void {
-    this.lista.crear(calendarioNuevo());
+  // --- Cambiar las tarjetas ---
+
+  protected crear(clase: Clase): void {
+    this.lista.crear(
+      clase === 'calendario'
+        ? { clase, ficha: calendarioNuevo() }
+        : { clase, ficha: graficaNueva() },
+    );
   }
 
   /** Mientras se configura se guarda con lo demás. Si no, en el momento. */
-  protected cambiarVista({ id, ficha, editando }: Tarjeta<FichaCalendario>, vista: Vista): void {
-    if (editando) this.lista.probar({ ...ficha, vista });
-    else if (id !== null) void this.lista.cambiar(() => this.panel.cambiarVista(id, vista));
+  protected cambiarVista(
+    { id, ficha, editando }: { id: number | null; ficha: FichaCalendario; editando: boolean },
+    vista: Vista,
+  ): void {
+    if (editando) {
+      this.lista.probar({ clase: 'calendario', ficha: { ...ficha, vista } });
+    } else if (id !== null) {
+      void this.lista.cambiar(() => this.panel.cambiarVista(id, vista));
+    }
   }
 }

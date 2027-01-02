@@ -11,6 +11,7 @@ import { describir, fondoDe, nombrarDias } from './frases-del-panel';
 import { DE_FABRICA } from './leer-calendario';
 import { Panel } from './panel';
 import { PanelService } from './panel.service';
+import { simularGlobos } from '../comun/globos.falso';
 import { seVe, seVeGrafica } from './casar';
 import { graficaNueva } from './graficas/combinaciones';
 import { DE_PARTIDA, FiltroFechas } from './filtro-fechas';
@@ -276,9 +277,12 @@ describe('lo que se ve con los filtros puestos', () => {
     const suyos = { filtros: con({ proyecto: 1 }) };
     expect(veGrafica(suyos, 2)).toBe(false);
     expect(veGrafica({ ...suyos, desvinculada: true }, 2)).toBe(true);
-    // Un campo propio es de un proyecto.
-    expect(veGrafica({ medida: 'campo', campo: 30 }, 2)).toBe(false);
-    expect(veGrafica({ medida: 'campo', campo: 30 }, 1)).toBe(true);
+    // Un campo propio es de un proyecto. Si además mide otra cosa, todavía cuenta algo.
+    const [palabras] = graficaNueva().medidas;
+    const paginas = { ...palabras, medida: 'campo' as const, campo: 30 };
+    expect(veGrafica({ medidas: [paginas] }, 2)).toBe(false);
+    expect(veGrafica({ medidas: [paginas] }, 1)).toBe(true);
+    expect(veGrafica({ medidas: [paginas, palabras] }, 2)).toBe(true);
   });
 });
 
@@ -334,6 +338,7 @@ describe('Panel', () => {
   const diario = { id: 2, nombre: 'Diario', color: '#aa3366', archivado: false } as Proyecto;
   const palabras: Calendario = {
     id: 1,
+    orden: 1,
     nombre: 'Palabras',
     color: null,
     vista: 'mes',
@@ -347,6 +352,7 @@ describe('Panel', () => {
   const tiempo: Calendario = {
     ...palabras,
     id: 2,
+    orden: 2,
     nombre: 'Tiempo',
     medidas: [{ medida: 'tiempo', objetivo: null, umbrales: DE_FABRICA.tiempo }],
   };
@@ -431,6 +437,13 @@ describe('Panel', () => {
       },
     );
   afterAll(() => vi.unstubAllGlobals());
+
+  /** Cómo se dice al núcleo cuál es. */
+  const cual = (id: number) => ({ clase: 'calendario', id });
+  const enPanel = (id: number) =>
+    elemento().querySelector<HTMLElement>(`[data-tarjeta="calendario-${id}"]`)!;
+
+  beforeAll(simularGlobos);
 
   beforeEach(async () => {
     vi.resetAllMocks();
@@ -591,7 +604,9 @@ describe('Panel', () => {
   });
 
   it('crea uno con dos medidas y se ve antes de guardarlo', async () => {
-    await pulsar('Nuevo calendario');
+    await pulsar('Nueva tarjeta');
+    elemento().querySelector<HTMLButtonElement>('app-nueva-tarjeta .globo button')!.click();
+    await esperar();
     await cambiar('nombre', 'De noche');
     await cambiar('mide_tiempo', true);
     await cambiar('tiempo_4', '90');
@@ -637,31 +652,29 @@ describe('Panel', () => {
   const ESTIRAR =
     'Tamaño de «Palabras»: mediano de ancho, pequeño de alto. Estira o usa las flechas';
   const nombres = () =>
-    [...elemento().querySelectorAll('.calendarios h2')].map((h2) => h2.textContent.trim());
+    [...elemento().querySelectorAll('.tarjetas h2')].map((h2) => h2.textContent.trim());
 
   it('los cambia de sitio con las flechas, los duplica y los borra', async () => {
     await tecla(MOVER, 'ArrowRight');
     expect(panel.ordenar).not.toHaveBeenCalled();
     await tecla(MOVER, 'ArrowLeft');
     expect(nombres()).toEqual(['Tiempo', 'Palabras']);
-    expect(panel.ordenar).toHaveBeenCalledWith([2, 1]);
+    expect(panel.ordenar).toHaveBeenCalledWith([cual(2), cual(1)]);
     await pulsar('Duplicar «Tiempo»');
     const [id, copia] = panel.guardarCalendario.mock.lastCall!;
     expect([id, copia.nombre, 'id' in copia]).toEqual([null, 'Tiempo (copia)', false]);
     expect(copia).toMatchObject({ ancho: 2, alto: 1, datos: [dato('escritas')] });
     await pulsar('Borrar «Palabras»');
-    expect(panel.borrar).toHaveBeenCalledWith(1);
+    expect(panel.borrar).toHaveBeenCalledWith(cual(1));
   });
 
   it('se arrastran, y con Escape vuelven a su sitio', async () => {
-    const tarjeta = (id: number) =>
-      elemento().querySelector<HTMLElement>(`[data-tarjeta="${id}"]`)!;
     const raton = (tipo: string, donde: EventTarget, x: number) =>
       donde.dispatchEvent(new PointerEvent(tipo, { bubbles: true, button: 0, clientX: x }));
     // jsdom tampoco sabe qué hay debajo del ratón.
-    document.elementFromPoint = () => tarjeta(1);
+    document.elementFromPoint = () => enPanel(1);
     const llevar = () => {
-      raton('pointerdown', tarjeta(2).querySelector('h2')!, 10);
+      raton('pointerdown', enPanel(2).querySelector('h2')!, 10);
       raton('pointermove', window, 12);
       expect(nombres()).toEqual(['Palabras', 'Tiempo']);
       raton('pointermove', window, 60);
@@ -674,7 +687,7 @@ describe('Panel', () => {
     llevar();
     raton('pointerup', window, 60);
     await esperar();
-    expect(panel.ordenar).toHaveBeenCalledExactlyOnceWith([2, 1]);
+    expect(panel.ordenar).toHaveBeenCalledExactlyOnceWith([cual(2), cual(1)]);
   });
 
   it('cambia de tamaño con las flechas sin volver a pedir los días', async () => {
@@ -682,9 +695,8 @@ describe('Panel', () => {
     await tecla(ESTIRAR, 'ArrowUp');
     expect(panel.cambiarTamano).not.toHaveBeenCalled();
     await tecla(ESTIRAR, 'ArrowRight');
-    const [id, tamano] = panel.cambiarTamano.mock.lastCall!;
-    expect([id, tamano.ancho, tamano.alto]).toEqual([1, 3, 1]);
-    expect(elemento().querySelector<HTMLElement>('[data-tarjeta="1"]')!.dataset['ancho']).toBe('3');
+    expect(panel.cambiarTamano).toHaveBeenLastCalledWith(cual(1), { ancho: 3, alto: 1 });
+    expect(enPanel(1).dataset['ancho']).toBe('3');
     expect(panel.dias.mock.calls.length).toBe(pedidos);
   });
 

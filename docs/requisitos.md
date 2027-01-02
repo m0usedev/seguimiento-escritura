@@ -392,7 +392,7 @@ Nada se cierra solo: al agotarse el plazo se avisa y decide el usuario.
 
 ## Panel: calendario y gráficas
 
-Es la pantalla que se ve al abrir la aplicación: calendarios arriba y gráficas configurables debajo. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel, salvo las fechas, que solo limitan las gráficas: los calendarios enseñan siempre todos los días. Los días elegidos en un calendario mandan sobre esas fechas.
+Es la pantalla que se ve al abrir la aplicación: calendarios y gráficas configurables en una sola zona, mezclados como se quiera. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel, salvo las fechas, que solo limitan las gráficas: los calendarios enseñan siempre todos los días. Los días elegidos en un calendario mandan sobre esas fechas.
 
 ### Calendarios
 
@@ -401,7 +401,7 @@ Se pueden tener varios a la vez, cada uno con su nombre, su color, sus filtros y
 - Cuadrícula de días como la de GitHub, con vista de semana, mes y año.
 - Al pasar el ratón por un día se ven sus palabras, minutos y sesiones.
 - Un clic selecciona un día. Arrastrar selecciona un rango y Ctrl + clic añade días sueltos.
-- La selección filtra todas las gráficas de debajo y abre el detalle: sesiones, pausas y salidas de esos días.
+- La selección filtra todas las gráficas y abre, debajo de la zona, el detalle: sesiones, pausas y salidas de esos días.
 
 La intensidad tiene cinco niveles. En cada calendario se elige una o varias medidas: palabras escritas, avance, tiempo trabajado, sesiones, metas alcanzadas o porcentaje de un objetivo. Cada medida trae unos umbrales editables:
 
@@ -835,7 +835,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
 | Entrega | Qué trae |
 | --- | --- |
 | `v0.5.0` | Apartado Panel, calendarios configurables, filtros, selección de días y su detalle |
-| `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas, área, cifra destacada y tabla. Moverlas y cambiarlas de tamaño. También el filtro de fechas |
+| `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas y áreas con varias medidas, dispersión, cifra destacada y tabla. Pulsar un elemento para ver sus sesiones. Moverlas y cambiarlas de tamaño, en la misma zona que los calendarios. También el filtro de fechas |
 | `v0.5.2` | Gráficas circular y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
 | `v0.5.3` | Estadísticas en el widget, y otro widget solo de estadísticas. Cierra la fase 4 |
 
@@ -877,9 +877,9 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Instalador generado desde la rama. Lleva el número 0.5.0: la versión se sube con el visto bueno.
   - [x] Probada por el usuario en Windows el 2 de enero de 2027. Pidió tres cambios y dio por bueno lo demás. El plan está aprobado, y lo decidido, más abajo:
     - [x] Datos y órdenes: migración 023, el orden común, varias medidas por gráfica y las sesiones de cada elemento, con pruebas. Con cinco años de datos y sin optimizar, cuatro medidas tardan 0,45 s.
-    - [ ] Interfaz: una sola zona de tarjetas, varias medidas, dispersión y pulsar un elemento. Hasta que esté, la aplicación de la rama no funciona: llama a órdenes que ya no existen.
-    - [ ] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
-    - [ ] Pruebas en la aplicación real, con permiso del usuario.
+    - [x] Interfaz: una sola zona de tarjetas, varias medidas, dispersión y pulsar un elemento.
+    - [x] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
+    - [ ] Pruebas en la aplicación real: `graficas`, `panel` y `memoria` con `SOLO_PANEL=1`. Ya están adaptadas, sin pasar. Esperan el permiso del usuario.
     - [ ] Instalador nuevo.
   - [ ] Rama subida por el usuario (`git push -u origin fase-4-graficas`) y pull request abierta.
   - [ ] Los cambios, probados por el usuario en Windows y con su visto bueno.
@@ -924,7 +924,7 @@ Decidido para la `v0.5.1`, las gráficas (2 de enero de 2027):
 Cambios pedidos al probar la `v0.5.1` (2 de enero de 2027):
 
 - **Una sola zona.** Los calendarios y las gráficas son lo mismo: paneles de datos. Comparten cuadrícula y orden, y se mezclan como se quiera. Se descarta lo de antes, las gráficas debajo de los calendarios. Al actualizar, primero van los calendarios y luego las gráficas.
-- **Un solo botón «Nuevo»,** que pregunta qué se quiere añadir.
+- **Un solo botón, «Nueva tarjeta»,** que pregunta qué se quiere añadir.
 - **El detalle de los días elegidos** va debajo de toda la zona.
 - **Los mismos altos** para todas las tarjetas, para que queden alineadas. Solo la cifra destacada es más baja.
 - **Varias medidas en una gráfica,** hasta cuatro. Cada una con su cálculo, su color y su forma: barras, línea o área, que se mezclan. La cifra destacada sigue con una sola.
@@ -933,6 +933,7 @@ Cambios pedidos al probar la `v0.5.1` (2 de enero de 2027):
 - **La dispersión se adelanta** de la `v0.5.2`. Dos medidas, una a lo ancho y otra a lo alto, y un punto por día, semana o mes. Sin acumulado: dos cosas que solo crecen parecen siempre relacionadas.
 - **Al pulsar un elemento** de una gráfica, su tarjeta pasa a la tabla con solo esa fila y, debajo, sus sesiones. Lo añadido a mano sale aparte. Se descartaron enseñar solo la fila y marcarla en la tabla entera.
 - **Un campo en la papelera** se quita de la gráfica hasta que vuelve. Si era lo único que enseñaba, la gráfica no se ve.
+- **El cuarto color de las gráficas** pasa de ocre a granate. Con cuatro medidas juntas, quien no distingue bien el rojo del verde confundía el ocre con el naranja del segundo.
 
 Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:
 

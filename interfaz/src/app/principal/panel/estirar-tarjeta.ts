@@ -6,13 +6,14 @@ export type Tirador = 'lado' | 'pie' | 'esquina';
 
 interface Avisos {
   /** Ha saltado a otro tamaño. Tiene que dejar la página ya pintada. */
-  alCambiar: (id: number, tamano: Tamano) => void;
-  alSoltar: (id: number) => void;
-  alCancelar: (id: number) => void;
+  alCambiar: (clave: string, tamano: Tamano) => void;
+  alSoltar: (clave: string) => void;
+  alCancelar: (clave: string) => void;
 }
 
 interface Tiron {
-  id: number;
+  /** La de su `data-tarjeta`. */
+  clave: string;
   tirador: Tirador;
   tamano: Tamano;
   /** Dónde se cogió, contando lo que se ha desplazado la página. */
@@ -29,7 +30,7 @@ interface Tiron {
 
 /** El borde que sigue al ratón mientras se estira. */
 export interface Silueta extends Tamano {
-  id: number;
+  clave: string;
   mideAncho: number;
   mideAlto: number;
 }
@@ -40,7 +41,8 @@ const MINIMO = 160;
  * Cambia el tamaño de una tarjeta tirando de un borde o de la esquina. Una silueta sigue al
  * ratón y la tarjeta salta al tamaño más cercano de los tres que hay en cada dirección.
  *
- * Las columnas y las filas de cada tamaño las dice `panel.css`, que las cambia con el ancho.
+ * Las columnas y las filas de cada tamaño las dice `tarjetas.css`, que las cambia con el
+ * ancho. Se leen de la tarjeta: la de una cifra ocupa menos filas.
  */
 export class EstirarTarjeta {
   readonly silueta = signal<Silueta | null>(null);
@@ -51,16 +53,16 @@ export class EstirarTarjeta {
     private readonly avisos: Avisos,
   ) {}
 
-  empezar(suceso: PointerEvent, id: number, tamano: Tamano, tirador: Tirador): void {
+  empezar(suceso: PointerEvent, clave: string, tamano: Tamano, tirador: Tirador): void {
     if (suceso.button !== 0 || this.tiron) return;
     suceso.preventDefault();
     suceso.stopPropagation();
     const cuadricula = this.cuadricula();
-    const tarjeta = cuadricula.querySelector<HTMLElement>(`[data-tarjeta="${id}"]`);
+    const tarjeta = cuadricula.querySelector<HTMLElement>(`[data-tarjeta="${clave}"]`);
     if (!tarjeta) return;
     const { width, height } = tarjeta.getBoundingClientRect();
-    const estilo = getComputedStyle(cuadricula);
-    const hueco = parseFloat(estilo.columnGap);
+    const estilo = getComputedStyle(tarjeta);
+    const hueco = parseFloat(getComputedStyle(cuadricula).columnGap);
     const de = (letra: string) =>
       [1, 2, 3].map((cual) => Number(estilo.getPropertyValue(`--${letra}-${cual}`)));
     const [columnas, filas] = [de('columnas'), de('filas')];
@@ -69,7 +71,7 @@ export class EstirarTarjeta {
     const fila = (height + hueco) / filas[tamano.alto - 1];
     const pagina = cuadricula.closest('main');
     this.tiron = {
-      id,
+      clave,
       tirador,
       tamano,
       x: suceso.clientX,
@@ -80,7 +82,7 @@ export class EstirarTarjeta {
       altos: filas.map((cuantas) => cuantas * fila - hueco),
       pagina,
     };
-    this.silueta.set({ id, ...tamano, mideAncho: width, mideAlto: height });
+    this.silueta.set({ clave, ...tamano, mideAncho: width, mideAlto: height });
     addEventListener('pointermove', this.seguir);
     addEventListener('pointerup', this.soltar);
     addEventListener('pointercancel', this.cancelar);
@@ -99,22 +101,22 @@ export class EstirarTarjeta {
       ancho: tirador === 'pie' ? tamano.ancho : masCercano(tiron.anchos, mideAncho, tamano.ancho),
       alto: tirador === 'lado' ? tamano.alto : masCercano(tiron.altos, mideAlto, tamano.alto),
     };
-    this.silueta.set({ id: tiron.id, ...nuevo, mideAncho, mideAlto });
+    this.silueta.set({ clave: tiron.clave, ...nuevo, mideAncho, mideAlto });
     if (nuevo.ancho === tamano.ancho && nuevo.alto === tamano.alto) return;
     tiron.tamano = nuevo;
-    this.avisos.alCambiar(tiron.id, nuevo);
+    this.avisos.alCambiar(tiron.clave, nuevo);
   };
 
   private readonly soltar = (): void => {
-    const id = this.tiron?.id;
+    const clave = this.tiron?.clave;
     this.dejar();
-    if (id !== undefined) this.avisos.alSoltar(id);
+    if (clave !== undefined) this.avisos.alSoltar(clave);
   };
 
   readonly cancelar = (): void => {
-    const id = this.tiron?.id;
+    const clave = this.tiron?.clave;
     this.dejar();
-    if (id !== undefined) this.avisos.alCancelar(id);
+    if (clave !== undefined) this.avisos.alCancelar(clave);
   };
 
   private readonly conEscape = (suceso: KeyboardEvent): void => {

@@ -268,8 +268,15 @@ export const TEXTOS = {
     solo: 'Solo: {filtros}',
     proyectoPerdido:
       'Su proyecto está en la papelera, así que no hay nada que contar. Recupéralo o cambia los filtros.',
-    nuevo: 'Nuevo calendario',
-    vacio: 'Aquí verás tus días de escritura de un vistazo. Crea un calendario para empezar.',
+    /** Las dos clases de tarjeta que se pueden crear. */
+    nuevo: {
+      boton: 'Nueva tarjeta',
+      calendario: 'Calendario',
+      deCalendario: 'Tus días, con un color según lo que hagas',
+      grafica: 'Gráfica',
+      deGrafica: 'Cómo evoluciona una medida o cómo se relacionan varias',
+    },
+    vacio: 'Aquí verás cómo vas. Crea un calendario o una gráfica para empezar.',
     configurar: 'Configurar «{nombre}»',
     duplicar: 'Duplicar «{nombre}»',
     borrar: 'Borrar «{nombre}»',
@@ -280,7 +287,7 @@ export const TEXTOS = {
     oculto: 'Con estos filtros no se muestra: {nombres}.',
     ocultos: 'Con estos filtros no se muestran: {nombres}.',
     copia: '{nombre} (copia)',
-    borrado: 'Calendario borrado.',
+    borradas: { calendario: 'Calendario borrado.', grafica: 'Gráfica borrada.' },
     datos: {
       titulo: 'Datos a la vista',
       ayuda:
@@ -335,30 +342,32 @@ export const TEXTOS = {
       ],
     },
     graficas: {
-      titulo: 'Gráficas',
-      nueva: 'Nueva gráfica',
-      vacio: 'Aquí verás cómo evolucionas. Crea una gráfica para empezar.',
-      borrada: 'Gráfica borrada.',
       desvinculada: 'No sigue los filtros del panel',
       sinDatos: 'No hay nada en estas fechas con los filtros puestos.',
       tapada: 'Los datos de hoy están ocultos.',
       verTabla: 'Ver en tabla',
       verGrafica: 'Ver la gráfica',
+      tablaEntera: 'Ver la tabla entera',
+      /** Lo que se dice de cada barra, punto o fila que se puede pulsar. */
+      verSesiones: 'Ver las sesiones de «{nombre}»',
+      sesiones: 'Sesiones',
+      sinSesiones: 'No hay ninguna sesión detrás.',
+      aMano: 'Añadido a mano',
+      verMas: 'Ver {cuantas} más',
       avisoEtiquetas:
         'Una sesión con varias etiquetas cuenta entera en cada una: juntas pueden sumar más que el total.',
       /** Las que no caben dibujadas. */
       faltan: 'Hay {cuantas} más. Salen todas en la tabla.',
       unaMas: 'Hay una más. Sale en la tabla.',
       nada: '–',
-      valor: 'Valor',
-      /** Lo que hace cada tipo. */
       tipos: {
-        barras: 'Barras',
-        lineas: 'Líneas',
-        area: 'Área',
+        ejes: 'Barras y líneas',
+        dispersion: 'Dispersión',
         cifra: 'Cifra destacada',
         tabla: 'Tabla',
       },
+      /** Cómo se dibuja cada medida. */
+      formas: { barras: 'Barras', lineas: 'Línea', area: 'Área' },
       medidas: {
         escritas: 'Palabras escritas',
         avance: 'Avance',
@@ -388,6 +397,20 @@ export const TEXTOS = {
       },
       /** Se lee detrás de la medida: «Ritmo por hora del día». */
       por: '{medida} por {grupo}',
+      /** En una de dispersión: «Palabras escritas según tiempo trabajado, por día». */
+      segun: '{alta} según {ancha}, por {grupo}',
+      /** Una medida que no es una suma: «Palabras escritas (media)». */
+      conCalculo: '{medida} ({calculo})',
+      calculosCortos: { media: 'media', maximo: 'mejor día', acumulado: 'acumulado' },
+      /** Lo que cuenta cada eje, cuando hay dos. */
+      unidades: {
+        palabras: 'palabras',
+        tiempo: 'tiempo',
+        ritmo: 'palabras por hora',
+        metas: 'metas',
+        sesiones: 'sesiones',
+        salidas: 'salidas',
+      },
       calculos: {
         suma: 'Suma',
         media: 'Media por día con actividad',
@@ -421,6 +444,22 @@ export const TEXTOS = {
       formulario: {
         ejemplo: 'Palabras por semana',
         tipo: 'Tipo',
+        /** Lo que enseña cada tipo. */
+        infoTipo: {
+          ejes: 'Cada medida puede ir en barras, en línea o en área. Las que se cuentan igual comparten escala. Si no, cada una lleva la suya: que dos líneas se crucen no quiere decir nada.',
+          dispersion:
+            'Un punto por día, semana o mes, con una medida a lo ancho y otra a lo alto. Si al crecer una crece la otra, los puntos suben hacia la derecha.',
+          cifra: 'Una sola cifra, en grande.',
+          tabla: 'Una fila por grupo y una columna por medida.',
+        },
+        medidaNumero: 'Medida {numero}',
+        aLoAncho: 'A lo ancho',
+        aLoAlto: 'A lo alto',
+        anadir: 'Añadir otra medida',
+        quitar: 'Quitar {cual}',
+        forma: 'Forma',
+        color: 'Color',
+        colorDeSiempre: 'Usar el de siempre',
         medida: 'Qué mide',
         campo: 'Campo propio',
         agrupacion: 'Agrupado por',

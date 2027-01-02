@@ -9,26 +9,51 @@
   gap: 4px;
 }
 
-h3 {
-  display: flex;
+h2 {
   flex: 1;
-  align-items: center;
-  gap: 8px;
   min-width: 0;
 }
 
-h3,
+h2,
 .nota {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.total {
+/* Los totales. Con varias medidas, también la leyenda */
+.totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.totales > li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 8px;
+  gap: 0 6px;
+}
+
+/* Con varias, más pequeñas: el sitio es para el dibujo */
+.totales > li:not(:only-child) > .cifra {
+  font-size: 14px;
+}
+
+/* La muestra se dibuja como la medida, así no solo se distingue por el color */
+.totales > li > .muestra {
+  align-self: center;
+}
+
+.muestra.lineas {
+  width: 16px;
+  height: 3px;
+}
+
+.muestra.area {
+  border-top: 2px solid var(--color);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color) 24%, transparent);
 }
 
 /* Lo de dentro no lo estira: así se mide el sitio que hay, y no el que pide */
@@ -83,6 +108,9 @@ h3,
   padding-right: 20px;
 }
 
-.pie > button {
+.modos {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }

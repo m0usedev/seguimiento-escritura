@@ -3,9 +3,12 @@ import { conPalabra } from '../../../objetivos/frases';
 import { TEXTOS } from '../../../textos';
 import { Campo } from '../../datos.service';
 import { esProporcion } from './combinaciones';
-import { Agrupacion, FichaGrafica, MedidaGrafica, Punto, Serie } from './tipos';
+import { Agrupacion, FichaGrafica, MedidaDeGrafica, MedidaGrafica, Punto, Serie } from './tipos';
 
 const textos = TEXTOS.panel.graficas;
+
+/** «Palabras, tiempo y sesiones». */
+const JUNTAS = new Intl.ListFormat('es-ES', { type: 'conjunction' });
 
 const DE_TIEMPO: readonly MedidaGrafica[] = ['tiempo', 'pausa', 'fuera'];
 
@@ -49,21 +52,65 @@ export function conUnidad(valor: number | null, medida: MedidaGrafica): string {
   }
 }
 
+/** Solo la cifra, para cuando ya se sabe en qué se cuenta. Los tiempos y los tantos por ciento, igual. */
+export function sinUnidad(valor: number | null, medida: MedidaGrafica): string {
+  if (valor === null || medida === 'metas' || esDeTiempo(medida)) return conUnidad(valor, medida);
+  return conMillares(redondear(valor, medida));
+}
+
+/** En qué se cuenta. Las medidas que se cuentan igual comparten escala. */
+export function unidadDe({ medida, campo }: MedidaDeGrafica): string {
+  if (esDeTiempo(medida)) return 'tiempo';
+  // Cada campo cuenta lo suyo: páginas, capítulos...
+  if (medida === 'campo') return `campo ${campo}`;
+  return medida in textos.unidades ? medida : 'palabras';
+}
+
+/** Cómo se llama un eje: «palabras». El de un campo propio, como el campo. */
+export function nombreDelEje(una: MedidaDeGrafica, nombre: string): string {
+  const unidad = unidadDe(una);
+  return unidad in textos.unidades
+    ? textos.unidades[unidad as keyof typeof textos.unidades]
+    : nombre;
+}
+
 /** Qué es la cifra de toda la gráfica: «en total», «de media al día»... */
-export function queEsElTotal({ medida, calculo }: FichaGrafica): string {
+export function queEsElTotal({ medida, calculo }: MedidaDeGrafica): string {
   return esProporcion(medida) ? textos.enConjunto : textos.totales[calculo];
 }
 
-/** Lo que mide una gráfica: «Ritmo por hora del día». De una cifra, solo la medida. */
-export function decirMedida(
-  { tipo, medida, campo, agrupacion }: FichaGrafica,
+/** El nombre de una medida, con su cálculo si no es la suma: «Palabras escritas (media)». */
+export function nombrarMedida(
+  { medida, campo, calculo }: MedidaDeGrafica,
   campos: readonly Campo[],
 ): string {
   const delCampo = campos.find(({ id }) => id === campo)?.nombre ?? textos.campoPerdido;
   const nombre = medida === 'campo' ? delCampo : textos.medidas[medida];
-  if (tipo === 'cifra') return nombre;
+  if (calculo === 'suma') return nombre;
+  return rellenar(textos.conCalculo, {
+    medida: nombre,
+    calculo: textos.calculosCortos[calculo],
+  });
+}
+
+/** Lo que enseña una gráfica: «Ritmo por hora del día». De una cifra, solo la medida. */
+export function decirMedidas(
+  { tipo, medidas, agrupacion }: FichaGrafica,
+  campos: readonly Campo[],
+): string {
+  const nombres = medidas.map((una) => nombrarMedida(una, campos));
+  // Detrás de la primera van en minúscula, salvo el nombre de un campo, que lo ha escrito él.
+  const seguida = (lugar: number) =>
+    medidas[lugar].medida === 'campo'
+      ? nombres[lugar]
+      : nombres[lugar][0].toLowerCase() + nombres[lugar].slice(1);
+  if (tipo === 'cifra') return nombres[0];
   const grupo = textos.agrupaciones[agrupacion].toLowerCase();
-  return rellenar(textos.por, { medida: nombre, grupo });
+  if (tipo === 'dispersion') {
+    return rellenar(textos.segun, { alta: nombres[1], ancha: seguida(0), grupo });
+  }
+  const todas = JUNTAS.format(nombres.map((nombre, lugar) => (lugar ? seguida(lugar) : nombre)));
+  return rellenar(textos.por, { medida: todas, grupo });
 }
 
 /** «3 dic», o «dic 2026» si es un mes entero. */

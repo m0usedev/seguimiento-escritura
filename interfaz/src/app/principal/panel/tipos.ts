@@ -87,6 +87,17 @@ export interface FichaCalendario {
 
 export interface Calendario extends FichaCalendario {
   id: number;
+  /** Su sitio en el panel, entre los demás calendarios y las gráficas. */
+  orden: number;
+}
+
+/** Qué enseña una tarjeta. Coincide con `Clase` en `crates/datos/src/tarjetas.rs`. */
+export type Clase = 'calendario' | 'grafica';
+
+/** Cuál es. El número solo no basta: el calendario 1 y la gráfica 1 son dos tarjetas. */
+export interface CualTarjeta {
+  clase: Clase;
+  id: number;
 }
 
 /** Un día de un calendario, con su nivel de 0 a 4. */

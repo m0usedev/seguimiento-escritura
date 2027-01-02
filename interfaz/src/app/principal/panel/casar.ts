@@ -31,14 +31,18 @@ export function seVe(
 
 /** Lo mismo con una gráfica. La desvinculada no hace caso de la barra. */
 export function seVeGrafica(
-  { filtros, desvinculada, campo }: FichaGrafica,
+  { filtros, desvinculada, medidas }: FichaGrafica,
   barra: Filtros,
   conocido: Conocido,
 ): boolean {
   if (desvinculada) return true;
-  // La que mide un campo propio es del proyecto de ese campo.
-  const delCampo = conocido.campos.find(({ id }) => id === campo)?.proyecto_id ?? null;
-  return !choca({ ...filtros, proyecto: filtros.proyecto ?? delCampo }, barra, conocido);
+  // Un campo propio es de un proyecto. Basta con que una de las medidas tenga algo que contar.
+  const proyectoDe = (campo: number | null) =>
+    conocido.campos.find(({ id }) => id === campo)?.proyecto_id ?? null;
+  return medidas.some(({ campo }) => {
+    const proyecto = filtros.proyecto ?? proyectoDe(campo);
+    return !choca({ ...filtros, proyecto }, barra, conocido);
+  });
 }
 
 function choca(suyos: Filtros, barra: Filtros, { plantillas, etiquetas }: Conocido): boolean {

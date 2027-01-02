@@ -8,93 +8,86 @@ import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
 import { ofrecerDeshacer } from '../comun/deshacer';
 import { EstirarTarjeta, Tirador } from './estirar-tarjeta';
+import { FichaGrafica } from './graficas/tipos';
 import { MoverTarjeta } from './mover-tarjeta';
+import { PanelService } from './panel.service';
 import { Tamano, entreLosTres } from './tamanos';
+import { Clase, CualTarjeta, FichaCalendario } from './tipos';
 
 /** Lo que tienen en común la ficha de un calendario y la de una gráfica. */
 export interface FichaDeTarjeta extends Tamano {
   nombre: string;
 }
 
-export type Guardada<F> = F & { id: number };
+/** Lo que enseña una tarjeta. La clase dice de qué es la ficha. */
+export type Contenido =
+  { clase: 'calendario'; ficha: FichaCalendario } | { clase: 'grafica'; ficha: FichaGrafica };
+
+/** Una ya guardada. La clave es única entre las dos clases: «calendario-1». */
+export type Guardada = Contenido & { id: number; clave: string };
 
 /** Una tarjeta: algo ya guardado o, sin número, lo que se está creando. */
-export interface Tarjeta<F> {
-  id: number | null;
-  ficha: F;
-  editando: boolean;
-}
+export type Tarjeta = Contenido & { id: number | null; clave: string | null; editando: boolean };
 
-/** Cómo se leen y se cambian en el núcleo. */
-export interface Ordenes<F> {
-  listar: () => Promise<Guardada<F>[]>;
-  guardar: (id: number | null, ficha: F) => Promise<number>;
-  cambiarTamano: (id: number, tamano: Tamano) => Promise<void>;
-  ordenar: (ids: number[]) => Promise<void>;
-  borrar: (id: number) => Promise<void>;
-  recuperar: (id: number) => Promise<void>;
-}
-
-interface Entorno<F> {
-  ordenes: Ordenes<F>;
+interface Entorno {
+  panel: PanelService;
   peticion: Peticion;
   sonido: SonidoService;
   /** Deja la página pintada en el momento, para poder medirla. */
   pintar: () => void;
   cuadricula: () => HTMLElement;
   /** Si tiene algo que contar con los filtros puestos. */
-  seVe: (una: Guardada<F>) => boolean;
-  /** Lo que se dice al borrar una. */
-  borrada: string;
+  seVe: (una: Contenido) => boolean;
 }
 
 /**
- * Las tarjetas de una cuadrícula del panel, sean calendarios o gráficas: crearlas, configurarlas,
+ * Las tarjetas del panel, con los calendarios y las gráficas mezclados: crearlas, configurarlas,
  * duplicarlas, borrarlas, cambiarlas de sitio y estirarlas.
  */
-export class ListaDeTarjetas<F extends FichaDeTarjeta> {
+export class ListaDeTarjetas {
   private readonly textos = TEXTOS.panel;
-  private readonly lista = signal<Guardada<F>[] | null>(null);
+  private readonly lista = signal<Guardada[] | null>(null);
   /** Vacía hasta que se leen. */
   readonly guardadas = this.lista.asReadonly();
   /** La que se está creando o cambiando, tal como va quedando. */
-  private readonly borrador = signal<{ id: number | null; ficha: F } | null>(null);
+  private readonly borrador = signal<(Contenido & { id: number | null }) | null>(null);
   readonly creando = computed(() => this.borrador()?.id === null);
   /** Si ya se ha cambiado alguna de sitio o de tamaño. */
   readonly movidas = signal(false);
 
   /** Las que no tienen nada que contar. La que se cambia se ve siempre. */
   private readonly ocultas = computed(() =>
-    (this.lista() ?? []).filter((una) => una.id !== this.borrador()?.id && !this.entorno.seVe(una)),
+    (this.lista() ?? []).filter((una) => !this.seCambia(una) && !this.entorno.seVe(una)),
   );
   /** Dice cuáles no se ven por los filtros. */
   readonly aviso = computed(() => {
-    const nombres = this.ocultas().map(({ nombre }) => `«${nombre}»`);
+    const nombres = this.ocultas().map(({ ficha }) => `«${ficha.nombre}»`);
     if (!nombres.length) return null;
     const texto = nombres.length === 1 ? this.textos.oculto : this.textos.ocultos;
     return rellenar(texto, { nombres: nombres.join(', ') });
   });
 
-  readonly tarjetas = computed<Tarjeta<F>[]>(() => {
+  readonly tarjetas = computed<Tarjeta[]>(() => {
     const ocultas = this.ocultas();
     const borrador = this.borrador();
     const guardadas = (this.lista() ?? [])
       .filter((una) => !ocultas.includes(una))
-      .map((una) => {
-        const editando = borrador?.id === una.id;
-        return { id: una.id, ficha: editando ? borrador.ficha : una, editando };
-      });
+      .map<Tarjeta>((una) =>
+        borrador && this.seCambia(una)
+          ? { ...borrador, clave: una.clave, editando: true }
+          : { ...una, editando: false },
+      );
     if (borrador?.id !== null) return guardadas;
-    return [...guardadas, { id: null, ficha: borrador.ficha, editando: true }];
+    return [...guardadas, { ...borrador, clave: null, editando: true }];
   });
 
   /** Cómo estaban antes de coger una, por si no se puede guardar o se deja a medias. */
-  private antes: Guardada<F>[] = [];
+  private antes: Guardada[] = [];
   private readonly movimiento: MoverTarjeta;
   private readonly tiron: EstirarTarjeta;
   readonly silueta;
 
-  constructor(private readonly entorno: Entorno<F>) {
+  constructor(private readonly entorno: Entorno) {
     const { cuadricula, sonido } = entorno;
     this.movimiento = new MoverTarjeta(cuadricula, {
       alCoger: () => {
@@ -112,15 +105,30 @@ export class ListaDeTarjetas<F extends FichaDeTarjeta> {
       alCancelar: () => this.devolver(),
     });
     this.tiron = new EstirarTarjeta(cuadricula, {
-      alCambiar: (id, tamano) => this.medir(id, tamano),
-      alSoltar: (id) => this.guardarTamano(id),
+      alCambiar: (clave, tamano) => this.medir(clave, tamano),
+      alSoltar: (clave) => this.guardarTamano(clave),
       alCancelar: () => this.deslizar(() => this.devolver()),
     });
     this.silueta = this.tiron.silueta;
   }
 
+  /** Lee las dos clases y las junta en el orden que comparten. */
   async cargar(): Promise<void> {
-    this.lista.set(await this.entorno.ordenes.listar());
+    const [calendarios, graficas] = await Promise.all([
+      this.entorno.panel.calendarios(),
+      this.entorno.panel.graficas(),
+    ]);
+    const todas: { orden: number; una: Guardada }[] = [
+      ...calendarios.map(({ id, orden, ...ficha }) => ({
+        orden,
+        una: { clase: 'calendario' as const, id, clave: claveDe('calendario', id), ficha },
+      })),
+      ...graficas.map(({ id, orden, ...ficha }) => ({
+        orden,
+        una: { clase: 'grafica' as const, id, clave: claveDe('grafica', id), ficha },
+      })),
+    ];
+    this.lista.set(todas.sort((a, b) => a.orden - b.orden).map(({ una }) => una));
   }
 
   /** Suelta lo que se lleve en la mano. Hay que llamarlo al cerrar el apartado. */
@@ -129,47 +137,55 @@ export class ListaDeTarjetas<F extends FichaDeTarjeta> {
     this.tiron.cancelar();
   }
 
-  // --- Cambiarlas ---
-
-  crear(ficha: F): void {
-    this.borrador.set({ id: null, ficha });
+  /** Si es la que se está configurando. */
+  private seCambia({ clase, id }: Guardada): boolean {
+    const borrador = this.borrador();
+    return borrador?.clase === clase && borrador.id === id;
   }
 
-  editar({ id, ficha }: Tarjeta<F>): void {
-    this.borrador.set({ id, ficha });
+  // --- Cambiarlas ---
+
+  crear(contenido: Contenido): void {
+    this.borrador.set({ ...contenido, id: null });
+  }
+
+  editar(tarjeta: Tarjeta): void {
+    this.borrador.set({ ...contenidoDe(tarjeta), id: tarjeta.id });
   }
 
   /** Enseña cómo quedaría, sin guardarlo. */
-  probar(ficha: F): void {
-    this.borrador.update((borrador) => borrador && { ...borrador, ficha });
+  probar(contenido: Contenido): void {
+    this.borrador.update((borrador) => borrador && { ...contenido, id: borrador.id });
   }
 
   cancelar(): void {
     this.borrador.set(null);
   }
 
-  async guardar(id: number | null, ficha: F): Promise<void> {
-    const bien = await this.cambiar(async () => {
-      await this.entorno.ordenes.guardar(id, ficha);
-    });
-    if (bien) this.borrador.set(null);
+  async guardar(id: number | null, contenido: Contenido): Promise<void> {
+    if (await this.cambiar(() => this.escribir(id, contenido))) this.borrador.set(null);
   }
 
-  duplicar({ ficha }: Tarjeta<F>): void {
-    const nombre = rellenar(this.textos.copia, { nombre: ficha.nombre }).slice(0, 120);
-    const copia: F & { id?: number } = { ...ficha, nombre };
-    delete copia.id;
-    void this.cambiar(async () => {
-      await this.entorno.ordenes.guardar(null, copia);
-    });
+  duplicar(tarjeta: Tarjeta): void {
+    const nombre = rellenar(this.textos.copia, { nombre: tarjeta.ficha.nombre }).slice(0, 120);
+    const copia = contenidoDe(tarjeta);
+    copia.ficha = { ...copia.ficha, nombre };
+    void this.cambiar(() => this.escribir(null, copia));
   }
 
-  async borrar({ id }: Tarjeta<F>): Promise<void> {
+  /** Crea una o cambia la que tenga ese número, en la tabla de su clase. */
+  private async escribir(id: number | null, contenido: Contenido): Promise<void> {
+    const { panel } = this.entorno;
+    if (contenido.clase === 'calendario') await panel.guardarCalendario(id, contenido.ficha);
+    else await panel.guardarGrafica(id, contenido.ficha);
+  }
+
+  async borrar({ clase, id }: Tarjeta): Promise<void> {
     if (id === null) return;
-    const bien = await this.cambiar(() => this.entorno.ordenes.borrar(id));
-    if (!bien) return;
-    ofrecerDeshacer(this.entorno.borrada, async () => {
-      await this.entorno.ordenes.recuperar(id);
+    const cual: CualTarjeta = { clase, id };
+    if (!(await this.cambiar(() => this.entorno.panel.borrar(cual)))) return;
+    ofrecerDeshacer(this.textos.borradas[clase], async () => {
+      await this.entorno.panel.recuperar(cual);
       await this.cargar();
     });
   }
@@ -185,24 +201,24 @@ export class ListaDeTarjetas<F extends FichaDeTarjeta> {
   // --- Moverlas ---
 
   /** Se coge por la cabecera: por el asa o por donde no haya un botón. */
-  coger(suceso: PointerEvent, { id, editando }: Tarjeta<F>): void {
+  coger(suceso: PointerEvent, { clave, editando }: Tarjeta): void {
     const donde = suceso.target as Element;
     const boton = donde.closest('button');
-    if (id === null || editando || !donde.closest('.fila')) return;
-    if (!boton || boton.classList.contains('asa')) this.movimiento.preparar(suceso, id);
+    if (clave === null || editando || !donde.closest('.fila')) return;
+    if (!boton || boton.classList.contains('asa')) this.movimiento.preparar(suceso, clave);
   }
 
   /** La cambia de sitio con la de al lado, de las que se ven. */
-  moverConTecla(suceso: KeyboardEvent, { id }: Tarjeta<F>): void {
+  moverConTecla(suceso: KeyboardEvent, { clave }: Tarjeta): void {
     const pasos = FLECHAS[suceso.key] as number | undefined;
-    if (!pasos || id === null) return;
+    if (!pasos || clave === null) return;
     suceso.preventDefault();
-    const visibles = this.tarjetas().map((tarjeta) => tarjeta.id);
-    const otra = visibles[visibles.indexOf(id) + Math.sign(pasos)] ?? null;
+    const visibles = this.tarjetas().map((tarjeta) => tarjeta.clave);
+    const otra = visibles[visibles.indexOf(clave) + Math.sign(pasos)] ?? null;
     if (otra === null) return;
     const asa = suceso.currentTarget as HTMLElement;
     this.recordar();
-    this.deslizar(() => this.llevar(id, otra));
+    this.deslizar(() => this.llevar(clave, otra));
     // Al cambiar de sitio pierde el foco.
     asa.focus();
     this.entorno.sonido.tocar('hueco');
@@ -210,57 +226,63 @@ export class ListaDeTarjetas<F extends FichaDeTarjeta> {
   }
 
   /** Pone una en el sitio de otra. Las que no se ven por los filtros también están en la lista. */
-  private llevar(una: number, otra: number): void {
+  private llevar(una: string, otra: string): void {
     const lista = this.lista() ?? [];
-    const lugar = (id: number) => lista.findIndex((suya) => suya.id === id);
+    const lugar = (clave: string) => lista.findIndex((suya) => suya.clave === clave);
     this.lista.set(llevado(lista, lugar(una), lugar(otra)));
     this.entorno.pintar();
   }
 
   private guardarOrden(): void {
-    const ids = (this.lista() ?? []).map(({ id }) => id);
-    if (ids.join() === this.antes.map(({ id }) => id).join()) return;
-    void this.guardarColocado(() => this.entorno.ordenes.ordenar(ids));
+    const lista = this.lista() ?? [];
+    const claves = (todas: Guardada[]) => todas.map(({ clave }) => clave).join();
+    if (claves(lista) === claves(this.antes)) return;
+    const cuales = lista.map(({ clase, id }) => ({ clase, id }));
+    void this.guardarColocado(() => this.entorno.panel.ordenar(cuales));
   }
 
   // --- Cambiar su tamaño ---
 
-  tirar(suceso: PointerEvent, { id, ficha }: Tarjeta<F>, tirador: Tirador): void {
-    if (id === null) return;
+  tirar(suceso: PointerEvent, { clave, ficha }: Tarjeta, tirador: Tirador): void {
+    if (clave === null) return;
     this.recordar();
-    this.tiron.empezar(suceso, id, { ancho: ficha.ancho, alto: ficha.alto }, tirador);
+    this.tiron.empezar(suceso, clave, { ancho: ficha.ancho, alto: ficha.alto }, tirador);
   }
 
   /** Las flechas de los lados cambian el ancho, y las otras, el alto. */
-  estirarConTecla(suceso: KeyboardEvent, { id, ficha }: Tarjeta<F>): void {
+  estirarConTecla(suceso: KeyboardEvent, { clave, ficha }: Tarjeta): void {
     const pasos = FLECHAS[suceso.key] as number | undefined;
-    if (!pasos || id === null) return;
+    if (!pasos || clave === null) return;
     suceso.preventDefault();
     const aLoAncho = Math.abs(pasos) === 1;
     const paso = Math.sign(pasos);
     this.recordar();
-    this.medir(id, {
+    this.medir(clave, {
       ancho: entreLosTres(ficha.ancho + (aLoAncho ? paso : 0)),
       alto: entreLosTres(ficha.alto + (aLoAncho ? 0 : paso)),
     });
-    this.guardarTamano(id);
+    this.guardarTamano(clave);
   }
 
-  private medir(id: number, tamano: Tamano): void {
+  private medir(clave: string, tamano: Tamano): void {
     this.deslizar(() => {
       this.lista.update(
-        (todas) => todas && todas.map((una) => (una.id === id ? { ...una, ...tamano } : una)),
+        (todas) =>
+          todas && todas.map((una) => (una.clave === clave ? conTamano(una, tamano) : una)),
       );
       this.entorno.pintar();
     });
     this.entorno.sonido.tocar('hueco');
   }
 
-  private guardarTamano(id: number): void {
-    const suya = (lista: Guardada<F>[]) => lista.find((una) => una.id === id);
+  private guardarTamano(clave: string): void {
+    const suya = (lista: Guardada[]) => lista.find((una) => una.clave === clave);
     const [ahora, antes] = [suya(this.lista() ?? []), suya(this.antes)];
-    if (!ahora || (ahora.ancho === antes?.ancho && ahora.alto === antes.alto)) return;
-    void this.guardarColocado(() => this.entorno.ordenes.cambiarTamano(id, ahora));
+    if (!ahora) return;
+    const { ancho, alto } = ahora.ficha;
+    if (ancho === antes?.ficha.ancho && alto === antes.ficha.alto) return;
+    const cual = { clase: ahora.clase, id: ahora.id };
+    void this.guardarColocado(() => this.entorno.panel.cambiarTamano(cual, { ancho, alto }));
   }
 
   private recordar(): void {
@@ -282,4 +304,21 @@ export class ListaDeTarjetas<F extends FichaDeTarjeta> {
     const antes = this.antes;
     if (!(await this.entorno.peticion.ejecutar(accion))) this.lista.set(antes);
   }
+}
+
+function claveDe(clase: Clase, id: number): string {
+  return `${clase}-${id}`;
+}
+
+/** Solo la clase y la ficha. Se separan por clases para que TypeScript sepa que van juntas. */
+function contenidoDe(tarjeta: Contenido): Contenido {
+  return tarjeta.clase === 'calendario'
+    ? { clase: tarjeta.clase, ficha: tarjeta.ficha }
+    : { clase: tarjeta.clase, ficha: tarjeta.ficha };
+}
+
+function conTamano(una: Guardada, tamano: Tamano): Guardada {
+  return una.clase === 'calendario'
+    ? { ...una, ficha: { ...una.ficha, ...tamano } }
+    : { ...una, ficha: { ...una.ficha, ...tamano } };
 }

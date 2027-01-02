@@ -1,10 +1,21 @@
 import { SIN_FILTROS } from '../tipos';
-import { Agrupacion, Calculo, FichaGrafica, MedidaGrafica, TipoGrafica } from './tipos';
+import {
+  Agrupacion,
+  Calculo,
+  FichaGrafica,
+  Forma,
+  MedidaDeGrafica,
+  MedidaGrafica,
+  TipoGrafica,
+} from './tipos';
 
 /**
  * Qué se puede elegir junto con qué. Son las mismas reglas que comprueba `comprobar` en
  * `crates/datos/src/graficas.rs`: aquí sirven para no ofrecer lo que no se puede pintar.
  */
+
+/** Las mismas que colores se distinguen bien. */
+export const MAXIMO_DE_MEDIDAS = 4;
 
 const DE_FECHAS: readonly Agrupacion[] = ['dia', 'semana', 'mes'];
 /** Las que tienen un orden, y por eso se pueden unir con una línea. */
@@ -25,6 +36,16 @@ const DE_PALABRAS: readonly MedidaGrafica[] = [
 ];
 /** Son de la sesión entera: no se sabe a qué hora. */
 const SIN_HORA: readonly MedidaGrafica[] = ['metas', 'campo'];
+/** Las que se proponen al añadir otra, de la más útil a la menos. */
+const PROPUESTAS: readonly MedidaGrafica[] = [
+  'escritas',
+  'tiempo',
+  'sesiones',
+  'avance',
+  'borradas',
+  'modificadas',
+  'pegadas',
+];
 
 /** Las que son una división: se calculan con los totales, así que no llevan cálculo. */
 export function esProporcion(medida: MedidaGrafica): boolean {
@@ -36,13 +57,27 @@ export function esDeCosas(agrupacion: Agrupacion): boolean {
   return !CON_ORDEN.includes(agrupacion);
 }
 
-export function agrupacionesPara(tipo: TipoGrafica, medida: MedidaGrafica): Agrupacion[] {
-  const enLinea = tipo === 'lineas' || tipo === 'area';
+/** Cuántas medidas puede llevar, como poco y como mucho. */
+export function cuantasMedidas(tipo: TipoGrafica): [number, number] {
+  if (tipo === 'cifra') return [1, 1];
+  return tipo === 'dispersion' ? [2, 2] : [1, MAXIMO_DE_MEDIDAS];
+}
+
+/** Las que valen para todas sus medidas a la vez. */
+export function agrupacionesPara(
+  tipo: TipoGrafica,
+  medidas: readonly Pick<MedidaDeGrafica, 'medida'>[],
+): Agrupacion[] {
+  if (tipo === 'dispersion') return [...DE_FECHAS];
   return TODAS.filter((una) => {
-    if (enLinea && esDeCosas(una)) return false;
-    if (una === 'hora') return !SIN_HORA.includes(medida);
-    return una !== 'aplicacion' || DE_PALABRAS.includes(medida);
+    if (una === 'hora') return !medidas.some(({ medida }) => SIN_HORA.includes(medida));
+    return una !== 'aplicacion' || medidas.every(({ medida }) => DE_PALABRAS.includes(medida));
   });
+}
+
+/** Lo que no tiene orden no se puede unir con una línea. */
+export function formasPara(agrupacion: Agrupacion): Forma[] {
+  return esDeCosas(agrupacion) ? ['barras'] : ['barras', 'lineas', 'area'];
 }
 
 export function calculosPara(
@@ -51,35 +86,68 @@ export function calculosPara(
   agrupacion: Agrupacion,
 ): Calculo[] {
   if (esProporcion(medida)) return ['suma'];
-  const acumula = tipo !== 'cifra' && DE_FECHAS.includes(agrupacion);
+  const acumula = (tipo === 'ejes' || tipo === 'tabla') && DE_FECHAS.includes(agrupacion);
   return ['suma', 'media', 'maximo', ...(acumula ? (['acumulado'] as const) : [])];
 }
 
-/** Al cambiar una cosa, cambia las demás que ya no valen. `campo` es el que se propone. */
-export function ajustar(ficha: FichaGrafica, campo: number | null): FichaGrafica {
-  const { tipo, medida } = ficha;
+/** Los cálculos de una medida que no lleva ya ninguna de las otras: dos iguales no dicen nada. */
+export function calculosLibres(
+  { tipo, agrupacion }: FichaGrafica,
+  { medida, campo }: Pick<MedidaDeGrafica, 'medida' | 'campo'>,
+  otras: readonly MedidaDeGrafica[],
+): Calculo[] {
+  const cogidos = otras
+    .filter((otra) => otra.medida === medida && otra.campo === campo)
+    .map(({ calculo }) => calculo);
+  return calculosPara(tipo, medida, agrupacion).filter((calculo) => !cogidos.includes(calculo));
+}
+
+/** Otra medida, la primera que no esté y que valga con lo que ya hay. */
+function otraMedida(ficha: FichaGrafica, puestas: readonly MedidaDeGrafica[]): MedidaDeGrafica {
+  const vale = (medida: MedidaGrafica) =>
+    !puestas.some((puesta) => puesta.medida === medida) &&
+    agrupacionesPara(ficha.tipo, [{ medida }]).includes(ficha.agrupacion);
+  const medida = PROPUESTAS.find(vale) ?? 'escritas';
+  // Una línea sobre unas barras se distingue mejor que dos barras juntas.
+  const forma = puestas.some((puesta) => puesta.forma === 'barras') ? 'lineas' : 'barras';
+  const [calculo = 'suma'] = calculosLibres(ficha, { medida, campo: null }, puestas);
+  return { medida, campo: null, calculo, forma, color: null };
+}
+
+export function anadirMedida(ficha: FichaGrafica): FichaGrafica {
+  return ajustar({ ...ficha, medidas: [...ficha.medidas, otraMedida(ficha, ficha.medidas)] });
+}
+
+/** Al cambiar una cosa, cambia las demás que ya no valen. */
+export function ajustar(ficha: FichaGrafica): FichaGrafica {
+  const [minimo, maximo] = cuantasMedidas(ficha.tipo);
+  const elegidas = ficha.medidas.slice(0, maximo);
   // Una cifra no tiene grupos. Se guarda el que hubiera, si vale, por si se cambia de tipo.
-  const agrupaciones = agrupacionesPara(tipo, medida);
+  const agrupaciones = agrupacionesPara(ficha.tipo, elegidas);
   const agrupacion = agrupaciones.includes(ficha.agrupacion) ? ficha.agrupacion : agrupaciones[0];
-  const calculos = calculosPara(tipo, medida, agrupacion);
-  return {
-    ...ficha,
-    campo: medida === 'campo' ? (ficha.campo ?? campo) : null,
-    agrupacion,
-    calculo: calculos.includes(ficha.calculo) ? ficha.calculo : calculos[0],
-  };
+  const nueva: FichaGrafica = { ...ficha, agrupacion, medidas: [] };
+  const formas = formasPara(agrupacion);
+  for (const una of elegidas) {
+    const libres = calculosLibres(nueva, una, nueva.medidas);
+    // Con otro tipo o con otros grupos, dos medidas distintas pueden quedarse iguales.
+    if (!libres.length) continue;
+    nueva.medidas.push({
+      ...una,
+      calculo: libres.includes(una.calculo) ? una.calculo : libres[0],
+      forma: formas.includes(una.forma) ? una.forma : formas[0],
+    });
+  }
+  while (nueva.medidas.length < minimo) nueva.medidas.push(otraMedida(nueva, nueva.medidas));
+  return nueva;
 }
 
 /** Lo que sale relleno al crear una. */
 export function graficaNueva(): FichaGrafica {
   return {
     nombre: '',
-    color: null,
-    tipo: 'barras',
-    medida: 'escritas',
-    campo: null,
+    tipo: 'ejes',
+    medidas: [{ medida: 'escritas', campo: null, calculo: 'suma', forma: 'barras', color: null }],
     agrupacion: 'dia',
-    calculo: 'suma',
     filtros: SIN_FILTROS,
     desvinculada: false,
     ancho: 2,

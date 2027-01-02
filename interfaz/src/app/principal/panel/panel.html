@@ -1,15 +1,6 @@
 <div class="cabecera">
   <h1 class="titulo">{{ titulo }}</h1>
-  <button
-    type="button"
-    hlmBtn
-    data-sonido="abrir"
-    [disabled]="!lista.guardadas() || lista.creando()"
-    (click)="crear()"
-  >
-    <ng-icon name="lucidePlus" />
-    {{ textos.nuevo }}
-  </button>
+  <app-nueva-tarjeta [apagado]="!lista.guardadas() || lista.creando()" (elegida)="crear($event)" />
 </div>
 
 <app-fallo [texto]="peticion.fallo()" />
@@ -34,34 +25,28 @@
   }
 
   <!-- Al cambiar una de sitio, la entrada se repetiría: solo se ve la primera vez -->
-  <ul class="tarjetas calendarios" #cuadricula [class.por-piezas]="!lista.movidas()">
-    @for (tarjeta of lista.tarjetas(); track tarjeta.id) {
+  <ul class="tarjetas" #cuadricula [class.por-piezas]="!lista.movidas()">
+    @for (tarjeta of lista.tarjetas(); track tarjeta.clave) {
       <li
         class="tarjeta"
         [class.editando]="tarjeta.editando"
-        [class.estirando]="lista.silueta()?.id === tarjeta.id"
-        [attr.data-tarjeta]="tarjeta.editando ? null : tarjeta.id"
+        [class.estirando]="lista.silueta()?.clave === tarjeta.clave"
+        [class.baja]="tarjeta.clase === 'grafica' && tarjeta.ficha.tipo === 'cifra'"
+        [attr.data-tarjeta]="tarjeta.editando ? null : tarjeta.clave"
         [attr.data-ancho]="tarjeta.ficha.ancho"
         [attr.data-alto]="tarjeta.ficha.alto"
         (pointerdown)="lista.coger($event, tarjeta)"
       >
-        <app-calendario-panel
-          class="contenido"
-          [ficha]="tarjeta.ficha"
-          [filtros]="filtros()"
-          [seleccion]="seleccion"
-          [version]="version()"
-          [objetivos]="objetivos()"
-          [nota]="nota(tarjeta.ficha)"
-          (cambiarVista)="cambiarVista(tarjeta, $event)"
-        >
+        <!-- Lo mismo para las dos clases: el asa va antes del nombre y los botones, detrás -->
+        <ng-template #asa>
           @if (!tarjeta.editando) {
             <app-asa-tarjeta
-              data-asa
               [nombre]="tarjeta.ficha.nombre"
               (tecla)="lista.moverConTecla($event, tarjeta)"
             />
           }
+        </ng-template>
+        <ng-template #botones>
           @if (!tarjeta.editando) {
             <app-botones-tarjeta
               [nombre]="tarjeta.ficha.nombre"
@@ -70,24 +55,66 @@
               (borrar)="lista.borrar(tarjeta)"
             />
           }
-        </app-calendario-panel>
-        @if (tarjeta.editando) {
-          <app-formulario-calendario
-            class="despliega"
+        </ng-template>
+
+        @if (tarjeta.clase === 'calendario') {
+          <app-calendario-panel
+            class="contenido"
             [ficha]="tarjeta.ficha"
-            [proyectos]="proyectos()"
-            [plantillas]="plantillas()"
-            [campos]="campos()"
+            [filtros]="filtros()"
+            [seleccion]="seleccion"
+            [version]="version()"
             [objetivos]="objetivos()"
-            [ocupado]="peticion.ocupado()"
-            (cambio)="lista.probar($event)"
-            (guardar)="lista.guardar(tarjeta.id, $event)"
-            (cancelar)="lista.cancelar()"
-          />
+            [nota]="notaDeCalendario(tarjeta.ficha)"
+            (cambiarVista)="cambiarVista(tarjeta, $event)"
+          >
+            <ng-container data-asa [ngTemplateOutlet]="asa" />
+            <ng-container [ngTemplateOutlet]="botones" />
+          </app-calendario-panel>
+          @if (tarjeta.editando) {
+            <app-formulario-calendario
+              class="despliega"
+              [ficha]="tarjeta.ficha"
+              [proyectos]="proyectos()"
+              [plantillas]="plantillas()"
+              [campos]="campos()"
+              [objetivos]="objetivos()"
+              [ocupado]="peticion.ocupado()"
+              (cambio)="lista.probar({ clase: 'calendario', ficha: $event })"
+              (guardar)="lista.guardar(tarjeta.id, { clase: 'calendario', ficha: $event })"
+              (cancelar)="lista.cancelar()"
+            />
+          }
         } @else {
+          <app-grafica-panel
+            class="contenido"
+            [ficha]="tarjeta.ficha"
+            [filtros]="filtros()"
+            [fechas]="fechas()"
+            [dias]="diasQuietos()"
+            [version]="version()"
+            [campos]="campos()"
+            [nota]="notaDeGrafica(tarjeta.ficha)"
+          >
+            <ng-container data-asa [ngTemplateOutlet]="asa" />
+            <ng-container [ngTemplateOutlet]="botones" />
+          </app-grafica-panel>
+          @if (tarjeta.editando) {
+            <app-formulario-grafica
+              class="despliega"
+              [ficha]="tarjeta.ficha"
+              [conocido]="conocido()"
+              [ocupado]="peticion.ocupado()"
+              (cambio)="lista.probar({ clase: 'grafica', ficha: $event })"
+              (guardar)="lista.guardar(tarjeta.id, { clase: 'grafica', ficha: $event })"
+              (cancelar)="lista.cancelar()"
+            />
+          }
+        }
+        @if (!tarjeta.editando) {
           <app-tiradores-tarjeta
             [ficha]="tarjeta.ficha"
-            [silueta]="lista.silueta()?.id === tarjeta.id ? lista.silueta() : null"
+            [silueta]="lista.silueta()?.clave === tarjeta.clave ? lista.silueta() : null"
             (tirar)="lista.tirar($event.suceso, tarjeta, $event.tirador)"
             (tecla)="lista.estirarConTecla($event, tarjeta)"
           />
@@ -107,14 +134,6 @@
       (cerrar)="seleccion.quitar()"
     />
   }
-
-  <app-graficas-panel
-    [conocido]="conocido()"
-    [filtros]="filtros()"
-    [fechas]="fechas()"
-    [dias]="seleccion.dias()"
-    [version]="version()"
-  />
 } @else {
   <app-cargando [peticion]="peticion" />
 }

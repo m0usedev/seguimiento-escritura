@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
-import { Fechas, FichaGrafica, Grafica, Serie } from './graficas/tipos';
+import { Elemento, Fechas, FichaGrafica, Grafica, Serie } from './graficas/tipos';
 import { Tamano } from './tamanos';
 import {
   Calendario,
+  CualTarjeta,
   DetalleDeDias,
   DiaDeCalendario,
   FichaCalendario,
@@ -56,22 +57,6 @@ export class PanelService {
     return invoke('cambiar_vista_de_calendario', { id, vista });
   }
 
-  cambiarTamano(id: number, { ancho, alto }: Tamano): Promise<void> {
-    return invoke('cambiar_tamano_de_calendario', { id, ancho, alto });
-  }
-
-  ordenar(ids: number[]): Promise<void> {
-    return invoke('ordenar_calendarios', { ids });
-  }
-
-  borrar(id: number): Promise<void> {
-    return invoke('borrar_calendario', { id });
-  }
-
-  recuperar(id: number): Promise<void> {
-    return invoke('recuperar_calendario', { id });
-  }
-
   detalle(filtros: Filtros, dias: readonly string[]): Promise<DetalleDeDias> {
     return invoke('detalle_de_dias', { filtros, dias });
   }
@@ -104,19 +89,32 @@ export class PanelService {
     return invoke('guardar_grafica', { id, ficha });
   }
 
-  cambiarTamanoDeGrafica(id: number, { ancho, alto }: Tamano): Promise<void> {
-    return invoke('cambiar_tamano_de_grafica', { id, ancho, alto });
+  /** Lo que hay detrás de una barra, de un punto o de una fila. */
+  elemento(
+    ficha: FichaGrafica,
+    filtros: Filtros,
+    fechas: Fechas,
+    dias: readonly string[],
+    clave: string | null,
+  ): Promise<Elemento> {
+    return invoke('elemento_de_grafica', { ficha, filtros, fechas, dias, clave });
   }
 
-  ordenarGraficas(ids: number[]): Promise<void> {
-    return invoke('ordenar_graficas', { ids });
+  // --- Las tarjetas, sean de la clase que sean ---
+
+  cambiarTamano(tarjeta: CualTarjeta, { ancho, alto }: Tamano): Promise<void> {
+    return invoke('cambiar_tamano_de_tarjeta', { tarjeta, ancho, alto });
   }
 
-  borrarGrafica(id: number): Promise<void> {
-    return invoke('borrar_grafica', { id });
+  ordenar(tarjetas: CualTarjeta[]): Promise<void> {
+    return invoke('ordenar_tarjetas', { tarjetas });
   }
 
-  recuperarGrafica(id: number): Promise<void> {
-    return invoke('recuperar_grafica', { id });
+  borrar(tarjeta: CualTarjeta): Promise<void> {
+    return invoke('borrar_tarjeta', { tarjeta });
+  }
+
+  recuperar(tarjeta: CualTarjeta): Promise<void> {
+    return invoke('recuperar_tarjeta', { tarjeta });
   }
 }
