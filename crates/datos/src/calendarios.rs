@@ -147,17 +147,24 @@ impl FichaCalendario {
         }
         comprobar_tamano(self.ancho, self.alto)?;
         comprobar_datos(&self.datos)?;
-        if let Some(color) = &self.color {
-            let cifras = color.strip_prefix('#').unwrap_or_default();
-            if cifras.len() != 6 || !cifras.chars().all(|cifra| cifra.is_ascii_hexdigit()) {
-                return Err(ErrorDatos::NoValido("El color no es válido."));
-            }
-        }
-        Ok(())
+        comprobar_color(self.color.as_deref())
     }
 }
 
-fn comprobar_tamano(ancho: i64, alto: i64) -> Resultado<()> {
+/// Un color es como «#aa3355». Sin ninguno, se usa el de la aplicación.
+pub(crate) fn comprobar_color(color: Option<&str>) -> Resultado<()> {
+    let Some(color) = color else {
+        return Ok(());
+    };
+    let cifras = color.strip_prefix('#').unwrap_or_default();
+    if cifras.len() == 6 && cifras.chars().all(|cifra| cifra.is_ascii_hexdigit()) {
+        Ok(())
+    } else {
+        Err(ErrorDatos::NoValido("El color no es válido."))
+    }
+}
+
+pub(crate) fn comprobar_tamano(ancho: i64, alto: i64) -> Resultado<()> {
     if (1..=3).contains(&ancho) && (1..=3).contains(&alto) {
         Ok(())
     } else {

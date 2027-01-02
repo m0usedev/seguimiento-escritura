@@ -8,6 +8,7 @@ pub mod arranque;
 pub mod campos;
 pub mod copias;
 pub mod etiquetas;
+pub mod graficas;
 pub mod logros;
 pub mod objetivos;
 pub mod panel;

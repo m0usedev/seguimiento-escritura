@@ -206,6 +206,12 @@ pub(crate) const ETIQUETAS_DE_CALENDARIO: Union = Union {
     elemento: "etiqueta_id",
     visibles: SIN_BORRAR,
 };
+pub(crate) const ETIQUETAS_DE_GRAFICA: Union = Union {
+    tabla: "grafica_etiqueta",
+    dueno: "grafica_id",
+    elemento: "etiqueta_id",
+    visibles: SIN_BORRAR,
+};
 pub(crate) const APLICACIONES_DE_PLANTILLA: Union = Union {
     tabla: "plantilla_aplicacion",
     dueno: "plantilla_id",
@@ -222,7 +228,7 @@ pub(crate) const APLICACIONES_DE_SESION: Union = Union {
 impl Union {
     /// Los elementos unidos a un dueño.
     pub fn leer(&self, conexion: &Connection, dueno: i64) -> Resultado<Vec<i64>> {
-        let mut consulta = conexion.prepare(&format!(
+        let mut consulta = conexion.prepare_cached(&format!(
             "SELECT {} FROM {} WHERE {} = ?1 AND {} ORDER BY 1",
             self.elemento, self.tabla, self.dueno, self.visibles
         ))?;

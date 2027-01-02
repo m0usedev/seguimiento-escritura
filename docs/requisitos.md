@@ -867,8 +867,8 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [ ] El usuario sube la etiqueta: `git push origin v0.5.0`.
   - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador.
 - A la vez: `v0.5.1`, las gráficas. Rama `fase-4-graficas`, creada desde `main`. El detalle está aprobado el 2 de enero de 2027, más abajo.
-  - [ ] Datos: migración 022, las gráficas guardadas, sus cifras y el filtro de fechas, con pruebas.
-  - [ ] Órdenes de Tauri.
+  - [x] Datos: migración 022, las gráficas guardadas, sus cifras y el filtro de fechas, con pruebas. También se pueden medir los campos propios.
+  - [x] Órdenes de Tauri.
   - [ ] Interfaz: ECharts, gráficas, formulario y filtro de fechas.
   - [ ] Pruebas de pantalla y documentos.
   - [ ] Pruebas en la aplicación real, con permiso del usuario: `graficas` (nueva), `panel` (comparte pantalla y filtros) y `memoria` con `SOLO_PANEL=1` (ECharts puede gastar más).
@@ -901,7 +901,11 @@ Decidido para la `v0.5.1`, las gráficas (2 de enero de 2027):
 - **Se mueven y se estiran** como los calendarios, con las mismas piezas. Estaba previsto para la `v0.5.2`.
 - **Solo se ofrecen combinaciones con sentido.** El acumulado, por ejemplo, solo por día, semana o mes.
 - **La media** se reparte entre los días con actividad, como en los calendarios. **El máximo** es el del mejor día.
-- **El ritmo y el porcentaje de metas** no se suman: se calculan con los totales de cada grupo.
+- **El ritmo y el porcentaje de metas** no se suman: se calculan con los totales de cada grupo. Las metas son de sesiones terminadas, en el día en que empezaron.
+- **Por horas,** el tiempo se reparte entre las horas en las que se trabajó. Las pausas, las salidas y las sesiones van a la hora en que empezaron. Lo añadido a mano no cuenta, porque no se sabe su hora.
+- **Por aplicación** solo se ven las palabras: es lo único que se guarda de cada programa de escritura.
+- **Lo que no tiene etiqueta, plantilla o aplicación** sale aparte, para que las barras no escondan nada.
+- **Desvinculada,** una gráfica no hace caso del proyecto, la plantilla ni las etiquetas del panel. Las fechas y los días elegidos le afectan igual.
 - **De partida:** palabras por día, tiempo por semana y ritmo por hora del día, en barras, y el porcentaje de metas alcanzadas como cifra destacada.
 - **Fechas:** últimos 7, 30 o 90 días, este año, todo o entre dos fechas. De partida, 30 días. Se recuerda, y los días elegidos en un calendario mandan sobre él.
 - **Filtros de cada gráfica:** se suman a los del panel, o se desvincula de ellos. Las que son de otra cosa desaparecen, como los calendarios.
@@ -1432,8 +1436,40 @@ CREATE TABLE calendario_dato (
 );
 
 -- Configuración de la interfaz, guardada como JSON
+
+-- Las gráficas del panel
 CREATE TABLE grafica (
-  id INTEGER PRIMARY KEY, orden INTEGER NOT NULL, config TEXT NOT NULL);
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  color TEXT,                    -- vacío: el de la aplicación
+  tipo TEXT NOT NULL DEFAULT 'barras' CHECK (tipo IN
+    ('barras', 'lineas', 'area', 'cifra', 'tabla', 'circular', 'dispersion', 'mapa_calor')),
+  medida TEXT NOT NULL DEFAULT 'escritas' CHECK (medida IN
+    ('escritas', 'borradas', 'modificadas', 'pegadas', 'avance', 'tiempo', 'pausa', 'sesiones',
+     'salidas', 'fuera', 'ritmo', 'metas', 'campo')),
+  campo_id INTEGER REFERENCES campo(id) ON DELETE CASCADE, -- cuál, si es un campo propio
+  agrupacion TEXT NOT NULL DEFAULT 'dia' CHECK (agrupacion IN
+    ('hora', 'dia_semana', 'dia', 'semana', 'mes', 'proyecto', 'etiqueta', 'plantilla',
+     'aplicacion')),
+  calculo TEXT NOT NULL DEFAULT 'suma'
+    CHECK (calculo IN ('suma', 'media', 'maximo', 'acumulado')),
+  -- Sus filtros, que se suman a los del panel. Desvinculada, solo cuentan los suyos
+  proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE,
+  plantilla_id INTEGER REFERENCES plantilla(id) ON DELETE CASCADE,
+  desvinculada INTEGER NOT NULL DEFAULT 0 CHECK (desvinculada IN (0, 1)),
+  ancho INTEGER NOT NULL DEFAULT 2 CHECK (ancho BETWEEN 1 AND 3),
+  alto INTEGER NOT NULL DEFAULT 1 CHECK (alto BETWEEN 1 AND 3),
+  orden INTEGER NOT NULL,
+  borrado_en TEXT,
+  CHECK ((medida = 'campo') = (campo_id IS NOT NULL))
+);
+
+CREATE TABLE grafica_etiqueta (
+  grafica_id INTEGER NOT NULL REFERENCES grafica(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (grafica_id, etiqueta_id)
+);
+
 CREATE TABLE exportacion (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
 CREATE TABLE ajuste (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
