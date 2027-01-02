@@ -32,9 +32,12 @@ Hazlo siempre, sin que te lo pida, antes de responder a un encargo o a un simple
 - Al cerrar cada fase, escribe `docs/fase-N.md`: qué hace cada archivo nuevo, por qué,
   qué conceptos de Rust aparecen y cómo se sigue un dato de la tecla a la pantalla.
 - Pide permiso antes de añadir una dependencia que no esté en el documento.
-- Las pruebas en la aplicación real me quitan el teclado y el ratón. Con cada cambio lanza solo
-  las de lo que has tocado, y avísame antes. Todas juntas, solo al terminar una fase completa.
-  Las que no abren ventanas (Rust, Angular y estilo) se pasan siempre.
+- Las pruebas en la aplicación real me quitan el teclado y el ratón, así que avísame antes:
+  - En cada entrega de una fase (`v0.5.0`, `v0.5.1`...), solo las de lo nuevo.
+  - Las de algo que ya estaba, solo si el cambio toca código que usa o puede afectarle. Al pedirme
+    permiso, di por qué hace falta cada una. De una prueba con varias partes, solo la que toque.
+  - Todas, una vez: al acabar la fase completa, antes de publicar la versión que la cierra.
+  - Las que no abren ventanas (Rust, Angular y estilo) se pasan siempre.
 - **El proyecto se tiene que poder retomar sin la conversación.** Una sesión o un agente nuevos
   trabajan solo con lo que hay en el repositorio, así que mantenlo al día sin que te lo pida:
   - «Por dónde vamos», en `docs/requisitos.md`: qué está hecho, qué falta y en qué orden, qué ha

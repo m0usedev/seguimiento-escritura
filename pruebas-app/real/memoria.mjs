@@ -1,4 +1,5 @@
 // Memoria y CPU en sesión, mirando cada vista del widget, los objetivos con el calendario tres logros a la vez y el panel. Con OFUSCAR=1, con los datos ofuscados.
+// Con SOLO_PANEL=1 no mide el widget ni los logros.
 import {
   dormir,
   conectar,
@@ -36,7 +37,8 @@ await ejecutar(async () => {
     .map((uno) => uno.id);
   const sinCalendario = puestos.filter((id) => id !== null);
   await ordena(w, 'elegir_elementos_del_widget', { elementos: sinCalendario });
-  for (const vista of ['Sesión', 'Objetivos', 'Calendario', 'Logros']) {
+  const vistas = process.env.SOLO_PANEL ? [] : ['Sesión', 'Objetivos', 'Calendario', 'Logros'];
+  for (const vista of vistas) {
     if (vista === 'Calendario') {
       await ordena(w, 'elegir_elementos_del_widget', {
         elementos: [...sinCalendario, null],

@@ -3,8 +3,9 @@
 Comprueban lo que las pruebas de Rust y de Angular no pueden: la aplicación abierta de verdad, con
 ventanas, teclado y ratón. No se pasan en GitHub.
 
-**Quitan el teclado y el ratón mientras duran.** Con cada cambio se lanzan solo las de lo que se ha
-tocado. Todas juntas, solo al terminar una fase.
+**Quitan el teclado y el ratón mientras duran.** En cada entrega se lanzan las de lo nuevo, y las de lo
+que ya estaba solo si el cambio puede afectarle. Todas juntas, al acabar la fase completa y antes de
+publicar la versión que la cierra.
 
 ## Con la aplicación real
 
@@ -25,7 +26,8 @@ La ventana de los logros y la del widget se distinguen en que la primera no se p
 tienen el mismo título y casi el mismo tamaño. Si una prueba nueva busca el widget, tiene que hacer lo
 mismo: está en `DeLogros`, en `ventanas/widget.cs`.
 
-`webs` necesita Chrome y Edge. `memoria` no dice si va bien o mal: enseña las cifras.
+`webs` necesita Chrome y Edge. `memoria` no dice si va bien o mal: enseña las cifras. Mide el
+widget, los logros (salen en la pantalla) y el panel; con `SOLO_PANEL=1`, solo el panel.
 
 ## Solo la interfaz
 
