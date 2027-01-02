@@ -883,7 +883,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
     - [x] Instalador nuevo, generado desde la rama. Sigue con el número 0.5.0.
     - [x] Pedido después por el usuario: «Aplicar filtros» y «Limpiar filtros». Hecho, con pruebas de Angular y de pantalla. `graficas` y `panel`, de la aplicación real, están adaptadas pero sin repetir.
     - [x] Instalador con esos botones. Espera a que lo pruebe el usuario.
-  - [ ] Rama subida por el usuario (`git push -u origin fase-4-graficas`) y pull request abierta.
+  - [x] Rama subida por el usuario y pull request abierta: la número 16.
   - [ ] Los cambios, probados por el usuario en Windows y con su visto bueno.
   - [ ] Número de versión `0.5.1`, `CHANGELOG.md`, integrar en `main`, etiqueta y versión publicada.
 - Antes de empezar la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
