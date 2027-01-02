@@ -157,13 +157,10 @@ describe('VistaObjetivos', () => {
     expect(empezar.disabled).toBe(true);
   });
 
-  it('ofuscada, tapa solo los objetivos en los que cuenta la sesión', async () => {
+  it('con la sesión ofuscada, los objetivos se siguen leyendo', async () => {
     sesion.set({ ...SIN_SESION, situacion: 'activa', ofuscada: true });
     await esperar();
-    const [uno, otro] = elemento().querySelectorAll('.objetivo');
-    expect(uno.querySelectorAll('.tapada, .ofuscado').length).toBe(2);
-    expect(uno.querySelector('.como-va')!.closest('.ofuscado')).toBeNull();
-    expect(otro.querySelector('.tapada, .ofuscado')).toBeNull();
+    expect(elemento().querySelector('.ofuscado')).toBeNull();
   });
 
   it('sin objetivos ofrece elegirlos', async () => {

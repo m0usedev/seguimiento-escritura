@@ -146,7 +146,7 @@ export class CalendarioObjetivos {
     if (!leido) return null;
     const lineas = this.vistos().flatMap((uno) => {
       const suyo = leido.meses.find(({ objetivo }) => objetivo === uno.objetivo.id);
-      return suyo ? suyo.dias.map((dato) => linea(uno, dato, this.hoy())) : [];
+      return suyo ? suyo.dias.map((dato) => linea(uno, dato)) : [];
     });
     const casillas = diasDelMes(leido.primero).map((dia) => {
       const suyas = lineas.filter(({ dato }) => dato.dia === dia);

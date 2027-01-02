@@ -12,7 +12,7 @@
       {{ textos.quitar }}
     </button>
   </div>
-  <dl class="fichero" [class.ofuscado]="ofuscado()" [attr.aria-hidden]="ofuscado()">
+  <dl class="fichero">
     @for (cifra of cifras(); track cifra.nombre) {
       <div>
         <dt class="ayuda">{{ cifra.nombre }}</dt>
@@ -38,7 +38,7 @@
               }
             </p>
           </div>
-          <p class="cifras" [class.ofuscado]="ofuscado()" [attr.aria-hidden]="ofuscado()">
+          <p class="cifras">
             <span class="cifra">{{ conMillares(sesion.avance) }}</span> {{ comun.palabras }} ·
             {{ duracion(sesion.trabajado_s) }}
           </p>
@@ -49,20 +49,18 @@
         @if (abierta()?.id === sesion.id && abierta(); as abierta) {
           <app-detalle-sesion class="despliega" [ficha]="sesion" [detalle]="abierta.detalle" />
         }
-        @if (!ofuscado()) {
-          <button
-            type="button"
-            hlmBtn
-            variant="ghost"
-            size="sm"
-            class="-ml-3"
-            [attr.data-sonido]="abierta()?.id === sesion.id ? 'cerrar' : 'abrir'"
-            [attr.aria-expanded]="abierta()?.id === sesion.id"
-            (click)="alternar(sesion.id)"
-          >
-            {{ abierta()?.id === sesion.id ? historial.ocultar : historial.detalle }}
-          </button>
-        }
+        <button
+          type="button"
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          class="-ml-3"
+          [attr.data-sonido]="abierta()?.id === sesion.id ? 'cerrar' : 'abrir'"
+          [attr.aria-expanded]="abierta()?.id === sesion.id"
+          (click)="alternar(sesion.id)"
+        >
+          {{ abierta()?.id === sesion.id ? historial.ocultar : historial.detalle }}
+        </button>
       </li>
     } @empty {
       <li class="ayuda">{{ textos.ninguna }}</li>

@@ -76,7 +76,6 @@ export class VistaObjetivos {
   // Calculados aparte: la sesión avisa cada segundo, y así solo se redibuja si cambia algo de esto.
   private readonly situacion = computed(() => this.nucleo.sesion().situacion);
   protected readonly conSesion = computed(() => this.situacion() !== 'ninguna');
-  private readonly ofuscada = computed(() => this.nucleo.sesion().ofuscada);
 
   constructor() {
     // Al ponerse a la vista y al empezar o acabar una sesión.
@@ -138,11 +137,6 @@ export class VistaObjetivos {
       const texto = escribirDato(elegido, objetivo, this.unidad(objetivo), hoy());
       return texto ? [{ dato: elegido.dato, texto }] : [];
     });
-  }
-
-  /** Si la sesión abierta cuenta en él y se ha pedido no ver sus datos. */
-  protected ofuscado({ en_la_sesion }: Objetivo): boolean {
-    return en_la_sesion && this.ofuscada();
   }
 
   /** El nombre de un botón para el lector de pantalla, con el del objetivo. */

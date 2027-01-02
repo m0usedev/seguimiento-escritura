@@ -61,7 +61,7 @@ export interface SobreObjetivo<S extends Event> {
                 <span class="ayuda">{{ fila.notas }}</span>
               }
             </span>
-            <b [class.ofuscado]="fila.tapado">{{ fila.cifras }}</b>
+            <b>{{ fila.cifras }}</b>
           </button>
           @if (unDia() && !fila.quitado) {
             <button

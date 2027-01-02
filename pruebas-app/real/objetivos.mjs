@@ -180,9 +180,9 @@ await ejecutar(async () => {
     await ordena(w, 'ofuscar_sesion', { ofuscar: true });
     await dormir(400);
     comprueba(
-      'ofuscar tapa su barra',
+      'ofuscar la sesión no tapa los objetivos',
       await p.ev(
-        `!!document.querySelector('app-barra-objetivo.tapada')&&!!document.querySelector('.datos.ofuscado')`,
+        `!!document.querySelector('app-barra-objetivo')&&!document.querySelector('app-objetivos .ofuscado')`,
       ),
     );
     await ordena(w, 'ofuscar_sesion', { ofuscar: false });

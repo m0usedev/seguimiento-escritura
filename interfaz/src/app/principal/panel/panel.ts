@@ -11,7 +11,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { hoy } from '../../formato';
 import { NucleoService } from '../../nucleo.service';
 import { ESPERA_DEL_CALENDARIO } from '../../objetivos/lineas';
 import { Peticion } from '../../peticion';
@@ -109,9 +108,6 @@ export class Panel {
     objetivos: this.deObjetivos(),
     campos: this.campos(),
   }));
-  protected readonly ofuscado = computed(
-    () => this.sesion().ofuscada && this.seleccion.dias().includes(hoy()),
-  );
 
   private readonly cuadricula = viewChild.required<ElementRef<HTMLElement>>('cuadricula');
   protected readonly lista = new ListaDeTarjetas({

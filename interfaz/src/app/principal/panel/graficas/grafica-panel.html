@@ -28,7 +28,7 @@
           @if (total.nombre; as nombre) {
             <span>{{ nombre }}</span>
           }
-          <strong class="cifra" [class.ofuscado]="tapada()" [attr.aria-hidden]="tapada()">
+          <strong class="cifra">
             {{ total.cifra }}
           </strong>
           @if (!total.nombre) {
@@ -40,7 +40,7 @@
   }
 
   <div class="cuerpo">
-    <div class="dentro" [class.ofuscado]="tapada()" [inert]="tapada()">
+    <div class="dentro">
       @if (!visto.hay) {
         <p class="centro ayuda">{{ textos.sinDatos }}</p>
       } @else if (visto.ficha.tipo === 'cifra') {
@@ -85,9 +85,6 @@
   <div class="pie">
     <p class="ayuda">
       {{ visto.fechas }}
-      @if (tapada()) {
-        · {{ textos.tapada }}
-      }
       @if (visto.repiteSesiones) {
         <br />{{ textos.avisoEtiquetas }}
       }

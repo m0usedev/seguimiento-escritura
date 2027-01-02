@@ -42,7 +42,6 @@ interface Fila {
 export class DatosDelWidget implements OnInit {
   readonly objetivo = input.required<Objetivo>();
   readonly unidad = input.required<Unidad>();
-  readonly ofuscado = input.required<boolean>();
   readonly guardado = output();
   readonly cerrar = output();
 

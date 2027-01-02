@@ -15,7 +15,6 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { hoy } from '../../../formato';
 import { Cifra } from '../../../movimiento/cifra';
-import { NucleoService } from '../../../nucleo.service';
 import { SonidoService } from '../../../sonido.service';
 import { TEXTOS } from '../../../textos';
 import { Campo } from '../../datos.service';
@@ -54,7 +53,6 @@ interface Leido {
 })
 export class GraficaPanel {
   private readonly panel = inject(PanelService);
-  private readonly sesion = inject(NucleoService).sesion;
   private readonly sonido = inject(SonidoService);
   private readonly inyector = inject(Injector);
   private readonly caja = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -134,13 +132,6 @@ export class GraficaPanel {
     const [, ...unidad] = visto.totales[0].cifra.split(' ');
     return { valor: redondear(total, medida), unidad: unidad.join(' ') };
   });
-  /** Lo de hoy no se puede leer, así que tampoco nada que lo incluya. */
-  protected readonly tapada = computed(() => {
-    const leido = this.leido();
-    if (!leido || !this.sesion().ofuscada) return false;
-    const { dias, serie } = leido;
-    return dias.length ? dias.includes(hoy()) : serie.desde <= hoy() && hoy() <= serie.hasta;
-  });
   /** Lo que lee el lector de pantalla en lugar del dibujo. */
   protected readonly resumen = computed(() => {
     const visto = this.visto();
@@ -148,8 +139,7 @@ export class GraficaPanel {
     const cifras = visto.totales.map(({ nombre, cifra, queEs }) =>
       nombre ? `${nombre}: ${cifra}.` : `${cifra} ${queEs}.`,
     );
-    const dicho = this.tapada() ? this.textos.tapada : cifras.join(' ');
-    return `${this.nota()}. ${visto.fechas}. ${dicho}`;
+    return `${this.nota()}. ${visto.fechas}. ${cifras.join(' ')}`;
   });
 
   constructor() {

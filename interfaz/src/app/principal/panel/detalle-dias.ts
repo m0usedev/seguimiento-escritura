@@ -24,8 +24,6 @@ export class DetalleDias {
 
   readonly dias = input.required<readonly string[]>();
   readonly detalle = input.required<DetalleDeDias>();
-  /** Si las cifras no se pueden leer todavía. */
-  readonly ofuscado = input(false);
   readonly cerrar = output();
 
   protected readonly textos = TEXTOS.panel.detalle;

@@ -21,7 +21,7 @@ import { Renglon } from './resumir';
         <span class="nombre" [title]="renglon.nombre">{{ renglon.nombre }}</span>
         @if (renglon.lista; as lista) {
           @for (parte of lista; track $index) {
-            <span class="parte" [class.ofuscado]="ofuscado()">
+            <span class="parte">
               <span class="de" [title]="parte.nombre">{{ parte.nombre }}</span>
               <b>{{ parte.valor }}</b>
             </span>
@@ -30,7 +30,7 @@ import { Renglon } from './resumir';
             <span class="nombre">{{ resto }}</span>
           }
         } @else {
-          <b class="valor" [class.ofuscado]="ofuscado()">{{ renglon.valor }}</b>
+          <b class="valor">{{ renglon.valor }}</b>
         }
       </div>
     }
@@ -83,8 +83,6 @@ import { Renglon } from './resumir';
 })
 export class DatosDeTramo {
   readonly renglones = input.required<readonly Renglon[]>();
-  /** Si las cifras no se pueden leer. */
-  readonly ofuscado = input(false);
 
   private readonly medido = signal(0);
 

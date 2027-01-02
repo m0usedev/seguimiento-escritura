@@ -832,15 +832,15 @@ describe('Panel', () => {
     expect(calendario(1).textContent).toContain('Su proyecto está en la papelera');
   });
 
-  it('con la sesión ofuscada, las cifras de hoy no se leen', async () => {
+  it('con la sesión ofuscada, las cifras de hoy se siguen leyendo', async () => {
     abierta.set({ ...SIN_SESION, situacion: 'activa', ofuscada: true });
     await esperar();
     await esperar();
-    expect(casilla(hoy()).getAttribute('aria-label')).toBe('Hoy');
+    expect(casilla(hoy()).getAttribute('aria-label')).not.toBe('Hoy');
     casilla(hoy()).click();
     await esperar(150);
-    expect(elemento().querySelector('app-detalle-dias dl')!.classList).toContain('ofuscado');
-    expect(calendario(0).querySelector('.valor')!.classList).toContain('ofuscado');
+    expect(elemento().querySelector('app-detalle-dias dl')).not.toBeNull();
+    expect(elemento().querySelector('.ofuscado')).toBeNull();
   });
 
   it('se pone al día al guardar lo escrito, sin hacerlo cada vez', async () => {

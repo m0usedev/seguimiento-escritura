@@ -97,7 +97,6 @@ export class CalendarioPequeno {
   protected readonly primero = linkedSignal(() => primeroDe(this.hoy()));
   protected readonly titulo = computed(() => nombreDelMes(this.primero()));
   private readonly leido = signal<MesLeido | null>(null);
-  private readonly ofuscada = computed(() => this.nucleo.sesion().ofuscada);
 
   /** Los días del mes. Mientras no se ha leído, solo con su número. */
   protected readonly casillas = computed(() => {
@@ -158,9 +157,8 @@ export class CalendarioPequeno {
         objetivo,
         unidad: unidadDe(objetivo),
         color: colorDe(objetivo),
-        ofuscado: objetivo.en_la_sesion && this.ofuscada(),
       };
-      return dias.map((dato) => linea(uno, dato, this.hoy()));
+      return dias.map((dato) => linea(uno, dato));
     });
   }
 

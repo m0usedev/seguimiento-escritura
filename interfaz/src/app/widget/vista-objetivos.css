@@ -37,11 +37,6 @@ app-barra-objetivo {
   grid-column: 1 / -1;
 }
 
-/* Una barra desenfocada seguiría diciendo cuánto falta */
-.tapada {
-  visibility: hidden;
-}
-
 .datos {
   grid-column: 1 / 3;
   color: var(--muted-foreground);

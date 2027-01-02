@@ -404,10 +404,8 @@ async function raras() {
   const v = await abrir({ ancho: 1200, alto: 840, simulado: ofuscada });
   await dormir(500);
   await ver(v, 1);
-  const tapada = await v.ev(
-    `document.querySelector('[data-tarjeta="grafica-1"] .dentro').classList.contains('ofuscado')`,
-  );
-  ok('con la sesión ofuscada, lo de hoy no se lee', tapada);
+  const tapadas = await v.ev(`document.querySelectorAll('.tarjetas .ofuscado').length`);
+  ok('con la sesión ofuscada, las gráficas se leen', tapadas === 0, tapadas);
   await v.foto('graficas-ofuscada');
   await v.cerrar();
 

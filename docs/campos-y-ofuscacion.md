@@ -78,6 +78,9 @@ copia a la sesión al empezar (columna `ofuscar`).
 En la pantalla es un desenfoque de CSS, `.ofuscado`. Las cifras llevan además `aria-hidden`,
 para que un lector de pantalla tampoco las lea.
 
+Desde la `v0.5.3` tapa solo la sesión: su panel en el widget, su barra en la ventana principal y las
+cifras de los logros. Los objetivos, los calendarios y las gráficas se leen siempre.
+
 ## Rust que aparece
 
 - **`matches!(tipo, Tipo::Sesion | Tipo::Campo)`** pregunta si un valor es uno de esos casos.

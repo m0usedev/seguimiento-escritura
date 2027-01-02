@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import type { Mocked } from 'vitest';
-import { hoy, masDias } from '../../../formato';
+import { hoy } from '../../../formato';
 import { NucleoService, SIN_SESION } from '../../../nucleo.service';
 import { SonidoService } from '../../../sonido.service';
 import { simularGlobos } from '../../comun/globos.falso';
@@ -791,16 +791,11 @@ describe('las gráficas en el panel', () => {
     expect(panel.borrar).toHaveBeenCalledExactlyOnceWith({ clase: 'grafica', id: 1 });
   });
 
-  it('con la sesión ofuscada no deja leer lo de hoy', async () => {
+  it('con la sesión ofuscada, las gráficas se siguen leyendo', async () => {
     sesion.set({ ...SIN_SESION, ofuscada: true });
     await abrir();
-    const total = () => grafica(1).querySelector('.totales .cifra')!.classList;
-    expect(total()).toContain('ofuscado');
-    panel.serie.mockResolvedValue(serie([punto('2026-12-07', 600)], { hasta: masDias(hoy(), -3) }));
-    window.dispatchEvent(new Event('focus'));
-    await esperar();
-    await esperar();
-    expect(total()).not.toContain('ofuscado');
+    expect(grafica(1).querySelector('.totales .cifra')).not.toBeNull();
+    expect(grafica(1).querySelector('.ofuscado')).toBeNull();
   });
 
   it('si falla lo dice, y sin datos también', async () => {

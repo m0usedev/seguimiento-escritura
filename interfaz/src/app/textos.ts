@@ -346,7 +346,6 @@ export const TEXTOS = {
     graficas: {
       desvinculada: 'No sigue los filtros del panel',
       sinDatos: 'No hay nada en estas fechas con los filtros puestos.',
-      tapada: 'Los datos de hoy están ocultos.',
       verTabla: 'Ver en tabla',
       verGrafica: 'Ver la gráfica',
       tablaEntera: 'Ver la tabla entera',

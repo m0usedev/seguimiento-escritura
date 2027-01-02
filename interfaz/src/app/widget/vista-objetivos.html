@@ -14,17 +14,12 @@
             </p>
           }
           <app-barra-objetivo
-            [class.tapada]="ofuscado(objetivo)"
             [nombre]="objetivo.nombre"
             [situacion]="objetivo.situacion"
             [unidad]="unidad(objetivo)"
             [color]="color(objetivo)"
           />
-          <div
-            class="datos"
-            [class.ofuscado]="ofuscado(objetivo)"
-            [attr.aria-hidden]="ofuscado(objetivo)"
-          >
+          <div class="datos">
             @for (uno of datos(objetivo); track uno.dato) {
               <p [class.hoy]="uno.dato === 'hoy'">{{ uno.texto }}</p>
             }

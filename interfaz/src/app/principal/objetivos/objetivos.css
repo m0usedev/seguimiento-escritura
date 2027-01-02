@@ -102,11 +102,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Una barra desenfocada seguiría diciendo cuánto falta */
-.tapada {
-  visibility: hidden;
-}
-
 .consejos {
   display: flex;
   flex-wrap: wrap;

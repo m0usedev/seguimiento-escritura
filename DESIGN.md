@@ -311,7 +311,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Con más de 12 puntos, una línea va sin marcas, salvo que tenga huecos: un punto suelto no se vería.
 - La cifra destacada mide 40 px y va en `--foreground`. `--prize` es solo de los premios.
 - Debajo del título se dice qué mide y con qué filtros, salvo que se llame igual. Al pie, las fechas que se ven.
-- Con la sesión ofuscada, una gráfica que incluye hoy se desenfoca entera, no responde al ratón y lo dice al pie.
+- Con la sesión ofuscada, las gráficas y los calendarios se siguen leyendo: solo se tapa la sesión.
 
 **El tiempo de una sesión**
 
@@ -338,7 +338,7 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - En la cabecera, en las dos vistas: inicio, silencio, candado, chincheta y quitar. Delante va lo propio de cada vista, el lápiz o el proyecto. «Objetivos» no lleva título a la vista, porque no cabe y ya lo dice su pestaña.
 - El candado está siempre en la cabecera, junto a la chincheta: cerrado y en color de acción si está bloqueado; abierto y en gris si no.
 - El sitio en el que aparece se elige sobre un dibujo de los monitores a escala. Cada cuadro es una opción, así que también se elige con las flechas del teclado. Si no caben, el dibujo se desliza: los cuadros no bajan de 32 px. Queda a 40 px del borde de la pantalla.
-- Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan.
+- Lo ofuscado se desenfoca con `.ofuscado` (`styles.css`): se nota que hay algo, pero no se lee. Una barra desenfocada seguiría diciendo cuánto falta, así que se vacía en el widget y se esconde en la ventana. El estado y los botones no se ofuscan, ni tampoco los objetivos y las estadísticas.
 - Al crear una recompensa para el widget, mide memoria y CPU con `docs/medir-consumo.ps1`, en las dos vistas.
 
 ## 9. Textos y accesibilidad

@@ -21,7 +21,6 @@ export interface EnCalendario {
    * en sus días no cabe.
    */
   letra?: string;
-  ofuscado: boolean;
 }
 
 /** Un objetivo en un día. */
@@ -35,7 +34,6 @@ export interface Linea extends EnCalendario {
   previsto: string;
   /** Lo que tocaba en un día pasado en el que no se hizo nada. Vacío si no es el caso. */
   sinHacer: string;
-  tapado: boolean;
 }
 
 /** Los objetivos en un día. `visibles` son aquellos de los que hay algo que decir. */
@@ -50,13 +48,12 @@ export interface Fila extends EnCalendario {
   cifras: string;
   /** Lo que tienen de especial esos días. */
   notas: string;
-  tapado: boolean;
   /** Si no le queda nada que quitar: es libre y no hay nada hecho. */
   quitado: boolean;
 }
 
 /** Junta un objetivo con lo que se sabe de él en un día. */
-export function linea(uno: EnCalendario, dato: DiaDeObjetivo, hoy: string): Linea {
+export function linea(uno: EnCalendario, dato: DiaDeObjetivo): Linea {
   const { objetivo } = uno;
   const cifra = Math.floor(dato.hecho) ? cifraCorta(dato.hecho, objetivo.medida) : '';
   const enCorto = (cuanto: number | null) =>
@@ -69,7 +66,6 @@ export function linea(uno: EnCalendario, dato: DiaDeObjetivo, hoy: string): Line
     cifra,
     previsto: enCorto(dato.previsto),
     sinHacer: cifra ? '' : enCorto(dato.tocaba),
-    tapado: uno.ofuscado && dato.dia === hoy,
   };
 }
 
@@ -99,9 +95,9 @@ export function trabajoDe({ jornadas }: DiaDeObjetivo): string {
 }
 
 /** Todo lo de un objetivo en un día, para quien no ve la pantalla: «500 palabras. Cumplido». */
-export function enPalabras({ unidad, dato, esLimite, cifra, sinHacer, tapado }: Linea): string {
+export function enPalabras({ unidad, dato, esLimite, cifra, sinHacer }: Linea): string {
   const partes = [
-    cifra && !tapado ? cantidad(Math.floor(dato.hecho), unidad) : '',
+    cifra ? cantidad(Math.floor(dato.hecho), unidad) : '',
     dato.previsto === null ? '' : queToca(dato.previsto, unidad),
     sinHacer && dato.tocaba !== null ? queTocaba(dato.tocaba, unidad) : '',
     dato.cumplido ? textos.cumplido : '',
@@ -126,7 +122,6 @@ export function enFilas(casillas: readonly DiaConLineas[]): Fila[] {
       ...suyas[0],
       cifras: cifras(suyas, unSoloDia),
       notas: notas(suyas, unSoloDia),
-      tapado: suyas.some(({ tapado }) => tapado),
       quitado: suyas.every(estaQuitado),
     }));
 }

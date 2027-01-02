@@ -62,7 +62,7 @@
         </select>
       }
       @let muestra = muestras()[indice];
-      <p class="como-queda" [class.ofuscado]="muestra && ofuscado()" [title]="muestra ?? ''">
+      <p class="como-queda" [title]="muestra ?? ''">
         {{ muestra ?? textos.nada }}
       </p>
     </li>

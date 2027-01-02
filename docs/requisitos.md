@@ -178,7 +178,7 @@ Ante un reinicio o un cuelgue, la sesión queda «Interrumpida» y al abrir la a
 
 ### Durante la sesión
 
-- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y el premio se celebra igual; los logros salen sin cifras. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
+- **Ofuscar:** el botón del ojo, en el widget y en la ventana principal, desenfoca el tiempo, las palabras, lo que falta y la barra en los dos sitios a la vez, para que no distraigan. Solo tapa la sesión: los objetivos y las estadísticas se siguen leyendo. Otro toque los enseña. «Contando» y «En pausa» se siguen leyendo, y el premio se celebra igual; los logros salen sin cifras. Se quita solo al cumplir la meta principal, para ver lo conseguido, y al finalizar. Después de la meta se puede volver a poner. En cada plantilla y al empezar a mano se elige si la sesión arranca así; de fábrica, no.
 - Se ven el tiempo trabajado, el avance de palabras y lo que falta para cada meta.
 - Al pasar de la meta, el contador sigue y muestra el extra: «30:00 + 12:40».
 - «Pausar» detiene el tiempo y guarda la hora. Al reanudar se calcula cuánto duró la pausa. Se puede anotar un motivo.
@@ -384,7 +384,7 @@ La barra lleva una marca en el punto donde se debería ir hoy, y el objetivo mue
 - En un objetivo con periodo, un día, una semana o un mes sin ningún día de escritura no pide nada ni cuenta como retraso. Lo que se escriba entonces es ventaja.
 - El 5 % de margen es sobre la marca: con 40.000, de 38.000 a 42.000.
 - «En riesgo» compara lo que hay que hacer con la media de 30 días en la misma unidad. En los diarios y en los de ritmo fijo no sale.
-- Si la sesión abierta cuenta en un objetivo y está ofuscada, sus cifras también se ofuscan y su barra se esconde.
+- Ofuscar la sesión no tapa los objetivos, aunque cuente en ellos.
 
 Junto al estado aparece la previsión con el ritmo real. En el ejemplo, escribiendo 350 palabras al día en vez de 428, Pepe Molina se acabaría el 11 de agosto de 2027, 42 días tarde.
 
@@ -1034,7 +1034,7 @@ Decidido con el plan:
 Decidido para la `v0.4.0`:
 
 - **El widget con dos vistas y empezar con un objetivo:** como se cuenta en «Widget de escritorio». Se probó antes con un widget aparte para los objetivos, y se descartó.
-- **Datos ofuscados:** tapan también las barras y las cifras de los objetivos en los que cuenta la sesión. El estado y los botones siguen igual.
+- **Datos ofuscados:** tapaban también las barras y las cifras de los objetivos en los que cuenta la sesión. Desde la `v0.5.3` tapan solo la sesión.
 - **En el resumen de la sesión:** una línea por cada objetivo en el que cuenta, como «Novela: quedan 120 palabras para hoy» o «Novela: cuota de hoy hecha». Sin cuota, nada.
 - **Al cumplir un objetivo**, su barra pasa al color de premio. No salta nada hasta la `v0.4.2`.
 - **Para otra fase:** la racha (6) y el sello (4).

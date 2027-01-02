@@ -108,13 +108,12 @@
 
             <app-barra-objetivo
               class="mt-2"
-              [class.tapada]="ofuscado(objetivo)"
               [nombre]="objetivo.nombre"
               [situacion]="objetivo.situacion"
               [unidad]="unidad(objetivo)"
               [color]="color(objetivo)"
             />
-            <div class="datos" [class.ofuscado]="ofuscado(objetivo)">
+            <div class="datos">
               <p class="progreso">{{ progreso(objetivo) }}</p>
               @for (frase of frases(objetivo); track $index) {
                 <p>{{ frase }}</p>
@@ -278,7 +277,6 @@
                   <app-datos-del-widget
                     [objetivo]="objetivo"
                     [unidad]="unidad(objetivo)"
-                    [ofuscado]="ofuscado(objetivo)"
                     (guardado)="releer()"
                     (cerrar)="alternar('widget', objetivo.id)"
                   />
@@ -288,7 +286,7 @@
 
             @if (esta('plan', objetivo.id)) {
               <div class="crece" animate.leave="recoge">
-                <div class="panel" [class.ofuscado]="ofuscado(objetivo)">
+                <div class="panel">
                   <app-plan-objetivo
                     [situacion]="objetivo.situacion"
                     [unidad]="unidad(objetivo)"

@@ -219,7 +219,6 @@ export class Objetivos {
       letra: orden < 26 ? String.fromCharCode(65 + orden) : String(orden - 25),
       unidad: this.unidad(objetivo),
       color: this.color(objetivo),
-      ofuscado: this.ofuscado(objetivo),
     })),
   );
 
@@ -229,11 +228,6 @@ export class Objetivos {
 
   protected frases(objetivo: Objetivo): string[] {
     return explicar(objetivo.situacion, objetivo, this.unidad(objetivo));
-  }
-
-  /** Si la sesión abierta cuenta en él y se ha pedido no ver sus datos. */
-  protected ofuscado(objetivo: Objetivo): boolean {
-    return objetivo.en_la_sesion && this.sesion().ofuscada;
   }
 
   /** Cuándo fue un periodo que ya ha acabado: su día o el primero de ellos. */

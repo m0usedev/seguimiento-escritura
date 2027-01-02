@@ -16,7 +16,6 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { hoy, masDias, primeroDe } from '../../formato';
-import { NucleoService } from '../../nucleo.service';
 import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
 import { Casilla, Mes, MesEnCuadricula } from '../comun/mes';
@@ -57,7 +56,6 @@ const NIVELES = [0, 1, 2, 3, 4];
 export class CalendarioPanel {
   private readonly panel = inject(PanelService);
   private readonly sonido = inject(SonidoService);
-  private readonly sesion = inject(NucleoService).sesion;
 
   readonly ficha = input.required<FichaCalendario>();
   /** Los del panel, que se suman a los suyos. */
@@ -105,18 +103,15 @@ export class CalendarioPanel {
     const hay = this.renglones().length > 0;
     return repartir(leido?.vista ?? 'mes', this.sitio(), semanas, hay);
   });
-  /** Hoy no se puede leer, así que tampoco un total que lo incluye. */
-  protected readonly tapados = computed(() => this.sesion().ofuscada && !!this.conHoy());
 
   protected readonly pintados = computed<Casilla[]>(() => {
     const leido = this.leido();
     if (!leido) return [];
     const elegidos = new Set(this.seleccion().dias());
     const { color } = this.ficha();
-    const tapado = this.sesion().ofuscada ? hoy() : null;
     return leido.dias.map((uno) => ({
       dia: uno.dia,
-      nombre: uno.dia === tapado ? this.textos.hoy : this.describir(uno, leido.ficha),
+      nombre: this.describir(uno, leido.ficha),
       pulsada: elegidos.has(uno.dia),
       fondo: fondoDe(uno.nivel, color),
       clases: uno.nivel ? undefined : 'en-blanco',

@@ -174,11 +174,10 @@ describe('CalendarioPequeno', () => {
     expect(document.activeElement).toBe(dia('2027-01-04'));
   });
 
-  it('con los datos ofuscados tapa solo las cifras de hoy', async () => {
+  it('con la sesión ofuscada, el detalle de hoy se sigue leyendo', async () => {
     sesion.set({ ...SIN_SESION, situacion: 'activa', ofuscada: true });
     await pulsar(dia('2026-12-10'));
-    expect(detalle()!.querySelector('.ofuscado')).not.toBeNull();
-    await pulsar(dia('2026-12-09'));
+    expect(detalle()).not.toBeNull();
     expect(detalle()!.querySelector('.ofuscado')).toBeNull();
   });
 

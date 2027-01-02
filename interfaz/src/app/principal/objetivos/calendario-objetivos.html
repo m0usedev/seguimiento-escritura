@@ -30,7 +30,7 @@
               [ngTemplateOutlet]="iconos"
               [ngTemplateOutletContext]="{ $implicit: linea }"
             />
-            <span class="hecho" [class.ofuscado]="linea.tapado">{{ linea.cifra }}</span>
+            <span class="hecho">{{ linea.cifra }}</span>
             @if (linea.previsto) {
               <span class="previsto"><ng-icon name="lucideTarget" />{{ linea.previsto }}</span>
             } @else if (linea.sinHacer) {

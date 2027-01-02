@@ -315,10 +315,10 @@ await ejecutar(async () => {
     await ordena(w, 'ofuscar_sesion', { ofuscar: true });
     await dormir(400);
     comprueba(
-      'ofuscada, tapa las barras, las cifras y el tiempo',
+      'ofuscada, tapa el tiempo y deja los objetivos',
       (await w.ev(
-        `['.tapada','.datos.ofuscado','.lleva'].map(x=>document.querySelectorAll(x).length).join()`,
-      )) === '2,2,0',
+        `['.datos','.ofuscado','.lleva'].map(x=>document.querySelectorAll(x).length).join()`,
+      )) === '2,0,0',
     );
     await w.foto('w40-ofuscado.png');
     await ordena(w, 'ofuscar_sesion', { ofuscar: false });

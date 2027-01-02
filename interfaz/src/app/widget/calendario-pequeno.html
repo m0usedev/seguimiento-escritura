@@ -90,7 +90,7 @@
       <div class="fila" [style.--color]="fila.color">
         <b [title]="fila.objetivo.nombre">{{ fila.objetivo.nombre }}</b>
         @if (fila.cifras) {
-          <p [class.ofuscado]="fila.tapado" [attr.aria-hidden]="fila.tapado">{{ fila.cifras }}</p>
+          <p>{{ fila.cifras }}</p>
         }
         @if (fila.notas) {
           <p>{{ fila.notas }}</p>

@@ -264,13 +264,10 @@ describe('Objetivos', () => {
     expect(leidos()).toBe(antes + 2);
   });
 
-  it('con los datos ofuscados, tapa solo los de la sesión abierta', async () => {
+  it('con la sesión ofuscada, los objetivos se siguen leyendo', async () => {
     sesion.set({ ...sesion(), ofuscada: true });
     await esperar();
-    const [suyo, otro] = elemento().querySelectorAll('.pila > li');
-    expect(suyo.querySelector('.datos.ofuscado')).not.toBeNull();
-    expect(suyo.querySelector('.tapada')).not.toBeNull();
-    expect(otro.querySelector('.ofuscado, .tapada')).toBeNull();
+    expect(elemento().querySelector('.ofuscado')).toBeNull();
   });
 
   it('crea uno con plazos, enseñando antes el plan', async () => {

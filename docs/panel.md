@@ -120,8 +120,8 @@ Los pasos 1 y 2 son los mismos. Después:
 - **Un campo propio se apunta al acabar la sesión,** así que cuenta en el día en que empezó.
 - **Un calendario que solo mide un objetivo** se oculta según lo que cuente ese objetivo. El que se está
   configurando se ve siempre.
-- **Lo de hoy con los datos ofuscados** se tapa en la línea, en la semana y en el detalle. El color del
-  día se ve: no dice la cifra.
+- **Con la sesión ofuscada** los calendarios y las gráficas se siguen leyendo, también lo de hoy. Hasta la
+  `v0.5.2` se tapaban.
 - **ECharts va aparte,** en un trozo de 545 kB que `@defer` carga cuando hay una gráfica a la vista. El
   widget no lo lleva.
 - **El detalle de los días elegidos va debajo de toda la zona:** los calendarios pueden estar en cualquier
