@@ -219,6 +219,11 @@ impl Base {
                 eliminar_uno(&transaccion, tipo, id)?;
             }
         }
+        // Los calendarios del panel no salen en la papelera, pero caducan igual.
+        transaccion.execute(
+            "DELETE FROM calendario WHERE unixepoch(borrado_en) <= ?1",
+            [momento],
+        )?;
         transaccion.commit()?;
         Ok(())
     }

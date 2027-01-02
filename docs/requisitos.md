@@ -535,7 +535,8 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `objetivo_traslado` | Lo hecho que en un objetivo se apunta a otro día, o que se ha quitado del suyo |
 | `objetivo_jornada` | De qué día viene el trabajo que se ha llevado a otro |
 | `objetivo_sesion` | Sesiones de dos días marcadas para contar también en el segundo |
-| `calendario`, `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
+| `calendario`, `calendario_medida`, `calendario_etiqueta` | Los calendarios del panel: qué miden, sus niveles y sus filtros |
+| `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
 | `ajuste` | Preferencias generales |
 
 - **Fechas:** las horas se guardan en UTC y se muestran en la hora local. `dia` es la fecha local en que se escribió, con cambio de día a medianoche.
@@ -827,8 +828,8 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
 - Publicada: `v0.4.3`, los logros de serie, integrada en `main`, con su etiqueta y su instalador en GitHub. **La fase 3 está terminada.**
 - En marcha: `v0.5.0`, el panel con sus calendarios. Rama `fase-4-calendarios`, creada desde `main`, todavía solo en el ordenador. El plan está aprobado.
 - **Siguiente paso:** el primero sin marcar de esta lista. Lo decidido está más abajo.
-  - [ ] Núcleo: los niveles de intensidad y cómo se combinan, con pruebas.
-  - [ ] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Medir con cinco años de datos antes de hacer la interfaz.
+  - [x] Núcleo: los niveles de intensidad y cómo se combinan, con pruebas.
+  - [x] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Cinco años de datos se leen en 0,26 s sin optimizar.
   - [ ] Órdenes de Tauri.
   - [ ] Interfaz: apartado, filtros, calendarios de semana, mes y año, selección, detalle y configuración.
   - [ ] Pruebas de pantalla y en la aplicación real (`panel`, `objetivos-raton`, `objetivos-dias` y `memoria`), avisando antes al usuario. `docs/panel.md` y `DESIGN.md`.
@@ -852,6 +853,9 @@ Decidido para la fase 4, el panel:
 - **El filtro de fechas** llega con las gráficas, en la `v0.5.1`: antes no haría nada.
 - **Selección:** una sola para todos los calendarios. Con el teclado, Mayús + flechas y Ctrl + Espacio.
 - **«Añadir a un informe»** espera a la fase 5.
+- **Un calendario borrado** se recupera con «Deshacer», pero no sale en la papelera: no tiene datos, solo lo que se eligió para verlos.
+- **Las pausas y las salidas** de los días elegidos van enteras al día en el que empiezan.
+- **El porcentaje de un objetivo** no se filtra con la barra del panel: el objetivo ya dice qué cuenta en él.
 
 Decidido para la `v0.4.0`:
 
@@ -1318,9 +1322,43 @@ CREATE TABLE sesion_campo (
   PRIMARY KEY (sesion_id, campo_id)
 );
 
--- Configuración de la interfaz, guardada como JSON
+-- Los calendarios del panel
 CREATE TABLE calendario (
-  id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  color TEXT,                    -- vacío: el de la aplicación
+  vista TEXT NOT NULL DEFAULT 'mes' CHECK (vista IN ('semana', 'mes', 'anio')),
+  combinacion TEXT NOT NULL DEFAULT 'media'
+    CHECK (combinacion IN ('media', 'mas_baja', 'mas_alta')),
+  -- Sus filtros, que se suman a los del panel. Vacío: cualquiera
+  proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE,
+  plantilla_id INTEGER REFERENCES plantilla(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL,
+  borrado_en TEXT
+);
+
+-- Lo que mide cada uno y desde dónde empieza cada nivel
+CREATE TABLE calendario_medida (
+  calendario_id INTEGER NOT NULL REFERENCES calendario(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL,
+  medida TEXT NOT NULL CHECK (medida IN
+    ('escritas', 'avance', 'tiempo', 'sesiones', 'metas', 'objetivo')),
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE,
+  nivel_1 REAL NOT NULL CHECK (nivel_1 > 0),
+  nivel_2 REAL NOT NULL CHECK (nivel_2 > nivel_1),
+  nivel_3 REAL NOT NULL CHECK (nivel_3 > nivel_2),
+  nivel_4 REAL NOT NULL CHECK (nivel_4 > nivel_3),
+  PRIMARY KEY (calendario_id, orden),
+  CHECK ((medida = 'objetivo') = (objetivo_id IS NOT NULL))
+);
+
+CREATE TABLE calendario_etiqueta (
+  calendario_id INTEGER NOT NULL REFERENCES calendario(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (calendario_id, etiqueta_id)
+);
+
+-- Configuración de la interfaz, guardada como JSON
 CREATE TABLE grafica (
   id INTEGER PRIMARY KEY, orden INTEGER NOT NULL, config TEXT NOT NULL);
 CREATE TABLE exportacion (

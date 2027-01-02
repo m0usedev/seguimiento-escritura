@@ -200,6 +200,12 @@ pub(crate) const ETIQUETAS_DE_OBJETIVO: Union = Union {
     elemento: "etiqueta_id",
     visibles: SIN_BORRAR,
 };
+pub(crate) const ETIQUETAS_DE_CALENDARIO: Union = Union {
+    tabla: "calendario_etiqueta",
+    dueno: "calendario_id",
+    elemento: "etiqueta_id",
+    visibles: SIN_BORRAR,
+};
 pub(crate) const APLICACIONES_DE_PLANTILLA: Union = Union {
     tabla: "plantilla_aplicacion",
     dueno: "plantilla_id",
