@@ -1,6 +1,8 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import { conMillares, rellenar } from '../../../formato';
 import { TEXTOS } from '../../../textos';
+import { enPorcentaje } from '../../comun/porcentaje';
+import { enCirculo, partesDe } from './circular';
 import { esDeCosas } from './combinaciones';
 import {
   conUnidad,
@@ -10,6 +12,7 @@ import {
   nombreLargo,
   unidadDe,
 } from './frases-de-graficas';
+import { enMapa } from './mapa-calor';
 import { FichaGrafica, MedidaDeGrafica, Punto, Serie } from './tipos';
 
 const textos = TEXTOS.panel.graficas;
@@ -18,6 +21,8 @@ const textos = TEXTOS.panel.graficas;
 export interface Tinta {
   /** El de cada medida por su orden, si no tiene el suyo. */
   series: string[];
+  /** Los cinco niveles de un mapa de calor, del vacío al lleno. */
+  calor: string[];
   texto: string;
   apagado: string;
   borde: string;
@@ -71,7 +76,8 @@ export function vaTumbada({ tipo, agrupacion }: FichaGrafica): boolean {
 
 /**
  * Los puntos que se dibujan. Tumbados, los que quepan: van de mayor a menor. En una de dispersión,
- * los que tienen las dos cifras: un día sin nada no dice cómo se relacionan.
+ * los que tienen las dos cifras: un día sin nada no dice cómo se relacionan. En una circular, sus
+ * partes.
  */
 export function puntosQueSeVen(ficha: FichaGrafica, puntos: Punto[], alto: number): Punto[] {
   if (ficha.tipo === 'dispersion') {
@@ -79,6 +85,7 @@ export function puntosQueSeVen(ficha: FichaGrafica, puntos: Punto[], alto: numbe
       ({ valores: [ancha, alta] }) => ancha !== null && alta !== null && (ancha || alta),
     );
   }
+  if (ficha.tipo === 'circular') return partesDe(puntos);
   if (!vaTumbada(ficha)) return puntos;
   const fila = ficha.medidas.length * BARRA + HUECO;
   return puntos.slice(0, Math.max(1, Math.floor(alto / fila)));
@@ -104,7 +111,10 @@ export function dibujar(
     escribirGlobo(
       trazos,
       puntos[lugar],
-      nombreLargo(puntos[lugar], ficha.agrupacion, serie),
+      nombreLargo(puntos[lugar], ficha.agrupacion, serie) +
+        (ficha.tipo === 'circular'
+          ? ` · ${enPorcentaje(puntos[lugar].valores[0] ?? 0, serie.totales[0] ?? 0)}`
+          : ''),
       // En una de dispersión todos los puntos son del mismo color: no dice nada.
       ficha.tipo === 'ejes' && trazos.length > 1,
     );
@@ -115,11 +125,9 @@ export function dibujar(
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     textStyle: { fontFamily: tinta.letra, fontSize: 12 },
-    ...(ficha.tipo === 'dispersion'
-      ? enDispersion(ficha, trazos, puntos, tinta, sitio)
-      : enEjes(ficha, trazos, puntos, tinta, sitio)),
+    ...segunElTipo(ficha, trazos, puntos, tinta, sitio),
     tooltip: {
-      trigger: ficha.tipo === 'dispersion' ? 'item' : 'axis',
+      trigger: ficha.tipo === 'ejes' ? 'axis' : 'item',
       confine: true,
       axisPointer: ficha.medidas.some(({ forma }) => forma === 'barras')
         ? { type: 'shadow', shadowStyle: { color: tinta.apagado, opacity: 0.12 } }
@@ -132,6 +140,25 @@ export function dibujar(
         globo((Array.isArray(senalado) ? senalado[0] : senalado).dataIndex),
     },
   };
+}
+
+function segunElTipo(
+  ficha: FichaGrafica,
+  trazos: readonly Trazo[],
+  puntos: readonly Punto[],
+  tinta: Tinta,
+  sitio: Sitio,
+) {
+  switch (ficha.tipo) {
+    case 'dispersion':
+      return enDispersion(ficha, trazos, puntos, tinta, sitio);
+    case 'circular':
+      return enCirculo(puntos, tinta, sitio);
+    case 'mapa_calor':
+      return enMapa(puntos, ficha.medidas[0].color, tinta, sitio);
+    default:
+      return enEjes(ficha, trazos, puntos, tinta, sitio);
+  }
 }
 
 // --- Barras, líneas y áreas ---

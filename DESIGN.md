@@ -99,6 +99,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
   --chart-2: #EA580C;
   --chart-3: #7C3AED;
   --chart-4: #9D174D;
+  --chart-5: #0C5A94;
 
   --heat-0: #E8EDED;
   --heat-1: #B5E3DC;
@@ -129,6 +130,7 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
   --chart-2: #E0662B;
   --chart-3: #9B7BF0;
   --chart-4: #C2255C;
+  --chart-5: #1F78B4;
 
   --heat-0: #22282B;
   --heat-1: #12443F;
@@ -292,7 +294,9 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Todas las escalas empiezan en cero, a la misma altura. Que dos medidas de distinta unidad se crucen no significa nada: para ver si van juntas está la dispersión.
 - El área va detrás de las barras, para no teñirlas, y las líneas delante.
 - En la dispersión, la primera medida va a lo ancho y la segunda a lo alto, las dos con nombre y cuadrícula. Un punto por día, semana o mes, y sin los que no tienen nada.
-- Más de cinco sectores se agrupan en «Otros».
+- La circular es un anillo con el total en el centro. Los nombres y los porcentajes van al lado, en la leyenda, nunca encima del dibujo. Más de cinco partes se juntan en «Otros», que abre la tabla al pulsarla.
+- En la circular, un proyecto lleva su color. Una plantilla o una aplicación reciben uno de `--chart-1` a `--chart-5` según su número, sin repetir ni parecerse al de un proyecto. «Otros» y lo que no es de nada van en gris.
+- El mapa de calor lleva los días de la semana en filas y las horas en columnas, con `--heat-0` a `--heat-4` o el color propio mezclado con el fondo. Los cuatro niveles son cuartos de la mejor hora.
 - Cada proyecto o aplicación conserva su color aunque cambien los filtros.
 - Dos o más series llevan leyenda; una sola, no. La leyenda son los totales: una muestra con la forma de la medida (cuadro, línea o área), su nombre y su cifra.
 - Cuadrícula horizontal muy suave. Barras desde cero, con el extremo redondeado. Líneas de 2 px.
@@ -308,6 +312,13 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - La cifra destacada mide 40 px y va en `--foreground`. `--prize` es solo de los premios.
 - Debajo del título se dice qué mide y con qué filtros, salvo que se llame igual. Al pie, las fechas que se ven.
 - Con la sesión ofuscada, una gráfica que incluye hoy se desenfoca entera, no responde al ratón y lo dice al pie.
+
+**El tiempo de una sesión**
+
+- Una línea de 24 px con cada rato en su sitio y tan ancho como lo que duró. Trabajando, `--chart-1`. En pausa, de `--chart-2` a `--chart-5` para los cuatro programas que más tiempo suman; los demás, en gris.
+- Un rato muy corto mide 2 px para que se vea, pero esos mínimos no pasan, entre todos, de una quinta parte de la línea: con cientos de ratos dejaría de decir la verdad.
+- Al pasar el ratón, los demás ratos se atenúan y debajo se lee qué fue, de qué hora a qué hora y cuánto duró. Si no, el principio y el final.
+- Debajo, una barra por programa con los mismos colores, que hacen de leyenda. Su ancho es la parte de toda la sesión.
 
 ## 8. Widget
 

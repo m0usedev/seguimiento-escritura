@@ -18,6 +18,7 @@ import {
   formasPara,
   graficaNueva,
 } from './combinaciones';
+import { OTROS, coloresDePartes, parteEn, partesDe } from './circular';
 import { Tinta, dibujar, puntosQueSeVen } from './dibujo';
 import {
   conUnidad,
@@ -26,6 +27,7 @@ import {
   nombreCorto,
   nombreLargo,
 } from './frases-de-graficas';
+import { fondosDelMapa, nivelDe } from './mapa-calor';
 import { Elemento, FichaGrafica, Grafica, MedidaDeGrafica, Punto, Serie } from './tipos';
 
 const ficha = (cambios: Partial<FichaGrafica> = {}): FichaGrafica => ({
@@ -108,6 +110,25 @@ describe('lo que se puede combinar en una gráfica', () => {
     expect(porAplicacion.medidas[1]).toEqual(mide('avance'));
   });
 
+  it('una circular solo reparte lo que suma, y nunca por etiquetas', () => {
+    const acumulada = ficha({ medidas: [mide('escritas', { calculo: 'acumulado' })] });
+    const circular = ajustar({ ...acumulada, tipo: 'circular' });
+    expect(circular.agrupacion).toBe('proyecto');
+    expect(circular.medidas).toEqual([mide('escritas')]);
+    // El ritmo no se reparte: se cambia por otra que sí.
+    const deRitmo = ajustar(ficha({ tipo: 'circular', medidas: [mide('ritmo'), mide('tiempo')] }));
+    expect(deRitmo.medidas).toEqual([mide('tiempo')]);
+    const deAvance = ajustar(ficha({ tipo: 'circular', medidas: [mide('avance')] }));
+    expect(deAvance.medidas).toEqual([mide('escritas')]);
+    expect(agrupacionesPara('circular', [mide('tiempo')])).toEqual(['proyecto', 'plantilla']);
+  });
+
+  it('un mapa de calor va por horas y solo lleva lo que tiene hora', () => {
+    const mapa = ajustar(ficha({ tipo: 'mapa_calor', medidas: [mide('metas'), mide('ritmo')] }));
+    expect(mapa.agrupacion).toBe('hora');
+    expect(mapa.medidas).toEqual([mide('ritmo')]);
+  });
+
   it('no deja dos medidas iguales', () => {
     const medidas = [mide('escritas', { calculo: 'acumulado' }), mide('escritas')];
     const { medidas: quedan } = ajustar(ficha({ medidas, agrupacion: 'hora' }));
@@ -160,6 +181,9 @@ describe('las frases de las gráficas', () => {
     expect(nombreCorto(punto('2026-12-07', 1), 'dia')).toBe('7 dic');
     expect(nombreCorto(punto('0', 1), 'dia_semana')).toBe('Lun');
     expect(nombreLargo(punto('9', 1), 'hora', serie([]))).toBe('De 9:00 a 10:00');
+    expect(nombreLargo(punto('2-15', 1), 'hora', serie([]))).toBe('Miércoles, de 15:00 a 16:00');
+    const mapa = ficha({ tipo: 'mapa_calor', agrupacion: 'hora', medidas: [mide('tiempo')] });
+    expect(decirMedidas(mapa, [])).toBe('Tiempo trabajado por día de la semana y hora');
     expect(nombreCorto(punto(null, 1), 'etiqueta')).toBe('Sin etiqueta');
     expect(decirFechas(serie([]), '2027-01-02')).toBe(
       'Del 4 de diciembre de 2026 al 2 de enero de 2027',
@@ -172,7 +196,8 @@ describe('las frases de las gráficas', () => {
 
 describe('el dibujo de una gráfica', () => {
   const tinta: Tinta = {
-    series: ['#0d9488', '#ea580c', '#7c3aed', '#9d174d'],
+    series: ['#0d9488', '#ea580c', '#7c3aed', '#9d174d', '#0c5a94'],
+    calor: ['#e8eded', '#b5e3dc', '#6cc5ba', '#249a8d', '#0b5f58'],
     texto: '#111111',
     apagado: '#666666',
     borde: '#dddddd',
@@ -350,6 +375,74 @@ describe('el dibujo de una gráfica', () => {
     expect(dos.textContent).toContain('600 palabras escritas');
     expect(dos.textContent).toContain('30:00 tiempo');
     expect(dos.querySelectorAll('.muestra')).toHaveLength(2);
+  });
+
+  it('una circular junta en «Otros» las que pasan de cinco', () => {
+    const cosa = (numero: number, valor: number) =>
+      punto(String(numero), valor, { nombre: `Cosa ${numero}` });
+    const cinco = [1, 2, 3, 4, 5].map((numero) => cosa(numero, 100));
+    expect(partesDe([...cinco, cosa(6, 0)])).toHaveLength(5);
+    const partes = partesDe([...cinco, cosa(6, 30), cosa(7, 20)]);
+    expect(partes).toHaveLength(6);
+    expect(partes[5]).toEqual(punto(OTROS, 50, { nombre: 'Otros (2)' }));
+
+    const una = ficha({ tipo: 'circular', agrupacion: 'plantilla' });
+    const datos = serie([...cinco, cosa(6, 30), cosa(7, 20)], { totales: [550] });
+    const { series, tooltip } = pintar(una, datos);
+    expect(series[0].data.map(({ value }) => value)).toEqual([100, 100, 100, 100, 100, 50]);
+    expect(tooltip.formatter({ dataIndex: 5 }).textContent).toBe('50 palabrasOtros (2) · 9 %');
+  });
+
+  it('cada parte conserva su color aunque falten otras', () => {
+    const partes = [
+      punto('7', 9),
+      punto('2', 5),
+      punto(null, 3),
+      punto('4', 1, { color: '#111111' }),
+    ];
+    const [siete, dos, nada, conColor] = coloresDePartes(partes, tinta);
+    // El 7 y el 2 piden el mismo: se lo queda el menor, y el otro coge uno libre.
+    expect(dos).toBe('#7c3aed');
+    expect(siete).toBe('#0d9488');
+    expect([nada, conColor]).toEqual(['#666666', '#111111']);
+    expect(coloresDePartes([punto('2', 5)], tinta)).toEqual(['#7c3aed']);
+    // Si un proyecto ya lleva uno casi igual, tampoco se lo queda.
+    const morado = punto('9', 8, { color: '#8040f0' });
+    expect(coloresDePartes([morado, punto('2', 5)], tinta)).toEqual(['#8040f0', '#0d9488']);
+  });
+
+  it('sabe qué parte del anillo se ha pulsado', () => {
+    // La primera es la mitad derecha.
+    const partes = [punto('1', 50), punto('2', 25), punto('3', 25)];
+    const en = (x: number, y: number) =>
+      parteEn(partes, { ancho: 200, alto: 100 }, x, y)?.clave ?? null;
+    expect(en(140, 50)).toBe('1');
+    expect(en(70, 75)).toBe('2');
+    expect(en(70, 25)).toBe('3');
+    // El hueco y lo de fuera no son de ninguna.
+    expect(en(100, 50)).toBeNull();
+    expect(en(10, 50)).toBeNull();
+  });
+
+  it('en un mapa de calor el color va en proporción a la mejor hora', () => {
+    expect([0, 1, 50, 51, 100].map((valor) => nivelDe(valor, 100))).toEqual([0, 1, 2, 3, 4]);
+    expect([nivelDe(null, 100), nivelDe(-5, 100), nivelDe(0, 0)]).toEqual([0, 0, 0]);
+    expect(fondosDelMapa('#000000', tinta)).toEqual([
+      '#e8eded',
+      '#bfbfbf',
+      '#808080',
+      '#404040',
+      '#000000',
+    ]);
+    const puntos = Array.from({ length: 168 }, (_, lugar) =>
+      punto(`${Math.floor(lugar / 24)}-${lugar % 24}`, lugar === 63 ? 80 : 0),
+    );
+    const mapa = ficha({ tipo: 'mapa_calor', agrupacion: 'hora' });
+    const { series, tooltip } = pintar(mapa, serie(puntos));
+    expect(series[0].data[63].value).toEqual([15, 2, 4]);
+    expect(tooltip.formatter({ dataIndex: 63 }).textContent).toBe(
+      '80 palabrasMiércoles, de 15:00 a 16:00',
+    );
   });
 
   it('con menos movimiento no se anima', () => {

@@ -95,6 +95,21 @@ describe('Principal', () => {
       { inicio: ficha.inicio, fin: ficha.inicio + 340, origen: 'salida', motivo: 'llamada' },
     ],
     salidas: [{ inicio: ficha.inicio, fin: ficha.inicio + 300, programa: 'WhatsApp' }],
+    bloques: [
+      { inicio: ficha.inicio, fin: ficha.inicio + 300, trabajando: false, nombre: 'WhatsApp' },
+      {
+        inicio: ficha.inicio + 300,
+        fin: ficha.inicio + 340,
+        trabajando: false,
+        nombre: '@bloqueo',
+      },
+      {
+        inicio: ficha.inicio + 340,
+        fin: ficha.inicio + 2900,
+        trabajando: true,
+        nombre: 'Obsidian',
+      },
+    ],
     reparto: [
       { nombre: 'Obsidian', trabajando: true, segundos: 2560 },
       { nombre: 'WhatsApp', trabajando: false, segundos: 300 },
@@ -559,7 +574,7 @@ describe('Principal', () => {
     await esperar();
     expect(elemento().textContent).toContain('30:00 + 12:40');
     expect(elemento().textContent).toContain('no alcanzada');
-    expect(elemento().textContent).toContain('WhatsApp · 5:00 · 10 %');
+    expect(elemento().textContent).toMatch(/WhatsApp\s*5:00 · 10 %/);
     expect(elemento().textContent).toContain('el proyecto lleva 900');
     expect(elemento().querySelector('[name=fin]')).toBeNull();
     rellenar('nota', 'Fin del capítulo');
@@ -1125,8 +1140,18 @@ describe('Principal', () => {
     const texto = elemento().textContent!.replace(/\s+/g, ' ');
     expect(texto).toContain('5:40 · por salida · llamada');
     expect(texto).toContain('5:00 · WhatsApp');
-    expect(texto).toContain('Obsidian · 42:40 · 88 %');
-    expect(texto).toContain('Equipo bloqueado · 0:40 · 1 %');
+    expect(texto).toContain('Obsidian42:40 · 88 %');
+    expect(texto).toContain('Equipo bloqueado0:40 · 1 %');
+    // La línea de tiempo lleva un trozo por rato, tan ancho como lo que duró.
+    const ratos = [...elemento().querySelectorAll<HTMLElement>('app-reparto .linea > span')];
+    expect(ratos.map(({ style }) => Number(style.flexGrow))).toEqual([300, 40, 2560]);
+    // El rato de un programa y su barra llevan el mismo color.
+    const barras = [...elemento().querySelectorAll<HTMLElement>('app-reparto .via > span')];
+    expect(ratos[0].style.background).toBe(barras[1].style.background);
+    expect(ratos[2].style.background).toBe(barras[0].style.background);
+    ratos[0].dispatchEvent(new Event('mouseenter'));
+    await esperar();
+    expect(elemento().querySelector('.horas')!.textContent).toContain('WhatsApp, en pausa');
     expect(texto).toContain('Cualquier programa: 600');
     expect(texto).toContain('844 palabras por hora');
   });

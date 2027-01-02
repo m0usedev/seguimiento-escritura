@@ -41,11 +41,22 @@ export async function abrir({
       '--remote-debugging-port=0',
       '--no-first-run',
       '--mute-audio',
+      // Aunque el perfil sea nuevo, Edge entra con la cuenta de Windows y se trae sus extensiones.
+      // Además de no ser asunto de las pruebas, alguna abre una pestaña que tapa esta y la para
+      '--disable-sync',
+      '--disable-extensions',
       '--user-data-dir=' + perfil,
       'about:blank',
     ],
     { stdio: ['ignore', 'ignore', 'pipe'] },
   );
+  // Al acabar, también si la prueba se corta: ni Edge abierto ni su perfil en el disco
+  process.on('exit', () => {
+    p.kill();
+    try {
+      fs.rmSync(perfil, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {}
+  });
   const ws = await new Promise((r) => {
     let t = '';
     p.stderr.on('data', (d) => {
@@ -78,9 +89,17 @@ export async function abrir({
       errores.push(d.params.args.map((a) => a.description || a.value).join(' '));
   };
   const cdp = (method, params = {}) =>
-    new Promise((r) => {
+    new Promise((r, mal) => {
       const id = ++n;
-      esp[id] = r;
+      // Si la página se queda parada, que se sepa en qué, en vez de esperar sin fin.
+      const plazo = setTimeout(
+        () => mal(new Error(`Sin respuesta a ${method} ${JSON.stringify(params).slice(0, 300)}`)),
+        20000,
+      );
+      esp[id] = (d) => {
+        clearTimeout(plazo);
+        r(d);
+      };
       c.send(JSON.stringify({ id, method, params }));
     });
   await cdp('Runtime.enable');

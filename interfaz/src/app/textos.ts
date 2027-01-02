@@ -365,6 +365,8 @@ export const TEXTOS = {
       tipos: {
         ejes: 'Barras y líneas',
         dispersion: 'Dispersión',
+        circular: 'Circular',
+        mapa_calor: 'Mapa de calor',
         cifra: 'Cifra destacada',
         tabla: 'Tabla',
       },
@@ -397,6 +399,10 @@ export const TEXTOS = {
         plantilla: 'Plantilla',
         aplicacion: 'Aplicación',
       },
+      /** Cada cuadro de un mapa de calor. */
+      diaYHora: 'Día de la semana y hora',
+      /** Lo que junta una circular cuando hay muchas partes. */
+      otros: 'Otros ({cuantos})',
       /** Se lee detrás de la medida: «Ritmo por hora del día». */
       por: '{medida} por {grupo}',
       /** En una de dispersión: «Palabras escritas según tiempo trabajado, por día». */
@@ -451,6 +457,10 @@ export const TEXTOS = {
           ejes: 'Cada medida puede ir en barras, en línea o en área. Las que se cuentan igual comparten escala. Si no, cada una lleva la suya: que dos líneas se crucen no quiere decir nada.',
           dispersion:
             'Un punto por día, semana o mes, con una medida a lo ancho y otra a lo alto. Si al crecer una crece la otra, los puntos suben hacia la derecha.',
+          circular:
+            'Cómo se reparte un total. Salen las cinco partes mayores, y las demás se juntan en «Otros». El ritmo, las metas y el avance no se pueden repartir.',
+          mapa_calor:
+            'Los días de la semana en filas y las horas en columnas. Cuanto más color, más cerca de tu mejor hora. Lo añadido a mano no sale: no se sabe a qué hora se escribió.',
           cifra: 'Una sola cifra, en grande.',
           tabla: 'Una fila por grupo y una columna por medida.',
         },
@@ -591,6 +601,11 @@ export const TEXTOS = {
     total: 'Total del proyecto en tu editor',
   },
   reparto: {
+    linea: 'Línea de tiempo',
+    /** Lo que lee el lector de pantalla en lugar de la línea. */
+    resumen: 'De {desde} a {hasta}: {trabajado} trabajando y {pausa} en pausa.',
+    escribiendo: '{nombre}, trabajando',
+    parado: '{nombre}, en pausa',
     trabajando: 'Tiempo trabajado, por programa',
     enPausa: 'Tiempo en pausa, por programa',
     menosDeUno: 'menos del 1 %',

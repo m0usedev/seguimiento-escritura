@@ -47,6 +47,15 @@ const PROPUESTAS: readonly MedidaGrafica[] = [
   'pegadas',
 ];
 
+/** Lo que se puede repartir en partes: ni divisiones, ni el avance, que puede ser negativo. */
+const SIN_PARTES: readonly MedidaGrafica[] = ['ritmo', 'metas', 'avance'];
+
+/** Si un tipo puede enseñar una medida. */
+export function sirvePara(tipo: TipoGrafica, medida: MedidaGrafica): boolean {
+  if (tipo === 'circular') return !SIN_PARTES.includes(medida);
+  return tipo !== 'mapa_calor' || !SIN_HORA.includes(medida);
+}
+
 /** Las que son una división: se calculan con los totales, así que no llevan cálculo. */
 export function esProporcion(medida: MedidaGrafica): boolean {
   return medida === 'ritmo' || medida === 'metas';
@@ -59,7 +68,7 @@ export function esDeCosas(agrupacion: Agrupacion): boolean {
 
 /** Cuántas medidas puede llevar, como poco y como mucho. */
 export function cuantasMedidas(tipo: TipoGrafica): [number, number] {
-  if (tipo === 'cifra') return [1, 1];
+  if (tipo === 'cifra' || tipo === 'circular' || tipo === 'mapa_calor') return [1, 1];
   return tipo === 'dispersion' ? [2, 2] : [1, MAXIMO_DE_MEDIDAS];
 }
 
@@ -69,7 +78,11 @@ export function agrupacionesPara(
   medidas: readonly Pick<MedidaDeGrafica, 'medida'>[],
 ): Agrupacion[] {
   if (tipo === 'dispersion') return [...DE_FECHAS];
-  return TODAS.filter((una) => {
+  if (tipo === 'mapa_calor') return ['hora'];
+  // Por etiqueta no se reparte: una sesión con dos contaría dos veces.
+  const suyas: readonly Agrupacion[] =
+    tipo === 'circular' ? ['proyecto', 'plantilla', 'aplicacion'] : TODAS;
+  return suyas.filter((una) => {
     if (una === 'hora') return !medidas.some(({ medida }) => SIN_HORA.includes(medida));
     return una !== 'aplicacion' || medidas.every(({ medida }) => DE_PALABRAS.includes(medida));
   });
@@ -85,7 +98,7 @@ export function calculosPara(
   medida: MedidaGrafica,
   agrupacion: Agrupacion,
 ): Calculo[] {
-  if (esProporcion(medida)) return ['suma'];
+  if (esProporcion(medida) || tipo === 'circular') return ['suma'];
   const acumula = (tipo === 'ejes' || tipo === 'tabla') && DE_FECHAS.includes(agrupacion);
   return ['suma', 'media', 'maximo', ...(acumula ? (['acumulado'] as const) : [])];
 }
@@ -105,6 +118,7 @@ export function calculosLibres(
 /** Otra medida, la primera que no esté y que valga con lo que ya hay. */
 function otraMedida(ficha: FichaGrafica, puestas: readonly MedidaDeGrafica[]): MedidaDeGrafica {
   const vale = (medida: MedidaGrafica) =>
+    sirvePara(ficha.tipo, medida) &&
     !puestas.some((puesta) => puesta.medida === medida) &&
     agrupacionesPara(ficha.tipo, [{ medida }]).includes(ficha.agrupacion);
   const medida = PROPUESTAS.find(vale) ?? 'escritas';
@@ -121,7 +135,9 @@ export function anadirMedida(ficha: FichaGrafica): FichaGrafica {
 /** Al cambiar una cosa, cambia las demás que ya no valen. */
 export function ajustar(ficha: FichaGrafica): FichaGrafica {
   const [minimo, maximo] = cuantasMedidas(ficha.tipo);
-  const elegidas = ficha.medidas.slice(0, maximo);
+  const elegidas = ficha.medidas
+    .filter(({ medida }) => sirvePara(ficha.tipo, medida))
+    .slice(0, maximo);
   // Una cifra no tiene grupos. Se guarda el que hubiera, si vale, por si se cambia de tipo.
   const agrupaciones = agrupacionesPara(ficha.tipo, elegidas);
   const agrupacion = agrupaciones.includes(ficha.agrupacion) ? ficha.agrupacion : agrupaciones[0];

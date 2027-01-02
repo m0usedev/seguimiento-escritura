@@ -1,4 +1,4 @@
-# Panel (v0.5.0 y v0.5.1)
+# Panel (v0.5.0 a v0.5.2)
 
 Los calendarios, de la `v0.5.0`, y las gráficas, de la `v0.5.1`, en una sola zona de tarjetas. Aquí se explica cómo está hecho; las reglas están en
 [`requisitos.md`](requisitos.md).
@@ -53,11 +53,24 @@ Y en `graficas/`:
 | `grafica-panel.ts` | Una tarjeta: pide sus datos y los enseña dibujados, en tabla o como una cifra. Recuerda qué elemento se ha pulsado |
 | `dibujo.ts` | De los datos a lo que pide ECharts: ejes, escalas, colores, barras, líneas, puntos y el globo. No carga ECharts |
 | `lienzo.ts` | Donde se pinta. Repinta al cambiar los datos, el tamaño o el tema, y dice qué elemento se pulsa |
-| `motor.ts` | ECharts, solo con barras, líneas, dispersión, ejes y globo |
+| `circular.ts` | El anillo: sus partes, «Otros», el color de cada una y cuál se ha pulsado |
+| `mapa-calor.ts` | Los cuadros de cada día y hora, y el color según la mejor |
+| `motor.ts` | ECharts, solo con lo que se usa: barras, líneas, dispersión, circular, mapa de calor, ejes y globo |
 | `tabla-grafica.ts` | Las cifras en una tabla, una columna por medida. Con un elemento elegido, su fila y sus sesiones |
 | `combinaciones.ts` | Qué se puede elegir junto con qué. Son las reglas de `comprobar`, en `graficas.rs` |
 | `formulario-grafica.ts` | Configurar una |
 | `frases-de-graficas.ts` | Las unidades, los nombres de cada barra y las fechas |
+
+La línea de tiempo y las barras de una sesión están en `interfaz/src/app/principal/campos/reparto.ts`. Salen
+donde se ve el detalle de una sesión y en el resumen al finalizar.
+
+## De la sesión a la línea de tiempo
+
+1. `bloques_de_sesion`, en `crates/datos/src/historial.rs`, lee las pausas y los cambios de programa que la
+   sesión ya guardaba. Por eso vale para las antiguas.
+2. Los convierte en bloques seguidos y sin huecos: principio, final, si se trabajaba y con qué programa.
+3. El reparto por programa es la suma de esos mismos bloques: la línea y las barras no pueden decir cosas distintas.
+4. `reparto.ts` da a cada bloque un ancho según sus segundos, y un color según el programa.
 
 ## De la tecla al color
 

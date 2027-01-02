@@ -93,6 +93,14 @@ export function nombrarMedida(
   });
 }
 
+/** Qué es cada grupo: «Proyecto», «Día»... En un mapa de calor son dos cosas. */
+export function nombrarGrupo({
+  tipo,
+  agrupacion,
+}: Pick<FichaGrafica, 'tipo' | 'agrupacion'>): string {
+  return tipo === 'mapa_calor' ? textos.diaYHora : textos.agrupaciones[agrupacion];
+}
+
 /** Lo que enseña una gráfica: «Ritmo por hora del día». De una cifra, solo la medida. */
 export function decirMedidas(
   { tipo, medidas, agrupacion }: FichaGrafica,
@@ -105,7 +113,7 @@ export function decirMedidas(
       ? nombres[lugar]
       : nombres[lugar][0].toLowerCase() + nombres[lugar].slice(1);
   if (tipo === 'cifra') return nombres[0];
-  const grupo = textos.agrupaciones[agrupacion].toLowerCase();
+  const grupo = nombrarGrupo({ tipo, agrupacion }).toLowerCase();
   if (tipo === 'dispersion') {
     return rellenar(textos.segun, { alta: nombres[1], ancha: seguida(0), grupo });
   }
@@ -165,8 +173,13 @@ export function nombreLargo(punto: Punto, agrupacion: Agrupacion, { desde, hasta
     }
     case 'dia_semana':
       return textos.diasDeLaSemana[Number(clave)];
-    case 'hora':
-      return rellenar(textos.deHora, { desde: clave, hasta: Number(clave) + 1 });
+    case 'hora': {
+      // En un mapa de calor la clave lleva delante el día de la semana.
+      const [hora, dia] = clave.split('-').reverse();
+      const aQueHora = rellenar(textos.deHora, { desde: hora, hasta: Number(hora) + 1 });
+      if (dia === undefined) return aQueHora;
+      return `${textos.diasDeLaSemana[Number(dia)]}, ${aQueHora.toLowerCase()}`;
+    }
     default:
       return nombreCorto(punto, agrupacion);
   }

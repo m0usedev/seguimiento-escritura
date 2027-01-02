@@ -5,7 +5,7 @@ import { Filtros } from '../tipos';
 /** Todo lo de aquí coincide con `graficas.rs` y `series_de_grafica.rs`, en `crates/datos/src/`. */
 
 /** Cómo se coloca todo. En «ejes» van las barras, las líneas y las áreas, que se mezclan. */
-export type TipoGrafica = 'ejes' | 'dispersion' | 'cifra' | 'tabla';
+export type TipoGrafica = 'ejes' | 'dispersion' | 'circular' | 'mapa_calor' | 'cifra' | 'tabla';
 export type Forma = 'barras' | 'lineas' | 'area';
 export type MedidaGrafica =
   | 'escritas'
@@ -72,7 +72,10 @@ export interface Grafica extends FichaGrafica {
 
 /** Una barra, un punto de la línea o una fila de la tabla. */
 export interface Punto {
-  /** El primer día del grupo, la hora, el día de la semana (0 es lunes) o un número. */
+  /**
+   * El primer día del grupo, la hora, el día de la semana (0 es lunes) o un número. En un mapa de
+   * calor, el día de la semana y la hora: «2-15» es el miércoles a las 15.
+   */
   clave: string | null;
   nombre: string | null;
   color: string | null;

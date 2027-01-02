@@ -29,6 +29,7 @@ import {
   calculosPara,
   cuantasMedidas,
   formasPara,
+  sirvePara,
 } from './combinaciones';
 import { nombrarMedida } from './frases-de-graficas';
 import { Calculo, FichaGrafica, MedidaDeGrafica, MedidaGrafica, TipoGrafica } from './tipos';
@@ -96,7 +97,9 @@ export class FormularioGrafica implements OnInit {
   });
   protected readonly medidas = computed(() =>
     (Object.keys(this.graficas.medidas) as MedidaGrafica[]).filter(
-      (medida) => medida !== 'campo' || this.campos().length > 0,
+      (medida) =>
+        sirvePara(this.actual()?.tipo ?? 'ejes', medida) &&
+        (medida !== 'campo' || this.campos().length > 0),
     ),
   );
   private espera: ReturnType<typeof setTimeout> | undefined;
@@ -179,7 +182,7 @@ export class FormularioGrafica implements OnInit {
 
   /** Si su color se ve: en una de dispersión, todos los puntos llevan el de la primera. */
   protected llevaColor({ tipo }: FichaGrafica, lugar: number): boolean {
-    return tipo === 'ejes' || (tipo === 'dispersion' && lugar === 0);
+    return tipo === 'ejes' || tipo === 'mapa_calor' || (tipo === 'dispersion' && lugar === 0);
   }
 
   /** El color con el que se está viendo, que el campo necesita escrito con cifras. */

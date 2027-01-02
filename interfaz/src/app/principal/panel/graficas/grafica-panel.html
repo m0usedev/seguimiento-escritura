@@ -13,7 +13,12 @@
 }
 
 @if (visto(); as visto) {
-  @if (visto.ficha.tipo !== 'cifra' && visto.hay) {
+  <!-- Una circular lleva el total dentro mientras se dibuja -->
+  @if (
+    visto.hay &&
+    visto.ficha.tipo !== 'cifra' &&
+    (visto.ficha.tipo !== 'circular' || enTabla() || visto.elegido)
+  ) {
     <ul class="totales">
       @for (total of visto.totales; track $index) {
         <li>
