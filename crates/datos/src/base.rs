@@ -33,6 +33,7 @@ const MIGRACIONES: &[&str] = &[
     include_str!("../migraciones/021_tarjetas_del_panel.sql"),
     include_str!("../migraciones/022_graficas.sql"),
     include_str!("../migraciones/023_varias_medidas.sql"),
+    include_str!("../migraciones/024_pizarra_del_widget.sql"),
 ];
 
 /// La base de datos abierta.
@@ -513,6 +514,61 @@ pub(crate) mod pruebas {
             );
             assert_eq!(con_datos.len(), 4);
         }
+    }
+
+    /// La 024 pasa lo que enseñaba el widget a dos pestañas, sin cambiar el orden.
+    #[test]
+    fn lo_que_habia_en_el_widget_pasa_a_la_pizarra() {
+        let conexion = Connection::open_in_memory().unwrap();
+        conexion.execute_batch("PRAGMA foreign_keys = OFF").unwrap();
+        for migracion in &MIGRACIONES[..23] {
+            conexion.execute_batch(migracion).unwrap();
+        }
+        // El 2, el calendario, el 3 y el 1. El 3 está archivado, pero conserva su sitio.
+        conexion
+            .execute_batch(
+                "INSERT INTO objetivo (id, nombre, medida, periodo, desde, dias_semana,
+                   minutos_sesion, formato, archivado)
+                 SELECT value, 'Uno', 'avance', 'diario', '2026-12-01', '12345', 30, 'ambos',
+                   value = 3
+                 FROM json_each('[1, 2, 3]');
+                 INSERT INTO widget_objetivo (widget_id, objetivo_id, orden)
+                   VALUES (1, 1, 4), (1, 2, 1), (1, 3, 3);
+                 UPDATE widget SET orden_calendario = 2, fijado = 1, cuadro = 'abajo';",
+            )
+            .unwrap();
+        conexion.execute_batch(MIGRACIONES[23]).unwrap();
+        comprobar_relaciones(&conexion).unwrap();
+
+        let mut consulta = conexion
+            .prepare(
+                "SELECT p.nombre, w.tipo, w.objetivo_id FROM widget_pagina p
+                 JOIN widget_grupo g ON g.pagina_id = p.id JOIN widget_panel w ON w.grupo_id = g.id
+                 ORDER BY p.orden, g.columna, g.orden, w.orden",
+            )
+            .unwrap();
+        let filas = consulta
+            .query_map([], |fila| Ok((fila.get(0)?, fila.get(1)?, fila.get(2)?)))
+            .unwrap();
+        let quedan: Vec<(String, String, Option<i64>)> = filas.map(Result::unwrap).collect();
+        let esperado = [
+            ("Objetivos", "objetivo", Some(2)),
+            ("Objetivos", "calendario", None),
+            ("Objetivos", "objetivo", Some(3)),
+            ("Objetivos", "objetivo", Some(1)),
+            ("Sesión", "sesion", None),
+        ];
+        assert_eq!(
+            quedan,
+            esperado.map(|(pagina, tipo, id)| (pagina.to_string(), tipo.to_string(), id))
+        );
+        // Dónde aparece y la chincheta no cambian.
+        let sitio: (String, bool, i64) = conexion
+            .query_row("SELECT cuadro, fijado, ancho FROM widget", [], |fila| {
+                Ok((fila.get(0)?, fila.get(1)?, fila.get(2)?))
+            })
+            .unwrap();
+        assert_eq!(sitio, ("abajo".into(), true, 280));
     }
 
     /// La 007 rehace la tabla de etiquetas: las que ya estaban puestas tienen que seguir.

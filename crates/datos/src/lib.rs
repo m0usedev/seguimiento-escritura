@@ -20,6 +20,7 @@ pub mod logros;
 pub mod objetivos;
 pub mod panel;
 pub mod papelera;
+pub mod pizarra;
 pub mod plantillas;
 pub mod procedencia;
 pub mod proyectos;

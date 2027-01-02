@@ -26,11 +26,11 @@ macro_rules! opciones {
 
         impl $nombre {
             /// Cómo se guarda.
-            fn texto(self) -> &'static str {
+            pub(crate) fn texto(self) -> &'static str {
                 match self { Self::$primera => $texto, $(Self::$otra => $otro_texto),+ }
             }
 
-            fn leer(texto: &str) -> Self {
+            pub(crate) fn leer(texto: &str) -> Self {
                 match texto { $($otro_texto => Self::$otra,)+ _ => Self::$primera }
             }
         }

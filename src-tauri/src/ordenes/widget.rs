@@ -2,6 +2,7 @@
 //! dónde aparece y avisar de que se usa.
 
 use datos::objetivos::VistaDelWidget;
+use datos::pizarra::{Opcion, Pizarra};
 use datos::widgets::{Cuadro, Elegible, Elemento};
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -32,6 +33,33 @@ pub fn elegir_elementos_del_widget(
     estado.con_base(|base| base.elegir_elementos_del_widget(&elementos))?;
     avisar(&aplicacion);
     Ok(())
+}
+
+/// El único widget que hay de momento. Lo crea la migración 009.
+const WIDGET: i64 = 1;
+
+/// Las pestañas del widget, con todo lo que tienen puesto.
+#[tauri::command(async)]
+pub fn consultar_pizarra(estado: State<'_, Estado>) -> Result<Pizarra, String> {
+    estado.con_base(|base| base.pizarra(WIDGET))
+}
+
+/// Cambia la pizarra entera por otra, también los paneles que ahora están ocultos.
+#[tauri::command(async)]
+pub fn guardar_pizarra(
+    aplicacion: AppHandle,
+    estado: State<'_, Estado>,
+    pizarra: Pizarra,
+) -> Result<(), String> {
+    estado.con_base(|base| base.guardar_pizarra(WIDGET, &pizarra))?;
+    avisar(&aplicacion);
+    Ok(())
+}
+
+/// Lo que se puede poner en la pizarra.
+#[tauri::command(async)]
+pub fn opciones_de_la_pizarra(estado: State<'_, Estado>) -> Result<Vec<Opcion>, String> {
+    estado.con_base(|base| base.opciones_de_la_pizarra())
 }
 
 /// La página dice cuánto ocupa de alto, para que su ventana mida lo mismo.
@@ -125,4 +153,43 @@ pub fn elegir_lugar_widget(
     monitor: Option<String>,
 ) -> Result<(), String> {
     widget::elegir_lugar(&aplicacion, cuadro, monitor.as_deref())
+}
+
+#[cfg(test)]
+mod pruebas {
+    use datos::graficas::Periodo;
+    use datos::pizarra::{Contenido, Panel};
+    use tauri::ipc::{InvokeResponseBody, IpcResponse};
+
+    /// Lo que usa la interfaz: si cambia aquí, tiene que cambiar allí.
+    #[test]
+    fn la_interfaz_recibe_cada_panel_con_su_tipo_y_sus_datos() {
+        let panel = Panel {
+            contenido: Contenido::Grafica {
+                grafica: 4,
+                periodo: Periodo::EsteAnio,
+            },
+            oculto: false,
+        };
+        // Lo convierte Tauri, como cuando responde a una orden
+        let InvokeResponseBody::Json(texto) = panel.body().unwrap() else {
+            panic!("tiene que ser JSON");
+        };
+        assert_eq!(
+            texto,
+            r#"{"tipo":"grafica","grafica":4,"periodo":"este_anio","oculto":false}"#
+        );
+        let leer = |texto: &str| -> Panel {
+            InvokeResponseBody::Json(texto.into())
+                .deserialize()
+                .unwrap()
+        };
+        assert_eq!(leer(&texto), panel);
+        // Al poner uno nuevo no hace falta decir que se ve
+        let nuevo = leer(r#"{"tipo":"cifras_hoy"}"#);
+        assert_eq!(
+            (nuevo.contenido, nuevo.oculto),
+            (Contenido::CifrasHoy, false)
+        );
+    }
 }

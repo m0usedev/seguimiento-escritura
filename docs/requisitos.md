@@ -892,7 +892,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Etiqueta `v0.5.1` creada en el equipo.
   - [x] Etiqueta subida por el usuario.
   - [x] GitHub Actions bien y versión publicada con su `.exe`.
-  - [ ] Borrar en GitHub la rama `fase-4-graficas`, ya integrada.
+  - [x] Borrada en GitHub la rama `fase-4-graficas`, ya integrada.
 - En marcha: `v0.5.2`, la circular, el mapa de calor y la línea de tiempo. Rama `fase-4-estadisticas`, creada desde `main`. El plan está aprobado el 2 de enero de 2027, más abajo.
   - [x] Datos: las reglas y las cifras de las dos gráficas, y los bloques de una sesión, con pruebas.
   - [x] Interfaz: circular y mapa de calor, con su tabla y su elemento al pulsar.
@@ -905,9 +905,9 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Número de versión `0.5.2` y `CHANGELOG.md`.
   - [x] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
   - [x] Pull request 17 integrada en `main` y etiqueta `v0.5.2` creada en el equipo, el 2 de enero de 2027.
-  - [ ] Etiqueta subida por el usuario (`git push origin v0.5.2`).
+  - [x] Etiqueta subida por el usuario.
   - [ ] GitHub Actions bien y versión publicada con su `.exe`.
-  - [ ] Borrar en GitHub la rama `fase-4-estadisticas`, ya integrada.
+  - [x] Borrada en GitHub la rama `fase-4-estadisticas`, ya integrada.
 - En marcha: `v0.5.3`, las estadísticas en el widget. Rama `fase-4-widget-estadisticas`, creada desde `main`.
   - [x] Muestra con cuatro alternativas, que se pueden mover, agrupar y estirar: `docs/demo-widget-estadisticas.html`.
   - [x] Elegidas la 3 y la 4 juntas, con el ancho a saltos. Lo decidido está en el apartado de la `v0.5.3`.
@@ -918,8 +918,14 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] En la misma muestra, al interrumpir sale un panel aparte, solo con la sesión.
   - [x] Probado y aprobado por el usuario el 2 de enero de 2027, con lo que se proponía.
   - [x] Plan detallado, en el apartado de la `v0.5.3`.
-  - [ ] Visto bueno del usuario al plan. Nada programado hasta entonces.
-- Antes de empezar la `v0.5.3` se espera el visto bueno a su plan, que está en su apartado. Lleva tres propuestas marcadas.
+  - [x] Visto bueno del usuario al plan y a sus tres propuestas, el 2 de enero de 2027.
+  - [x] 1. Datos: migración 024 y `pizarra.rs`, con pruebas. La interfaz todavía no lo usa: el widget sigue con las tablas de antes, que se quitan con la migración 025 en el paso 3.
+  - [ ] 2. Memoria medida con un widget ancho y varias estadísticas.
+  - [ ] 3. La pizarra: pestañas, grupos, paneles y anchos.
+  - [ ] 4. Editar: arrastrar, teclado y menú.
+  - [ ] 5. Estadísticas en pequeño.
+  - [ ] 6. El panel al interrumpir.
+  - [ ] 7. Pruebas, documentos e instalador.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
@@ -1009,7 +1015,7 @@ Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se
   - Se hace en dos entregas: la `v0.5.3`, la pizarra con paneles, grupos, pestañas y anchos en un solo widget; la `v0.5.4`, varios widgets.
 - **Por comprobar antes de varios widgets:** cada uno es una ventana más. Hay que medir la memoria con dos y con tres, porque el límite con sesión activa es de 120 MB.
 
-Plan de la `v0.5.3`, **pendiente del visto bueno del usuario**. Sin dependencias nuevas:
+Plan de la `v0.5.3`, aprobado por el usuario el 2 de enero de 2027. Sin dependencias nuevas:
 
 1. **Datos.** Migración 024: pestañas, grupos y paneles del widget, ya preparada para varios widgets. Lo que hay pasa solo a dos pestañas, «Objetivos» y «Sesión», con el mismo orden y el mismo calendario. La base de datos impide que haya dos paneles de sesión.
 2. **Medir la memoria pronto,** con un widget ancho y varias estadísticas, antes de seguir. Hoy la sesión activa llega a unos 117 MB de los 120. Si no cabe, se para y se decide con el usuario.
@@ -1019,7 +1025,7 @@ Plan de la `v0.5.3`, **pendiente del visto bueno del usuario**. Sin dependencias
 6. **El panel al interrumpir:** una ventana pequeña que se crea en el momento y se destruye al elegir, como la de los logros. Conserva la celebración del premio y el freno del teclado.
 7. **Cerrar:** pruebas, documentos, instalador y prueba del usuario en Windows.
 
-Propuestas dentro del plan, **por confirmar**:
+Decidido con el plan:
 
 - **Qué estadísticas se pueden poner:** «Cifras de hoy» y las gráficas y calendarios que el usuario ya tiene en el Panel, en pequeño. Así no se configuran dos veces. Quedan fuera las tablas y la dispersión, que no se leen en tan poco sitio.
 - **Sus fechas:** cada una elige su periodo en el widget; de fábrica, los últimos 30 días. No siguen los filtros del Panel, para que no cambien al tocarlos allí.
