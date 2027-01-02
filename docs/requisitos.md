@@ -882,10 +882,13 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
     - [x] Pruebas en la aplicación real: `graficas`, `panel` y `memoria` con `SOLO_PANEL=1`, el 2 de enero de 2027. Con tres gráficas a la vista y una sesión activa, 129 MB como mucho y 0,01 % de CPU.
     - [x] Instalador nuevo, generado desde la rama. Sigue con el número 0.5.0.
     - [x] Pedido después por el usuario: «Aplicar filtros» y «Limpiar filtros». Hecho, con pruebas de Angular y de pantalla. `graficas` y `panel`, de la aplicación real, están adaptadas pero sin repetir.
-    - [x] Instalador con esos botones. Espera a que lo pruebe el usuario.
+    - [x] Instalador con esos botones.
   - [x] Rama subida por el usuario y pull request abierta: la número 16.
-  - [ ] Los cambios, probados por el usuario en Windows y con su visto bueno.
-  - [ ] Número de versión `0.5.1`, `CHANGELOG.md`, integrar en `main`, etiqueta y versión publicada.
+  - [x] Los cambios, probados por el usuario en Windows y con su visto bueno, el 2 de enero de 2027.
+  - [x] Número de versión `0.5.1` y `CHANGELOG.md`.
+  - [ ] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
+  - [ ] Pull request 16 integrada en `main`.
+  - [ ] Etiqueta `v0.5.1` creada y subida, y versión publicada con su `.exe`.
 - Antes de empezar la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.

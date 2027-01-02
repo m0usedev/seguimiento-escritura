@@ -1,5 +1,21 @@
 # Cambios
 
+## v0.5.1 (2 de enero de 2027)
+
+Las gráficas del panel.
+
+- El panel trae cuatro gráficas: palabras por día, tiempo por semana, ritmo por hora del día y metas
+  alcanzadas. Puedes crear, configurar, duplicar y borrar las que quieras.
+- Los calendarios y las gráficas comparten sitio: se mezclan, se mueven y se estiran igual. «Nueva
+  tarjeta» pregunta cuál quieres.
+- Una gráfica puede enseñar hasta cuatro medidas a la vez, como palabras, tiempo y páginas. Cada una va en
+  barras, línea o área y con su color.
+- La de dispersión cruza dos medidas para ver si van juntas. También hay cifra destacada y tabla.
+- Se agrupan por hora, día de la semana, día, semana, mes, proyecto, etiqueta, plantilla o aplicación.
+- Al pulsar una columna o un punto ves sus cifras y las sesiones de las que salen.
+- Arriba eliges también las fechas de las gráficas. Los días elegidos en un calendario mandan sobre ellas.
+- Los filtros se aplican todos a la vez con «Aplicar filtros», y «Limpiar filtros» los quita.
+
 ## v0.5.0 (2 de enero de 2027)
 
 El panel y sus calendarios. Empieza la fase 4.
