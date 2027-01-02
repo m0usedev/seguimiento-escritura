@@ -10,6 +10,7 @@ pub mod copias;
 pub mod etiquetas;
 pub mod logros;
 pub mod objetivos;
+pub mod panel;
 pub mod papelera;
 pub mod plantillas;
 pub mod preferencias;
