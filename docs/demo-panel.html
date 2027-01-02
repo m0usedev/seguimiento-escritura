@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muestra del panel</title>
+<!-- Muestra para decidir, con datos inventados. No forma parte de la aplicación. -->
+<style>
+:root{--background:#f7f9f9;--card:#fff;--foreground:#14191b;--muted:#566166;--border:#dfe5e6;--primary:#0f766e;--sobre:#fff;
+--h0:#e8eded;--h1:#b5e3dc;--h2:#6cc5ba;--h3:#249a8d;--h4:#0b5f58;--t0:#566166;--t1:#14191b;--t2:#14191b;--t3:#14191b;--t4:#fff}
+.dark{--background:#0e1113;--card:#161a1d;--foreground:#eef2f3;--muted:#9ba7ac;--border:#2a3135;--primary:#2dd4bf;--sobre:#06201d;
+--h0:#22282b;--h1:#12443f;--h2:#15716a;--h3:#1fa396;--h4:#5eead4;--t0:#9ba7ac;--t1:#fff;--t2:#fff;--t3:#06201d;--t4:#06201d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--background);color:var(--foreground);font:14px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;padding:24px}
+main{max-width:1160px;margin:auto}
+h1{font-size:20px;font-weight:600}
+p{color:var(--muted);max-width:75ch}
+button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.mandos{display:flex;flex-wrap:wrap;gap:16px 32px;margin:16px 0;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.mandos>div{display:grid;gap:4px}
+.rotulo{font-size:12px;color:var(--muted)}
+.opciones{display:flex;flex-wrap:wrap;gap:4px}
+.opciones button{min-height:32px;padding:0 12px;border-radius:10px;color:var(--muted)}
+.opciones button:hover{background:var(--h0)}
+.opciones button[aria-pressed=true]{background:var(--h0);color:var(--foreground);font-weight:600}
+select{min-height:36px;padding:0 12px;border:1px solid var(--muted);border-radius:10px;background:var(--card)}
+#aviso{min-height:21px;margin-bottom:8px}
+#rejilla{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:start}
+.tarjeta{grid-column:span 3;min-width:0;background:var(--card);border:1px solid var(--border);border-bottom-width:3px;border-radius:16px;padding:12px 16px 16px;display:grid;gap:8px}
+.tarjeta[data-talla=S]{grid-column:span 2}
+.tarjeta[data-talla=L]{grid-column:span 6}
+.tarjeta.viaja{position:relative;z-index:5;box-shadow:0 12px 32px #0004;pointer-events:none;opacity:.95}
+.asa{display:flex;align-items:center;gap:8px;min-height:36px;cursor:grab;touch-action:none;user-select:none}
+.asa h2{font-size:14px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.puntos{min-width:24px;min-height:32px;color:var(--muted);cursor:grab;letter-spacing:-2px;border-radius:6px}
+.viaja .asa,.viaja .puntos{cursor:grabbing}
+.tallas{display:flex}
+.tallas button{width:32px;height:32px;border-radius:8px;font-size:12px;color:var(--muted)}
+.tallas button:hover,.tallas button[aria-pressed=true]{background:var(--h0);color:var(--foreground)}
+.de{font-size:12px;color:var(--muted)}
+.letra{font-size:11px;color:var(--muted);text-align:center;align-self:center}
+.d{border-radius:4px;display:grid;place-items:center;font-size:12px;font-variant-numeric:tabular-nums;padding:0;min-width:0}
+.d:hover{box-shadow:0 0 0 1px var(--primary)}
+.d.hoy{box-shadow:0 0 0 1.5px var(--foreground)}
+.d[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--primary)}
+.n0{background:var(--h0);color:var(--t0)}.n1{background:var(--h1);color:var(--t1)}.n2{background:var(--h2);color:var(--t2)}.n3{background:var(--h3);color:var(--t3)}.n4{background:var(--h4);color:var(--t4)}
+/* A y B: las semanas, en filas, como ahora */
+.mes,.semana{display:grid;grid-template-columns:repeat(7,32px);gap:4px}
+.mes .d,.semana .d{height:32px}
+[data-talla=L] .mes,[data-talla=L] .semana{grid-template-columns:repeat(7,40px)}
+[data-talla=L] .mes .d,[data-talla=L] .semana .d{height:40px}
+/* C: las semanas, en columnas, igual que el año */
+.girado{display:grid;grid-template-rows:repeat(7,24px);grid-auto-flow:column;grid-auto-columns:24px;gap:4px}
+.girado.sem{grid-template-rows:auto 24px;}
+/* D: la de ahora, para comparar */
+.grande{grid-template-columns:repeat(7,1fr)}
+.grande .d{height:52px;background:var(--background);border:1px solid var(--border);border-radius:10px;color:var(--foreground);place-items:start;padding:4px;grid-template-rows:auto 1fr;overflow:hidden}
+.grande .d i{width:100%;height:100%;border-radius:4px}
+.anio{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(12px,1fr);gap:4px;overflow-x:auto;padding:4px;margin:-4px}
+.anio .d{aspect-ratio:1}
+.frase{font-size:12px;color:var(--muted);min-height:36px}
+@media (max-width:840px){.tarjeta,.tarjeta[data-talla]{grid-column:span 6}}
+</style>
+</head>
+<body>
+<main>
+<h1>Muestra del panel</h1>
+<p>Datos inventados. Agarra una tarjeta por su cabecera para moverla, cambia su tamaño con P, M y G, y elige un proyecto para ver qué tarjetas quedan.</p>
+<div class="mandos">
+  <div><span class="rotulo">Huecos de los días</span><div class="opciones" id="estilos"></div></div>
+  <div><span class="rotulo">Vista</span><div class="opciones" id="vistas"></div></div>
+  <div><label class="rotulo" for="proyecto">Filtro de proyecto</label><select id="proyecto"><option value="">Todos</option><option>Novela</option><option>Relatos</option></select></div>
+  <div><span class="rotulo">Tema</span><div class="opciones" id="temas"></div></div>
+</div>
+<p id="aviso" role="status"></p>
+<div id="rejilla"></div>
+</main>
+<script>
+const ESTILOS={A:'A · Cuadrado con número',B:'B · Cuadrado sin número',C:'C · Igual que el año',D:'D · Como está ahora'};
+const VISTAS={semana:'Semana',mes:'Mes',anio:'Año'};
+const TALLAS={S:['P','pequeño'],M:['M','mediano'],L:['G','grande']};
+const LETRAS=['L','M','X','J','V','S','D'];
+const HOY='2026-12-17';
+const tarjetas=[
+  {id:1,nombre:'Palabras',de:null,talla:'M'},{id:2,nombre:'Tiempo',de:null,talla:'M'},
+  {id:3,nombre:'Palabras de la novela',de:'Novela',talla:'S'},{id:4,nombre:'Tiempo de los relatos',de:'Relatos',talla:'S'},
+  {id:5,nombre:'Sesiones',de:null,talla:'S'}];
+let estilo='A',vista='mes',proyecto='',tema=matchMedia('(prefers-color-scheme: dark)').matches?'Oscuro':'Claro';
+const elegidos=new Set();
+const rejilla=document.getElementById('rejilla');
+const mas=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+const semana=d=>(new Date(d).getUTCDay()+6)%7;
+const tramo=()=>{const [a,b]=vista==='semana'?[mas(HOY,-semana(HOY)),mas(HOY,6-semana(HOY))]:vista==='mes'?['2026-12-01','2026-12-31']:['2026-01-01','2026-12-31'];
+  const r=[];for(let d=a;d<=b;d=mas(d,1))r.push(d);return r};
+// Cifras inventadas: con un proyecto elegido, las generales cuentan solo lo suyo.
+function palabras(t,d){if(d>HOY)return 0;const uno=p=>{const n=(Date.parse(d)/864e5*(p==='Novela'?7919:6101)+(p==='Novela'?3:40))%97;return n<35?0:Math.round(n*(p==='Novela'?9:5))};
+  const de=t.de||proyecto;return de?uno(de):uno('Novela')+uno('Relatos')}
+const nivel=p=>[1,250,500,800].filter(u=>p>=u).length;
+const nombre=d=>new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d));
+const hace=(e,c,t)=>{const x=document.createElement(e);if(c)x.className=c;if(t!=null)x.textContent=t;return x};
+function dias(t){
+  const lista=tramo(),c=hace('div'),girado=estilo==='C'&&vista!=='anio';
+  c.className=vista==='anio'?'anio':girado?'girado'+(vista==='semana'?' sem':''):vista+(estilo==='D'?' grande':'');
+  if(vista!=='anio')LETRAS.forEach((l,i)=>{const x=hace('span','letra',l);if(girado&&vista==='mes'){x.style.gridRow=i+1;x.style.gridColumn=1}else if(girado){x.style.gridRow=1;x.style.gridColumn=i+1}c.append(x)});
+  lista.forEach((d,i)=>{
+    const p=palabras(t,d),n=nivel(p),b=hace('button','d'+(estilo==='D'&&vista!=='anio'?'':' n'+n)+(d===HOY?' hoy':''));
+    b.dataset.dia=d;b.setAttribute('aria-label',`${nombre(d)}: ${p} palabras. Nivel ${n} de 4`);b.setAttribute('aria-pressed',elegidos.has(d));
+    const numero=vista!=='anio'&&(estilo==='A'||estilo==='D');if(numero)b.append(hace('span','',+d.slice(8)));
+    if(estilo==='D'&&vista!=='anio')b.append(hace('i','n'+n));
+    if(vista==='anio'){if(!i)b.style.gridRowStart=semana(d)+1}
+    else if(girado&&vista==='mes'){b.style.gridRow=semana(d)+1;b.style.gridColumn=Math.floor((i+semana(lista[0]))/7)+2}
+    else if(girado){b.style.gridRow=2;b.style.gridColumn=i+1}
+    else if(!i)b.style.gridColumnStart=semana(d)+1;
+    c.append(b)});
+  return c}
+function pinta(){
+  document.documentElement.className=tema==='Oscuro'?'dark':'';
+  const pon=(id,o,v,f)=>document.getElementById(id).replaceChildren(...Object.entries(o).map(([k,t])=>{const b=hace('button','',t);b.setAttribute('aria-pressed',k===v);b.onclick=()=>{f(k);pinta()};return b}));
+  pon('estilos',ESTILOS,estilo,k=>estilo=k);pon('vistas',VISTAS,vista,k=>vista=k);pon('temas',{Claro:'Claro',Oscuro:'Oscuro'},tema,k=>tema=k);
+  const fuera=tarjetas.filter(t=>proyecto&&t.de&&t.de!==proyecto);
+  document.getElementById('aviso').textContent=fuera.length?`No se muestra «${fuera.map(t=>t.nombre).join('», «')}»: es de otro proyecto.`:'';
+  rejilla.replaceChildren(...tarjetas.filter(t=>!fuera.includes(t)).map(t=>{
+    const c=hace('section','tarjeta');c.dataset.id=t.id;c.dataset.talla=t.talla;
+    const asa=hace('div','asa'),puntos=hace('button','puntos','⋮⋮');puntos.setAttribute('aria-label',`Mover «${t.nombre}». Con las flechas también`);puntos.title='Arrastra, o usa las flechas';
+    puntos.onkeydown=e=>{const s={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!s)return;e.preventDefault();const v=[...rejilla.children].map(x=>+x.dataset.id),o=v[v.indexOf(t.id)+s];if(o){mover(t.id,o);rejilla.querySelector(`[data-id="${t.id}"] .puntos`).focus()}};
+    const tallas=hace('div','tallas');Object.entries(TALLAS).forEach(([k,[l,n]])=>{const b=hace('button','',l);b.setAttribute('aria-label',`Tamaño ${n}`);b.title=`Tamaño ${n}`;b.setAttribute('aria-pressed',k===t.talla);b.onclick=()=>{t.talla=k;animado(pinta)};tallas.append(b)});
+    asa.append(puntos,hace('h2','',t.nombre),tallas);asa.onpointerdown=e=>agarrar(e,t.id);
+    const d=dias(t),f=hace('p','frase','Pasa por un día para ver sus cifras.');
+    const dice=e=>{const b=e.target.closest('.d');if(b)f.textContent=b.getAttribute('aria-label')};
+    d.onpointerover=dice;d.addEventListener('focusin',dice);
+    d.onclick=e=>{const b=e.target.closest('.d');if(!b)return;const x=b.dataset.dia,ya=elegidos.has(x);if(!e.ctrlKey)elegidos.clear();ya?elegidos.delete(x):elegidos.add(x);document.querySelectorAll('.d').forEach(q=>q.setAttribute('aria-pressed',elegidos.has(q.dataset.dia)))};
+    c.append(asa,hace('span','de',(t.de?`Solo: ${t.de}`:proyecto?`General, ahora con ${proyecto}`:'General')+(vista==='mes'?' · diciembre de 2026':vista==='anio'?' · 2026':' · 14 – 20 de diciembre')),d,f);return c}))}
+// Las demás tarjetas se deslizan hasta su sitio nuevo.
+function animado(cambio,salvo){const antes=new Map([...rejilla.children].map(c=>[c.dataset.id,c.getBoundingClientRect()]));cambio();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const c of rejilla.children){const a=antes.get(c.dataset.id);if(!a||+c.dataset.id===salvo)continue;const b=c.getBoundingClientRect(),x=a.x-b.x,y=a.y-b.y;if(x||y)c.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})}}
+function ordena(id,otro){const de=tarjetas.findIndex(t=>t.id===id),a=tarjetas.findIndex(t=>t.id===otro);tarjetas.splice(a,0,tarjetas.splice(de,1)[0])}
+function mover(id,otro){animado(()=>{ordena(id,otro);pinta()})}
+function agarrar(e,id){
+  if(e.button||e.target.closest('.tallas'))return;
+  const c=rejilla.querySelector(`[data-id="${id}"]`);let r=c.getBoundingClientRect();const dx=e.clientX-r.x,dy=e.clientY-r.y;let viaja=false,ultimo=0;
+  const sigue=m=>{
+    if(!viaja&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<6)return;
+    viaja=true;c.classList.add('viaja');
+    const pon=()=>{c.style.transform='none';const s=c.getBoundingClientRect();c.style.transform=`translate(${m.clientX-dx-s.x}px,${m.clientY-dy-s.y}px)`};
+    pon();
+    const bajo=document.elementFromPoint(m.clientX,m.clientY)?.closest('.tarjeta');
+    if(bajo&&bajo!==c&&Date.now()-ultimo>300){ultimo=Date.now();
+      animado(()=>{const v=[...rejilla.children],va=v.indexOf(c)<v.indexOf(bajo);ordena(id,+bajo.dataset.id);va?bajo.after(c):bajo.before(c)},id);pon()}};
+  const suelta=()=>{removeEventListener('pointermove',sigue);removeEventListener('pointerup',suelta);removeEventListener('pointercancel',suelta);if(viaja)animado(()=>{pinta()})};
+  addEventListener('pointermove',sigue);addEventListener('pointerup',suelta);addEventListener('pointercancel',suelta)}
+document.getElementById('proyecto').onchange=e=>{proyecto=e.target.value;animado(pinta)};
+pinta();
+</script>
+</body>
+</html>

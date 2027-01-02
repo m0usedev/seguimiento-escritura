@@ -836,7 +836,12 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
   - [x] Pruebas en la aplicación real: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`, el 2 de enero de 2027. Con el panel abierto y una sesión activa, 106 MB como mucho y 0,13 % de CPU.
   - [x] Instalador generado desde la rama. Lleva todavía el número 0.4.3: la versión se sube con el visto bueno.
   - [x] Rama subida y pull request 15 abierta.
-  - [ ] **Espera al usuario:** probarlo en Windows y dar el visto bueno.
+  - [ ] Cambios pedidos por el usuario el 2 de enero de 2027, al ver la primera versión. Sin empezar: **esperan que elija en `docs/demo-panel.html`** y apruebe el plan.
+    - Los huecos de los días de la semana y del mes, como los del año. Las tarjetas de día actuales le parecen grandes.
+    - Con un proyecto en el filtro, los calendarios generales cuentan solo lo suyo, como ya hacen, y los que son de otro proyecto dejan de mostrarse.
+    - Ordenar las tarjetas agarrándolas, y tres tamaños: pequeño, mediano y grande. Estaba previsto para las gráficas en la `v0.5.2`; los calendarios lo llevan antes.
+    - Para más adelante, por estudiar: que una tarjeta pequeña crezca al pasar por encima o al pulsarla.
+  - [ ] Instalador nuevo, prueba en Windows y visto bueno.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
