@@ -690,6 +690,13 @@ mod pruebas {
         let tardo_todo = antes.elapsed();
         ver("2026-01-01", "2026-12-31");
         let tardo_el_ano = antes.elapsed() - tardo_todo;
+        let antes_del_ano = std::time::Instant::now();
+        let ano: Vec<Dia> = dia("2026-01-01").hasta(dia("2026-12-31")).collect();
+        let detalle = base.detalle_de_dias(&Filtros::default(), &ano).unwrap();
+        let tardo_el_detalle = antes_del_ano.elapsed();
+        println!("detalle de un año: {tardo_el_detalle:?}");
+        assert_eq!(detalle.total.sesiones, 730);
+        assert!(tardo_el_detalle.as_secs_f64() < 2.0, "{tardo_el_detalle:?}");
         println!("cinco años: {tardo_todo:?}; el último: {tardo_el_ano:?}");
         assert_eq!(
             todo.iter().map(|dia| dia.escritas).sum::<i64>(),
