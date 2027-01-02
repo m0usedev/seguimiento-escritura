@@ -1,4 +1,4 @@
-// Memoria y CPU en sesión, mirando cada vista del widget, los objetivos con el calendario y, a la vez, tres logros. Con OFUSCAR=1, con los datos ofuscados.
+// Memoria y CPU en sesión, mirando cada vista del widget, los objetivos con el calendario tres logros a la vez y el panel. Con OFUSCAR=1, con los datos ofuscados.
 import {
   dormir,
   conectar,
@@ -62,6 +62,25 @@ await ejecutar(async () => {
     );
   }
   await ordena(w, 'elegir_elementos_del_widget', { elementos: puestos });
+  // Con la ventana principal en el panel: primero por meses y después con los años a la vista.
+  await ordena(w, 'abrir_principal');
+  const p = await conectar(true);
+  await dormir(4000);
+  const mide = async (que) =>
+    di(
+      que,
+      (await p.ev('document.getAnimations().length')) + ' animaciones',
+      await medir('principal', 12),
+    );
+  await mide('Panel');
+  await p.ev(
+    `[...document.querySelectorAll('app-calendario-panel button')].filter(b=>b.textContent.trim()==='Año').forEach(b=>b.click())`,
+  );
+  await dormir(3000);
+  await mide('Panel, años');
+  await p.ev(
+    `[...document.querySelectorAll('app-calendario-panel button')].filter(b=>b.textContent.trim()==='Mes').forEach(b=>b.click())`,
+  );
   const id = (await ordena(w, 'consultar_sesion')).numero;
   await ordena(w, 'abrir_resumen');
   await ordena(w, 'cerrar_resumen', {

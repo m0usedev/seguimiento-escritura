@@ -35,11 +35,13 @@ Abren la interfaz ya compilada en Edge, sin ventana y con un núcleo de mentira.
 2. `node pruebas-app/vista/usar.mjs`, `llevar-a-otro-dia.mjs`, `devolver-a-su-dia.mjs`,
    `ir-al-objetivo.mjs`, `calendario-del-widget.mjs`, `datos-del-widget.mjs` o `logros-de-serie.mjs`
 
+`panel.mjs` también, para los calendarios del panel.
+
 No las lances mientras se compila: leen la misma carpeta que se está rehaciendo.
 Lánzalas de una en una: cada una abre varios navegadores y, todas juntas, se cuelgan o fallan sin motivo.
 
-Dos dependen de la fecha y pueden fallar sin que haya nada roto: `devolver-a-su-dia` necesita días de
-escritura ya pasados en el mes, y `llevar-a-otro-dia`, que el día 16 no caiga en fin de semana.
+Las que miran días concretos fijan el suyo con `simulado({ fecha })`, para no depender de cuándo se
+pasen. Haz lo mismo en una nueva.
 
 ## Qué hay en cada sitio
 

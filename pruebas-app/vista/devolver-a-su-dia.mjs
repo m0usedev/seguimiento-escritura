@@ -10,17 +10,19 @@ const ok = (t, b, x = '') => {
   if (!b) mal++;
   console.log(b ? 'bien' : 'MAL ', t, x);
 };
+/** Un miércoles con días de escritura antes y después. */
+const HOY = '2026-12-16';
 const D = 'app-detalle-dias';
 await Promise.all(
   [
     ['c', { ancho: 1200, alto: 1000 }],
     ['o', { ancho: 600, alto: 900, oscuro: true }],
   ].map(async ([n, o]) => {
-    const v = await abrir({ ...o, simulado: simulado({}) });
+    const v = await abrir({ ...o, simulado: simulado({ fecha: HOY }) });
     await dormir(400);
     await v.pulsar('Objetivos');
     await dormir(1200);
-    const mes = new Date().toISOString().slice(0, 8),
+    const mes = HOY.slice(0, 8),
       texto = () => v.ev(`document.querySelector('${D}').textContent`);
     const ir = async (d) => {
       await v.ev(`document.querySelector('[data-dia="${mes + d}"]').click()`);

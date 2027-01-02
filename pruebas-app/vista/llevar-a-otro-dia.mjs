@@ -10,13 +10,15 @@ const ok = (t, b, x = '') => {
   if (!b) mal++;
   console.log(b ? 'bien' : 'MAL ', t, x);
 };
+/** Un jueves: lo que se mueve es de un día que todavía no ha llegado. */
+const HOY = '2026-12-10';
 const D = 'app-detalle-dias';
 await Promise.all(
   [
     ['c', { ancho: 1200, alto: 1000 }],
     ['o', { ancho: 600, alto: 440, oscuro: true }],
   ].map(async ([n, o]) => {
-    const v = await abrir({ ...o, simulado: simulado({}) });
+    const v = await abrir({ ...o, simulado: simulado({ fecha: HOY }) });
     await dormir(400);
     await v.pulsar('Objetivos');
     await dormir(1200);
@@ -33,7 +35,7 @@ await Promise.all(
         buttons: type === 'mouseReleased' ? 0 : 1,
         clickCount: 1,
       });
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = HOY;
     const dia = (n) => hoy.slice(0, 8) + String(n).padStart(2, '0');
     await v.ev(`document.querySelector('[data-dia="${dia(16)}"]').click()`);
     await dormir(900);

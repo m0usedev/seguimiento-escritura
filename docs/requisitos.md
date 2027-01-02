@@ -832,11 +832,11 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
   - [x] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Cinco años de datos se leen en 0,26 s sin optimizar.
   - [x] Órdenes de Tauri.
   - [x] Interfaz: apartado, filtros, calendarios de semana, mes y año, selección, detalle y configuración.
-  - [ ] Pruebas de pantalla y en la aplicación real (`panel`, `objetivos-raton`, `objetivos-dias` y `memoria`), avisando antes al usuario. `docs/panel.md` y `DESIGN.md`.
+  - [x] Pruebas de pantalla, `docs/panel.md` y `DESIGN.md`.
+  - [ ] Pruebas en la aplicación real: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. Escritas y con la de desarrollo ya compilada. Quitan el teclado y el ratón: **esperan el permiso del usuario.**
   - [ ] Instalador, pull request y prueba del usuario.
 - Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
-- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
-- `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
+- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
 - Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario probó el widget a mano y va bien.

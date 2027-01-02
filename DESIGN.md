@@ -165,6 +165,9 @@ Barra lateral con icono y texto, y una barra de sesión fija arriba, visible en 
 - En el detalle de un día, cada objetivo se arrastra al calendario y tiene una ✕ que lo quita de ese día. Los quitados salen al final, con «Devolver».
 - En los calendarios de objetivos, hoy lleva el número relleno y los días elegidos, el borde.
 - Un mes se ve igual en todas partes: `app-mes`. También en los campos de fecha, que no usan el calendario de Windows. La excepción es el widget, que no puede cargar spartan/ui: tiene el suyo, en pequeño.
+- En los calendarios del panel, el color de cada día es un bloque debajo de su número, no el fondo: así el número se lee con cualquier color. En la vista de año solo hay cuadrados, y las cifras salen debajo al pasar por ellos.
+- Debajo de cada calendario del panel hay dos líneas fijas para lo que se dice del día señalado, y la leyenda de «Menos» a «Más». Nada se mueve al pasar de un día a otro. El nivel también se lee: «Nivel 3 de 4».
+- Los calendarios del panel van de dos en dos. En la vista de año, y mientras se configura, uno ocupa toda la fila. Si el año no cabe, se desliza, y se abre por el día de hoy.
 - Lo que no se entienda a la primera lleva al lado un icono `info` que lo explica con un ejemplo. Sale con el ratón, con el teclado o al pulsar. El globo es un `popover` del navegador, que se coloca solo; el de spartan/ui necesita más código para lo mismo.
 
 ### Tipografía y forma
