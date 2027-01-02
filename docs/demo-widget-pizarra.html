@@ -156,6 +156,11 @@ select.chico option{background:var(--card);color:var(--foreground)}
 .ventana h4{height:36px;margin:0 0 12px;line-height:36px;font-size:12px;font-weight:600;color:var(--muted)}
 .escritura{left:300px;top:70px;width:600px;height:600px;z-index:5}
 .escritura i{display:block;height:8px;margin:14px 30px;border-radius:4px;background:var(--h0)}
+/* El panel que sale al interrumpir: solo la sesión, por encima de todo */
+.interrumpe{width:280px;z-index:11;border-color:var(--primary);box-shadow:0 12px 40px #0009}
+.entra{animation:entra .22s ease-out}
+@keyframes entra{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){.entra{animation:none}}
 .app{left:200px;top:180px;width:420px}
 .hecho{position:absolute;z-index:12;left:50%;bottom:56px;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:var(--foreground);color:var(--background);font-size:13px;max-width:80%}
 </style>
@@ -167,6 +172,8 @@ select.chico option{background:var(--card);color:var(--foreground)}
 <div class="mandos">
   <div><span class="rotulo">Empezar desde</span><div class="opciones" id="ejemplos"></div></div>
   <div><span class="rotulo">Simular una sesión</span><div class="opciones" id="simular"></div></div>
+  <div><span class="rotulo">Al interrumpir, el panel sale</span><div class="opciones" id="lugar"></div></div>
+  <div><span class="rotulo">Y sin panel de sesión en ningún widget</span><div class="opciones" id="sinpanel"></div></div>
   <div><span class="rotulo">Tema</span><div class="opciones" id="tema"></div></div>
 </div>
 <div class="mandos ajustes" id="ajustes"></div>
@@ -174,7 +181,7 @@ select.chico option{background:var(--card);color:var(--foreground)}
   <li><b>Mover paneles</b>Con el lápiz. En medio de otro panel se juntan; en su borde quedan al lado. En «⋯» está lo mismo sin arrastrar.</li>
   <li><b>Pestañas</b>Con el lápiz, «+» crea una. Suelta un panel encima de otra para llevarlo, o espera un momento y se abre.</li>
   <li><b>Más widgets</b>Arrastra al escritorio un panel, un grupo o una pestaña entera. Para volver, arrástralo de vuelta.</li>
-  <li><b>Sesión</b>Pulsa «Empezar» en un objetivo y luego «Cumplir la meta», para ver qué sale delante.</li>
+  <li><b>Sesión</b>Pulsa «Empezar» en un objetivo y luego «Cumplir la meta», para que te interrumpa. Sale solo la sesión, y se va al elegir.</li>
 </ul>
 <div id="mesa"></div>
 </main>
@@ -241,7 +248,7 @@ const EJEMPLOS = [
   ['Sin panel de sesión', () => [widget([pagina('Objetivos', [[bloque(['novela', 'diario'])], [bloque(['calendario'])]])], 2)]],
   ['En blanco', () => [widget([pagina('Mi pestaña')], 2)]],
 ];
-const estado = { ejemplo: 0, sacar: true, oscuro: true, edita: false, elegido: 0, encima: new Set(), sesion: null, tapada: false, widgets: EJEMPLOS[0][1]() };
+const estado = { ejemplo: 0, sacar: true, oscuro: true, edita: false, elegido: 0, encima: new Set(), lugar: 'widget', sinPanel: 'panel', entra: false, sesion: null, tapada: false, widgets: EJEMPLOS[0][1]() };
 const mesa = document.getElementById('mesa');
 const bloquesDe = (p) => p.cols.flat();
 const paginas = () => estado.widgets.flatMap((v) => v.paginas);
@@ -293,12 +300,15 @@ function empezar(para) {
   estado.sesion = { como: 'activa', seg: 0, palabras: 0, para };
   avisar(`La sesión empieza en ${irALaSesion()}.`);
 }
+/** Interrumpe con un panel aparte. Los widgets se quedan como están, también su pestaña abierta. */
 function cumplir() {
-  estado.edita = false;
-  estado.encima.clear();
   Object.assign(estado.sesion, { como: 'cumplida', palabras: META });
-  avisar(`Meta cumplida: sale delante ${irALaSesion()}.`);
+  estado.entra = true;
+  aviso = '';
+  if (!saleElPanel()) estado.encima.add('app');
 }
+/** Si toca enseñar el panel de la interrupción. Sin sesión en los widgets puede salir la aplicación. */
+const saleElPanel = () => estado.sesion?.como === 'cumplida' && (!!dondeSesion() || estado.sinPanel === 'panel');
 function conSesion(orden) {
   const s = estado.sesion;
   if (orden === 'fin') { estado.sesion = null; estado.encima.clear(); }
@@ -338,14 +348,29 @@ function pintar() {
   document.body.className = estado.oscuro ? 'dark' : '';
   opciones('ejemplos', EJEMPLOS.map((e, i) => [i, e[0]]), estado.ejemplo, (i) => Object.assign(estado, { ejemplo: i, widgets: EJEMPLOS[i][1](), elegido: 0, sesion: null, edita: i === 5, encima: new Set() }));
   opciones('simular', estado.sesion ? [['cumplir', 'Cumplir la meta'], ['fin', 'Finalizar']] : [['app', 'Empezar desde la aplicación']], null, (que) => (que === 'app' ? empezar('') : que === 'cumplir' ? cumplir() : conSesion('fin')));
+  opciones('lugar', [['widget', 'Donde está el widget'], ['centro', 'En el centro']], estado.lugar, (v) => (estado.lugar = v));
+  opciones('sinpanel', [['panel', 'Ese mismo panel'], ['app', 'La aplicación']], estado.sinPanel, (v) => (estado.sinPanel = v));
   opciones('tema', [[false, 'Claro'], [true, 'Oscuro']], estado.oscuro, (v) => (estado.oscuro = v));
   pintarAjustes();
   const bajado = Object.fromEntries([...mesa.querySelectorAll('.widget')].map((w) => [w.dataset.v, w.querySelector('.cuerpo').scrollTop]));
   const app = estado.sesion && !dondeSesion() ? `<section class="ventana app" data-app style="z-index:${estado.encima.has('app') ? 6 : 4}"><h4>Seguimiento de escritura</h4>${pintarSesion()}</section>` : '';
   const escritura = estado.sesion ? `<section class="ventana escritura" data-escritura><h4>Tu programa de escritura</h4>${Array.from({ length: 20 }, (_, i) => `<i style="margin-right:${30 + ((i * 53) % 170)}px"></i>`).join('')}</section>` : '';
-  mesa.innerHTML = '<div class="barra-tareas"></div>' + escritura + app + estado.widgets.filter((v) => !v.oculto).map(pintarWidget).join('') + (aviso ? `<div class="hecho" role="status">${seguro(aviso)}</div>` : '');
+  mesa.innerHTML = '<div class="barra-tareas"></div>' + escritura + app + estado.widgets.filter((v) => !v.oculto).map(pintarWidget).join('') + (saleElPanel() ? `<section class="ventana interrumpe ${estado.entra ? 'entra' : ''}" data-interrumpe role="alertdialog" aria-label="Meta cumplida"><h4>Sesión</h4>${pintarSesion()}</section>` : '') + (aviso ? `<div class="hecho" role="status">${seguro(aviso)}</div>` : '');
   mesa.querySelectorAll('.widget').forEach((w) => (w.querySelector('.cuerpo').scrollTop = bajado[w.dataset.v] ?? 0));
+  estado.entra = false;
   colocar();
+}
+/** Pone el panel de la interrupción en la esquina del widget de la sesión o, si no está a la vista, en el centro. */
+function colocarInterrupcion() {
+  const e = mesa.querySelector('[data-interrumpe]'), d = dondeSesion(), W = mesa.clientWidth, H = mesa.clientHeight - 40;
+  if (!e) return;
+  let x = (W - e.offsetWidth) / 2, y = (H - e.offsetHeight) / 2;
+  if (estado.lugar === 'widget' && d && !d.v.oculto) {
+    const w = elementoDe(d.v), abajo = w.offsetTop + w.offsetHeight / 2 > H / 2 + 60;
+    x = d.v.derecha ? w.offsetLeft + w.offsetWidth - e.offsetWidth : w.offsetLeft;
+    y = abajo ? w.offsetTop + w.offsetHeight - e.offsetHeight : w.offsetTop;
+  }
+  Object.assign(e.style, { left: Math.max(0, x) + 'px', top: Math.max(0, y) + 'px' });
 }
 /** Los ajustes: cada widget se elige y se coloca por separado, sobre el dibujo de la pantalla. */
 function pintarAjustes() {
@@ -429,6 +454,7 @@ function colocar() {
     Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px' });
     Object.assign(e.querySelector('.tirador').style, v.derecha ? { left: 0, right: 'auto' } : { right: 0, left: 'auto' });
   });
+  colocarInterrupcion();
 }
 
 // ---- Mover --------------------------------------------------------------------------------

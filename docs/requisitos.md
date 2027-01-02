@@ -750,7 +750,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
 | Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1`, `v0.4.2` y `v0.4.3` |
-| Entregas de la fase 4 | `v0.5.0`, `v0.5.1`, `v0.5.2` y `v0.5.3` |
+| Entregas de la fase 4 | `v0.5.0`, `v0.5.1`, `v0.5.2`, `v0.5.3` y `v0.5.4` |
 
 ### Cómo se publica una versión
 
@@ -837,7 +837,8 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
 | `v0.5.0` | Apartado Panel, calendarios configurables, filtros, selección de días y su detalle |
 | `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas y áreas con varias medidas, dispersión, cifra destacada y tabla. Pulsar un elemento para ver sus sesiones. Moverlas y cambiarlas de tamaño, en la misma zona que los calendarios. También el filtro de fechas |
 | `v0.5.2` | Gráficas circular y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
-| `v0.5.3` | Estadísticas en el widget, y otro widget solo de estadísticas. Cierra la fase 4 |
+| `v0.5.3` | El widget como pizarra: paneles de sesión, objetivos, calendario y estadísticas, con grupos, pestañas y ancho a saltos. Panel aparte al interrumpir |
+| `v0.5.4` | Varios widgets, cada uno con su sitio en la pantalla. Cierra la fase 4 |
 
 **Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
 
@@ -913,7 +914,9 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Segunda muestra, con los gestos de agrupar, poner al lado y sacar del widget: `docs/demo-widget-grupos.html`.
   - [x] El usuario cambia la idea de base: el widget es una pizarra, con pestañas, y la sesión es un panel más.
   - [x] Tercera muestra, con eso y con sesiones simuladas: `docs/demo-widget-pizarra.html`. Es la que vale.
-  - [ ] El usuario la prueba y responde a lo que queda por decidir, en el apartado de la `v0.5.3`.
+  - [x] Probada por el usuario: le gusta todo, menos lo que sale al interrumpir.
+  - [x] En la misma muestra, al interrumpir sale un panel aparte, solo con la sesión.
+  - [ ] El usuario prueba ese panel y confirma dónde sale y qué pasa si no hay panel de sesión.
   - [ ] Plan detallado y su visto bueno. Nada programado hasta entonces.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
@@ -985,20 +988,24 @@ Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se
 - **Varios widgets,** tantos como se quiera. Un panel, un grupo o una pestaña se arrastra fuera y pasa a ser otro widget. Ese gesto se puede quitar en Ajustes.
 - **La sesión es un panel más, pero solo hay uno** entre todos los widgets y todas las pestañas, para que nunca se dude de cuál usar. Los demás se pueden repetir.
 - **Al empezar una sesión,** desde un objetivo o desde donde sea, se va a donde esté su panel: se abre su pestaña y empieza allí.
-- **Sin panel de sesión** funciona como si no hubiera widget: la sesión se lleva en la aplicación, y es ella la que pasa delante al interrumpir.
-- **Al interrumpir** pasa delante el widget que tiene la sesión, con todo lo que haya en él. Los demás no se mueven.
+- **Sin panel de sesión** funciona como si no hubiera widget: la sesión se lleva en la aplicación.
+- **Al interrumpir** sale delante un panel aparte, solo con la sesión: la noticia, las cifras, «Seguir» y «Finalizar». Desaparece al elegir. Los widgets no se mueven, ni cambian de pestaña ni pasan delante. Decidido por el usuario al probar la tercera muestra; antes pasaba delante el widget entero. En la `v0.5.3` sustituye a lo que dice «Interrumpir al cumplir la meta» sobre qué pasa delante.
+- **Propuesto para ese panel, por confirmar:**
+  - Sale en la esquina del widget que tiene la sesión. Si está quitado o no hay, en el centro.
+  - Sin panel de sesión en ningún widget sale también él, en lugar de la aplicación entera. Así hay una sola regla y sobra el ajuste de qué pasa delante.
+  - Se queda hasta que se elige, aunque se vaya a otra ventana. Hoy deja de estar por encima al cambiar de ventana.
 - **Los datos ofuscados** tapan solo la sesión, en su panel y en la aplicación. No las estadísticas ni los objetivos, de momento. Cambia lo decidido en la `v0.4.0`, que tapaba también los objetivos en los que cuenta.
 - **Dónde aparece cada widget** se elige en Ajustes por separado, sobre el mismo dibujo de los monitores.
 - **Grupos:** varios paneles se juntan arrastrando uno muy cerca de otro, y el grupo se mueve entero. Si no se acerca tanto, queda al lado, también en horizontal, sin entrar en el grupo.
 - **El ancho** cambia a saltos, no libre: 280, 440, 600 y 840 px en la muestra. El alto se ajusta al contenido.
 - **Descartado:** una sección fija para las estadísticas, una lista única en vertical, un widget principal con otro secundario y la sesión como pestaña fija.
-- **Propuesto en la tercera muestra, por confirmar:**
+- **Visto en la tercera muestra y aprobado por el usuario** (2 de enero de 2027):
   - Se agrupa por cercanía: en medio de un panel se junta, en su borde queda al lado. Las casillas de la segunda muestra no se usan.
   - Si dos widgets eligen el mismo sitio, lo conserva el primero de la lista de Ajustes y los demás van al lado, hacia donde haya más hueco.
   - La ✕ quita el widget de la pantalla sin perder nada, como ahora. Borrarlo se hace en Ajustes.
   - Una pestaña que se vacía al llevarse lo suyo desaparece, y un widget sin pestañas, también.
   - Si el widget de la sesión está quitado al empezar una, vuelve.
-  - Hacerlo en dos entregas: primero la pizarra con pestañas en un solo widget, y después varios widgets.
+  - Se hace en dos entregas: la `v0.5.3`, la pizarra con paneles, grupos, pestañas y anchos en un solo widget; la `v0.5.4`, varios widgets.
 - **Por comprobar antes de varios widgets:** cada uno es una ventana más. Hay que medir la memoria con dos y con tres, porque el límite con sesión activa es de 120 MB.
 
 Decidido para la `v0.4.0`:
