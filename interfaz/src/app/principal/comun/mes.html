@@ -1,36 +1,38 @@
-<div class="cabecera">
-  <div class="nombre">
-    <button
-      type="button"
-      hlmBtn
-      variant="ghost"
-      size="icon"
-      data-sonido="pestana"
-      data-pasar="-1"
-      [attr.aria-label]="textos.anterior"
-      [title]="textos.anterior"
-      (click)="ir(-1)"
-    >
-      <ng-icon name="lucideChevronLeft" />
-    </button>
-    <h3 class="subtitulo" aria-live="polite">{{ titulo() }}</h3>
-    <button
-      type="button"
-      hlmBtn
-      variant="ghost"
-      size="icon"
-      data-sonido="pestana"
-      data-pasar="1"
-      [attr.aria-label]="textos.siguiente"
-      [title]="textos.siguiente"
-      (click)="ir(1)"
-    >
-      <ng-icon name="lucideChevronRight" />
-    </button>
+@if (!enCuadros()) {
+  <div class="cabecera">
+    <div class="nombre">
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        data-sonido="pestana"
+        data-pasar="-1"
+        [attr.aria-label]="textos.anterior"
+        [title]="textos.anterior"
+        (click)="ir(-1)"
+      >
+        <ng-icon name="lucideChevronLeft" />
+      </button>
+      <h3 class="subtitulo" aria-live="polite">{{ titulo() }}</h3>
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        data-sonido="pestana"
+        data-pasar="1"
+        [attr.aria-label]="textos.siguiente"
+        [title]="textos.siguiente"
+        (click)="ir(1)"
+      >
+        <ng-icon name="lucideChevronRight" />
+      </button>
+    </div>
+    <!-- Lo que cada calendario ponga al lado del nombre del mes -->
+    <ng-content />
   </div>
-  <!-- Lo que cada calendario ponga al lado del nombre del mes -->
-  <ng-content />
-</div>
+}
 
 <div class="rejilla iniciales" aria-hidden="true">
   @for (inicial of textos.dias; track $index) {
@@ -45,14 +47,15 @@
       @for (casilla of uno.casillas; track casilla.dia; let primero = $first) {
         <button
           type="button"
-          [class]="'dia ' + (casilla.clases ?? '')"
+          [class]="(enCuadros() ? 'cuadro ' : 'dia ') + (casilla.clases ?? '')"
           [attr.data-dia]="casilla.dia"
           [attr.data-sonido]="casilla.sonido"
           [attr.aria-pressed]="casilla.pulsada"
           [attr.aria-label]="casilla.nombre"
           [attr.aria-current]="casilla.dia === hoy() ? 'date' : null"
-          [title]="casilla.nombre"
+          [title]="conGlobo() ? casilla.nombre : ''"
           [disabled]="casilla.desactivada"
+          [style.--fondo]="casilla.fondo"
           [tabindex]="casilla.dia === entrada() ? 0 : -1"
           [style.grid-column-start]="primero ? columna(casilla.dia) : null"
           (pointerenter)="sonar($event, casilla)"

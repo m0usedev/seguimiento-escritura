@@ -11,7 +11,11 @@ class Prueba {
 }
 
 describe('relojDe', () => {
-  beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
+  // Solo lo que usa el reloj: Angular y el navegador simulado tienen sus propios temporizadores, y
+  // al contar los que quedan en marcha alguna vez salía uno de ellos.
+  beforeEach(() =>
+    vi.useFakeTimers({ now: 1_000_000, toFake: ['setInterval', 'clearInterval', 'Date'] }),
+  );
   afterEach(() => vi.useRealTimers());
 
   it('avanza solo con el tiempo corriendo y no deja nada en marcha al parar', () => {

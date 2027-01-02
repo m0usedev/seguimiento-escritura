@@ -16,7 +16,7 @@ import { Elemento, SelectorFichas, Sitio } from '../selector-fichas/selector-fic
     <app-selector-fichas
       campo="etiquetas"
       [titulo]="titulo()"
-      [buscar]="textos.buscar"
+      [buscar]="conCrear() ? textos.buscar : textos.soloBuscar"
       [sinOpciones]="textos.sinOpciones"
       [elementos]="disponibles()"
       [marcados]="marcadas()"
@@ -38,6 +38,8 @@ export class SelectorEtiquetas {
   readonly proyecto = input.required<number | null>();
   /** Las que tiene puestas al abrirse. */
   readonly marcadas = input.required<readonly number[]>();
+  /** Si se puede crear la que falte. Al filtrar no tiene sentido: no la tendría ninguna sesión. */
+  readonly conCrear = input(true);
   /** Todas las elegidas, cada vez que cambian. */
   readonly cambio = output<number[]>();
 
@@ -59,6 +61,7 @@ export class SelectorEtiquetas {
 
   /** Dónde se puede crear una: en el proyecto, si hay uno, o en todos. */
   protected readonly sitios = computed<Sitio[]>(() => {
+    if (!this.conCrear()) return [];
     const proyecto = this.proyecto();
     const crearEn = (texto: string, donde: number | null): Sitio => ({
       texto,

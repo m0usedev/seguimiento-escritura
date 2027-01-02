@@ -3,6 +3,9 @@
 import { abrir, dormir } from './nav.mjs';
 import { simulado } from './simulado.mjs';
 
+/** Un miércoles con algo que escribir, y antes de la fecha límite de la novela. */
+const HOY = '2026-12-16';
+
 let mal = 0;
 const comprueba = (nombre, bien, dato) => {
   if (!bien) mal++;
@@ -17,7 +20,7 @@ async function probar(nombre, oscuro, escala) {
     alto: 640,
     escala,
     oscuro,
-    simulado: simulado(op),
+    simulado: simulado({ fecha: HOY, ...op }),
     url: '/index.html',
   });
   await dormir(1500);
@@ -93,9 +96,7 @@ async function probar(nombre, oscuro, escala) {
   const limite = await v.ev(
     `document.querySelector('[data-dia="2027-06-30"]')?.dataset.marca ?? null`,
   );
-  // Cuando haya pasado, ya no lleva icono.
-  const pasada = new Date() > new Date(2027, 6, 1);
-  comprueba(`${nombre}: la fecha límite lleva su bandera`, pasada || limite === 'limite', limite);
+  comprueba(`${nombre}: la fecha límite lleva su bandera`, limite === 'limite', limite);
   await v.foto(`calendario-${nombre}-limite`);
   await v.cerrar();
 }

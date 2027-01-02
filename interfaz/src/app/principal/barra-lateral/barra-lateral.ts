@@ -2,6 +2,7 @@ import { Component, ElementRef, inject, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideBookOpen,
+  lucideCalendarDays,
   lucideClock,
   lucidePictureInPicture2,
   lucideSlidersHorizontal,
@@ -14,10 +15,18 @@ import { Indicador } from '../../movimiento/indicador';
 import { TEXTOS } from '../../textos';
 
 /** Los apartados, de arriba abajo. */
-export const APARTADOS = ['objetivos', 'sesiones', 'proyectos', 'papelera', 'ajustes'] as const;
+export const APARTADOS = [
+  'panel',
+  'objetivos',
+  'sesiones',
+  'proyectos',
+  'papelera',
+  'ajustes',
+] as const;
 export type Apartado = (typeof APARTADOS)[number];
 
 const ICONOS: Record<Apartado, string> = {
+  panel: 'lucideCalendarDays',
   objetivos: 'lucideTarget',
   sesiones: 'lucideClock',
   proyectos: 'lucideBookOpen',
@@ -35,6 +44,7 @@ const ICONOS: Record<Apartado, string> = {
   viewProviders: [
     provideIcons({
       lucideBookOpen,
+      lucideCalendarDays,
       lucideClock,
       lucidePictureInPicture2,
       lucideSlidersHorizontal,

@@ -1,0 +1,48 @@
+@if (vista() === 'semana') {
+  <div class="semana">
+    @for (inicial of iniciales; track $index) {
+      <span class="rotulo" aria-hidden="true">{{ inicial }}</span>
+    }
+    @for (uno of dias(); track uno.dia) {
+      <button
+        type="button"
+        [class]="'cuadro ' + (uno.clases ?? '')"
+        [style.--fondo]="uno.fondo"
+        [attr.data-dia]="uno.dia"
+        [attr.aria-label]="uno.nombre"
+        [attr.aria-pressed]="uno.pulsada"
+        [attr.aria-current]="uno.dia === hoy() ? 'date' : null"
+        [tabindex]="uno.dia === entrada() ? 0 : -1"
+        (pointerenter)="sonar($event, uno.dia)"
+        (keydown)="teclear($event, uno.dia)"
+      >
+        {{ +uno.dia.slice(8) }}
+      </button>
+    }
+  </div>
+} @else {
+  <div class="anio">
+    <div class="meses" aria-hidden="true">
+      @for (mes of meses(); track mes.columna) {
+        <span class="rotulo" [style.grid-column-start]="mes.columna">{{ mes.nombre }}</span>
+      }
+    </div>
+    <div class="semanas">
+      @for (uno of dias(); track uno.dia; let primero = $first) {
+        <button
+          type="button"
+          class="cuadro"
+          [style.--fondo]="uno.fondo"
+          [style.grid-row-start]="primero ? columna(uno.dia) : null"
+          [attr.data-dia]="uno.dia"
+          [attr.aria-label]="uno.nombre"
+          [attr.aria-pressed]="uno.pulsada"
+          [attr.aria-current]="uno.dia === hoy() ? 'date' : null"
+          [tabindex]="uno.dia === entrada() ? 0 : -1"
+          (pointerenter)="sonar($event, uno.dia)"
+          (keydown)="teclear($event, uno.dia)"
+        ></button>
+      }
+    </div>
+  </div>
+}

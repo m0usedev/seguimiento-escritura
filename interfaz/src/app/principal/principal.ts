@@ -26,6 +26,7 @@ import { APARTADOS, Apartado, BarraLateral } from './barra-lateral/barra-lateral
 import { BarraSesion } from './barra-sesion/barra-sesion';
 import { Fallo } from './comun/fallo';
 import { Objetivos } from './objetivos/objetivos';
+import { Panel } from './panel/panel';
 import { Papelera } from './papelera/papelera';
 import { EdicionService } from './edicion.service';
 import { Proyectos } from './proyectos/proyectos';
@@ -50,6 +51,7 @@ const APARTADO_DE: Record<Edicion['tipo'], Apartado> = {
     Fallo,
     HlmToasterImports,
     Objetivos,
+    Panel,
     Papelera,
     Proyectos,
     Sesiones,
@@ -80,7 +82,7 @@ export class Principal implements OnInit {
   protected readonly conWidget = this.nucleo.conWidget;
   protected readonly silencio = computed(() => this.preferencias.actuales().silencio);
 
-  protected readonly actual = signal<Apartado>('sesiones');
+  protected readonly actual = signal<Apartado>('panel');
   /** Hacia dónde se mueve el contenido: 1 si el apartado nuevo está más abajo, o -1. */
   protected readonly sentido = signal(1);
   /** Si se está configurando una sesión a mano. */

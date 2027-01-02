@@ -37,44 +37,7 @@
           <p class="nota">{{ sesion.nota }}</p>
         }
         @if (abierta()?.id === sesion.id && abierta(); as abierta) {
-          <div class="despliega">
-            <app-cifras-sesion [ficha]="sesion" />
-            <app-lista-logros tipo="sesion" [de]="sesion.id" />
-            <app-reparto [partes]="abierta.detalle.reparto" />
-            <h3 class="rotulo">{{ textos.pausas }}</h3>
-            <ul class="lista">
-              @for (pausa of abierta.detalle.pausas; track $index) {
-                <li>
-                  {{ tramo(pausa.inicio, pausa.fin) }} · {{ textos.origenes[pausa.origen] }}
-                  @if (pausa.motivo) {
-                    · {{ pausa.motivo }}
-                  }
-                </li>
-              } @empty {
-                <li>{{ textos.ninguna }}</li>
-              }
-            </ul>
-            <h3 class="rotulo">{{ textos.salidas }}</h3>
-            <ul class="lista">
-              @for (salida of abierta.detalle.salidas; track $index) {
-                <li>
-                  {{ tramo(salida.inicio, salida.fin) }} · {{ nombrePrograma(salida.programa) }}
-                </li>
-              } @empty {
-                <li>{{ textos.ningunPrograma }}</li>
-              }
-            </ul>
-            <h3 class="rotulo">{{ textos.aplicaciones }}</h3>
-            <ul class="lista">
-              @for (parte of abierta.detalle.aplicaciones; track $index) {
-                <li>
-                  {{ parte.aplicacion ?? textos.cualquiera }}: {{ conMillares(parte.avance) }}
-                </li>
-              } @empty {
-                <li>{{ textos.ninguna }}</li>
-              }
-            </ul>
-          </div>
+          <app-detalle-sesion class="despliega" [ficha]="sesion" [detalle]="abierta.detalle" />
         }
         @if (enEdicion()?.id === sesion.id && enEdicion(); as editada) {
           <form class="formulario despliega" (submit)="guardar($event, sesion.id)">

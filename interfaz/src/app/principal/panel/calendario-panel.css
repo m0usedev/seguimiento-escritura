@@ -1,0 +1,138 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.fila {
+  gap: 4px;
+}
+
+h2 {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+h2,
+.nota {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mandos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.vistas,
+.nombre {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nombre {
+  margin-left: auto;
+}
+
+.vistas > button,
+.hoy {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.vistas > button:hover,
+.hoy:hover {
+  background: var(--heat-0);
+}
+
+.vistas > button[aria-pressed='true'] {
+  background: var(--heat-0);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.nombre > .hoy {
+  color: var(--primary);
+}
+
+.nombre > h3 {
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Lo de dentro no lo estira: así se mide el sitio que hay, y no el que pide */
+.cuerpo {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  margin-top: 4px;
+}
+
+.reparto {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 24px;
+}
+
+.reparto.debajo {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dias {
+  flex: none;
+  max-width: 100%;
+  user-select: none;
+}
+
+.pie {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+/* Dos líneas siempre, para que nada se mueva al pasar de un día a otro */
+.frase {
+  flex: 1;
+  height: 36px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* La esquina es para cambiar el tamaño */
+  margin-right: 16px;
+}
+
+.leyenda > span {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+@container (max-width: 360px) {
+  .leyenda {
+    display: none;
+  }
+
+  .frase {
+    margin-right: 16px;
+  }
+}

@@ -1,5 +1,22 @@
 # Cambios
 
+## v0.5.0 (2 de enero de 2027)
+
+El panel y sus calendarios. Empieza la fase 4.
+
+- Hay un apartado nuevo, «Panel», que es el primero y el que se abre. Trae dos calendarios, «Palabras»
+  y «Tiempo», que pintan cada día con más o menos color según lo que hiciste.
+- Cada calendario se ve por semanas, meses o años. Puedes crear, configurar, duplicar y borrar los que
+  quieras: qué mide, desde qué cifra cambia de color y qué proyecto, plantilla o etiquetas cuenta.
+- Un calendario puede medir palabras, avance, tiempo, sesiones, metas o el porcentaje de un objetivo, y
+  combinar varias medidas.
+- Las tarjetas se ordenan agarrándolas y se estiran desde la esquina o un borde.
+- Junto a los días salen los datos que elijas, en tu orden: cifras, campos propios, proyectos, etiquetas
+  y plantillas. Si no caben todos, salen los primeros.
+- Arriba puedes filtrar por proyecto, plantilla y etiquetas. Los calendarios que son de otra cosa
+  desaparecen mientras dura el filtro, y se avisa.
+- Al elegir uno o varios días ves sus totales y sus sesiones.
+
 ## v0.4.3 (1 de enero de 2027)
 
 Logros de serie. Cierra la fase 3.

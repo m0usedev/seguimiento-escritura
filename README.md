@@ -45,4 +45,5 @@ instalada.
 - [Plantillas por proyecto](docs/plantillas-por-proyecto.md)
 - [Posición del widget, webs y arranque](docs/posicion-webs-y-arranque.md)
 - [Objetivos](docs/objetivos.md)
+- [Panel](docs/panel.md)
 - [Cambios de cada versión](CHANGELOG.md)

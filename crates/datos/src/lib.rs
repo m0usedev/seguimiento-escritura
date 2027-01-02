@@ -8,6 +8,7 @@
 pub mod ajustes;
 pub mod aplicaciones;
 mod base;
+pub mod calendarios;
 pub mod campos;
 pub mod copias;
 pub mod datos_widget;
@@ -16,6 +17,7 @@ pub mod etiquetas;
 pub mod historial;
 pub mod logros;
 pub mod objetivos;
+pub mod panel;
 pub mod papelera;
 pub mod plantillas;
 pub mod procedencia;
@@ -23,6 +25,7 @@ pub mod proyectos;
 pub mod registros;
 pub mod series;
 pub mod sesiones;
+pub mod totales;
 pub mod traslados;
 pub mod widgets;
 

@@ -19,6 +19,8 @@ const pequenos = `[...document.querySelectorAll('button,select,summary,a,input:n
 async function movimiento() {
   const v = await abrir({ simulado: simulado() });
   await v.ev(raf);
+  await v.ev(`document.querySelector('[data-apartado=sesiones]').click()`);
+  await dormir(500);
   await v.ev(clic('Plantillas'));
   await dormir(700);
   const antes = await v.ev(`document.querySelectorAll('app-plantillas li').length`);
@@ -162,6 +164,9 @@ async function medidas(oscuro, escala) {
       );
     ok(`${n}, ${s}`, c[0][0] >= 4.5 && !p.length && d <= 0, JSON.stringify({ c, p, d }));
   };
+  await mira('panel');
+  await v.ev(`document.querySelector('[data-apartado=sesiones]').click()`);
+  await dormir(300);
   await mira('historial');
   await v.ev(clic('Plantillas'));
   await mira('plantillas');

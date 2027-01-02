@@ -328,6 +328,40 @@
     scale: 1.04;
   }
 
+  /* Un día del panel: un cuadrado del color de su nivel que mide `--lado` */
+  .cuadro {
+    display: grid;
+    place-items: center;
+    width: var(--lado);
+    height: var(--lado);
+    border-radius: 4px;
+    background: var(--fondo);
+    /* Negro o blanco, el que se lea mejor: con cualquier color pasan los dos de 4,5 a 1 */
+    color: lch(from var(--fondo) calc((49.44 - l) * infinity) 0 0);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .cuadro.en-blanco {
+    color: var(--muted-foreground);
+  }
+
+  .cuadro:hover {
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+
+  .cuadro[aria-current] {
+    box-shadow: 0 0 0 2px var(--foreground);
+    font-weight: 600;
+  }
+
+  .cuadro[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 1px var(--card),
+      0 0 0 3px var(--primary);
+  }
+
   /* El fondo de lo elegido, que se estira hasta lo siguiente. Lo mueve `indicador.ts`. */
   .luz {
     position: absolute;

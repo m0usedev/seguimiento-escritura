@@ -154,6 +154,16 @@
   opacity: 0.5;
 }
 
+/* --- El del panel: cuadrados de color con su número --- */
+
+:host(.en-cuadros) {
+  container-type: normal;
+}
+
+:host(.en-cuadros) .rejilla {
+  grid-template-columns: repeat(7, var(--lado));
+}
+
 /* Hacia delante, el mes nuevo llega por la derecha y el viejo se va por la izquierda */
 .llega-mes {
   animation: llega-mes 460ms var(--firme) backwards;

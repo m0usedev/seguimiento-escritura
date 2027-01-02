@@ -1,0 +1,114 @@
+<form class="formulario" #formulario (submit)="enviar($event)" (input)="leer()" (change)="leer()">
+  <label class="campo ancho">
+    {{ comun.nombre }}
+    <input
+      hlmInput
+      name="nombre"
+      required
+      maxlength="120"
+      [placeholder]="textos.ejemplo"
+      [value]="inicial.nombre"
+    />
+  </label>
+  <label class="casilla">
+    <input name="con_color" type="checkbox" [checked]="inicial.color !== null" />
+    {{ textos.colorPropio }}
+  </label>
+  @if (actual()?.color; as color) {
+    <label class="campo">
+      {{ textos.color }}
+      <input hlmInput name="color" type="color" [value]="inicial.color ?? color" />
+    </label>
+  }
+
+  <fieldset>
+    <legend class="rotulo">{{ textos.medidas }}</legend>
+    <p class="ayuda">{{ textos.ayudaMedidas }}</p>
+    @for (medida of medidas; track medida) {
+      <div class="medida">
+        <span class="con-info">
+          <label class="casilla">
+            <input
+              type="checkbox"
+              [name]="'mide_' + medida"
+              [checked]="mide(medida)"
+              [disabled]="medida === 'objetivo' && !opciones().length"
+            />
+            {{ textos.nombres[medida] }}
+          </label>
+          <app-info [texto]="textos.info[medida]" />
+        </span>
+        @if (medida === 'objetivo' && !opciones().length) {
+          <span class="ayuda">{{ textos.sinObjetivos }}</span>
+        }
+        @if (mide(medida)) {
+          @if (medida === 'objetivo') {
+            <label class="campo despliega">
+              {{ textos.cualObjetivo }}
+              <select hlmInput name="objetivo">
+                @for (objetivo of opciones(); track objetivo[0]) {
+                  <option [value]="objetivo[0]" [selected]="objetivo[0] === objetivoInicial()">
+                    {{ objetivo[1] }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          <div class="niveles despliega">
+            @for (nivel of niveles; track nivel) {
+              <label class="campo">
+                {{ rotulo(nivel) }}
+                <input
+                  hlmInput
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  [name]="medida + '_' + nivel"
+                  [attr.aria-label]="nombreDe(medida, nivel)"
+                  [value]="umbral(medida, nivel)"
+                />
+              </label>
+            }
+          </div>
+        }
+      </div>
+    }
+  </fieldset>
+
+  @if ((actual()?.medidas?.length ?? 0) > 1) {
+    <label class="campo despliega">
+      {{ textos.combinacion }}
+      <select hlmInput name="combinacion">
+        @for (una of combinaciones; track una[0]) {
+          <option [value]="una[0]" [selected]="una[0] === inicial.combinacion">{{ una[1] }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  <app-elegir-datos
+    [elegidos]="inicial.datos"
+    [campos]="campos()"
+    [proyectos]="proyectos()"
+    (ordenado)="leer()"
+  />
+
+  <fieldset>
+    <legend class="rotulo">{{ textos.filtros }}</legend>
+    <p class="ayuda">{{ textos.ayudaFiltros }}</p>
+    <app-filtros-panel
+      [filtros]="filtros() ?? inicial.filtros"
+      [proyectos]="proyectos()"
+      [plantillas]="plantillas()"
+      (cambio)="cambiarFiltros($event)"
+    />
+  </fieldset>
+
+  <div class="acciones">
+    <button type="submit" hlmBtn [disabled]="ocupado()">{{ textos.guardar }}</button>
+    <button type="button" hlmBtn variant="ghost" data-sonido="cerrar" (click)="cancelar.emit()">
+      {{ comun.cancelar }}
+    </button>
+  </div>
+</form>

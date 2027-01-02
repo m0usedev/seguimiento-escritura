@@ -1,4 +1,5 @@
-// Memoria y CPU en sesión, mirando cada vista del widget, los objetivos con el calendario y, a la vez, tres logros. Con OFUSCAR=1, con los datos ofuscados.
+// Memoria y CPU en sesión, mirando cada vista del widget, los objetivos con el calendario tres logros a la vez y el panel. Con OFUSCAR=1, con los datos ofuscados.
+// Con SOLO_PANEL=1 no mide el widget ni los logros.
 import {
   dormir,
   conectar,
@@ -36,7 +37,8 @@ await ejecutar(async () => {
     .map((uno) => uno.id);
   const sinCalendario = puestos.filter((id) => id !== null);
   await ordena(w, 'elegir_elementos_del_widget', { elementos: sinCalendario });
-  for (const vista of ['Sesión', 'Objetivos', 'Calendario', 'Logros']) {
+  const vistas = process.env.SOLO_PANEL ? [] : ['Sesión', 'Objetivos', 'Calendario', 'Logros'];
+  for (const vista of vistas) {
     if (vista === 'Calendario') {
       await ordena(w, 'elegir_elementos_del_widget', {
         elementos: [...sinCalendario, null],
@@ -62,6 +64,25 @@ await ejecutar(async () => {
     );
   }
   await ordena(w, 'elegir_elementos_del_widget', { elementos: puestos });
+  // Con la ventana principal en el panel: primero por meses y después con los años a la vista.
+  await ordena(w, 'abrir_principal');
+  const p = await conectar(true);
+  await dormir(4000);
+  const mide = async (que) =>
+    di(
+      que,
+      (await p.ev('document.getAnimations().length')) + ' animaciones',
+      await medir('principal', 12),
+    );
+  await mide('Panel');
+  await p.ev(
+    `[...document.querySelectorAll('app-calendario-panel button')].filter(b=>b.textContent.trim()==='Año').forEach(b=>b.click())`,
+  );
+  await dormir(3000);
+  await mide('Panel, años');
+  await p.ev(
+    `[...document.querySelectorAll('app-calendario-panel button')].filter(b=>b.textContent.trim()==='Mes').forEach(b=>b.click())`,
+  );
   const id = (await ordena(w, 'consultar_sesion')).numero;
   await ordena(w, 'abrir_resumen');
   await ordena(w, 'cerrar_resumen', {

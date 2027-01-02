@@ -9,6 +9,7 @@ use nucleo::{Aporte, Dia, Historia, Medida, Objetivo, Pasado, Periodo, Plazo, Si
 use rusqlite::{named_params, params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 
+use crate::calendarios::objetivo_a_la_vista;
 use crate::datos_widget::{leer_datos, poner_los_de_fabrica, DatoElegido};
 use crate::etiquetas::ETIQUETAS_DE_OBJETIVO;
 use crate::plantillas::{MetaPrincipal, Opciones};
@@ -148,7 +149,7 @@ const ANTERIORES: usize = 14;
 const DIAS_DE_PLAZO: i64 = 36_525;
 
 /// Lo que tiene que cumplir una sesión `s`, de un proyecto `p`, para contar en un objetivo.
-const CUENTA: &str = "s.borrado_en IS NULL AND p.borrado_en IS NULL
+pub(crate) const CUENTA: &str = "s.borrado_en IS NULL AND p.borrado_en IS NULL
     AND (:proyecto IS NULL OR s.proyecto_id = :proyecto)
     AND (:plantilla IS NULL OR s.plantilla_id IN
       -- Al elegir una general cuentan también las copias de los proyectos
@@ -436,6 +437,36 @@ impl Base {
                     tocaba: tocaba.get(&dia).copied(),
                     cumplido: pasado.map(|pasado| pasado.cumplido),
                 }
+            })
+            .collect())
+    }
+
+    /// Cuánto se llevaba de la meta cada día, en tanto por ciento.
+    ///
+    /// En un objetivo diario es lo de ese día. En los demás, lo que se llevaba del periodo al
+    /// acabarlo. Los días de antes de empezar y los que no han llegado no salen.
+    pub(crate) fn porcentajes_de_objetivo(
+        &self,
+        id: i64,
+        desde: Dia,
+        hasta: Dia,
+        ahora: i64,
+    ) -> Resultado<BTreeMap<Dia, f64>> {
+        if !objetivo_a_la_vista(&self.conexion, id)? {
+            return Ok(BTreeMap::new());
+        }
+        let ficha = leer_uno(&self.conexion, id)?;
+        let historia = leer_historia(&self.conexion, &ficha, Some(id))?;
+        let objetivo = objetivo_de(&ficha);
+        let (primero, ultimo) = (desde.max(ficha.desde), hasta.min(self.hoy(ahora)?));
+        Ok(primero
+            .hasta(ultimo)
+            .filter_map(|dia| {
+                let cuenta = objetivo.lo_que_cuenta(dia, &historia).into_iter();
+                let hecho = historia.inicial
+                    + objetivo.sumar(cuenta.filter(|(apuntado, _)| *apuntado <= dia));
+                let meta = objetivo.meta_de(dia, &historia);
+                (meta > 0.0).then_some((dia, hecho / meta * 100.0))
             })
             .collect())
     }

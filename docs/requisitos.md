@@ -392,7 +392,7 @@ Nada se cierra solo: al agotarse el plazo se avisa y decide el usuario.
 
 ## Panel: calendario y gráficas
 
-Es la pantalla que se ve al abrir la aplicación: calendarios arriba y gráficas configurables debajo. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel.
+Es la pantalla que se ve al abrir la aplicación: calendarios arriba y gráficas configurables debajo. Una barra de filtros común (proyecto, etiquetas, plantilla y fechas) afecta a todo el panel, salvo las fechas, que solo limitan las gráficas: los calendarios enseñan siempre todos los días. Los días elegidos en un calendario mandan sobre esas fechas.
 
 ### Calendarios
 
@@ -423,6 +423,18 @@ Con dos o más medidas en el mismo calendario, se calcula el nivel de cada una y
 
 Cambiar la medida o los umbrales repinta todo el calendario al momento, porque los datos guardados no cambian. Al pasar el ratón se ve el valor de cada medida y el nivel resultante.
 
+**Colocarlos.** Las tarjetas se ordenan agarrándolas por la cabecera y se estiran desde la esquina o desde un borde. Hay tres anchos y tres altos, que se combinan, y se salta al más cercano. También se puede con las flechas del teclado.
+
+**Datos a la vista.** Junto a los días salen los datos de la semana, el mes o el año que se ve. En cada calendario se elige cuáles:
+
+- Cifras: palabras escritas, avance, tiempo trabajado, días escritos, media por día, mejor día, palabras por hora, sesiones y metas alcanzadas.
+- Los campos propios de los proyectos, como las páginas. Lo apuntado en una sesión cuenta en el día en que empezó.
+- Los proyectos, las etiquetas y las plantillas con los que se ha trabajado: los cuatro primeros, y cuántos más hay.
+
+Se ordenan arrastrándolos o con las flechas. Salen los que caben enteros, empezando por el primero; el que no cabe deja su hueco a los siguientes. La media y el mejor día son de la primera medida del calendario. La media se reparte entre los días escritos; la de tiempo, entre los días con tiempo trabajado, porque se puede revisar sin escribir. De partida: palabras, tiempo, días escritos, media y mejor día.
+
+**Con los filtros del panel,** un calendario que no está casado con nada cuenta solo lo filtrado. El que está casado con otro proyecto, otra plantilla u otra etiqueta no se ve, y un aviso dice cuáles faltan. El que solo mide un objetivo sigue los filtros de ese objetivo.
+
 ### Gráficas
 
 Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplicarlas y borrarlas. Cada una se define con cinco elecciones:
@@ -432,6 +444,8 @@ Se pueden añadir tantas como se quiera, moverlas, cambiarlas de tamaño, duplic
 3. **Agrupación:** hora del día, día de la semana, día, semana, mes, proyecto, etiqueta, plantilla o aplicación.
 4. **Filtros propios:** se suman a los del panel, o la gráfica se desvincula de ellos.
 5. **Cálculo:** suma, media, máximo o acumulado.
+
+Al agrupar por etiqueta, una sesión cuenta entera en cada una de las suyas. La gráfica avisa de que las barras suman más que el total, y no se ofrece en circular.
 
 El panel trae cuatro gráficas de partida: palabras por día, tiempo por semana, ritmo por hora del día y metas alcanzadas.
 
@@ -533,7 +547,8 @@ Todo vive en un único archivo SQLite local. Se guardan los hechos (horas, pausa
 | `objetivo_traslado` | Lo hecho que en un objetivo se apunta a otro día, o que se ha quitado del suyo |
 | `objetivo_jornada` | De qué día viene el trabajo que se ha llevado a otro |
 | `objetivo_sesion` | Sesiones de dos días marcadas para contar también en el segundo |
-| `calendario`, `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
+| `calendario`, `calendario_medida`, `calendario_etiqueta`, `calendario_dato` | Los calendarios del panel: qué miden, sus niveles, sus filtros, su tamaño y los datos que enseñan |
+| `grafica`, `widget`, `exportacion` | Configuración de lo que se ve y se exporta |
 | `ajuste` | Preferencias generales |
 
 - **Fechas:** las horas se guardan en UTC y se muestran en la hora local. `dia` es la fecha local en que se escribió, con cambio de día a medianoche.
@@ -732,6 +747,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
 | Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1`, `v0.4.2` y `v0.4.3` |
+| Entregas de la fase 4 | `v0.5.0`, `v0.5.1`, `v0.5.2` y `v0.5.3` |
 
 ### Cómo se publica una versión
 
@@ -811,17 +827,75 @@ La fase 3 se hizo en seis entregas. Cada una tuvo su rama, su instalador y su vi
 | `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan |
 | `v0.4.3` | Logros de serie: rachas, constancia, récords y progreso. Cierra la fase 3 |
 
-**Por dónde vamos** (1 de enero de 2027). Se actualiza al cambiar de paso:
+La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su visto bueno:
+
+| Entrega | Qué trae |
+| --- | --- |
+| `v0.5.0` | Apartado Panel, calendarios configurables, filtros, selección de días y su detalle |
+| `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas, área, cifra destacada y tabla. También el filtro de fechas |
+| `v0.5.2` | Mover y cambiar de tamaño las gráficas; circular, dispersión y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
+| `v0.5.3` | Estadísticas en el widget, y otro widget solo de estadísticas. Cierra la fase 4 |
+
+**Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
 
 - Publicada: `v0.4.3`, los logros de serie, integrada en `main`, con su etiqueta y su instalador en GitHub. **La fase 3 está terminada.**
-- En marcha: nada.
-- **Siguiente paso:** la fase 4, el panel. No se empieza hasta que el usuario lo diga. Lo primero es proponerle un plan, con sus entregas, y esperar a que lo apruebe.
-- Falta borrar en GitHub la rama ya integrada, si sigue ahí: `git push origin --delete fase-3-logros-de-serie`. Lo hace el usuario.
-- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
-- `vista/devolver-a-su-dia` y `vista/llevar-a-otro-dia` fallan el 1 de enero de 2027, también con el código de la `v0.4.0`: dependen de la fecha. Está en `pruebas-app/README.md`.
+- En marcha: `v0.5.0`, el panel con sus calendarios. Rama `fase-4-calendarios`, creada desde `main` y subida a GitHub. El plan está aprobado.
+- **Siguiente paso:** el primero sin marcar de esta lista. Lo decidido está más abajo.
+  - [x] Núcleo: los niveles de intensidad y cómo se combinan, con pruebas.
+  - [x] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Cinco años de datos se leen en 0,26 s sin optimizar.
+  - [x] Órdenes de Tauri.
+  - [x] Interfaz: apartado, filtros, calendarios de semana, mes y año, selección, detalle y configuración.
+  - [x] Pruebas de pantalla, `docs/panel.md` y `DESIGN.md`.
+  - [x] Pruebas en la aplicación real: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`, el 2 de enero de 2027. Con el panel abierto y una sesión activa, 106 MB como mucho y 0,13 % de CPU.
+  - [x] Instalador generado desde la rama. Lleva todavía el número 0.4.3: la versión se sube con el visto bueno.
+  - [x] Rama subida y pull request 15 abierta.
+  - [x] Cambios pedidos por el usuario el 2 de enero de 2027, al ver la primera versión. Dio por buena `docs/demo-panel.html`. Programados, con sus pruebas de Rust, Angular y pantalla.
+    - Decidido: los huecos de los días de la semana y del mes son cuadrados de color con el número dentro. Se descartaron sin número y con las semanas en columnas, como el año.
+    - Decidido: ordenar las tarjetas agarrándolas. Estaba previsto para las gráficas en la `v0.5.2`; los calendarios lo llevan antes.
+    - Decidido: con un filtro puesto, lo que no está casado con nada cuenta solo lo filtrado, y lo que está casado con otro proyecto, otra plantilla u otra etiqueta desaparece. Vale para todos los filtros que haya.
+    - Decidido: en vez de botones de tamaño, estirar la tarjeta desde la esquina o un borde. Salta entre tres anchos y tres altos, que se combinan. A lo ancho salen los totales al lado; a lo alto, debajo; en las dos direcciones, los cuadrados crecen.
+    - Decidido: en cada calendario se elige qué datos se ven junto a los días: cifras, campos propios (como las páginas) y los proyectos, etiquetas y plantillas de ese tiempo. Salen los que caben. La pieza es aparte, para que las gráficas de la `v0.5.1` la usen igual.
+    - Decidido el mismo día: esos datos se ordenan, para que en un tamaño pequeño salgan primero los que se quiera.
+    - Para más adelante, por estudiar: que una tarjeta pequeña crezca al pasar por encima o al pulsarla.
+    - Decidido el mismo día: la media de un calendario de tiempo se reparte entre los días trabajados, no entre los escritos.
+  - [x] Pruebas en la aplicación real de lo cambiado, el 2 de enero de 2027: `panel`, `objetivos-raton`, `objetivos-dias` y `memoria`. Con el panel abierto y una sesión activa, 116 MB como mucho y 0,23 % de CPU.
+  - [x] Instalador nuevo, generado desde la rama. Sigue llevando el número 0.4.3.
+  - [x] Rama subida, probada por el usuario en Windows y con su visto bueno, el 2 de enero de 2027.
+  - [x] Número de versión `0.5.0` y `CHANGELOG.md`.
+  - [ ] El usuario sube la rama, y se integra la pull request 15 en `main`.
+  - [ ] Crear la etiqueta `v0.5.0`. La sube el usuario.
+  - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador.
+  - [ ] Detallar la `v0.5.1` y esperar el visto bueno.
+- Antes de empezar la `v0.5.1`, la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
+- Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
 - Por vigilar: «se arrastra desde una barra», de `widget-objetivos`, falló en una de tres pasadas porque el widget se movió menos de lo esperado. No se sabe la causa. El usuario probó el widget a mano y va bien.
+
+Decidido para la fase 4, el panel:
+
+- **Cada día recibe lo hecho en él,** también en las sesiones que cruzan la medianoche. En los totales cuentan una vez.
+- **Lo añadido a mano** cuenta al filtrar por proyecto, pero no con etiquetas o plantilla, porque no tiene sesión. Con varias etiquetas basta con que la sesión tenga una. Como en los objetivos.
+- **Una sesión abierta** cuenta con lo que ya tiene guardado.
+- **Metas alcanzadas:** las de tiempo y palabras de las sesiones, en el día en que se alcanzaron.
+- **Porcentaje de un objetivo:** en uno diario, lo hecho ese día sobre su meta de entonces. En los demás, lo que se llevaba del periodo al acabar el día.
+- **Umbrales de fábrica** de las demás medidas: avance, como palabras; sesiones y metas, 1, 2, 3 y 4; porcentaje, 1, 50, 75 y 100.
+- **De partida:** dos calendarios, palabras y tiempo, uno al lado del otro y en el mes actual.
+- **El filtro de fechas** llega con las gráficas, en la `v0.5.1`: antes no haría nada.
+- **Selección:** una sola para todos los calendarios. Con el teclado, Mayús + flechas y Ctrl + Espacio.
+- **«Añadir a un informe»** espera a la fase 5.
+- **Un calendario borrado** se recupera con «Deshacer», pero no sale en la papelera: no tiene datos, solo lo que se eligió para verlos.
+- **Las pausas y las salidas** de los días elegidos van enteras al día en el que empiezan.
+- **El porcentaje de un objetivo** no se filtra con la barra del panel: el objetivo ya dice qué cuenta en él.
+
+Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:
+
+- **En el widget actual. Por decidir,** quizá con unas demos, como se hizo con el panel:
+  - A: una sección más. El widget pasa a tener estadísticas, objetivos y sesión.
+  - B: un elemento de estadísticas que se puede añadir, si se quiere, en la parte de objetivos.
+- **Otro widget, solo de estadísticas,** además de lo anterior. El usuario elige qué aparece en él.
+- **Su posición** se elige con las mismas opciones que la del widget de objetivos y sesión.
+- **Si los dos eligen el mismo punto,** el de objetivos y sesión se queda en él, porque es el principal. El de estadísticas se pone al lado, donde haya más espacio libre: arriba a la derecha, a la izquierda del principal; arriba a la izquierda, a su derecha. En los demás puntos, la misma regla.
 
 Decidido para la `v0.4.0`:
 
@@ -1288,9 +1362,58 @@ CREATE TABLE sesion_campo (
   PRIMARY KEY (sesion_id, campo_id)
 );
 
--- Configuración de la interfaz, guardada como JSON
+-- Los calendarios del panel
 CREATE TABLE calendario (
-  id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, config TEXT NOT NULL);
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  color TEXT,                    -- vacío: el de la aplicación
+  vista TEXT NOT NULL DEFAULT 'mes' CHECK (vista IN ('semana', 'mes', 'anio')),
+  combinacion TEXT NOT NULL DEFAULT 'media'
+    CHECK (combinacion IN ('media', 'mas_baja', 'mas_alta')),
+  -- Sus filtros, que se suman a los del panel. Vacío: cualquiera
+  proyecto_id INTEGER REFERENCES proyecto(id) ON DELETE CASCADE,
+  plantilla_id INTEGER REFERENCES plantilla(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL,
+  borrado_en TEXT,
+  -- El tamaño de su tarjeta, del pequeño al grande
+  ancho INTEGER NOT NULL DEFAULT 2 CHECK (ancho BETWEEN 1 AND 3),
+  alto INTEGER NOT NULL DEFAULT 1 CHECK (alto BETWEEN 1 AND 3)
+);
+
+-- Lo que mide cada uno y desde dónde empieza cada nivel
+CREATE TABLE calendario_medida (
+  calendario_id INTEGER NOT NULL REFERENCES calendario(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL,
+  medida TEXT NOT NULL CHECK (medida IN
+    ('escritas', 'avance', 'tiempo', 'sesiones', 'metas', 'objetivo')),
+  objetivo_id INTEGER REFERENCES objetivo(id) ON DELETE CASCADE,
+  nivel_1 REAL NOT NULL CHECK (nivel_1 > 0),
+  nivel_2 REAL NOT NULL CHECK (nivel_2 > nivel_1),
+  nivel_3 REAL NOT NULL CHECK (nivel_3 > nivel_2),
+  nivel_4 REAL NOT NULL CHECK (nivel_4 > nivel_3),
+  PRIMARY KEY (calendario_id, orden),
+  CHECK ((medida = 'objetivo') = (objetivo_id IS NOT NULL))
+);
+
+CREATE TABLE calendario_etiqueta (
+  calendario_id INTEGER NOT NULL REFERENCES calendario(id) ON DELETE CASCADE,
+  etiqueta_id INTEGER NOT NULL REFERENCES etiqueta(id) ON DELETE CASCADE,
+  PRIMARY KEY (calendario_id, etiqueta_id)
+);
+
+-- Los datos que se ven junto a los días, en su orden
+CREATE TABLE calendario_dato (
+  calendario_id INTEGER NOT NULL REFERENCES calendario(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL,
+  dato TEXT NOT NULL CHECK (dato IN
+    ('escritas', 'avance', 'tiempo', 'dias_escritos', 'media', 'mejor', 'por_hora', 'sesiones',
+     'metas', 'proyectos', 'etiquetas', 'plantillas', 'campo')),
+  campo_id INTEGER REFERENCES campo(id) ON DELETE CASCADE,
+  PRIMARY KEY (calendario_id, orden),
+  CHECK ((dato = 'campo') = (campo_id IS NOT NULL))
+);
+
+-- Configuración de la interfaz, guardada como JSON
 CREATE TABLE grafica (
   id INTEGER PRIMARY KEY, orden INTEGER NOT NULL, config TEXT NOT NULL);
 CREATE TABLE exportacion (

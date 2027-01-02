@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, var(--lado));
+  gap: 4px;
+}
+
+.semana > .rotulo {
+  text-align: center;
+}
+
+/* El año: 53 o 54 columnas de siete días. Si no cabe, se desliza */
+.anio {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  /* Deja sitio al borde del foco, que si no se cortaría */
+  margin: -4px;
+  padding: 4px;
+}
+
+.meses,
+.semanas {
+  display: grid;
+  grid-auto-columns: var(--lado);
+  gap: 4px;
+  width: max-content;
+}
+
+.meses > span {
+  grid-row: 1;
+  width: 0;
+  white-space: nowrap;
+}
+
+.semanas {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, var(--lado));
+}

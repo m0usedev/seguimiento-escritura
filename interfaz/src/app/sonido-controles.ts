@@ -2,7 +2,7 @@ import { NombreSonido, SonidoService } from './sonido.service';
 
 /**
  * El sonido de cualquier botón de la ventana, a partir de un clic en ella. `data-sonido`
- * dice cuál; si no, el de pulsar.
+ * dice cuál; si no, el de pulsar. Con «ninguno» no suena: ya lo hace lo que se consigue con él.
  */
 export function sonarBoton(sonido: SonidoService, suceso: Event): void {
   const boton = (suceso.target as Element).closest<HTMLElement>('button, summary');
@@ -10,6 +10,7 @@ export function sonarBoton(sonido: SonidoService, suceso: Event): void {
   // Dentro de un botón puede haber algo con su propio sonido, como un objetivo en su día.
   const suyo = (suceso.target as Element).closest<HTMLElement>('[data-sonido]');
   const dicho = suyo && boton.contains(suyo) ? suyo.dataset['sonido'] : undefined;
+  if (dicho === 'ninguno') return;
   const nombre = (dicho ?? 'pulsar') as NombreSonido;
   // En una fila de pestañas, cada una suena más aguda que la anterior.
   const pestanas = [...(boton.parentElement?.querySelectorAll('[data-sonido=pestana]') ?? [])];

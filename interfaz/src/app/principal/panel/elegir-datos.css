@@ -1,0 +1,22 @@
+/* Se suma a la hoja de `elegir-objetivos`, de la que salen el asa, la casilla y el arrastre */
+:host {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+ul {
+  max-width: 400px;
+  margin-top: 4px;
+}
+
+/* Los que no se han elegido, debajo y en columnas */
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+  gap: 0 16px;
+  margin-top: 4px;
+}
+
+.opciones > label {
+  margin-left: 32px;
+}
