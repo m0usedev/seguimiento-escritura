@@ -911,7 +911,9 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Muestra con cuatro alternativas, que se pueden mover, agrupar y estirar: `docs/demo-widget-estadisticas.html`.
   - [x] Elegidas la 3 y la 4 juntas, con el ancho a saltos. Lo decidido está en el apartado de la `v0.5.3`.
   - [x] Segunda muestra, con los gestos de agrupar, poner al lado y sacar del widget: `docs/demo-widget-grupos.html`.
-  - [ ] El usuario la prueba y decide: agrupar por cercanía o con casillas, uno o varios widgets aparte, y qué hace la ✕ del widget aparte.
+  - [x] El usuario cambia la idea de base: el widget es una pizarra, con pestañas, y la sesión es un panel más.
+  - [x] Tercera muestra, con eso y con sesiones simuladas: `docs/demo-widget-pizarra.html`. Es la que vale.
+  - [ ] El usuario la prueba y responde a lo que queda por decidir, en el apartado de la `v0.5.3`.
   - [ ] Plan detallado y su visto bueno. Nada programado hasta entonces.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
@@ -978,27 +980,26 @@ Plan de la `v0.5.2`, aprobado por el usuario el 2 de enero de 2027. Sin dependen
 
 Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:
 
-- **En el widget actual. Por decidir,** quizá con unas demos, como se hizo con el panel:
-  - A: una sección más. El widget pasa a tener estadísticas, objetivos y sesión.
-  - B: un elemento de estadísticas que se puede añadir, si se quiere, en la parte de objetivos.
-- **Decidido por el usuario al ver la primera muestra** (2 de enero de 2027):
-  - El ancho cambia a saltos, no libre. En la muestra son 280, 440, 600 y 840 px.
-  - Objetivos, calendario y estadísticas son paneles del mismo widget, y se pueden mezclar.
-  - Varios paneles se juntan en un grupo arrastrando uno muy cerca de otro, y el grupo se mueve entero. Si no se acerca tanto, queda al lado sin entrar en el grupo.
-  - Un panel o un grupo se puede arrastrar fuera y pasa a ser un widget separado. Se activa o se quita en Ajustes.
-  - Si el widget principal se queda sin paneles, desaparece la sección «Objetivos» y queda solo la sesión. Al añadir uno, vuelve.
-  - Descartadas la sección aparte para estadísticas y la lista única en vertical: no dejan verlo todo a la vez o crecen demasiado hacia abajo.
-- **Por decidir con la segunda muestra,** con lo que se propone:
-  - Cómo se agrupa: por cercanía (propuesto) o con casillas que salen al arrastrar.
-  - Cuántos widgets aparte: uno (propuesto, por la memoria) o varios.
-  - La ✕ del widget aparte: cerrarlo y devolver sus paneles al principal (propuesto).
-- **Ideas del usuario para la primera muestra** (2 de enero de 2027):
-  - Cambiar el ancho del widget, hoy fijo, como el de las gráficas: libre o a saltos. El alto sigue ajustándose al contenido.
-  - Juntar los elementos en grupos (objetivos, calendario, estadísticas) y ponerlos también a la izquierda o a la derecha de otros, no solo encima o debajo.
-  - Sacar un elemento de su grupo y ponerlo en otro: una estadística junto a los objetivos, por ejemplo.
-- **Otro widget, solo de estadísticas,** además de lo anterior. El usuario elige qué aparece en él.
-- **Su posición** se elige con las mismas opciones que la del widget de objetivos y sesión.
-- **Si los dos eligen el mismo punto,** el de objetivos y sesión se queda en él, porque es el principal. El de estadísticas se pone al lado, donde haya más espacio libre: arriba a la derecha, a la izquierda del principal; arriba a la izquierda, a su derecha. En los demás puntos, la misma regla.
+- **El widget es una pizarra en blanco** donde se ponen paneles: la sesión, cada objetivo, su calendario y cada estadística. Decidido por el usuario el 2 de enero de 2027, después de ver dos muestras.
+- **Pestañas:** cada widget tiene las que se quieran, con el nombre que se quiera, también la de la sesión. Con una sola no sale la barra.
+- **Varios widgets,** tantos como se quiera. Un panel, un grupo o una pestaña se arrastra fuera y pasa a ser otro widget. Ese gesto se puede quitar en Ajustes.
+- **La sesión es un panel más, pero solo hay uno** entre todos los widgets y todas las pestañas, para que nunca se dude de cuál usar. Los demás se pueden repetir.
+- **Al empezar una sesión,** desde un objetivo o desde donde sea, se va a donde esté su panel: se abre su pestaña y empieza allí.
+- **Sin panel de sesión** funciona como si no hubiera widget: la sesión se lleva en la aplicación, y es ella la que pasa delante al interrumpir.
+- **Al interrumpir** pasa delante el widget que tiene la sesión, con todo lo que haya en él. Los demás no se mueven.
+- **Los datos ofuscados** tapan solo la sesión, en su panel y en la aplicación. No las estadísticas ni los objetivos, de momento. Cambia lo decidido en la `v0.4.0`, que tapaba también los objetivos en los que cuenta.
+- **Dónde aparece cada widget** se elige en Ajustes por separado, sobre el mismo dibujo de los monitores.
+- **Grupos:** varios paneles se juntan arrastrando uno muy cerca de otro, y el grupo se mueve entero. Si no se acerca tanto, queda al lado, también en horizontal, sin entrar en el grupo.
+- **El ancho** cambia a saltos, no libre: 280, 440, 600 y 840 px en la muestra. El alto se ajusta al contenido.
+- **Descartado:** una sección fija para las estadísticas, una lista única en vertical, un widget principal con otro secundario y la sesión como pestaña fija.
+- **Propuesto en la tercera muestra, por confirmar:**
+  - Se agrupa por cercanía: en medio de un panel se junta, en su borde queda al lado. Las casillas de la segunda muestra no se usan.
+  - Si dos widgets eligen el mismo sitio, lo conserva el primero de la lista de Ajustes y los demás van al lado, hacia donde haya más hueco.
+  - La ✕ quita el widget de la pantalla sin perder nada, como ahora. Borrarlo se hace en Ajustes.
+  - Una pestaña que se vacía al llevarse lo suyo desaparece, y un widget sin pestañas, también.
+  - Si el widget de la sesión está quitado al empezar una, vuelve.
+  - Hacerlo en dos entregas: primero la pizarra con pestañas en un solo widget, y después varios widgets.
+- **Por comprobar antes de varios widgets:** cada uno es una ventana más. Hay que medir la memoria con dos y con tres, porque el límite con sesión activa es de 120 MB.
 
 Decidido para la `v0.4.0`:
 
