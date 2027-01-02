@@ -747,7 +747,7 @@ Los gestiona Claude Code. El usuario solo prueba cada fase en Windows y da el vi
 | Fase 6 aprobada | `v1.0.0` |
 | Un arreglo o un cambio de diseño entre fases | Sube el último número, como `v0.2.1` |
 | Entregas de la fase 3 | `v0.3.5`, `v0.3.6`, `v0.4.0`, `v0.4.1`, `v0.4.2` y `v0.4.3` |
-| Entregas de la fase 4 | `v0.5.0`, `v0.5.1` y `v0.5.2` |
+| Entregas de la fase 4 | `v0.5.0`, `v0.5.1`, `v0.5.2` y `v0.5.3` |
 
 ### Cómo se publica una versión
 
@@ -827,13 +827,14 @@ La fase 3 se hizo en seis entregas. Cada una tuvo su rama, su instalador y su vi
 | `v0.4.2` | Logros: avisos en un lado de la pantalla, que además se guardan |
 | `v0.4.3` | Logros de serie: rachas, constancia, récords y progreso. Cierra la fase 3 |
 
-La fase 4 se hace en tres entregas, también con su rama, su instalador y su visto bueno:
+La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su visto bueno:
 
 | Entrega | Qué trae |
 | --- | --- |
 | `v0.5.0` | Apartado Panel, calendarios configurables, filtros, selección de días y su detalle |
 | `v0.5.1` | Gráficas: las cuatro de partida, crear, editar, duplicar y borrar; barras, líneas, área, cifra destacada y tabla. También el filtro de fechas |
-| `v0.5.2` | Mover y cambiar de tamaño las gráficas; circular, dispersión y mapa de calor; línea de tiempo de cada sesión. Cierra la fase 4 |
+| `v0.5.2` | Mover y cambiar de tamaño las gráficas; circular, dispersión y mapa de calor; línea de tiempo de cada sesión. Con ella quedan terminadas las estadísticas de la aplicación |
+| `v0.5.3` | Estadísticas en el widget, y otro widget solo de estadísticas. Cierra la fase 4 |
 
 **Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
 
@@ -865,7 +866,7 @@ La fase 4 se hace en tres entregas, también con su rama, su instalador y su vis
   - [ ] Crear la etiqueta `v0.5.0`. La sube el usuario.
   - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador.
   - [ ] Detallar la `v0.5.1` y esperar el visto bueno.
-- Antes de empezar la `v0.5.1` y la `v0.5.2` se detalla cada una y se espera el visto bueno.
+- Antes de empezar la `v0.5.1`, la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
 - Antes de las pruebas en la aplicación real hay que volver a compilar la de desarrollo: en `target/release` está la normal.
@@ -886,6 +887,15 @@ Decidido para la fase 4, el panel:
 - **Un calendario borrado** se recupera con «Deshacer», pero no sale en la papelera: no tiene datos, solo lo que se eligió para verlos.
 - **Las pausas y las salidas** de los días elegidos van enteras al día en el que empiezan.
 - **El porcentaje de un objetivo** no se filtra con la barra del panel: el objetivo ya dice qué cuenta en él.
+
+Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se hace cuando estén terminadas todas las secciones de estadísticas de la aplicación:
+
+- **En el widget actual. Por decidir,** quizá con unas demos, como se hizo con el panel:
+  - A: una sección más. El widget pasa a tener estadísticas, objetivos y sesión.
+  - B: un elemento de estadísticas que se puede añadir, si se quiere, en la parte de objetivos.
+- **Otro widget, solo de estadísticas,** además de lo anterior. El usuario elige qué aparece en él.
+- **Su posición** se elige con las mismas opciones que la del widget de objetivos y sesión.
+- **Si los dos eligen el mismo punto,** el de objetivos y sesión se queda en él, porque es el principal. El de estadísticas se pone al lado, donde haya más espacio libre: arriba a la derecha, a la izquierda del principal; arriba a la izquierda, a su derecha. En los demás puntos, la misma regla.
 
 Decidido para la `v0.4.0`:
 
