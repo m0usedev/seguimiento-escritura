@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muestra: estadísticas en el widget</title>
+<!-- Muestra para decidir, con datos inventados. No forma parte de la aplicación. -->
+<style>
+:root{--background:#f7f9f9;--card:#fff;--foreground:#14191b;--muted:#566166;--border:#dfe5e6;--primary:#0f766e;--sobre:#fff;--success:#15803d;--warning:#b45309;
+--c1:#0d9488;--c2:#ea580c;--c3:#7c3aed;--h0:#e8eded;--h1:#b5e3dc;--h2:#6cc5ba;--h3:#249a8d;--h4:#0b5f58;--mesa:#cfd9dc}
+.dark{--background:#0e1113;--card:#161a1d;--foreground:#eef2f3;--muted:#9ba7ac;--border:#2a3135;--primary:#2dd4bf;--sobre:#06201d;--success:#4ade80;--warning:#fbbf24;
+--c1:#0fa596;--c2:#e0662b;--c3:#9b7bf0;--h0:#22282b;--h1:#12443f;--h2:#15716a;--h3:#1fa396;--h4:#5eead4;--mesa:#2c3a40}
+*{box-sizing:border-box;margin:0}
+body{background:var(--background);color:var(--foreground);font:14px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;padding:24px}
+main{max-width:1280px;margin:auto}
+h1{font-size:20px;font-weight:600}
+p{color:var(--muted);max-width:80ch}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.mandos{display:flex;flex-wrap:wrap;gap:12px 32px;margin:16px 0;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.mandos>div{display:grid;gap:4px;align-content:start}
+.rotulo{font-size:12px;color:var(--muted)}
+.opciones{display:flex;flex-wrap:wrap;gap:4px}
+.opciones button{min-height:32px;padding:0 12px;border-radius:10px;color:var(--muted)}
+.opciones button:hover{background:var(--h0)}
+.opciones button[aria-pressed=true]{background:var(--h0);color:var(--foreground);font-weight:600}
+.nueve{display:grid;grid-template-columns:repeat(3,28px);gap:3px}
+.nueve button{height:18px;border:1px solid var(--muted);border-radius:4px}
+.nueve button[aria-pressed=true]{background:var(--primary);border-color:var(--primary)}
+.cuenta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px 32px;margin-bottom:16px}
+.cuenta h2{grid-column:1/-1;font-size:16px;font-weight:600}
+.cuenta ul{margin:0;padding-left:18px;color:var(--muted)}
+.cuenta b{font-weight:600;color:var(--foreground)}
+.tuya{margin-top:12px;user-select:text}
+@media(max-width:800px){.cuenta{grid-template-columns:1fr}}
+
+/* La pantalla del ordenador */
+#mesa{position:relative;height:820px;overflow:hidden;border-radius:16px;background:var(--mesa)}
+.barra-tareas{position:absolute;inset:auto 0 0;height:40px;background:var(--card);opacity:.7}
+
+/* El widget */
+.widget{position:absolute;display:flex;flex-direction:column;gap:8px;max-height:740px;padding:12px 16px;background:var(--card);box-shadow:0 8px 24px #0003}
+.cabeza{display:flex;align-items:center;gap:0;min-height:20px;flex:none}
+.cabeza b{flex:1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{flex:none;width:28px;height:28px;padding:6px;border-radius:8px;color:var(--muted)}
+.ic:hover{background:var(--h0)}
+.ic[aria-pressed=true]{color:var(--primary)}
+svg.t{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cuerpo{min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;margin:0 -6px;padding:0 6px 4px}
+.columnas{display:flex;flex-wrap:wrap;gap:16px 12px;align-items:flex-start}
+.columna{flex:1 1 180px;min-width:0;display:grid;gap:16px}
+.grupo{min-width:0;border-radius:10px}
+.grupo>h3{display:flex;align-items:center;gap:4px;min-height:24px;font-size:12px;font-weight:600;color:var(--muted)}
+.grupo>h3 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.piezas{display:flex;flex-direction:column;gap:14px}
+.fila .piezas{flex-direction:row;flex-wrap:wrap;gap:16px}
+.fila .pieza{flex:1 1 200px}
+.pieza{min-width:0;position:relative}
+.editando .grupo{outline:1px dashed var(--muted);outline-offset:5px}
+.editando .pieza{border-radius:8px;background:color-mix(in srgb,var(--h0) 55%,transparent);padding:4px 8px 8px}
+.mando{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);min-height:24px}
+.mando span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asa{flex:none;width:24px;height:24px;border-radius:6px;cursor:grab;touch-action:none;color:var(--muted);letter-spacing:-2px}
+.asa:hover{background:var(--h0)}
+.chico{flex:none;min-height:24px;padding:0 6px;border-radius:6px;font-size:12px;color:var(--muted)}
+.chico:hover{background:var(--h0);color:var(--foreground)}
+.viaja{opacity:.35}
+.sitio{position:fixed;z-index:9;border-radius:3px;background:var(--primary);pointer-events:none}
+.bandeja{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:8px;border-top:1px solid var(--border)}
+.bandeja p{width:100%;font-size:12px}
+.bandeja button{min-height:28px;padding:0 10px;border-radius:8px;background:var(--h0);font-size:12px}
+.bandeja button:hover{box-shadow:inset 0 0 0 1px var(--primary)}
+.pestanas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;flex:none}
+.pestanas button{height:32px;border-radius:10px;font-size:12px;font-weight:600;color:var(--muted);min-width:0;padding:0}
+.pestanas button[aria-current]{background:var(--h0);color:var(--foreground)}
+.tirador{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;touch-action:none}
+.tirador::after{content:'';position:absolute;top:50%;left:3px;width:4px;height:36px;margin-top:-18px;border-radius:2px;background:var(--muted);opacity:.6}
+.tirador:hover::after{background:var(--primary);opacity:1}
+.medida{position:absolute;z-index:8;padding:2px 8px;border-radius:8px;background:var(--primary);color:var(--sobre);font-size:12px;white-space:nowrap}
+
+/* Lo de dentro */
+.obj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:12px}
+.obj b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.obj i{font-style:normal;font-weight:600;align-self:center}
+.obj .via{grid-column:1/-1;height:8px;border-radius:4px;background:var(--h0);overflow:hidden}
+.obj .via span{display:block;height:100%;border-radius:4px}
+.obj p{grid-column:1/-1}
+.mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.mes span{color:var(--muted);font-size:11px}
+.mes div{height:26px;line-height:26px;border-radius:7px}
+.mes .toca{background:color-mix(in srgb,var(--primary) 18%,var(--card))}
+.mes .hoy{box-shadow:inset 0 0 0 2px var(--primary);font-weight:600}
+.titulo{font-size:12px;font-weight:600;margin-bottom:4px}
+.cifras{display:flex;flex-wrap:wrap;gap:4px 20px}
+.cifras div{font-size:12px;color:var(--muted)}
+.cifras b{display:block;font-size:22px;line-height:1.2;font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums}
+.siete{display:flex;gap:6px;align-items:flex-end;height:84px}
+.siete div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted);text-align:center}
+.siete i{display:block;min-height:2px;border-radius:4px 4px 0 0;background:var(--c1)}
+.horas{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px}
+.horas i{height:11px;border-radius:2px}
+.eje{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.linea{display:block;width:100%;height:60px}
+.rosca{display:flex;align-items:center;gap:12px;font-size:12px}
+.rosca svg{width:76px;flex:none}
+.rosca ul{list-style:none;padding:0;flex:1;min-width:0;display:grid;gap:2px}
+.rosca li{display:flex;gap:6px;align-items:center}
+.rosca li::before{content:'';width:10px;height:10px;border-radius:3px;background:var(--de)}
+.rosca li b{margin-left:auto;font-weight:400}
+.sesion b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.sesion button{margin-top:10px;padding:6px 14px;border-radius:10px;background:var(--primary);color:var(--sobre);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Estadísticas en el widget: cuatro maneras</h1>
+<p>Los datos son inventados, pero todo se puede tocar. Pulsa el lápiz del widget para mover cosas, y tira de su borde para cambiar el ancho. El alto se ajusta siempre a lo que haya dentro.</p>
+<div class="mandos">
+  <div><span class="rotulo">Alternativa</span><div class="opciones" id="alternativas"></div></div>
+  <div><span class="rotulo">Ancho al estirar</span><div class="opciones" id="modo"></div></div>
+  <div><span class="rotulo" id="rotulo-sitio">Sitio en la pantalla</span><div class="nueve" id="sitio"></div></div>
+  <div id="caja-sitio2"><span class="rotulo">Sitio del de estadísticas</span><div class="nueve" id="sitio2"></div></div>
+  <div><span class="rotulo">Tema</span><div class="opciones" id="tema"></div></div>
+  <div><span class="rotulo">Volver a empezar</span><div class="opciones"><button id="reiniciar">Dejarla como estaba</button></div></div>
+</div>
+<section class="cuenta" id="cuenta"></section>
+<div id="mesa"></div>
+<p class="tuya" id="tuya"></p>
+</main>
+<script>
+// ---- Las piezas que se pueden poner -------------------------------------------------------
+const trazo = (d) => `<svg class="t" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const LAPIZ = 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', HECHO = 'M5 12.5l4.5 4.5L19 7.5', X = 'M6 6l12 12M18 6L6 18';
+const objetivo = (nombre, estado, color, parte, tono, datos) =>
+  `<div class="obj"><b>${nombre}</b><i style="color:var(--${tono})">${estado}</i><div class="via"><span style="width:${parte}%;background:${color}"></span></div>${datos.map((d) => `<p>${d}</p>`).join('')}</div>`;
+const mes = (clase) => {
+  let dias = '<span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>';
+  for (let d = 1; d <= 31; d++) {
+    const nivel = d > 21 ? 0 : [3, 4, 1, 0, 2, 3, 4, 2, 0, 1, 3, 2, 4, 0, 3, 1, 2, 4, 3, 0, 2][d - 1];
+    const fondo = clase === 'nivel' ? `background:var(--h${nivel});${nivel > 2 ? 'color:var(--card);' : ''}` : '';
+    const clases = [clase !== 'nivel' && d > 21 && d % 7 !== 3 && 'toca', d === 21 && 'hoy'].filter(Boolean).join(' ');
+    // El 1 de enero de 2027 es viernes.
+    dias += `<div class="${clases}" style="${fondo}${d === 1 ? 'grid-column:5' : ''}">${d}</div>`;
+  }
+  return `<div class="mes">${dias}</div>`;
+};
+const SIETE = [['V', 820], ['S', 1240], ['D', 0], ['L', 640], ['M', 1510], ['X', 980], ['J', 428]];
+const PIEZAS = {
+  novela: ['Acabar la novela', () => objetivo('Acabar la novela', 'Por delante', 'var(--c3)', 62, 'success', ['31.000 de 50.000 palabras', 'Hoy quedan 428 palabras'])],
+  diario: ['Mil palabras al día', () => objetivo('Mil palabras al día', 'Al día', 'var(--c1)', 43, 'primary', ['428 de 1.000 palabras'])],
+  calendario: ['Calendario de objetivos', () => `<div class="titulo">Enero de 2027</div>${mes('')}`],
+  hoy: ['Cifras de hoy', () => `<div class="titulo">Hoy</div><div class="cifras"><div><b>428</b>palabras</div><div><b>0:42</b>escribiendo</div><div><b>611</b>por hora</div></div>`],
+  siete: ['Últimos 7 días', () => `<div class="titulo">Palabras, últimos 7 días</div><div class="siete">${SIETE.map(([d, v]) => `<div title="${v} palabras"><i style="height:${(v / 1510) * 64}px"></i>${d}</div>`).join('')}</div>`],
+  intensidad: ['Calendario de palabras', () => `<div class="titulo">Palabras, enero</div>${mes('nivel')}`],
+  horas: ['Mapa de horas', () => `<div class="titulo">A qué horas escribo</div><div class="horas">${Array.from({ length: 126 }, (_, i) => { const h = i % 18, n = (i * 37) % 11; return `<i style="background:var(--h${h < 2 || n < 5 ? 0 : Math.min(4, n - 5 + (h > 12 ? 1 : 0))})"></i>`; }).join('')}</div><div class="eje"><span>6:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>`],
+  ritmo: ['Ritmo del mes', () => `<div class="titulo">Ritmo, palabras por hora</div><svg class="linea" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46L20 38L40 42L60 26L80 30L100 18L120 24L140 12L160 20L180 10L200 14" fill="none" stroke="var(--c2)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="eje"><span>1 ene</span><span>21 ene</span></div>`],
+  rosca: ['Reparto por proyecto', () => `<div class="titulo">Tiempo por proyecto</div><div class="rosca"><svg viewBox="0 0 42 42" aria-hidden="true"><g fill="none" stroke-width="7"><circle cx="21" cy="21" r="15.9" stroke="var(--c3)" stroke-dasharray="59 41" stroke-dashoffset="25"/><circle cx="21" cy="21" r="15.9" stroke="var(--c2)" stroke-dasharray="29 71" stroke-dashoffset="-35"/><circle cx="21" cy="21" r="15.9" stroke="var(--muted)" stroke-dasharray="10 90" stroke-dashoffset="-65"/></g></svg><ul><li style="--de:var(--c3)">Novela<b>60 %</b></li><li style="--de:var(--c2)">Relatos<b>30 %</b></li><li style="--de:var(--muted)">Otros<b>10 %</b></li></ul></div>`],
+};
+const DE_ESTADISTICAS = ['hoy', 'siete', 'intensidad', 'horas', 'ritmo', 'rosca'];
+
+// ---- Las cuatro alternativas --------------------------------------------------------------
+// Una ventana lleva columnas; una columna, grupos uno debajo de otro; y un grupo, piezas.
+const g = (nombre, piezas, fila = false) => ({ nombre, piezas, fila });
+const ALTERNATIVAS = [
+  {
+    nombre: '1. Otra pestaña',
+    que: 'El widget pasa a tener tres pestañas: Objetivos, Estadísticas y Sesión. Dentro de cada una, una lista.',
+    bien: ['Lo más parecido a lo de ahora', 'El widget sigue siendo pequeño'],
+    mal: ['Objetivos y estadísticas no se ven a la vez', 'Con las tres pestañas, a 280 px van justas'],
+    ventanas: () => [{ ancho: 280, pestana: 'Estadísticas', vistas: { Objetivos: [[g('', ['novela', 'diario', 'calendario'])]], Estadísticas: [[g('', ['hoy', 'siete', 'horas'])]] } }],
+  },
+  {
+    nombre: '2. Una sola lista',
+    que: 'Las estadísticas son elementos sueltos, como ya lo es el calendario. Se mezclan con los objetivos en el orden que quieras, siempre en vertical.',
+    bien: ['Todo a la vista sin cambiar de pestaña', 'Es la misma lista que ya se ordena hoy'],
+    mal: ['Crece mucho hacia abajo: pon varias y verás que hay que desplazarse', 'Ensancharlo solo estira cada elemento'],
+    ventanas: () => [{ ancho: 280, pestana: 'Objetivos', vistas: { Objetivos: [[g('', ['novela', 'diario', 'hoy', 'siete', 'calendario'])]] } }],
+  },
+  {
+    nombre: '3. Grupos',
+    grupos: true,
+    que: 'Haces grupos y los pones encima, debajo, a la izquierda o a la derecha de otros. Una pieza puede salir de su grupo e irse a otro, y cada grupo puede ir apilado o en fila.',
+    bien: ['Sirve para todo: con un solo grupo queda como la 2', 'Aprovecha el ancho en vez de crecer hacia abajo'],
+    mal: ['Es la que más trabajo lleva', 'Muy ancho tapa más escritorio'],
+    ventanas: () => [{ ancho: 600, pestana: 'Objetivos', vistas: { Objetivos: [[g('Objetivos', ['novela', 'diario']), g('Estadísticas', ['hoy', 'siete'])], [g('Calendario', ['calendario'])]] } }],
+  },
+  {
+    nombre: '4. Widget aparte',
+    grupos: true,
+    que: 'El widget de ahora se queda como está y hay otro solo para las estadísticas, con su sitio y su ancho. Si eliges el mismo sitio para los dos, el de estadísticas se pone al lado. Los dos admiten grupos.',
+    bien: ['Cada uno donde quieras, también en otro monitor', 'Puedes quitar uno y dejar el otro'],
+    mal: ['Dos ventanas siempre abiertas: habría que medir la memoria', 'No se puede pasar una pieza de un widget al otro'],
+    ventanas: () => [
+      { ancho: 280, pestana: 'Objetivos', vistas: { Objetivos: [[g('Objetivos', ['novela', 'diario']), g('Calendario', ['calendario'])]] } },
+      { ancho: 440, titulo: 'Estadísticas', solo: DE_ESTADISTICAS, vistas: { '': [[g('Hoy', ['hoy', 'siete'])], [g('Este mes', ['horas', 'rosca'])]] } },
+    ],
+  },
+];
+const PASOS = [280, 440, 600, 840];
+const LIMITE = [240, 1000];
+const estado = { cual: 2, modo: 'pasos', sitio: 2, sitio2: 2, oscuro: true, ventanas: ALTERNATIVAS.map((a) => a.ventanas()) };
+const mesa = document.getElementById('mesa');
+const actual = () => ALTERNATIVAS[estado.cual];
+const ventanas = () => estado.ventanas[estado.cual];
+const columnasDe = (v) => v.vistas[v.pestana ?? ''];
+const minimoPara = (cuantas) => cuantas * 180 + (cuantas - 1) * 12 + 32;
+
+// ---- Pintar -------------------------------------------------------------------------------
+function opciones(id, lista, elegida, alElegir) {
+  const caja = document.getElementById(id);
+  caja.innerHTML = '';
+  lista.forEach(([valor, texto, ayuda]) => {
+    const b = document.createElement('button');
+    b.textContent = texto;
+    if (ayuda) b.title = b.ariaLabel = ayuda;
+    b.setAttribute('aria-pressed', valor === elegida);
+    b.onclick = () => { alElegir(valor); pintar(); };
+    caja.append(b);
+  });
+}
+const SITIOS = ['arriba a la izquierda', 'arriba', 'arriba a la derecha', 'a la izquierda', 'en el centro', 'a la derecha', 'abajo a la izquierda', 'abajo', 'abajo a la derecha'].map((t, i) => [i, '', t]);
+
+function pintar() {
+  document.body.className = estado.oscuro ? 'dark' : '';
+  opciones('alternativas', ALTERNATIVAS.map((a, i) => [i, a.nombre]), estado.cual, (v) => (estado.cual = v));
+  opciones('modo', [['pasos', 'A saltos, como las gráficas'], ['libre', 'Libre']], estado.modo, (v) => (estado.modo = v));
+  opciones('sitio', SITIOS, estado.sitio, (v) => (estado.sitio = v));
+  opciones('sitio2', SITIOS, estado.sitio2, (v) => (estado.sitio2 = v));
+  opciones('tema', [[false, 'Claro'], [true, 'Oscuro']], estado.oscuro, (v) => (estado.oscuro = v));
+  document.getElementById('caja-sitio2').hidden = ventanas().length < 2;
+  document.getElementById('caja-sitio2').style.display = ventanas().length < 2 ? 'none' : '';
+  const a = actual(), lista = (l) => `<ul>${l.map((t) => `<li>${t}</li>`).join('')}</ul>`;
+  document.getElementById('cuenta').innerHTML = `<h2>${a.nombre}</h2><p>${a.que}</p><div><b>A favor</b>${lista(a.bien)}</div><div><b>En contra</b>${lista(a.mal)}</div>`;
+  const bajado = [...mesa.querySelectorAll('.cuerpo')].map((c) => c.scrollTop);
+  mesa.innerHTML = '<div class="barra-tareas"></div>' + ventanas().map(pintarVentana).join('');
+  mesa.querySelectorAll('.cuerpo').forEach((c, i) => (c.scrollTop = bajado[i] ?? 0));
+  colocar();
+}
+
+function pintarVentana(v, n) {
+  const enSesion = v.pestana === 'Sesión';
+  const cols = enSesion ? [] : columnasDe(v), edita = v.editando && !enSesion;
+  const cuerpo = enSesion
+    ? '<div class="sesion"><b>12:40</b><p>de 30:00 · quedan 17:20</p><b>428</b><p>palabras</p><button>Pausar</button></div>'
+    : `<div class="columnas">${cols.map((c, x) => `<div class="columna" data-x="${x}">${c.map((gr, y) => pintarGrupo(gr, x, y, edita)).join('')}</div>`).join('')}</div>${edita ? bandeja(v, n) : ''}`;
+  const pestanas = v.pestana ? [...Object.keys(v.vistas), 'Sesión'] : [];
+  return `<section class="widget ${edita ? 'editando' : ''}" data-n="${n}" style="width:${v.ancho}px">
+    <div class="cabeza"><b>${v.titulo ?? ''}</b>${enSesion ? '' : `<button class="ic" data-editar aria-pressed="${!!edita}" title="${edita ? 'Terminar' : 'Mover y elegir'}">${trazo(edita ? HECHO : LAPIZ)}</button>`}
+    ${['M4 11l8-7 8 7v9h-5v-6H9v6H4z', 'M8 3h8l-1.5 7 3.5 4H6l3.5-4zM12 14v7', X].map((d) => `<span class="ic">${trazo(d)}</span>`).join('')}</div>
+    <div class="cuerpo">${cuerpo}</div>
+    ${pestanas.length ? `<div class="pestanas">${pestanas.map((p) => `<button data-pestana="${p}" ${p === v.pestana ? 'aria-current="page"' : ''}>${p}</button>`).join('')}</div>` : ''}
+    <div class="tirador" role="separator" aria-orientation="vertical" aria-label="Ancho del widget" tabindex="0"></div></section>`;
+}
+function pintarGrupo(gr, x, y, edita) {
+  const mando = edita && actual().grupos;
+  const titulo = gr.nombre || mando ? `<h3>${mando ? `<button class="asa" data-grupo title="Mover el grupo. También con las flechas">⋮⋮</button>` : ''}<span>${gr.nombre}</span>${mando ? `<button class="chico" data-fila>${gr.fila ? 'Apilar' : 'Poner en fila'}</button>` : ''}</h3>` : '';
+  return `<div class="grupo ${gr.fila ? 'fila' : ''}" data-x="${x}" data-y="${y}">${titulo}<div class="piezas">${gr.piezas.map((p, i) => `<div class="pieza" data-i="${i}">${edita ? `<div class="mando"><button class="asa" data-pieza title="Mover. También con las flechas">⋮⋮</button><span>${PIEZAS[p][0]}</span><button class="chico" data-quitar title="Quitar">✕</button></div>` : ''}${PIEZAS[p][1]()}</div>`).join('')}</div></div>`;
+}
+/** Lo que se puede poner y no está. */
+function bandeja(v) {
+  const puestas = columnasDe(v).flat().flatMap((gr) => gr.piezas);
+  let pueden = v.solo ?? Object.keys(PIEZAS);
+  if (estado.cual === 0) pueden = pueden.filter((p) => DE_ESTADISTICAS.includes(p) === (v.pestana === 'Estadísticas'));
+  if (estado.cual === 3 && !v.solo) pueden = pueden.filter((p) => !DE_ESTADISTICAS.includes(p));
+  const libres = pueden.filter((p) => !puestas.includes(p));
+  return libres.length ? `<div class="bandeja"><p>Pulsa para añadir:</p>${libres.map((p) => `<button data-poner="${p}">+ ${PIEZAS[p][0]}</button>`).join('')}</div>` : '';
+}
+
+/** Lleva cada widget a su cuadro. Si los dos eligen el mismo, el segundo va al lado. */
+function colocar() {
+  const M = 24, W = mesa.clientWidth, H = mesa.clientHeight - 40, [a, b] = [...mesa.querySelectorAll('.widget')];
+  const en = (e, s) => {
+    const x = [M, (W - e.offsetWidth) / 2, W - e.offsetWidth - M][s % 3], y = [M, (H - e.offsetHeight) / 2, H - e.offsetHeight - M][Math.floor(s / 3)];
+    return [Math.max(0, x), Math.max(0, y)];
+  };
+  const poner = (e, [x, y], s) => {
+    Object.assign(e.style, { left: x + 'px', top: y + 'px' });
+    // Se estira por el lado libre: el otro está pegado al borde de la pantalla.
+    Object.assign(e.querySelector('.tirador').style, s % 3 === 2 ? { left: 0, right: 'auto' } : { right: 0, left: 'auto' });
+  };
+  const suyo = en(a, estado.sitio);
+  poner(a, suyo, estado.sitio);
+  if (b) {
+    let otro = en(b, estado.sitio2);
+    if (estado.sitio === estado.sitio2) otro = [estado.sitio % 3 === 2 ? suyo[0] - b.offsetWidth - 12 : suyo[0] + a.offsetWidth + 12, otro[1]];
+    poner(b, [Math.max(0, otro[0]), otro[1]], estado.sitio2);
+  }
+  document.getElementById('tuya').textContent = 'Lo que tienes puesto: ' + actual().nombre + ', ' + ventanas().map((v, n) => {
+    const e = mesa.querySelectorAll('.widget')[n];
+    const dentro = v.pestana === 'Sesión' ? 'Sesión' : columnasDe(v).map((c) => c.map((gr) => `${gr.nombre ? gr.nombre + ': ' : ''}${gr.piezas.map((p) => PIEZAS[p][0]).join(', ')}${gr.fila ? ' (en fila)' : ''}`).join(' / ')).join(' ‖ ');
+    return `${e.offsetWidth} × ${e.offsetHeight} px, ${estado.modo === 'libre' ? 'ancho libre' : 'ancho a saltos'} [${dentro}]`;
+  }).join(' + ');
+}
+
+// ---- Cambiar cosas ------------------------------------------------------------------------
+/** Quita los grupos y las columnas que se han quedado sin nada. */
+function limpiar(v) {
+  const cols = columnasDe(v);
+  if (actual().grupos) cols.forEach((c, x) => (cols[x] = c.filter((gr) => gr.piezas.length)));
+  const quedan = cols.filter((c) => c.length);
+  cols.splice(0, cols.length, ...(quedan.length ? quedan : [[g(actual().grupos ? 'Grupo nuevo' : '', [])]]));
+}
+/** Si se ha puesto algo al lado, el widget se ensancha para que quepa. */
+function ensanchar(v, antes) {
+  const cuantas = columnasDe(v).length, hace = minimoPara(cuantas);
+  if (cuantas > antes && v.ancho < hace) v.ancho = estado.modo === 'libre' ? hace : (PASOS.find((p) => p >= hace) ?? PASOS.at(-1));
+}
+const ventanaDe = (e) => ventanas()[+e.closest('.widget').dataset.n];
+const lugarDe = (e) => { const gr = e.closest('.grupo'); return { x: +gr.dataset.x, y: +gr.dataset.y, i: +(e.closest('.pieza')?.dataset.i ?? 0) }; };
+
+/** Mueve una pieza o un grupo entero a donde dice `a`. */
+function mover(v, de, a, esGrupo) {
+  const cols = columnasDe(v), antes = cols.length, suyo = cols[de.x][de.y];
+  // Una marca en el sitio viejo evita que se muevan los números mientras se coloca en el nuevo.
+  let lleva;
+  if (esGrupo) { lleva = suyo; cols[de.x][de.y] = g('', []); }
+  else { const pieza = suyo.piezas[de.i]; suyo.piezas[de.i] = null; lleva = a.i === undefined ? g('Grupo nuevo', [pieza]) : pieza; }
+  if (a.i !== undefined) cols[a.x][a.y].piezas.splice(a.i, 0, lleva);
+  else if (a.y !== undefined) cols[a.x].splice(a.y, 0, lleva);
+  else cols.splice(a.x, 0, [lleva]);
+  cols.flat().forEach((gr) => (gr.piezas = gr.piezas.filter((p) => p !== null)));
+  if (actual().grupos) cols.forEach((c, x) => (cols[x] = c.filter((gr) => gr.piezas.length)));
+  limpiar(v);
+  ensanchar(v, antes);
+  pintar();
+}
+
+mesa.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const v = ventanaDe(b), d = b.dataset;
+  if ('editar' in d) v.editando = !v.editando;
+  else if (d.pestana) v.pestana = d.pestana;
+  else if ('fila' in d) { const { x, y } = lugarDe(b), gr = columnasDe(v)[x][y]; gr.fila = !gr.fila; }
+  else if ('quitar' in d) { const { x, y, i } = lugarDe(b); columnasDe(v)[x][y].piezas.splice(i, 1); limpiar(v); }
+  else if (d.poner) {
+    const todos = columnasDe(v).flat(), suyo = DE_ESTADISTICAS.includes(d.poner) ? 'Estadísticas' : 'Objetivos';
+    const ya = todos.find((gr) => gr.nombre === suyo) ?? (actual().grupos && !v.solo ? null : todos.at(-1));
+    if (ya) ya.piezas.push(d.poner); else columnasDe(v).at(-1).push(g(suyo, [d.poner]));
+  } else return;
+  pintar();
+});
+
+/** A dónde iría lo que se arrastra, y la raya que lo enseña. */
+function destino(e, caja, esGrupo) {
+  const v = ventanaDe(caja), raya = (x, y, w, h) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  const grupos = [...caja.querySelectorAll('.grupo')];
+  if (!grupos.length) return null;
+  const lejos = (r) => Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+  const gr = grupos.reduce((m, o) => (lejos(o.getBoundingClientRect()) < lejos(m.getBoundingClientRect()) ? o : m));
+  const r = gr.getBoundingClientRect(), x = +gr.dataset.x, y = +gr.dataset.y;
+  const parte = (e.clientX - r.left) / r.width, fuera = lejos(r) > 6;
+  const alLado = (despues) => { const c = gr.closest('.columna').getBoundingClientRect(); return [{ x: x + (despues ? 1 : 0) }, raya((despues ? c.right + 6 : c.left - 10), c.top, 4, c.height)]; };
+  const encima = (despues) => [{ x, y: y + (despues ? 1 : 0) }, raya(r.left, despues ? r.bottom + 6 : r.top - 10, r.width, 4)];
+  if (esGrupo) return parte < 0.25 ? alLado(false) : parte > 0.75 ? alLado(true) : encima(e.clientY > r.top + r.height / 2);
+  if (actual().grupos) {
+    // Una pieza soltada en el borde de un grupo hace uno nuevo a ese lado.
+    if (parte < 0.06) return alLado(false);
+    if (parte > 0.94) return alLado(true);
+    if (fuera) return encima(e.clientY > r.top + r.height / 2);
+  }
+  const piezas = [...gr.querySelectorAll('.pieza')], enFila = columnasDe(v)[x][y].fila;
+  if (!piezas.length) return [{ x, y, i: 0 }, raya(r.left, r.top + 24, r.width, 4)];
+  let i = piezas.findIndex((p) => { const q = p.getBoundingClientRect(); return enFila ? e.clientY < q.bottom && e.clientX < q.left + q.width / 2 : e.clientY < q.top + q.height / 2; });
+  const ultima = i < 0;
+  const q = piezas[ultima ? piezas.length - 1 : i].getBoundingClientRect();
+  if (ultima) i = piezas.length;
+  return [{ x, y, i }, enFila ? raya(ultima ? q.right + 4 : q.left - 8, q.top, 4, q.height) : raya(q.left, ultima ? q.bottom + 5 : q.top - 9, q.width, 4)];
+}
+
+mesa.addEventListener('pointerdown', (e) => {
+  const asa = e.target.closest('.asa'), tirador = e.target.closest('.tirador');
+  if (asa) arrastrar(e, asa); else if (tirador) estirar(e, tirador);
+});
+function arrastrar(e, asa) {
+  const caja = asa.closest('.widget'), v = ventanaDe(asa), esGrupo = 'grupo' in asa.dataset, de = lugarDe(asa);
+  const raya = Object.assign(document.createElement('div'), { className: 'sitio' });
+  let a = null;
+  asa.setPointerCapture(e.pointerId);
+  asa.closest(esGrupo ? '.grupo' : '.pieza').classList.add('viaja');
+  asa.onpointermove = (m) => {
+    const d = destino(m, caja, esGrupo);
+    if (!d) return;
+    a = d[0];
+    Object.assign(raya.style, d[1]);
+    if (!raya.isConnected) document.body.append(raya);
+  };
+  const fin = (soltar) => { raya.remove(); asa.onpointermove = asa.onpointerup = asa.onpointercancel = null; if (soltar && a) mover(v, de, a, esGrupo); else pintar(); };
+  asa.onpointerup = () => fin(true);
+  asa.onpointercancel = () => fin(false);
+}
+const entre = (ancho) => Math.round(Math.min(LIMITE[1], mesa.clientWidth - 48, Math.max(LIMITE[0], ancho)));
+function estirar(e, tirador) {
+  const caja = tirador.closest('.widget'), v = ventanaDe(tirador), n = +caja.dataset.n, desde = e.clientX, ancho = v.ancho;
+  const lado = (n ? estado.sitio2 : estado.sitio) % 3, veces = [1, 2, -1][lado];
+  const medida = Object.assign(document.createElement('div'), { className: 'medida' });
+  mesa.append(medida);
+  tirador.setPointerCapture(e.pointerId);
+  tirador.onpointermove = (m) => {
+    const pide = entre(ancho + (m.clientX - desde) * veces);
+    v.ancho = estado.modo === 'libre' ? pide : PASOS.reduce((c, p) => (Math.abs(p - pide) < Math.abs(c - pide) ? p : c));
+    caja.style.width = v.ancho + 'px';
+    colocar();
+    medida.textContent = v.ancho + ' px';
+    Object.assign(medida.style, { left: caja.offsetLeft + 8 + 'px', top: caja.offsetTop + caja.offsetHeight + 6 + 'px' });
+  };
+  tirador.onpointerup = tirador.onpointercancel = () => { medida.remove(); tirador.onpointermove = null; pintar(); };
+}
+
+// Con el teclado: las flechas mueven lo mismo que el ratón.
+mesa.addEventListener('keydown', (e) => {
+  const paso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const asa = e.target.closest('.asa'), tirador = e.target.closest('.tirador');
+  if (!paso || (!asa && !tirador)) return;
+  e.preventDefault();
+  const v = ventanaDe(e.target), n = e.target.closest('.widget').dataset.n;
+  if (tirador) {
+    v.ancho = estado.modo === 'libre' ? entre(v.ancho + paso[0] * 20) : PASOS[Math.min(PASOS.length - 1, Math.max(0, PASOS.indexOf(PASOS.reduce((c, p) => (Math.abs(p - v.ancho) < Math.abs(c - v.ancho) ? p : c))) + paso[0]))];
+    pintar();
+    mesa.querySelector(`[data-n="${n}"] .tirador`).focus();
+    return;
+  }
+  const esGrupo = 'grupo' in asa.dataset, de = lugarDe(asa), cols = columnasDe(v), suyo = cols[de.x][de.y], que = esGrupo ? suyo : suyo.piezas[de.i];
+  let a = null;
+  if (paso[1]) {
+    const k = esGrupo ? de.y : de.i, largo = esGrupo ? cols[de.x].length : suyo.piezas.length, va = k + (paso[1] > 0 ? 2 : -1);
+    if (va >= 0 && va <= largo) a = esGrupo ? { x: de.x, y: va } : { ...de, i: va };
+  } else if (actual().grupos) {
+    const otra = de.x + paso[0];
+    if (cols[otra]) a = esGrupo ? { x: otra, y: Math.min(de.y, cols[otra].length) } : { x: otra, y: Math.min(de.y, cols[otra].length - 1), i: 0 };
+    else if (!(cols[de.x].length === 1 && (esGrupo || suyo.piezas.length === 1))) a = { x: paso[0] > 0 ? de.x + 1 : de.x };
+  }
+  if (!a) return;
+  mover(v, de, a, esGrupo);
+  const nuevos = columnasDe(v);
+  nuevos.forEach((c, x) => c.forEach((gr, y) => {
+    const caja = `[data-n="${n}"] .grupo[data-x="${x}"][data-y="${y}"]`;
+    if (esGrupo && gr === que) mesa.querySelector(`${caja} [data-grupo]`)?.focus();
+    if (!esGrupo && gr.piezas.includes(que)) mesa.querySelector(`${caja} .pieza[data-i="${gr.piezas.indexOf(que)}"] .asa`)?.focus();
+  }));
+});
+
+document.getElementById('reiniciar').onclick = () => { estado.ventanas[estado.cual] = actual().ventanas(); pintar(); };
+addEventListener('resize', colocar);
+pintar();
+</script>
+</body>
+</html>

@@ -902,10 +902,15 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Rama subida por el usuario y pull request abierta: la número 17.
   - [x] Probada por el usuario en Windows y con su visto bueno, el 2 de enero de 2027.
   - [x] Número de versión `0.5.2` y `CHANGELOG.md`.
-  - [ ] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
-  - [ ] Pull request 17 integrada en `main`, y etiqueta `v0.5.2` creada y subida.
+  - [x] Commit de la versión subido por el usuario, y GitHub Actions bien en la pull request.
+  - [x] Pull request 17 integrada en `main` y etiqueta `v0.5.2` creada en el equipo, el 2 de enero de 2027.
+  - [ ] Etiqueta subida por el usuario (`git push origin v0.5.2`).
   - [ ] GitHub Actions bien y versión publicada con su `.exe`.
   - [ ] Borrar en GitHub la rama `fase-4-estadisticas`, ya integrada.
+- En marcha: `v0.5.3`, las estadísticas en el widget. Rama `fase-4-widget-estadisticas`, creada desde `main`.
+  - [x] Muestra con cuatro alternativas, que se pueden mover, agrupar y estirar: `docs/demo-widget-estadisticas.html`.
+  - [ ] El usuario elige una, y si el ancho va a saltos o es libre.
+  - [ ] Plan detallado y su visto bueno. Nada programado hasta entonces.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
@@ -974,6 +979,10 @@ Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se
 - **En el widget actual. Por decidir,** quizá con unas demos, como se hizo con el panel:
   - A: una sección más. El widget pasa a tener estadísticas, objetivos y sesión.
   - B: un elemento de estadísticas que se puede añadir, si se quiere, en la parte de objetivos.
+- **Ideas del usuario para la muestra** (2 de enero de 2027), por decidir al verla:
+  - Cambiar el ancho del widget, hoy fijo, como el de las gráficas: libre o a saltos. El alto sigue ajustándose al contenido.
+  - Juntar los elementos en grupos (objetivos, calendario, estadísticas) y ponerlos también a la izquierda o a la derecha de otros, no solo encima o debajo.
+  - Sacar un elemento de su grupo y ponerlo en otro: una estadística junto a los objetivos, por ejemplo.
 - **Otro widget, solo de estadísticas,** además de lo anterior. El usuario elige qué aparece en él.
 - **Su posición** se elige con las mismas opciones que la del widget de objetivos y sesión.
 - **Si los dos eligen el mismo punto,** el de objetivos y sesión se queda en él, porque es el principal. El de estadísticas se pone al lado, donde haya más espacio libre: arriba a la derecha, a la izquierda del principal; arriba a la izquierda, a su derecha. En los demás puntos, la misma regla.
