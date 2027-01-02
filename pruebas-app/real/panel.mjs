@@ -131,7 +131,7 @@ await ejecutar(async () => {
 
   // Lo que se elige se recuerda.
   await p.ev(
-    `(()=>{const s=document.querySelector('app-panel > app-filtros-panel select.de-proyecto');s.value='${proyecto}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+    `(()=>{const s=document.querySelector('app-panel > .barra select.de-proyecto');s.value='${proyecto}';s.dispatchEvent(new Event('change',{bubbles:true}))})()`,
   );
   await p.ev(
     `[...${suyo}.querySelectorAll('button')].find(b=>b.textContent.trim()==='Año').click()`,
@@ -150,9 +150,8 @@ await ejecutar(async () => {
   await dormir(1200);
   comprueba(
     'al reabrir sigue el filtro',
-    (await p.ev(
-      `document.querySelector('app-panel > app-filtros-panel select.de-proyecto').value`,
-    )) === String(proyecto),
+    (await p.ev(`document.querySelector('app-panel > .barra select.de-proyecto').value`)) ===
+      String(proyecto),
   );
   comprueba('y el tamaño', (await p.ev(`${suyo}.dataset.ancho`)) === '3');
   comprueba('y la vista', (await p.ev(`${suyo}.querySelectorAll('.cuadro').length`)) >= 365);

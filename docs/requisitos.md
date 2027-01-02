@@ -838,8 +838,7 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
 
 **Por dónde vamos** (2 de enero de 2027). Se actualiza al cambiar de paso:
 
-- Publicada: `v0.4.3`, los logros de serie, integrada en `main`, con su etiqueta y su instalador en GitHub. **La fase 3 está terminada.**
-- En marcha: `v0.5.0`, el panel con sus calendarios. Rama `fase-4-calendarios`, creada desde `main` y subida a GitHub. El plan está aprobado.
+- Publicada: `v0.5.0`, el panel con sus calendarios, integrada en `main`, con su etiqueta y su instalador en GitHub. La fase 3 terminó con la `v0.4.3`.
 - **Siguiente paso:** el primero sin marcar de esta lista. Lo decidido está más abajo.
   - [x] Núcleo: los niveles de intensidad y cómo se combinan, con pruebas.
   - [x] Datos: migración 020, las cifras de cada día, el detalle de los días y los calendarios guardados. Cinco años de datos se leen en 0,26 s sin optimizar.
@@ -865,13 +864,13 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Pull request 15 integrada en `main`.
   - [x] Etiqueta `v0.5.0` creada en el equipo.
   - [x] Etiqueta subida por el usuario.
-  - [ ] Comprobar GitHub Actions y el `.exe`, y publicar el borrador. Lo hace la conversación que cerró la `v0.5.0`, sin tocar archivos. Se puede ver con `gh release view v0.5.0`: al estar publicada, marcar esta línea y seguir solo con la `v0.5.1`.
-- A la vez: `v0.5.1`, las gráficas. Rama `fase-4-graficas`, creada desde `main`. El detalle está aprobado el 2 de enero de 2027, más abajo.
+  - [x] GitHub Actions bien y versión publicada con su `.exe`, el 2 de enero de 2027.
+- En marcha: `v0.5.1`, las gráficas. Rama `fase-4-graficas`, creada desde `main`. El detalle está aprobado el 2 de enero de 2027, más abajo.
   - [x] Datos: migración 022, las gráficas guardadas, sus cifras y el filtro de fechas, con pruebas. También se pueden medir los campos propios.
   - [x] Órdenes de Tauri.
-  - [ ] Interfaz: ECharts, gráficas, formulario y filtro de fechas.
-  - [ ] Pruebas de pantalla y documentos.
-  - [ ] Pruebas en la aplicación real, con permiso del usuario: `graficas` (nueva), `panel` (comparte pantalla y filtros) y `memoria` con `SOLO_PANEL=1` (ECharts puede gastar más).
+  - [x] Interfaz: ECharts, gráficas, formulario y filtro de fechas.
+  - [x] Pruebas de pantalla y documentos.
+  - [ ] Pruebas en la aplicación real, con permiso del usuario: `graficas` (nueva), `panel` (comparte pantalla y filtros) y `memoria` con `SOLO_PANEL=1` (ECharts puede gastar más). Escritas y sin lanzar: falta que el usuario dé permiso.
   - [ ] Instalador, pull request y visto bueno.
 - Antes de empezar la `v0.5.2` y la `v0.5.3` se detalla cada una y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
@@ -897,7 +896,7 @@ Decidido para la fase 4, el panel:
 
 Decidido para la `v0.5.1`, las gráficas (2 de enero de 2027):
 
-- **Van debajo de los calendarios.** Se crean, editan, duplican y borran con «Deshacer». La gráfica cambia mientras se configura.
+- **Van debajo de los calendarios.** El detalle de los días elegidos queda entre los dos, al lado de donde se eligen. Se crean, editan, duplican y borran con «Deshacer». La gráfica cambia mientras se configura.
 - **Se mueven y se estiran** como los calendarios, con las mismas piezas. Estaba previsto para la `v0.5.2`.
 - **Solo se ofrecen combinaciones con sentido.** El acumulado, por ejemplo, solo por día, semana o mes.
 - **La media** se reparte entre los días con actividad, como en los calendarios. **El máximo** es el del mejor día.

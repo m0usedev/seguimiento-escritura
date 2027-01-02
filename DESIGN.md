@@ -295,6 +295,12 @@ El movimiento explica qué ha pasado: de dónde viene algo, adónde va y qué ha
 - Al pasar el ratón: fecha y valor exacto. Los datos se pueden ver también en tabla.
 - Los colores se leen de las variables CSS y la gráfica se repinta al cambiar de tema.
 - Al abrir el panel, las barras crecen desde la base. Al filtrar, pasan del valor anterior al nuevo.
+- Lo que tiene nombre (proyectos, etiquetas, plantillas y aplicaciones) va en barras tumbadas, de mayor a menor y con su cifra al lado, sin eje. Se dibujan las que caben, y debajo se dice cuántas faltan: salen en la tabla. Lo que no tiene proyecto o etiqueta va en gris.
+- Una gráfica usa `--chart-1`, o el color que se le ponga. El de un proyecto o una etiqueta manda sobre los dos.
+- Con más de 12 puntos, una línea va sin marcas, salvo que tenga huecos: un punto suelto no se vería.
+- La cifra destacada mide 40 px y va en `--foreground`. `--prize` es solo de los premios.
+- Debajo del título se dice qué mide y con qué filtros, salvo que se llame igual. Al pie, las fechas que se ven.
+- Con la sesión ofuscada, una gráfica que incluye hoy se desenfoca entera, no responde al ratón y lo dice al pie.
 
 ## 8. Widget
 
