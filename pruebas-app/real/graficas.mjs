@@ -143,7 +143,7 @@ await ejecutar(async () => {
   );
   await dormir(300);
   await p.ev(
-    `[...${suya}.querySelectorAll('tbody tr')].find(t=>t.textContent.includes('${sesion.escritas} ')).querySelector('button').click()`,
+    `[...${suya}.querySelectorAll('tbody tr')].find(t=>t.querySelector('td').textContent.trim()==='${sesion.escritas}').querySelector('button').click()`,
   );
   await dormir(600);
   const sesiones = await p.ev(`${suya}.querySelectorAll('.cuando').length`);

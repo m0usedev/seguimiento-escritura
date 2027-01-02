@@ -879,8 +879,8 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
     - [x] Datos y órdenes: migración 023, el orden común, varias medidas por gráfica y las sesiones de cada elemento, con pruebas. Con cinco años de datos y sin optimizar, cuatro medidas tardan 0,45 s.
     - [x] Interfaz: una sola zona de tarjetas, varias medidas, dispersión y pulsar un elemento.
     - [x] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
-    - [ ] Pruebas en la aplicación real: `graficas`, `panel` y `memoria` con `SOLO_PANEL=1`. Ya están adaptadas, sin pasar. Esperan el permiso del usuario.
-    - [ ] Instalador nuevo.
+    - [x] Pruebas en la aplicación real: `graficas`, `panel` y `memoria` con `SOLO_PANEL=1`, el 2 de enero de 2027. Con tres gráficas a la vista y una sesión activa, 129 MB como mucho y 0,01 % de CPU.
+    - [x] Instalador nuevo, generado desde la rama. Sigue con el número 0.5.0. Espera a que lo pruebe el usuario.
   - [ ] Rama subida por el usuario (`git push -u origin fase-4-graficas`) y pull request abierta.
   - [ ] Los cambios, probados por el usuario en Windows y con su visto bueno.
   - [ ] Número de versión `0.5.1`, `CHANGELOG.md`, integrar en `main`, etiqueta y versión publicada.

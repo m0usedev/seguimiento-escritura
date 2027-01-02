@@ -138,4 +138,4 @@ Los pasos 1 y 2 son los mismos. Después:
   `pruebas-app/vista/panel.mjs`, con ratón y teclado, en claro, en oscuro y en la ventana
   más pequeña. También los nueve tamaños en las tres vistas.
 - Aplicación real: `pruebas-app/real/panel.mjs` y `graficas.mjs`, y `memoria.mjs` para el consumo: con
-  las gráficas a la vista y una sesión activa, 126 MB como mucho y 0,16 % de CPU.
+  las gráficas a la vista y una sesión activa, 129 MB como mucho y 0,01 % de CPU.
