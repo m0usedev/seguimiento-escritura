@@ -37,6 +37,8 @@ export interface Casilla {
   /** Si es uno de los elegidos. Vacío si no se pueden elegir. */
   pulsada?: boolean;
   desactivada?: boolean;
+  /** El color del cuadrado, si se ve en cuadros. */
+  fondo?: string;
 }
 
 /** Un clic en un día. `origen` es lo que se ha pulsado dentro de él. */
@@ -65,7 +67,7 @@ export interface Mes<C extends Casilla = Casilla> {
   viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
   templateUrl: './mes.html',
   styleUrl: './mes.css',
-  host: { '[class.compacto]': 'compacto()' },
+  host: { '[class.compacto]': 'compacto()', '[class.en-cuadros]': 'enCuadros()' },
 })
 export class MesEnCuadricula {
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -75,6 +77,11 @@ export class MesEnCuadricula {
   readonly mes = input.required<Mes>();
   /** Días pequeños, solo con su número. */
   readonly compacto = input(false);
+  /**
+   * Cada día es un cuadrado de su color que mide `--lado`. No lleva la cabecera: quien lo usa
+   * tiene la suya, igual en todas sus vistas.
+   */
+  readonly enCuadros = input(false);
   /** Si el nombre de cada día sale también al dejar el ratón encima. */
   readonly conGlobo = input(true);
   /** Si un día se puede llevar a otro. */

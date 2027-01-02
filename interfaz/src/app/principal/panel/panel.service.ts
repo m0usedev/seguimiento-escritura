@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { Tamano } from './tamanos';
 import {
   Calendario,
   DetalleDeDias,
   DiaDeCalendario,
   FichaCalendario,
   Filtros,
+  Totales,
   Vista,
 } from './tipos';
 
@@ -35,12 +37,26 @@ export class PanelService {
     return invoke('dias_de_calendario', { ficha, filtros, desde, hasta });
   }
 
+  /** Los datos que enseña junto a esos días. */
+  totales(
+    ficha: FichaCalendario,
+    filtros: Filtros,
+    desde: string,
+    hasta: string,
+  ): Promise<Totales> {
+    return invoke('totales_de_calendario', { ficha, filtros, desde, hasta });
+  }
+
   guardarCalendario(id: number | null, ficha: FichaCalendario): Promise<number> {
     return invoke('guardar_calendario', { id, ficha });
   }
 
   cambiarVista(id: number, vista: Vista): Promise<void> {
     return invoke('cambiar_vista_de_calendario', { id, vista });
+  }
+
+  cambiarTamano(id: number, { ancho, alto }: Tamano): Promise<void> {
+    return invoke('cambiar_tamano_de_calendario', { id, ancho, alto });
   }
 
   ordenar(ids: number[]): Promise<void> {

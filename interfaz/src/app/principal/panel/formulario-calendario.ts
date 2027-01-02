@@ -17,8 +17,9 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { rellenar } from '../../formato';
 import { TEXTOS } from '../../textos';
 import { Info } from '../comun/info';
-import { Plantilla, Proyecto } from '../datos.service';
+import { Campo, Plantilla, Proyecto } from '../datos.service';
 import { COLOR_INICIAL, leerFormulario } from '../formularios';
+import { ElegirDatos } from './elegir-datos';
 import { FiltrosPanel } from './filtros-panel';
 import { DE_FABRICA, MEDIDAS, leerCalendario } from './leer-calendario';
 import { FichaCalendario, Filtros, MedidaDeDia } from './tipos';
@@ -29,7 +30,7 @@ const ANTES_DE_REPINTAR = 150;
 /** Lo que mide un calendario. Con cada cambio avisa, y el calendario de encima se repinta. */
 @Component({
   selector: 'app-formulario-calendario',
-  imports: [FiltrosPanel, HlmButtonImports, HlmInputImports, Info],
+  imports: [ElegirDatos, FiltrosPanel, HlmButtonImports, HlmInputImports, Info],
   templateUrl: './formulario-calendario.html',
   styleUrl: './formulario-calendario.css',
 })
@@ -40,6 +41,7 @@ export class FormularioCalendario implements OnInit {
   readonly ficha = input.required<FichaCalendario>();
   readonly proyectos = input.required<readonly Proyecto[]>();
   readonly plantillas = input.required<readonly Plantilla[]>();
+  readonly campos = input.required<readonly Campo[]>();
   readonly objetivos = input.required<ReadonlyMap<number, string>>();
   readonly ocupado = input(false);
   /** Lo rellenado hasta ahora, sin guardar. */
@@ -125,6 +127,7 @@ export class FormularioCalendario implements OnInit {
   /** La vista se cambia en el propio calendario: manda la última que haya llegado. */
   private rellenado(campos: FormData): FichaCalendario {
     const base = { ...this.inicial, vista: this.ficha().vista };
-    return leerCalendario(campos, base, this.filtros() ?? base.filtros, COLOR_INICIAL);
+    const filtros = this.filtros() ?? base.filtros;
+    return leerCalendario(campos, base, filtros, this.campos(), COLOR_INICIAL);
   }
 }

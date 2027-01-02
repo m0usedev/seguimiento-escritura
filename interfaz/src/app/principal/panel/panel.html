@@ -25,9 +25,22 @@
     (cambio)="filtrar($event)"
   />
 
-  <ul class="calendarios por-piezas">
-    @for (tarjeta of tarjetas(); track tarjeta.id; let primero = $first, ultimo = $last) {
-      <li class="tarjeta" [class.entero]="tarjeta.editando || tarjeta.ficha.vista === 'anio'">
+  @if (aviso(); as aviso) {
+    <p class="ayuda aviso" role="status">{{ aviso }}</p>
+  }
+
+  <!-- Al cambiar una de sitio, la entrada se repetiría: solo se ve la primera vez -->
+  <ul class="calendarios" #cuadricula [class.por-piezas]="!movidas()">
+    @for (tarjeta of tarjetas(); track tarjeta.id) {
+      <li
+        class="tarjeta"
+        [class.editando]="tarjeta.editando"
+        [class.estirando]="silueta()?.id === tarjeta.id"
+        [attr.data-tarjeta]="tarjeta.editando ? null : tarjeta.id"
+        [attr.data-ancho]="tarjeta.ficha.ancho"
+        [attr.data-alto]="tarjeta.ficha.alto"
+        (pointerdown)="coger($event, tarjeta)"
+      >
         <app-calendario-panel
           [ficha]="tarjeta.ficha"
           [filtros]="filtros()"
@@ -38,35 +51,23 @@
           (cambiarVista)="cambiarVista(tarjeta, $event)"
         >
           @if (!tarjeta.editando) {
+            <button
+              type="button"
+              hlmBtn
+              variant="ghost"
+              size="icon"
+              class="asa"
+              data-asa
+              data-sonido="ninguno"
+              [attr.aria-label]="con(textos.mover, tarjeta.ficha)"
+              [title]="con(textos.mover, tarjeta.ficha)"
+              (keydown)="moverConTecla($event, tarjeta)"
+            >
+              <ng-icon name="lucideGripVertical" />
+            </button>
+          }
+          @if (!tarjeta.editando) {
             <div class="botones">
-              @if (!primero) {
-                <button
-                  type="button"
-                  hlmBtn
-                  variant="ghost"
-                  size="icon"
-                  data-sonido="pestana"
-                  [attr.aria-label]="con(textos.antes, tarjeta.ficha)"
-                  [title]="con(textos.antes, tarjeta.ficha)"
-                  (click)="mover(tarjeta, -1)"
-                >
-                  <ng-icon name="lucideArrowLeft" />
-                </button>
-              }
-              @if (!ultimo && tarjetas()[$index + 1].id !== null) {
-                <button
-                  type="button"
-                  hlmBtn
-                  variant="ghost"
-                  size="icon"
-                  data-sonido="pestana"
-                  [attr.aria-label]="con(textos.despues, tarjeta.ficha)"
-                  [title]="con(textos.despues, tarjeta.ficha)"
-                  (click)="mover(tarjeta, 1)"
-                >
-                  <ng-icon name="lucideArrowRight" />
-                </button>
-              }
               <button
                 type="button"
                 hlmBtn
@@ -112,17 +113,41 @@
             [ficha]="tarjeta.ficha"
             [proyectos]="proyectos()"
             [plantillas]="plantillas()"
+            [campos]="campos()"
             [objetivos]="objetivos()"
             [ocupado]="peticion.ocupado()"
             (cambio)="probar($event)"
             (guardar)="guardar(tarjeta.id, $event)"
             (cancelar)="cancelar()"
           />
+        } @else {
+          <div class="tirador lado" (pointerdown)="tirar($event, tarjeta, 'lado')"></div>
+          <div class="tirador pie" (pointerdown)="tirar($event, tarjeta, 'pie')"></div>
+          <button
+            type="button"
+            class="tirador esquina"
+            data-sonido="ninguno"
+            [attr.aria-label]="conTamano(tarjeta.ficha)"
+            [title]="conTamano(tarjeta.ficha)"
+            (pointerdown)="tirar($event, tarjeta, 'esquina')"
+            (keydown)="estirarConTecla($event, tarjeta)"
+          ></button>
+          @if (silueta(); as silueta) {
+            @if (silueta.id === tarjeta.id) {
+              <div
+                class="silueta"
+                [style.width.px]="silueta.mideAncho"
+                [style.height.px]="silueta.mideAlto"
+              >
+                <span>{{ tamano(silueta) }}</span>
+              </div>
+            }
+          }
         }
       </li>
     }
   </ul>
-  @if (!tarjetas().length) {
+  @if (!tarjetas().length && !aviso()) {
     <p class="vacio">{{ textos.vacio }}</p>
   }
 

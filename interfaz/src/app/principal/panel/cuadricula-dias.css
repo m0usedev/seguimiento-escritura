@@ -1,72 +1,19 @@
 :host {
   display: block;
-  container-type: inline-size;
+  min-width: 0;
 }
 
 .semana {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, var(--lado));
   gap: 4px;
 }
 
-.dia {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 4px 8px 8px;
-  border-radius: var(--radius);
-  background: var(--background);
-  box-shadow: inset 0 0 0 1px var(--border);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  transition: box-shadow 200ms;
+.semana > .rotulo {
+  text-align: center;
 }
 
-.dia:hover {
-  box-shadow: inset 0 0 0 1px var(--primary);
-}
-
-.dia[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--primary);
-}
-
-.numero {
-  justify-self: start;
-}
-
-/* Hoy, con el número relleno, como en el mes */
-.dia[aria-current] .numero {
-  margin: 0 -4px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 600;
-}
-
-.tinte {
-  height: 32px;
-  border-radius: 4px;
-}
-
-.cifras {
-  display: grid;
-  font-variant-numeric: tabular-nums;
-}
-
-.cifras > :last-child {
-  color: var(--muted-foreground);
-}
-
-@container (max-width: 480px) {
-  .dia {
-    padding: 4px;
-  }
-}
-
-/* --- El año: 53 columnas de siete días. Si no cabe, se desliza --- */
-
+/* El año: 53 o 54 columnas de siete días. Si no cabe, se desliza */
 .anio {
   position: relative;
   overflow-x: auto;
@@ -79,9 +26,9 @@
 .meses,
 .semanas {
   display: grid;
-  grid-template-columns: repeat(54, minmax(12px, 1fr));
+  grid-auto-columns: var(--lado);
   gap: 4px;
-  min-width: 860px;
+  width: max-content;
 }
 
 .meses > span {
@@ -92,23 +39,5 @@
 
 .semanas {
   grid-auto-flow: column;
-  grid-template-rows: repeat(7, auto);
-}
-
-.cuadro {
-  aspect-ratio: 1;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.cuadro:hover {
-  box-shadow: 0 0 0 1px var(--primary);
-}
-
-.cuadro[aria-current] {
-  box-shadow: 0 0 0 1px var(--foreground);
-}
-
-.cuadro[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--primary);
+  grid-template-rows: repeat(7, var(--lado));
 }

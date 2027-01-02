@@ -6,13 +6,26 @@ import { NucleoService, SIN_SESION } from '../../nucleo.service';
 import { ESPERA_DEL_CALENDARIO } from '../../objetivos/lineas';
 import { Objetivo } from '../../objetivos/tipos';
 import { SonidoService } from '../../sonido.service';
-import { DatosService, FichaSesion, Plantilla, Proyecto } from '../datos.service';
+import { Campo, DatosService, FichaSesion, Plantilla, Proyecto } from '../datos.service';
 import { describir, fondoDe, nombrarDias } from './frases-del-panel';
 import { DE_FABRICA } from './leer-calendario';
 import { Panel } from './panel';
 import { PanelService } from './panel.service';
+import { seVe } from './casar';
+import { resumir } from './resumir';
 import { Seleccion } from './seleccion';
-import { Calendario, DetalleDeDias, DiaDeCalendario, SIN_FILTROS } from './tipos';
+import { masCercano, repartir, semanasDe } from './tamanos';
+import {
+  Calendario,
+  Dato,
+  DatoDeTramo,
+  DetalleDeDias,
+  DiaDeCalendario,
+  FichaCalendario,
+  Filtros,
+  SIN_FILTROS,
+  Totales,
+} from './tipos';
 import { diasDe, diasEntreLosDos, pasosDe, tituloDe, vecino } from './tramos';
 
 describe('los tramos de un calendario', () => {
@@ -113,6 +126,146 @@ describe('las frases del panel', () => {
   });
 });
 
+const dato = (cual: Dato, campo: number | null = null): DatoDeTramo => ({ dato: cual, campo });
+const TOTALES: Totales = {
+  total: {
+    escritas: 12_300,
+    borradas: 300,
+    modificadas: 0,
+    pegadas: 0,
+    avance: 12_000,
+    segundos: 36_000,
+    sesiones: 20,
+    metas: 5,
+  },
+  dias_escritos: 12,
+  medida: 'escritas',
+  media: 1025.4,
+  mejor: { dia: '2026-12-05', valor: 2100 },
+  por_hora: 1230,
+  proyectos: ['Novela', 'Diario', 'Cuentos', 'Blog', 'Tesis', 'Cartas'].map((nombre, lugar) => ({
+    nombre,
+    escritas: 6000 - lugar * 900,
+    segundos: 9000,
+  })),
+  etiquetas: [],
+  plantillas: [],
+  campos: [{ campo: 30, nombre: 'Páginas', proyecto: 'Novela', suma: 42 }],
+};
+
+describe('los datos de un tramo', () => {
+  it('escribe los elegidos, en su orden, y se salta los que ya no están', () => {
+    const elegidos = [dato('escritas'), dato('mejor'), dato('media'), dato('campo', 30)];
+    expect(resumir(TOTALES, [...elegidos, dato('campo', 99)])).toEqual([
+      { nombre: 'Palabras escritas', valor: '12.300' },
+      { nombre: 'Mejor día: 5/12', valor: '2.100 palabras' },
+      { nombre: 'Media por día escrito', valor: '1.025 palabras' },
+      { nombre: 'Páginas · Novela', valor: '42' },
+    ]);
+  });
+
+  it('nombra los cuatro primeros de una lista y cuenta los demás', () => {
+    const [proyectos, etiquetas] = resumir(TOTALES, [dato('proyectos'), dato('etiquetas')]);
+    expect(proyectos.lista).toHaveLength(4);
+    expect(proyectos.lista![0]).toEqual({ nombre: 'Novela', valor: '6.000' });
+    expect(proyectos.resto).toBe('y 2 más');
+    expect(etiquetas.valor).toBe('–');
+  });
+
+  it('si lo que mide es tiempo, habla de tiempo', () => {
+    const deTiempo: Totales = { ...TOTALES, medida: 'tiempo', media: 30.5 };
+    const [media, proyectos] = resumir(deTiempo, [dato('media'), dato('proyectos')]);
+    expect(media.valor).toBe('30:30');
+    expect(proyectos.lista![0].valor).toBe('2:30:00');
+  });
+});
+
+describe('el tamaño de una tarjeta', () => {
+  it('cuenta las semanas que tiene el mes', () => {
+    expect(semanasDe(diasDe('mes', '2027-02-01'))).toBe(4);
+    expect(semanasDe(diasDe('mes', '2026-12-01'))).toBe(5);
+    expect(semanasDe(diasDe('mes', '2026-08-01'))).toBe(6);
+  });
+
+  it('a lo ancho, los datos van al lado, y a lo alto, debajo', () => {
+    expect(repartir('mes', { ancho: 700, alto: 280 }, 5, true).datos).toBe('al-lado');
+    expect(repartir('mes', { ancho: 300, alto: 560 }, 5, true).datos).toBe('debajo');
+    expect(repartir('anio', { ancho: 1100, alto: 300 }, 5, true).datos).toBe('debajo');
+  });
+
+  it('agranda los cuadrados con el sitio, y sin sitio deja fuera los datos', () => {
+    const pequeno = repartir('mes', { ancho: 240, alto: 220 }, 6, true);
+    const grande = repartir('mes', { ancho: 1100, alto: 560 }, 6, true);
+    expect(pequeno).toEqual({ lado: 28, datos: null });
+    expect(grande.lado).toBeGreaterThan(80);
+  });
+
+  it('sin datos, todo es para los días', () => {
+    const medidas = { ancho: 420, alto: 320 };
+    const con = repartir('mes', medidas, 5, true).lado;
+    expect(repartir('mes', medidas, 5, false).lado).toBeGreaterThan(con);
+  });
+
+  it('salta al más cercano, y si dos miden lo mismo se queda en el suyo', () => {
+    expect(masCercano([300, 500, 1000], 420, 1)).toBe(2);
+    expect(masCercano([500, 500, 1000], 480, 2)).toBe(2);
+    expect(masCercano([500, 500, 1000], 480, 1)).toBe(1);
+  });
+});
+
+describe('lo que se ve con los filtros puestos', () => {
+  const con = (filtros: Partial<Filtros>): Filtros => ({ ...SIN_FILTROS, ...filtros });
+  const conocido = {
+    plantillas: [
+      { id: 7, proyecto_id: null, origen_id: null },
+      { id: 8, proyecto_id: 1, origen_id: 7 },
+      { id: 9, proyecto_id: null, origen_id: null },
+    ] as Plantilla[],
+    etiquetas: [
+      { id: 3, nombre: 'noche', proyecto_id: null },
+      { id: 4, nombre: 'escaleta', proyecto_id: 1 },
+    ],
+    objetivos: new Map([[5, con({ proyecto: 1 })]]),
+  };
+  const ve = (suyos: Partial<Filtros>, barra: Partial<Filtros>, objetivo: number | null = null) =>
+    seVe(
+      {
+        filtros: con(suyos),
+        medidas: [{ medida: objetivo ? 'objetivo' : 'escritas', objetivo, umbrales: [] }],
+      } as unknown as FichaCalendario,
+      con(barra),
+      conocido,
+    );
+
+  it('lo que no está casado con nada se ve siempre', () => {
+    expect(ve({}, { proyecto: 2, plantilla: 7, etiquetas: [3] })).toBe(true);
+    expect(ve({ proyecto: 1 }, {})).toBe(true);
+  });
+
+  it('lo de otro proyecto desaparece, también por su plantilla o sus etiquetas', () => {
+    expect(ve({ proyecto: 1 }, { proyecto: 1 })).toBe(true);
+    expect(ve({ proyecto: 1 }, { proyecto: 2 })).toBe(false);
+    expect(ve({ plantilla: 8 }, { proyecto: 2 })).toBe(false);
+    expect(ve({ etiquetas: [4] }, { proyecto: 2 })).toBe(false);
+    expect(ve({ etiquetas: [3, 4] }, { proyecto: 2 })).toBe(true);
+  });
+
+  it('la copia de una plantilla es la misma que la general', () => {
+    expect(ve({ plantilla: 8 }, { plantilla: 7 })).toBe(true);
+    expect(ve({ plantilla: 9 }, { plantilla: 7 })).toBe(false);
+  });
+
+  it('basta con compartir una etiqueta', () => {
+    expect(ve({ etiquetas: [3, 4] }, { etiquetas: [3] })).toBe(true);
+    expect(ve({ etiquetas: [4] }, { etiquetas: [3] })).toBe(false);
+  });
+
+  it('el que solo mide un objetivo es de lo que sea el objetivo', () => {
+    expect(ve({}, { proyecto: 2 }, 5)).toBe(false);
+    expect(ve({}, { proyecto: 1 }, 5)).toBe(true);
+  });
+});
+
 describe('Panel', () => {
   const primero = `${hoy().slice(0, 7)}-01`;
   const novela = { id: 1, nombre: 'Novela', color: '#1f6f5c', archivado: false } as Proyecto;
@@ -125,6 +278,9 @@ describe('Panel', () => {
     medidas: [{ medida: 'escritas', objetivo: null, umbrales: DE_FABRICA.escritas }],
     combinacion: 'media',
     filtros: SIN_FILTROS,
+    ancho: 2,
+    alto: 1,
+    datos: [dato('escritas')],
   };
   const tiempo: Calendario = {
     ...palabras,
@@ -200,8 +356,23 @@ describe('Panel', () => {
     await esperar(170);
   };
 
+  /** jsdom no mide nada: todo el sitio que haya es este. */
+  const medir = (ancho: number, alto: number) =>
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly avisar: (medidas: unknown[]) => void) {}
+        observe = () => this.avisar([{ contentRect: { width: ancho, height: alto } }]);
+        disconnect = vi.fn();
+      },
+    );
+  afterAll(() => vi.unstubAllGlobals());
+
   beforeEach(async () => {
     vi.resetAllMocks();
+    medir(700, 320);
+    Element.prototype.scrollIntoView = vi.fn();
+    document.documentElement.classList.add('quieto');
     abierta.set(SIN_SESION);
     datos.proyectos.mockResolvedValue([novela, diario]);
     datos.plantillas.mockResolvedValue([
@@ -212,7 +383,11 @@ describe('Panel', () => {
       { id: 3, nombre: 'noche', proyecto_id: null },
       { id: 4, nombre: 'escaleta', proyecto_id: 1 },
     ]);
-    datos.objetivos.mockResolvedValue([{ id: 5, nombre: 'Acabar' } as Objetivo]);
+    datos.campos.mockResolvedValue([{ id: 30, nombre: 'Páginas', proyecto_id: 1 } as Campo]);
+    panel.totales.mockResolvedValue(TOTALES);
+    datos.objetivos.mockResolvedValue([
+      { ...SIN_FILTROS, id: 5, nombre: 'Acabar' } as unknown as Objetivo,
+    ]);
     datos.alGuardar.mockImplementation((accion) => {
       guardado = accion;
       return Promise.resolve(vi.fn());
@@ -363,6 +538,11 @@ describe('Panel', () => {
       ],
       combinacion: 'mas_baja',
       filtros: SIN_FILTROS,
+      ancho: 2,
+      alto: 1,
+      datos: ['escritas', 'tiempo', 'dias_escritos', 'media', 'mejor'].map((cual) =>
+        dato(cual as Dato),
+      ),
     };
     expect(panel.dias.mock.lastCall![0]).toEqual(esperada);
     expect(panel.guardarCalendario).not.toHaveBeenCalled();
@@ -381,14 +561,111 @@ describe('Panel', () => {
     expect(elemento().querySelector('form')).toBeNull();
   });
 
-  it('los cambia de sitio, los duplica y los borra', async () => {
-    await pulsar('Mover «Tiempo» antes');
+  const tecla = async (texto: string, key: string) => {
+    boton(texto).dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+    await esperar();
+  };
+  const MOVER = 'Mover «Tiempo». Arrástralo o usa las flechas';
+  const ESTIRAR =
+    'Tamaño de «Palabras»: mediano de ancho, pequeño de alto. Estira o usa las flechas';
+  const nombres = () =>
+    [...elemento().querySelectorAll('.calendarios h2')].map((h2) => h2.textContent.trim());
+
+  it('los cambia de sitio con las flechas, los duplica y los borra', async () => {
+    await tecla(MOVER, 'ArrowRight');
+    expect(panel.ordenar).not.toHaveBeenCalled();
+    await tecla(MOVER, 'ArrowLeft');
+    expect(nombres()).toEqual(['Tiempo', 'Palabras']);
     expect(panel.ordenar).toHaveBeenCalledWith([2, 1]);
     await pulsar('Duplicar «Tiempo»');
     const [id, copia] = panel.guardarCalendario.mock.lastCall!;
     expect([id, copia.nombre, 'id' in copia]).toEqual([null, 'Tiempo (copia)', false]);
+    expect(copia).toMatchObject({ ancho: 2, alto: 1, datos: [dato('escritas')] });
     await pulsar('Borrar «Palabras»');
     expect(panel.borrar).toHaveBeenCalledWith(1);
+  });
+
+  it('se arrastran, y con Escape vuelven a su sitio', async () => {
+    const tarjeta = (id: number) =>
+      elemento().querySelector<HTMLElement>(`[data-tarjeta="${id}"]`)!;
+    const raton = (tipo: string, donde: EventTarget, x: number) =>
+      donde.dispatchEvent(new PointerEvent(tipo, { bubbles: true, button: 0, clientX: x }));
+    // jsdom tampoco sabe qué hay debajo del ratón.
+    document.elementFromPoint = () => tarjeta(1);
+    const llevar = () => {
+      raton('pointerdown', tarjeta(2).querySelector('h2')!, 10);
+      raton('pointermove', window, 12);
+      expect(nombres()).toEqual(['Palabras', 'Tiempo']);
+      raton('pointermove', window, 60);
+      expect(nombres()).toEqual(['Tiempo', 'Palabras']);
+    };
+    llevar();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(nombres()).toEqual(['Palabras', 'Tiempo']);
+    expect(panel.ordenar).not.toHaveBeenCalled();
+    llevar();
+    raton('pointerup', window, 60);
+    await esperar();
+    expect(panel.ordenar).toHaveBeenCalledExactlyOnceWith([2, 1]);
+  });
+
+  it('cambia de tamaño con las flechas sin volver a pedir los días', async () => {
+    const pedidos = panel.dias.mock.calls.length;
+    await tecla(ESTIRAR, 'ArrowUp');
+    expect(panel.cambiarTamano).not.toHaveBeenCalled();
+    await tecla(ESTIRAR, 'ArrowRight');
+    const [id, tamano] = panel.cambiarTamano.mock.lastCall!;
+    expect([id, tamano.ancho, tamano.alto]).toEqual([1, 3, 1]);
+    expect(elemento().querySelector<HTMLElement>('[data-tarjeta="1"]')!.dataset['ancho']).toBe('3');
+    expect(panel.dias.mock.calls.length).toBe(pedidos);
+  });
+
+  it('si el tamaño no se puede guardar, vuelve al que tenía', async () => {
+    panel.cambiarTamano.mockRejectedValue('No se ha podido guardar.');
+    await tecla(ESTIRAR, 'ArrowDown');
+    expect(boton(ESTIRAR)).toBeDefined();
+    expect(elemento().textContent).toContain('No se ha podido guardar.');
+  });
+
+  it('enseña los datos elegidos y deja elegir otros', async () => {
+    expect(calendario(0).querySelector('app-datos-de-tramo')!.textContent).toContain('12.300');
+    await pulsar('Configurar «Palabras»');
+    expect(campo('dato_escritas').checked).toBe(true);
+    await cambiar('dato_escritas', false);
+    await cambiar('dato_proyectos', true);
+    await cambiar('dato_campo_30', true);
+    const elegidos = [dato('campo', 30), dato('proyectos')];
+    expect(panel.totales.mock.lastCall![0].datos).toEqual(elegidos);
+    await esperar();
+    expect(calendario(0).textContent).toContain('Páginas · Novela');
+    await pulsar('Guardar calendario');
+    expect(panel.guardarCalendario.mock.lastCall![1].datos).toEqual(elegidos);
+  });
+
+  it('sin datos elegidos no los pide', async () => {
+    panel.totales.mockClear();
+    await pulsar('Configurar «Palabras»');
+    await cambiar('dato_escritas', false);
+    expect(panel.totales).not.toHaveBeenCalled();
+    expect(calendario(0).querySelector('app-datos-de-tramo')).toBeNull();
+  });
+
+  it('al filtrar por un proyecto, los casados con otro no se ven y se dice cuáles', async () => {
+    panel.calendarios.mockResolvedValue([
+      palabras,
+      { ...tiempo, filtros: { ...SIN_FILTROS, proyecto: 1 } },
+    ]);
+    await pulsar('Semana');
+    const proyecto = elemento().querySelector<HTMLSelectElement>('select.de-proyecto')!;
+    proyecto.value = '2';
+    proyecto.dispatchEvent(new Event('change'));
+    await esperar();
+    expect(nombres()).toEqual(['Palabras']);
+    expect(elemento().querySelector('.aviso')!.textContent).toBe(
+      'Con estos filtros no se muestra: «Tiempo».',
+    );
+    await pulsar('Quitar filtros');
+    expect(nombres()).toEqual(['Palabras', 'Tiempo']);
   });
 
   it('dice qué cuenta uno con filtros propios y si su proyecto está en la papelera', async () => {
@@ -396,7 +673,7 @@ describe('Panel', () => {
       { ...palabras, filtros: { proyecto: 1, plantilla: null, etiquetas: [3] } },
       { ...tiempo, filtros: { proyecto: 99, plantilla: null, etiquetas: [] } },
     ]);
-    await pulsar('Mover «Tiempo» antes');
+    await pulsar('Semana');
     expect(calendario(0).textContent).toContain('Solo: Novela · noche');
     expect(calendario(1).textContent).toContain('Su proyecto está en la papelera');
   });
@@ -409,6 +686,7 @@ describe('Panel', () => {
     casilla(hoy()).click();
     await esperar(150);
     expect(elemento().querySelector('app-detalle-dias dl')!.classList).toContain('ofuscado');
+    expect(calendario(0).querySelector('.valor')!.classList).toContain('ofuscado');
   });
 
   it('se pone al día al guardar lo escrito, sin hacerlo cada vez', async () => {

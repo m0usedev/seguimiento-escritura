@@ -1,4 +1,6 @@
+import { Campo } from '../datos.service';
 import { numeroOpcional } from '../formularios';
+import { leerDatos } from './elegir-datos';
 import { Combinacion, FichaCalendario, Filtros, MedidaDeDia, SIN_FILTROS, Umbrales } from './tipos';
 
 /** Las medidas, en el orden en el que se ofrecen y se guardan. */
@@ -30,14 +32,21 @@ export function calendarioNuevo(): FichaCalendario {
     medidas: [{ medida: 'escritas', objetivo: null, umbrales: DE_FABRICA.escritas }],
     combinacion: 'media',
     filtros: SIN_FILTROS,
+    ancho: 2,
+    alto: 1,
+    datos: (['escritas', 'tiempo', 'dias_escritos', 'media', 'mejor'] as const).map((dato) => ({
+      dato,
+      campo: null,
+    })),
   };
 }
 
 /** Lee lo rellenado. Lo que falta o no vale lo explica el núcleo. */
 export function leerCalendario(
   campos: FormData,
-  { vista, color, combinacion }: FichaCalendario,
+  { vista, color, combinacion, ancho, alto, datos }: FichaCalendario,
   filtros: Filtros,
+  propios: readonly Campo[],
   colorNuevo: string,
 ): FichaCalendario {
   const medidas = MEDIDAS.filter((medida) => campos.has(`mide_${medida}`)).map((medida) => ({
@@ -57,5 +66,8 @@ export function leerCalendario(
     medidas,
     combinacion: (campos.get('combinacion') ?? combinacion) as Combinacion,
     filtros,
+    ancho,
+    alto,
+    datos: leerDatos(campos, propios, datos),
   };
 }

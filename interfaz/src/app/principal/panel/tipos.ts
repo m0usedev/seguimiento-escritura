@@ -17,6 +17,50 @@ export type Vista = 'semana' | 'mes' | 'anio';
 /** Desde dónde empieza cada nivel, del 1 al 4. */
 export type Umbrales = [number, number, number, number];
 
+/** Un dato que se puede enseñar de unos días. Coincide con `Dato` en `crates/datos/src/totales.rs`. */
+export type Dato =
+  | 'escritas'
+  | 'avance'
+  | 'tiempo'
+  | 'dias_escritos'
+  | 'media'
+  | 'mejor'
+  | 'por_hora'
+  | 'sesiones'
+  | 'metas'
+  | 'proyectos'
+  | 'etiquetas'
+  | 'plantillas'
+  | 'campo';
+
+export interface DatoDeTramo {
+  dato: Dato;
+  /** Cuál, si es un campo propio. */
+  campo: number | null;
+}
+
+/** Lo hecho en un proyecto, con una etiqueta o con una plantilla. */
+export interface Parte {
+  nombre: string;
+  escritas: number;
+  segundos: number;
+}
+
+/** Los datos de unos días. Las listas que no se han elegido van vacías. */
+export interface Totales {
+  total: CifrasDeDia;
+  dias_escritos: number;
+  /** De qué son la media y el mejor día. El tiempo, en minutos. */
+  medida: MedidaDeDia;
+  media: number | null;
+  mejor: { dia: string; valor: number } | null;
+  por_hora: number | null;
+  proyectos: Parte[];
+  etiquetas: Parte[];
+  plantillas: Parte[];
+  campos: { campo: number; nombre: string; proyecto: string; suma: number }[];
+}
+
 export interface MedidaElegida {
   medida: MedidaDeDia;
   /** Cuál, si es un objetivo. */
@@ -34,6 +78,11 @@ export interface FichaCalendario {
   combinacion: Combinacion;
   /** Se suman a los del panel. */
   filtros: Filtros;
+  /** El tamaño de su tarjeta: 1 es pequeño, 2 es mediano y 3 es grande. */
+  ancho: number;
+  alto: number;
+  /** Lo que se enseña junto a los días, si cabe. */
+  datos: DatoDeTramo[];
 }
 
 export interface Calendario extends FichaCalendario {

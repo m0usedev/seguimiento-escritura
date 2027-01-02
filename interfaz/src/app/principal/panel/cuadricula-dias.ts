@@ -8,25 +8,16 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { conMillares, diaDeLaSemana, duracion, hoy, masDias } from '../../formato';
+import { diaDeLaSemana, hoy, masDias } from '../../formato';
 import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
 import { Casilla } from '../comun/mes';
 import { pasosDe } from './tramos';
 
-/** Un día con lo que hace falta para pintarlo. */
-export interface DiaPintado extends Casilla {
-  fondo: string;
-  escritas: number;
-  segundos: number;
-  /** Si sus cifras no se pueden leer: es hoy y la sesión abierta está ofuscada. */
-  tapado: boolean;
-}
-
 const NOMBRE_CORTO = new Intl.DateTimeFormat('es-ES', { month: 'short', timeZone: 'UTC' });
 
 /**
- * Los días de una semana, con sus cifras a la vista, o los de un año en columnas de semanas.
+ * Los días de una semana o los de un año en columnas de semanas. Cada cuadrado mide `--lado`.
  * El mes no está aquí: se ve con `app-mes`, como en el resto de la aplicación.
  */
 @Component({
@@ -38,15 +29,12 @@ export class CuadriculaDias {
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly sonido = inject(SonidoService);
 
-  readonly dias = input.required<readonly DiaPintado[]>();
+  readonly dias = input.required<readonly Casilla[]>();
   readonly vista = input.required<'semana' | 'anio'>();
   /** Las flechas llevan a un día que no está a la vista. */
   readonly pasar = output<string>();
 
-  protected readonly textos = TEXTOS.panel;
   protected readonly iniciales = TEXTOS.mes.dias;
-  protected readonly conMillares = conMillares;
-  protected readonly duracion = duracion;
   protected readonly hoy = computed(() => {
     this.dias();
     return hoy();
