@@ -897,8 +897,10 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [x] Interfaz: circular y mapa de calor, con su tabla y su elemento al pulsar.
   - [x] Interfaz: línea de tiempo y reparto en barras.
   - [x] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
-  - [ ] Pruebas en la aplicación real, con permiso del usuario. Solo `graficas`, ya ampliada con la circular, el mapa de calor y la línea de tiempo. Pendiente de que dé permiso.
-  - [ ] Instalador, rama subida, pull request y visto bueno.
+  - [x] Pruebas en la aplicación real, con permiso del usuario, el 2 de enero de 2027: solo `graficas`, ampliada con la circular, el mapa de calor y la línea de tiempo. Todo bien.
+  - [x] Instalador. Lleva todavía el número `0.5.1`: se sube con el visto bueno.
+  - [ ] Rama subida por el usuario (`git push -u origin fase-4-estadisticas`) y pull request abierta.
+  - [ ] Probada por el usuario en Windows y con su visto bueno.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
 - `git push` lo hace siempre el usuario, porque está denegado a Claude: subir ramas y etiquetas, y borrar ramas en GitHub. Hay que darle la orden exacta.
