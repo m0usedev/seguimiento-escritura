@@ -164,10 +164,21 @@ export interface TiempoPorPrograma {
   segundos: number;
 }
 
+/** Un trozo de la línea de tiempo de una sesión. */
+export interface BloqueDeSesion {
+  inicio: number;
+  fin: number;
+  /** Si el tiempo corría. */
+  trabajando: boolean;
+  nombre: string;
+}
+
 /** Las pausas, los programas, el reparto del tiempo y las palabras por aplicación de una sesión. */
 export interface DetalleSesion {
   pausas: { inicio: number; fin: number | null; origen: OrigenPausa; motivo: string | null }[];
   salidas: { inicio: number; fin: number | null; programa: string | null }[];
+  /** La sesión de principio a fin, en orden y sin huecos. */
+  bloques: BloqueDeSesion[];
   reparto: TiempoPorPrograma[];
   aplicaciones: { aplicacion: string | null; avance: number }[];
   /** Lo que llevaba el proyecto al acabar la sesión. */

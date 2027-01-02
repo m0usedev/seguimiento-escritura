@@ -1,6 +1,6 @@
 <app-cifras-sesion [ficha]="ficha()" />
 <app-lista-logros tipo="sesion" [de]="ficha().id" />
-<app-reparto [partes]="detalle().reparto" />
+<app-reparto [partes]="detalle().reparto" [bloques]="detalle().bloques" />
 <h3 class="rotulo">{{ textos.pausas }}</h3>
 <ul class="lista">
   @for (pausa of detalle().pausas; track $index) {

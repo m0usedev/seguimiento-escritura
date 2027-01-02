@@ -893,10 +893,10 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [ ] GitHub Actions bien y versión publicada con su `.exe`.
   - [ ] Borrar en GitHub la rama `fase-4-graficas`, ya integrada.
 - En marcha: `v0.5.2`, la circular, el mapa de calor y la línea de tiempo. Rama `fase-4-estadisticas`, creada desde `main`. El plan está aprobado el 2 de enero de 2027, más abajo.
-  - [ ] Datos: las reglas y las cifras de las dos gráficas, y los bloques de una sesión, con pruebas.
-  - [ ] Interfaz: circular y mapa de calor, con su tabla y su elemento al pulsar.
-  - [ ] Interfaz: línea de tiempo y reparto en barras.
-  - [ ] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
+  - [x] Datos: las reglas y las cifras de las dos gráficas, y los bloques de una sesión, con pruebas.
+  - [x] Interfaz: circular y mapa de calor, con su tabla y su elemento al pulsar.
+  - [x] Interfaz: línea de tiempo y reparto en barras.
+  - [x] Pruebas de pantalla, `docs/panel.md`, `DESIGN.md` y `pruebas-app/README.md`.
   - [ ] Pruebas en la aplicación real, con permiso del usuario.
   - [ ] Instalador, rama subida, pull request y visto bueno.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.

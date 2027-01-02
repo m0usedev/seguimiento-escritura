@@ -68,7 +68,7 @@
             [solo]="callados() ? 'apagados' : undefined"
             [de]="leidos.ficha.id"
           />
-          <app-reparto [partes]="leidos.detalle.reparto" />
+          <app-reparto [partes]="leidos.detalle.reparto" [bloques]="leidos.detalle.bloques" />
         </div>
       </details>
     </div>
