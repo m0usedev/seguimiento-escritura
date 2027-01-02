@@ -25,7 +25,7 @@
         }
       </select>
     </div>
-    @if (actual.tipo !== 'cifra') {
+    @if (actual.tipo !== 'cifra' && actual.tipo !== 'mapa_calor') {
       <label class="campo">
         {{ textos.agrupacion }}
         <select hlmInput name="agrupacion" (change)="elegir('agrupacion', $event)">

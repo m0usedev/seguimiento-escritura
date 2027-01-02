@@ -2,7 +2,7 @@ import { Component, computed, input, linkedSignal, output } from '@angular/core'
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { fechaYHora, hora, rellenar } from '../../../formato';
 import { TEXTOS } from '../../../textos';
-import { conUnidad, nombreLargo, sinUnidad } from './frases-de-graficas';
+import { conUnidad, nombrarGrupo, nombreLargo, sinUnidad } from './frases-de-graficas';
 import { Elemento, FichaGrafica, Punto, Serie } from './tipos';
 
 /** Cuántas sesiones se pintan de una vez: en un proyecto puede haber cientos. */
@@ -21,7 +21,7 @@ const TANDA = 20;
       <table>
         <thead>
           <tr class="ayuda">
-            <th scope="col">{{ textos.agrupaciones[ficha().agrupacion] }}</th>
+            <th scope="col">{{ nombrarGrupo(ficha()) }}</th>
             @for (nombre of nombres(); track $index) {
               <th scope="col">{{ nombre }}</th>
             }
@@ -122,11 +122,15 @@ export class TablaGrafica {
   protected readonly textos = TEXTOS.panel.graficas;
   protected readonly fechaYHora = fechaYHora;
   protected readonly hora = hora;
+  protected readonly nombrarGrupo = nombrarGrupo;
 
   protected readonly filas = computed(() => {
     const [serie, elegido] = [this.serie(), this.elegido()];
-    const { agrupacion } = this.ficha();
-    return (elegido ? [elegido] : serie.puntos).map((punto) => ({
+    const { agrupacion, tipo } = this.ficha();
+    // De las 168 horas de una semana, las que tienen algo.
+    const todos =
+      tipo === 'mapa_calor' ? serie.puntos.filter(({ valores: [valor] }) => valor) : serie.puntos;
+    return (elegido ? [elegido] : todos).map((punto) => ({
       punto,
       nombre: nombreLargo(punto, agrupacion, serie),
       valores: this.escribir(punto.valores),

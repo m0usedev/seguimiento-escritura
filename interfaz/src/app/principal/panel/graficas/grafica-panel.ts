@@ -22,6 +22,7 @@ import { Campo } from '../../datos.service';
 import { nombrarDias } from '../frases-del-panel';
 import { PanelService } from '../panel.service';
 import { Filtros, SIN_FILTROS } from '../tipos';
+import { sonVarias } from './circular';
 import {
   conUnidad,
   decirFechas,
@@ -105,7 +106,7 @@ export class GraficaPanel {
       ficha,
       serie,
       nombres,
-      seDibuja: tipo === 'ejes' || tipo === 'dispersion',
+      seDibuja: tipo !== 'cifra' && tipo !== 'tabla',
       hay:
         tipo === 'cifra'
           ? serie.totales[0] !== null
@@ -180,7 +181,8 @@ export class GraficaPanel {
   protected elegirEnElDibujo(punto: Punto): void {
     this.sonido.tocar('abrir');
     // Solo se llega con el ratón, así que no hay foco que llevar a la tabla.
-    this.elegido.set({ clave: punto.clave });
+    if (sonVarias(this.ficha(), punto)) this.enTabla.set(true);
+    else this.elegido.set({ clave: punto.clave });
   }
 
   protected elegir({ clave }: Punto): void {

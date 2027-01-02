@@ -132,8 +132,13 @@ async function usar(oscuro) {
       clickCount: 1,
     });
   }
-  await dormir(500);
-  ok('los días elegidos mandan', (await ultima(v)).dias.join() === '2027-01-01');
+  const desde = Date.now();
+  let dias = '';
+  while (!dias && Date.now() - desde < 3000) {
+    await dormir(50);
+    dias = (await ultima(v)).dias.join();
+  }
+  ok('los días elegidos mandan', dias === '2027-01-01', `${dias}, a los ${Date.now() - desde} ms`);
   await v.ev(`document.querySelector('app-filtro-fechas').scrollIntoView({block:'center'})`);
   await v.foto('graficas-dias');
   sinErrores(v, 'usar');
@@ -299,6 +304,58 @@ async function varias(oscuro) {
   await v.cerrar();
 }
 
+/** La circular y el mapa de calor: dibujo, pulsar y tabla. */
+const CIRCULAR_Y_MAPA = [
+  { nombre: 'Por proyecto', tipo: 'circular', medida: 'escritas', agrupacion: 'proyecto' },
+  { nombre: 'Muchos', tipo: 'circular', medida: 'tiempo', agrupacion: 'proyecto', muchas: true },
+  { nombre: 'Mapa', tipo: 'mapa_calor', medida: 'escritas', agrupacion: 'hora', ancho: 3 },
+  {
+    nombre: 'Mapa con su color',
+    tipo: 'mapa_calor',
+    medidas: [{ medida: 'ritmo', color: '#aa3366' }],
+    agrupacion: 'hora',
+  },
+  { nombre: 'Estrecha', tipo: 'circular', medida: 'escritas', agrupacion: 'plantilla', ancho: 1 },
+];
+
+async function circularYMapa(oscuro) {
+  const que = oscuro ? 'circular-oscuro' : 'circular';
+  const op = { fecha: HOY, graficas: CIRCULAR_Y_MAPA };
+  const v = await abrir({ ancho: 1200, alto: 900, oscuro, simulado: simulado(op) });
+  await dormir(500);
+  for (const id of [1, 3, 5]) {
+    await ver(v, id);
+    await v.foto(`graficas-${que}-${id}`);
+  }
+  await nada(v, que);
+  if (!oscuro) {
+    const nombres = await v.ev(
+      `[...${suya(2)}.querySelectorAll('.leyenda .nombre')].map(n=>n.textContent)`,
+    );
+    ok('seis partes, con las demás en «Otros»', nombres.length === 6, nombres.join(', '));
+    const pedida = `LLAMADAS.filter(l=>l[0]==='elemento_de_grafica').at(-1)?.[1].clave`;
+    // La primera parte empieza arriba y va hacia la derecha.
+    await ver(v, 1);
+    const radio = await v.ev(
+      `(()=>{const r=${suya(1)}.querySelector('.lienzo').getBoundingClientRect();return Math.min(r.width,r.height)*.41/r.width})()`,
+    );
+    await pulsarEn(v, 1, 0.5 + radio, 0.5);
+    ok('al pulsar una parte se pide la suya', (await v.ev(pedida)) === '1', await v.ev(pedida));
+    await v.foto('graficas-circular-elemento');
+    // Un cuadro del mapa con algo: el primero que no tiene el fondo de vacío.
+    await ver(v, 3);
+    const cuadro = await v.ev(
+      `(()=>{const r=${suya(3)}.querySelector('.lienzo').getBoundingClientRect();const p=[...${suya(3)}.querySelectorAll('svg path')].find(p=>p.getAttribute('fill')==='rgb(11,95,88)');const c=p.getBoundingClientRect();return{x:(c.x+c.width/2-r.x)/r.width,y:(c.y+c.height/2-r.y)/r.height}})()`,
+    );
+    await pulsarEn(v, 3, cuadro.x, cuadro.y);
+    const clave = await v.ev(pedida);
+    ok('al pulsar un cuadro se pide su día y su hora', /^[0-6]-\d+$/.test(clave), clave);
+    await v.foto('graficas-mapa-elemento');
+  }
+  sinErrores(v, que);
+  await v.cerrar();
+}
+
 async function tipos() {
   const op = { fecha: HOY, graficas: DE_TODO, fechas: { periodo: 'todo' } };
   const v = await abrir({ ancho: 1200, alto: 900, simulado: simulado(op) });
@@ -319,14 +376,14 @@ async function tipos() {
 async function pequena() {
   const op = {
     fecha: HOY,
-    graficas: [...DE_TODO.slice(0, 3), DE_VARIAS[1]],
+    graficas: [...DE_TODO.slice(0, 3), DE_VARIAS[1], ...CIRCULAR_Y_MAPA.slice(1, 3)],
     fechas: { periodo: 'entre', desde: '2026-12-01', hasta: HOY },
   };
   const v = await abrir({ ancho: 600, alto: 440, simulado: simulado(op) });
   await dormir(500);
   await nada(v, 'pequeña');
   await v.foto('graficas-pequena-filtros');
-  for (const id of [1, 4]) {
+  for (const id of [1, 4, 5, 6]) {
     await ver(v, id);
     await v.foto(`graficas-pequena-${id}`);
   }
@@ -362,9 +419,16 @@ async function raras() {
   await f.cerrar();
 }
 
-await Promise.all([usar(false), configurar()]);
-await Promise.all([usar(true), tipos()]);
-await Promise.all([varias(false), varias(true)]);
-await Promise.all([pequena(), raras()]);
+// Sin decir nada se pasan todas, de dos en dos. Con un nombre, solo esa parte.
+const PARTES = {
+  usar: () => Promise.all([usar(false), configurar()]),
+  tipos: () => Promise.all([usar(true), tipos()]),
+  varias: () => Promise.all([varias(false), varias(true)]),
+  circular: () => Promise.all([circularYMapa(false), circularYMapa(true)]),
+  pequena: () => Promise.all([pequena(), raras()]),
+};
+const pedida = process.argv[2];
+if (pedida && !PARTES[pedida]) throw new Error(`No hay parte «${pedida}»`);
+for (const parte of pedida ? [pedida] : Object.keys(PARTES)) await PARTES[parte]();
 console.log(mal ? `${mal} mal` : 'Todo bien');
 process.exit(mal ? 1 : 0);
