@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muestra: agrupar paneles y sacarlos del widget</title>
+<!-- Muestra para decidir, con datos inventados. No forma parte de la aplicación. -->
+<style>
+:root{--background:#f7f9f9;--card:#fff;--foreground:#14191b;--muted:#566166;--border:#dfe5e6;--primary:#0f766e;--sobre:#fff;--success:#15803d;--warning:#b45309;
+--c1:#0d9488;--c2:#ea580c;--c3:#7c3aed;--h0:#e8eded;--h1:#b5e3dc;--h2:#6cc5ba;--h3:#249a8d;--h4:#0b5f58;--mesa:#cfd9dc}
+.dark{--background:#0e1113;--card:#161a1d;--foreground:#eef2f3;--muted:#9ba7ac;--border:#2a3135;--primary:#2dd4bf;--sobre:#06201d;--success:#4ade80;--warning:#fbbf24;
+--c1:#0fa596;--c2:#e0662b;--c3:#9b7bf0;--h0:#22282b;--h1:#12443f;--h2:#15716a;--h3:#1fa396;--h4:#5eead4;--mesa:#2c3a40}
+*{box-sizing:border-box;margin:0}
+body{background:var(--background);color:var(--foreground);font:14px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;padding:24px}
+main{max-width:1280px;margin:auto}
+h1{font-size:20px;font-weight:600}
+p{color:var(--muted);max-width:80ch}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.mandos{display:flex;flex-wrap:wrap;gap:12px 32px;margin:16px 0;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.mandos>div{display:grid;gap:4px;align-content:start}
+.rotulo{font-size:12px;color:var(--muted)}
+.opciones{display:flex;flex-wrap:wrap;gap:4px}
+.opciones button{min-height:32px;padding:0 12px;border-radius:10px;color:var(--muted)}
+.opciones button:hover{background:var(--h0)}
+.opciones button[aria-pressed=true]{background:var(--h0);color:var(--foreground);font-weight:600}
+
+/* La pantalla del ordenador */
+#mesa{position:relative;height:820px;overflow:hidden;border-radius:16px;background:var(--mesa)}
+.barra-tareas{position:absolute;inset:auto 0 0;height:40px;background:var(--card);opacity:.7}
+
+/* El widget */
+.widget{position:absolute;display:flex;flex-direction:column;gap:8px;max-height:740px;padding:12px 16px;background:var(--card);box-shadow:0 8px 24px #0003}
+.cabeza{display:flex;align-items:center;gap:0;min-height:20px;flex:none}
+.cabeza b{flex:1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{flex:none;width:28px;height:28px;padding:6px;border-radius:8px;color:var(--muted)}
+.ic:hover{background:var(--h0)}
+.ic[aria-pressed=true]{color:var(--primary)}
+svg.t{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cuerpo{min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;margin:0 -6px;padding:0 6px 4px}
+.columnas{display:flex;flex-wrap:wrap;gap:16px 12px;align-items:flex-start}
+.columna{flex:1 1 180px;min-width:0;display:grid;gap:16px}
+.grupo{min-width:0;border-radius:10px}
+.grupo>h3{display:flex;align-items:center;gap:4px;min-height:24px;font-size:12px;font-weight:600;color:var(--muted)}
+.grupo>h3 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.piezas{display:flex;flex-direction:column;gap:14px}
+.fila .piezas{flex-direction:row;flex-wrap:wrap;gap:16px}
+.fila .pieza{flex:1 1 200px}
+.pieza{min-width:0;position:relative}
+.editando .grupo{outline:1px dashed var(--muted);outline-offset:5px}
+.editando .pieza{border-radius:8px;background:color-mix(in srgb,var(--h0) 55%,transparent);padding:4px 8px 8px}
+.mando{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);min-height:24px}
+.mando span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asa{flex:none;width:24px;height:24px;border-radius:6px;cursor:grab;touch-action:none;color:var(--muted);letter-spacing:-2px}
+.asa:hover{background:var(--h0)}
+.chico{flex:none;min-height:24px;padding:0 6px;border-radius:6px;font-size:12px;color:var(--muted)}
+.chico:hover{background:var(--h0);color:var(--foreground)}
+.viaja{opacity:.35}
+.sitio{position:fixed;z-index:9;border-radius:3px;background:var(--primary);pointer-events:none}
+.bandeja{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:8px;border-top:1px solid var(--border)}
+.bandeja p{width:100%;font-size:12px}
+.bandeja button{min-height:28px;padding:0 10px;border-radius:8px;background:var(--h0);font-size:12px}
+.bandeja button:hover{box-shadow:inset 0 0 0 1px var(--primary)}
+.pestanas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;flex:none}
+.pestanas button{height:32px;border-radius:10px;font-size:12px;font-weight:600;color:var(--muted);min-width:0;padding:0}
+.pestanas button[aria-current]{background:var(--h0);color:var(--foreground)}
+.tirador{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;touch-action:none}
+.tirador::after{content:'';position:absolute;top:50%;left:3px;width:4px;height:36px;margin-top:-18px;border-radius:2px;background:var(--muted);opacity:.6}
+.tirador:hover::after{background:var(--primary);opacity:1}
+
+/* Lo de dentro */
+.obj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:12px}
+.obj b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.obj i{font-style:normal;font-weight:600;align-self:center}
+.obj .via{grid-column:1/-1;height:8px;border-radius:4px;background:var(--h0);overflow:hidden}
+.obj .via span{display:block;height:100%;border-radius:4px}
+.obj p{grid-column:1/-1}
+.mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.mes span{color:var(--muted);font-size:11px}
+.mes div{height:26px;line-height:26px;border-radius:7px}
+.mes .toca{background:color-mix(in srgb,var(--primary) 18%,var(--card))}
+.mes .hoy{box-shadow:inset 0 0 0 2px var(--primary);font-weight:600}
+.titulo{font-size:12px;font-weight:600;margin-bottom:4px}
+.cifras{display:flex;flex-wrap:wrap;gap:4px 20px}
+.cifras div{font-size:12px;color:var(--muted)}
+.cifras b{display:block;font-size:22px;line-height:1.2;font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums}
+.siete{display:flex;gap:6px;align-items:flex-end;height:84px}
+.siete div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted);text-align:center}
+.siete i{display:block;min-height:2px;border-radius:4px 4px 0 0;background:var(--c1)}
+.horas{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px}
+.horas i{height:11px;border-radius:2px}
+.eje{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.linea{display:block;width:100%;height:60px}
+.rosca{display:flex;align-items:center;gap:12px;font-size:12px}
+.rosca svg{width:76px;flex:none}
+.rosca ul{list-style:none;padding:0;flex:1;min-width:0;display:grid;gap:2px}
+.rosca li{display:flex;gap:6px;align-items:center}
+.rosca li::before{content:'';width:10px;height:10px;border-radius:3px;background:var(--de)}
+.rosca li b{margin-left:auto;font-weight:400}
+.sesion b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.sesion button{margin-top:10px;padding:6px 14px;border-radius:10px;background:var(--primary);color:var(--sobre);font-weight:600}
+/* Lo propio de esta muestra */
+#mesa{height:860px}
+.widget{max-height:790px}
+.cabeza{cursor:move;touch-action:none;user-select:none}
+.columna{flex:var(--peso) 1 calc(var(--peso) * 180px)}
+.grupo{position:relative}
+.junto{padding:8px 10px 10px;background:color-mix(in srgb,var(--h0) 45%,transparent)}
+.editando .grupo{outline-offset:3px}
+.editando .junto .pieza{background:var(--card)}
+.grupo>h3 input{flex:1;min-width:0;height:24px;padding:0 6px;font:inherit;color:var(--foreground);background:var(--card);border:1px solid var(--border);border-radius:6px}
+.grupo.destino{outline:3px solid var(--primary);background:color-mix(in srgb,var(--primary) 16%,var(--card))}
+.widget.destino{outline:3px solid var(--primary)}
+.fantasma{position:fixed;z-index:20;max-width:260px;padding:8px 12px;border-radius:10px;background:var(--card);color:var(--foreground);box-shadow:0 8px 24px #0006;font-size:12px;pointer-events:none}
+.fantasma b{display:block;font-weight:600}
+.fantasma span{color:var(--primary);font-weight:600}
+.fuera{position:absolute;z-index:7;width:280px;height:150px;border:2px dashed var(--primary);border-radius:10px;pointer-events:none}
+.rosca svg{width:64px}
+.rosca li b{white-space:nowrap}
+.cuerpo{padding-top:5px}
+.cruz{position:fixed;z-index:30;display:grid;grid-template-columns:repeat(3,48px);grid-auto-rows:40px;gap:4px;pointer-events:none}
+.cruz div{display:grid;place-items:center;border-radius:8px;border:1px solid var(--primary);background:var(--card);font-size:11px;font-weight:600}
+.cruz .elegida{background:var(--primary);color:var(--sobre)}
+.marca{position:absolute;z-index:6;width:2px;background:var(--muted);opacity:.7}
+.marca span{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--foreground)}
+.marca.puesta{width:4px;background:var(--primary);opacity:1}
+.ayuda{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 24px;margin:0 0 16px;padding:0;list-style:none;color:var(--muted)}
+.ayuda b{display:block;color:var(--foreground);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Agrupar paneles y sacarlos del widget</h1>
+<p>Los datos son inventados. Está en modo mover: coge un panel por sus puntitos y llévalo a otro sitio. Junto al ratón sale siempre lo que pasará al soltar.</p>
+<div class="mandos">
+  <div><span class="rotulo">Empezar desde</span><div class="opciones" id="ejemplos"></div></div>
+  <div><span class="rotulo">Cómo se agrupa</span><div class="opciones" id="gesto"></div></div>
+  <div><span class="rotulo">Ajustes: paneles fuera del widget</span><div class="opciones" id="sacar"></div></div>
+  <div><span class="rotulo">Tema</span><div class="opciones" id="tema"></div></div>
+</div>
+<ul class="ayuda" id="ayuda"></ul>
+<div id="mesa"></div>
+</main>
+<script>
+// ---- Las piezas que se pueden poner -------------------------------------------------------
+const trazo = (d) => `<svg class="t" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const LAPIZ = 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', HECHO = 'M5 12.5l4.5 4.5L19 7.5', X = 'M6 6l12 12M18 6L6 18';
+const objetivo = (nombre, estado, color, parte, tono, datos) =>
+  `<div class="obj"><b>${nombre}</b><i style="color:var(--${tono})">${estado}</i><div class="via"><span style="width:${parte}%;background:${color}"></span></div>${datos.map((d) => `<p>${d}</p>`).join('')}</div>`;
+const mes = (clase) => {
+  let dias = '<span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>';
+  for (let d = 1; d <= 31; d++) {
+    const nivel = d > 21 ? 0 : [3, 4, 1, 0, 2, 3, 4, 2, 0, 1, 3, 2, 4, 0, 3, 1, 2, 4, 3, 0, 2][d - 1];
+    const fondo = clase === 'nivel' ? `background:var(--h${nivel});${nivel > 2 ? 'color:var(--card);' : ''}` : '';
+    const clases = [clase !== 'nivel' && d > 21 && d % 7 !== 3 && 'toca', d === 21 && 'hoy'].filter(Boolean).join(' ');
+    // El 1 de enero de 2027 es viernes.
+    dias += `<div class="${clases}" style="${fondo}${d === 1 ? 'grid-column:5' : ''}">${d}</div>`;
+  }
+  return `<div class="mes">${dias}</div>`;
+};
+const SIETE = [['V', 820], ['S', 1240], ['D', 0], ['L', 640], ['M', 1510], ['X', 980], ['J', 428]];
+const PIEZAS = {
+  novela: ['Acabar la novela', () => objetivo('Acabar la novela', 'Por delante', 'var(--c3)', 62, 'success', ['31.000 de 50.000 palabras', 'Hoy quedan 428 palabras'])],
+  diario: ['Mil palabras al día', () => objetivo('Mil palabras al día', 'Al día', 'var(--c1)', 43, 'primary', ['428 de 1.000 palabras'])],
+  calendario: ['Calendario de objetivos', () => `<div class="titulo">Enero de 2027</div>${mes('')}`],
+  hoy: ['Cifras de hoy', () => `<div class="titulo">Hoy</div><div class="cifras"><div><b>428</b>palabras</div><div><b>0:42</b>escribiendo</div><div><b>611</b>por hora</div></div>`],
+  siete: ['Últimos 7 días', () => `<div class="titulo">Palabras, últimos 7 días</div><div class="siete">${SIETE.map(([d, v]) => `<div title="${v} palabras"><i style="height:${(v / 1510) * 64}px"></i>${d}</div>`).join('')}</div>`],
+  intensidad: ['Calendario de palabras', () => `<div class="titulo">Palabras, enero</div>${mes('nivel')}`],
+  horas: ['Mapa de horas', () => `<div class="titulo">A qué horas escribo</div><div class="horas">${Array.from({ length: 126 }, (_, i) => { const h = i % 18, n = (i * 37) % 11; return `<i style="background:var(--h${h < 2 || n < 5 ? 0 : Math.min(4, n - 5 + (h > 12 ? 1 : 0))})"></i>`; }).join('')}</div><div class="eje"><span>6:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>`],
+  ritmo: ['Ritmo del mes', () => `<div class="titulo">Ritmo, palabras por hora</div><svg class="linea" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46L20 38L40 42L60 26L80 30L100 18L120 24L140 12L160 20L180 10L200 14" fill="none" stroke="var(--c2)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="eje"><span>1 ene</span><span>21 ene</span></div>`],
+  rosca: ['Reparto por proyecto', () => `<div class="titulo">Tiempo por proyecto</div><div class="rosca"><svg viewBox="0 0 42 42" aria-hidden="true"><g fill="none" stroke-width="7"><circle cx="21" cy="21" r="15.9" stroke="var(--c3)" stroke-dasharray="59 41" stroke-dashoffset="25"/><circle cx="21" cy="21" r="15.9" stroke="var(--c2)" stroke-dasharray="29 71" stroke-dashoffset="-35"/><circle cx="21" cy="21" r="15.9" stroke="var(--muted)" stroke-dasharray="10 90" stroke-dashoffset="-65"/></g></svg><ul><li style="--de:var(--c3)">Novela<b>60 %</b></li><li style="--de:var(--c2)">Relatos<b>30 %</b></li><li style="--de:var(--muted)">Otros<b>10 %</b></li></ul></div>`],
+};
+const DE_ESTADISTICAS = ['hoy', 'siete', 'intensidad', 'horas', 'ritmo', 'rosca'];
+
+// ---- Lo que hay puesto --------------------------------------------------------------------
+// Un widget lleva columnas; cada columna, bloques uno debajo de otro; y cada bloque, piezas.
+// Un bloque con una pieza es un panel suelto. Con dos o más es un grupo.
+let cuenta = 0;
+const bloque = (piezas, fila = false) => ({ id: ++cuenta, nombre: '', piezas, fila });
+const widget = (principal, cols, lado, dx, dy) => ({ id: ++cuenta, principal, cols, lado, dx, dy, ancho: pasoPara(cols), vista: 'paneles' });
+const PASOS = [280, 440, 600, 840];
+const LADOS = { izq: 'A la izquierda', der: 'A la derecha', arr: 'Encima', aba: 'Debajo' };
+/** Cuántas piezas caben a lo ancho en una columna. */
+const pesoDe = (col) => Math.max(1, ...col.map((b) => (b.fila ? b.piezas.length : 1)));
+const pesoTotal = (cols) => cols.reduce((s, c) => s + pesoDe(c), 0);
+/** El primer salto de ancho en el que cabe todo. */
+function pasoPara(cols) {
+  const n = pesoTotal(cols);
+  return PASOS.find((p) => p >= n * 180 + (n - 1) * 12 + 32) ?? PASOS.at(-1);
+}
+const EJEMPLOS = [
+  ['Todo en un widget', () => [widget(true, [[bloque(['calendario'])], [bloque(['novela', 'diario']), bloque(['hoy', 'siete'])]], 'der', 24, 24)]],
+  ['Estadísticas fuera', () => [widget(true, [[bloque(['novela', 'diario']), bloque(['calendario'])]], 'der', 24, 24), widget(false, [[bloque(['hoy', 'siete'])], [bloque(['horas', 'rosca'])]], 'izq', 24, 24)]],
+  ['Sesión sola y lo demás fuera', () => [widget(true, [], 'der', 24, 24), widget(false, [[bloque(['calendario'])], [bloque(['novela', 'diario']), bloque(['hoy'])]], 'izq', 24, 24)]],
+  ['Como es ahora', () => [widget(true, [[bloque(['novela']), bloque(['diario']), bloque(['calendario'])]], 'der', 24, 24)]],
+];
+const estado = { ejemplo: 0, gesto: 'cerca', sacar: 'uno', oscuro: true, edita: true, widgets: EJEMPLOS[0][1]() };
+const mesa = document.getElementById('mesa');
+const bloquesDe = (v) => v.cols.flat();
+const todos = () => estado.widgets.flatMap(bloquesDe);
+const buscarBloque = (id) => todos().find((b) => b.id === +id);
+const widgetDe = (b) => estado.widgets.find((v) => bloquesDe(v).includes(b));
+const columnaDe = (b) => widgetDe(b).cols.find((c) => c.includes(b));
+const aparte = () => estado.widgets.filter((v) => !v.principal);
+/** El nombre que ha puesto el usuario o, si no, uno según lo que lleva. */
+function nombreDe(b) {
+  if (b.nombre) return b.nombre;
+  if (b.piezas.length === 1) return PIEZAS[b.piezas[0]][0];
+  const suyas = b.piezas.filter((p) => DE_ESTADISTICAS.includes(p)).length;
+  return suyas === b.piezas.length ? 'Estadísticas' : suyas ? 'Grupo' : 'Objetivos';
+}
+
+// ---- Pintar -------------------------------------------------------------------------------
+function opciones(id, lista, elegida, alElegir) {
+  const caja = document.getElementById(id);
+  caja.innerHTML = '';
+  lista.forEach(([valor, texto]) => {
+    const b = document.createElement('button');
+    b.textContent = texto;
+    b.setAttribute('aria-pressed', valor === elegida);
+    b.onclick = () => { alElegir(valor); pintar(); };
+    caja.append(b);
+  });
+}
+const AYUDA = {
+  cerca: [['Juntar', 'Suelta el panel en medio de otro: se hacen un grupo.'], ['Poner al lado, sin juntar', 'Suéltalo en el borde del otro: queda a ese lado, por su cuenta.']],
+  zonas: [['Juntar', 'Al pasar por encima salen cinco casillas. Suelta en la del centro.'], ['Poner al lado, sin juntar', 'Suelta en una de las cuatro flechas.']],
+};
+function pintar() {
+  document.body.className = estado.oscuro ? 'dark' : '';
+  opciones('ejemplos', EJEMPLOS.map((e, i) => [i, e[0]]), estado.ejemplo, (i) => { estado.ejemplo = i; estado.widgets = EJEMPLOS[i][1](); if (i % 3 && estado.sacar === 'no') estado.sacar = 'uno'; });
+  opciones('gesto', [['cerca', 'Por cercanía'], ['zonas', 'Con casillas']], estado.gesto, (v) => (estado.gesto = v));
+  opciones('sacar', [['no', 'No'], ['uno', 'En un widget aparte'], ['varios', 'En varios']], estado.sacar, (v) => { estado.sacar = v; cumplirAjuste(); });
+  opciones('tema', [[false, 'Claro'], [true, 'Oscuro']], estado.oscuro, (v) => (estado.oscuro = v));
+  const ayuda = [...AYUDA[estado.gesto], ['Mover o deshacer un grupo', 'Los puntitos de arriba lo mueven entero; los de cada panel sacan solo ese. «Separar» lo deshace.']];
+  if (estado.sacar !== 'no') ayuda.push(['Sacar del widget', 'Suéltalo en el escritorio, o pulsa «Sacar». Para devolverlo, arrástralo de vuelta.']);
+  ayuda.push(['Con el teclado', 'En los puntitos, las flechas mueven. Con Mayús y una flecha, se junta.']);
+  document.getElementById('ayuda').innerHTML = ayuda.map(([t, d]) => `<li><b>${t}</b>${d}</li>`).join('');
+  const bajado = Object.fromEntries([...mesa.querySelectorAll('.widget')].map((w) => [w.dataset.v, w.querySelector('.cuerpo').scrollTop]));
+  mesa.innerHTML = '<div class="barra-tareas"></div>' + estado.widgets.map(pintarWidget).join('');
+  mesa.querySelectorAll('.widget').forEach((w) => (w.querySelector('.cuerpo').scrollTop = bajado[w.dataset.v] ?? 0));
+  colocar();
+}
+const SESION = '<div class="sesion"><b>12:40</b><p>de 30:00 · quedan 17:20</p><b>428</b><p>palabras</p><button>Pausar</button></div>';
+function pintarWidget(v) {
+  const edita = estado.edita, hay = v.cols.length > 0;
+  // Sin paneles no hay segunda sección: el principal es solo la sesión.
+  const enSesion = v.principal && (!hay || v.vista === 'sesion');
+  const cuerpo = enSesion ? SESION : `<div class="columnas">${v.cols.map((c) => `<div class="columna" style="--peso:${pesoDe(c)}">${c.map((b) => pintarBloque(b, edita, v)).join('')}</div>`).join('')}</div>`;
+  const soloCifras = bloquesDe(v).every((b) => b.piezas.every((p) => DE_ESTADISTICAS.includes(p)));
+  const pestanas = v.principal && hay ? [['paneles', soloCifras ? 'Estadísticas' : 'Objetivos'], ['sesion', 'Sesión']] : [];
+  return `<section class="widget ${edita ? 'editando' : ''}" data-v="${v.id}" style="width:${v.ancho}px">
+    <div class="cabeza"><b></b><button class="ic" data-editar aria-pressed="${edita}" title="${edita ? 'Terminar' : 'Mover y elegir'}">${trazo(edita ? HECHO : LAPIZ)}</button>
+    ${v.principal ? `<span class="ic">${trazo('M4 11l8-7 8 7v9h-5v-6H9v6H4z')}</span>` : ''}<span class="ic">${trazo('M8 3h8l-1.5 7 3.5 4H6l3.5-4zM12 14v7')}</span>
+    ${v.principal ? `<span class="ic">${trazo(X)}</span>` : `<button class="ic" data-devolver title="Cerrar y devolver sus paneles al principal">${trazo(X)}</button>`}</div>
+    <div class="cuerpo">${cuerpo}${edita ? bandeja() : ''}</div>
+    ${pestanas.length ? `<div class="pestanas">${pestanas.map(([c, t]) => `<button data-vista="${c}" ${c === (enSesion ? 'sesion' : 'paneles') ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>` : ''}
+    <div class="tirador" role="separator" aria-orientation="vertical" aria-label="Ancho del widget" tabindex="0"></div></section>`;
+}
+function pintarBloque(b, edita, v) {
+  const grupo = b.piezas.length > 1;
+  const salir = estado.sacar !== 'no' && v.principal ? '<button class="chico" data-sacar title="Sacar a un widget aparte">Sacar</button>' : '';
+  const asa = (que) => `<button class="asa" data-${que} title="Mover" aria-label="Mover">⋮⋮</button>`;
+  const cabeza = !grupo ? '' : edita
+    ? `<h3>${asa('bloque')}<input data-nombre aria-label="Nombre del grupo" value="${nombreDe(b).replace(/[&"<]/g, (c) => `&#${c.charCodeAt(0)};`)}"></h3><div class="mando"><span></span><button class="chico" data-fila>${b.fila ? 'Apilar' : 'En fila'}</button><button class="chico" data-separar>Separar</button>${salir}</div>`
+    : `<h3><span>${nombreDe(b).replace(/</g, '&lt;')}</span></h3>`;
+  const piezas = b.piezas.map((p) => `<div class="pieza" data-p="${p}">${edita ? `<div class="mando">${asa(grupo ? 'pieza' : 'bloque')}<span>${PIEZAS[p][0]}</span>${grupo ? '' : salir}<button class="chico" data-quitar title="Quitar" aria-label="Quitar">✕</button></div>` : ''}${PIEZAS[p][1]()}</div>`).join('');
+  return `<div class="grupo ${grupo ? 'junto' : ''} ${b.fila ? 'fila' : ''}" data-b="${b.id}">${cabeza}<div class="piezas">${piezas}</div></div>`;
+}
+function bandeja() {
+  const puestas = todos().flatMap((b) => b.piezas), libres = Object.keys(PIEZAS).filter((p) => !puestas.includes(p));
+  return libres.length ? `<div class="bandeja"><p>Pulsa o arrastra para añadir:</p>${libres.map((p) => `<button data-poner="${p}">+ ${PIEZAS[p][0]}</button>`).join('')}</div>` : '';
+}
+const elementoDe = (v) => mesa.querySelector(`[data-v="${v.id}"]`);
+/** Coloca los widgets. Si dos se pisan, el segundo va al lado, donde haya más sitio. */
+function colocar() {
+  const W = mesa.clientWidth, H = mesa.clientHeight - 40, puestos = [];
+  const pisa = (a) => puestos.find((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+  estado.widgets.forEach((v) => {
+    const e = elementoDe(v), w = e.offsetWidth, h = e.offsetHeight;
+    const r = { w, h, x: v.lado === 'der' ? W - v.dx - w : v.dx, y: v.dy };
+    const dentro = () => { r.x = Math.max(0, Math.min(W - w, r.x)); r.y = Math.max(0, Math.min(H - h, r.y)); };
+    dentro();
+    const otro = pisa(r);
+    if (otro) { r.x = otro.x > W - otro.x - otro.w ? otro.x - w - 12 : otro.x + otro.w + 12; dentro(); }
+    puestos.push(r);
+    Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px' });
+    Object.assign(e.querySelector('.tirador').style, v.lado === 'der' ? { left: 0, right: 'auto' } : { right: 0, left: 'auto' });
+  });
+}
+/** Recuerda el sitio desde el lado de la pantalla que tiene más cerca: por el otro crece. */
+function fijarSitio(v, x, y, ancho) {
+  const W = mesa.clientWidth;
+  v.lado = x + ancho / 2 > W / 2 ? 'der' : 'izq';
+  v.dx = Math.max(0, v.lado === 'der' ? W - x - ancho : x);
+  v.dy = Math.max(0, y);
+}
+
+// ---- Mover --------------------------------------------------------------------------------
+/** Quita lo que se ha quedado vacío y ajusta el ancho de los que han cambiado de columnas. */
+function ordenar(antes) {
+  estado.widgets.forEach((v) => {
+    v.cols = v.cols.map((c) => c.filter((b) => b.piezas.length)).filter((c) => c.length);
+    bloquesDe(v).forEach((b) => { if (b.piezas.length === 1) { b.nombre = ''; b.fila = false; } });
+    const era = antes.get(v), es = pesoTotal(v.cols), cabe = pasoPara(v.cols);
+    if (era === undefined || es > era) v.ancho = Math.max(era === undefined ? 0 : v.ancho, cabe);
+    else if (es < era) v.ancho = Math.min(v.ancho, cabe);
+  });
+  estado.widgets = estado.widgets.filter((v) => v.principal || v.cols.length);
+}
+/**
+ * Lleva algo a su sitio nuevo.
+ * `que`: { bloque } entero, { bloque, pieza } suelta, o { pieza } de las que no estaban puestas.
+ * `a`: { junto, antesDe }, { lado, de }, { dentro: widget } o { fuera: { x, y } }.
+ */
+function mover(que, a) {
+  const antes = new Map(estado.widgets.map((v) => [v, pesoTotal(v.cols)]));
+  let lleva = que.bloque;
+  if (que.pieza) {
+    lleva = bloque([que.pieza]);
+    if (que.bloque) que.bloque.piezas = que.bloque.piezas.filter((p) => p !== que.pieza);
+  } else { const c = columnaDe(lleva); c.splice(c.indexOf(lleva), 1); }
+  if (a.junto) {
+    const k = a.antesDe ? a.junto.piezas.indexOf(a.antesDe) : -1;
+    if (a.enFila !== undefined && a.junto.piezas.length === 1) a.junto.fila = a.enFila;
+    a.junto.piezas.splice(k < 0 ? a.junto.piezas.length : k, 0, ...lleva.piezas);
+  } else if (a.lado) {
+    const v = widgetDe(a.de), c = columnaDe(a.de);
+    if (a.lado === 'izq' || a.lado === 'der') v.cols.splice(v.cols.indexOf(c) + (a.lado === 'der' ? 1 : 0), 0, [lleva]);
+    else c.splice(c.indexOf(a.de) + (a.lado === 'aba' ? 1 : 0), 0, lleva);
+  } else if (a.dentro) {
+    if (a.dentro.cols.length) a.dentro.cols.at(-1).push(lleva); else a.dentro.cols.push([lleva]);
+    a.dentro.vista = 'paneles';
+  } else {
+    const nuevo = widget(false, [[lleva]], 'izq', 0, 0);
+    fijarSitio(nuevo, a.fuera.x, a.fuera.y, nuevo.ancho);
+    estado.widgets.push(nuevo);
+  }
+  ordenar(antes);
+  pintar();
+  return lleva;
+}
+/** Al cambiar el ajuste, lo que ya no puede estar fuera vuelve. */
+function cumplirAjuste() {
+  const [primero, ...resto] = aparte(), destino = estado.widgets.find((v) => v.principal);
+  if (estado.sacar === 'no') [primero, ...resto].filter(Boolean).forEach((v) => volcar(v, destino));
+  if (estado.sacar === 'uno') resto.forEach((v) => volcar(v, primero));
+}
+function volcar(v, destino) {
+  const antes = new Map(estado.widgets.map((w) => [w, pesoTotal(w.cols)]));
+  destino.cols.push(...v.cols);
+  v.cols = [];
+  ordenar(antes);
+}
+/** Saca un bloque al widget aparte: al que ya hay, si solo puede haber uno, o a uno nuevo. */
+function sacar(b) {
+  const ya = aparte()[0];
+  mover({ bloque: b }, estado.sacar === 'uno' && ya ? { dentro: ya } : { fuera: { x: 24, y: 24 } });
+}
+
+// ---- Qué pasará al soltar -----------------------------------------------------------------
+const dentroDe = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+const lejos = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+let cruz = null;
+/** Devuelve { a, texto, raya, marca }: a dónde iría, cómo se dice y qué se enseña. Sin `a`, no pasa nada. */
+function destino(que, x, y) {
+  const caja = [...mesa.querySelectorAll('.widget')].reverse().find((w) => dentroDe(w.getBoundingClientRect(), x, y));
+  if (!caja) { quitarCruz(); return fuera(que, x, y); }
+  const v = estado.widgets.find((w) => w.id === +caja.dataset.v);
+  if (v.principal && v.cols.length && v.vista === 'sesion') { v.vista = 'paneles'; pintar(); return { texto: '' }; }
+  const grupos = [...caja.querySelectorAll('.grupo')];
+  if (!grupos.length) { quitarCruz(); return { a: { dentro: v }, texto: v.principal ? 'Al widget principal' : 'A este widget', marca: caja }; }
+  if (estado.gesto === 'zonas') return conCasillas(que, grupos, x, y);
+  const cerca = grupos.reduce((m, o) => (lejos(o.getBoundingClientRect(), x, y) < lejos(m.getBoundingClientRect(), x, y) ? o : m));
+  const r = cerca.getBoundingClientRect(), b = buscarBloque(cerca.dataset.b);
+  if (b === que.bloque && !que.pieza) return { texto: 'Se queda donde está' };
+  // El borde es una franja de como mucho 32 px. Lo de dentro junta; el borde y lo de fuera, no.
+  const distancias = { izq: x - r.left, der: r.right - x, arr: y - r.top, aba: r.bottom - y };
+  const lado = Object.keys(distancias).reduce((m, l) => (distancias[l] < distancias[m] ? l : m));
+  const franja = Math.min(32, (lado === 'izq' || lado === 'der' ? r.width : r.height) * 0.22);
+  return distancias[lado] < franja ? alLado(que, cerca, b, lado) : juntar(que, cerca, b, x, y);
+}
+function fuera(que, x, y) {
+  const m = mesa.getBoundingClientRect();
+  if (!dentroDe(m, x, y)) return { texto: 'Se queda donde está' };
+  if (estado.sacar === 'no') return { texto: 'En Ajustes está puesto no sacar paneles' };
+  const solo = que.bloque && bloquesDe(widgetDe(que.bloque)).length === 1 && (!que.pieza || que.bloque.piezas.length === 1) && !widgetDe(que.bloque).principal;
+  if (estado.sacar === 'uno' && aparte().length && !solo) return { texto: 'Ya hay un widget aparte: suéltalo en él' };
+  const sitio = { x: Math.max(0, x - m.left - 24), y: Math.max(0, y - m.top - 24) };
+  return { a: { fuera: sitio }, texto: 'En un widget aparte', hueco: sitio };
+}
+function alLado(que, cerca, b, lado) {
+  const r = cerca.getBoundingClientRect(), c = cerca.closest('.columna').getBoundingClientRect();
+  const raya = lado === 'izq' ? [c.left - 9, c.top, 5, c.height] : lado === 'der' ? [c.right + 4, c.top, 5, c.height] : [r.left, lado === 'arr' ? r.top - 9 : r.bottom + 4, r.width, 5];
+  const sale = que.pieza && que.bloque === b;
+  return { a: { lado, de: b }, texto: sale ? `Fuera del grupo, ${LADOS[lado].toLowerCase()}` : `${LADOS[lado]}, sin juntar`, raya };
+}
+function juntar(que, cerca, b, x, y) {
+  const piezas = [...cerca.querySelectorAll('.pieza')], propio = que.bloque === b;
+  const uno = piezas[0].getBoundingClientRect();
+  // Con un panel suelto, el lado por el que se suelta dice si el grupo va en fila o apilado.
+  const enFila = piezas.length > 1 ? b.fila : Math.abs((x - uno.left) / uno.width - 0.5) > Math.abs((y - uno.top) / uno.height - 0.5);
+  const antes = piezas.find((p) => { const q = p.getBoundingClientRect(); return enFila ? y < q.bottom && x < q.left + q.width / 2 : y < q.top + q.height / 2; });
+  const q = (antes ?? piezas.at(-1)).getBoundingClientRect();
+  const raya = enFila ? [antes ? q.left - 4 : q.right, q.top, 4, q.height] : [q.left, antes ? q.top - 4 : q.bottom, q.width, 4];
+  let antesDe = antes?.dataset.p;
+  if (antesDe === que.pieza && propio) antesDe = b.piezas[b.piezas.indexOf(antesDe) + 1];
+  return { a: { junto: b, antesDe, enFila }, texto: propio ? 'Cambiar de orden' : `Juntar con ${nombreDe(b)}`, raya, marca: cerca };
+}
+function quitarCruz() { cruz?.caja.remove(); cruz = null; }
+function conCasillas(que, grupos, x, y) {
+  // Mientras el ratón siga sobre las casillas, no cambian de panel.
+  if (!cruz || !dentroDe(cruz.caja.getBoundingClientRect(), x, y)) {
+    const cerca = grupos.reduce((m, o) => (lejos(o.getBoundingClientRect(), x, y) < lejos(m.getBoundingClientRect(), x, y) ? o : m));
+    if (cruz?.cerca !== cerca) {
+      quitarCruz();
+      if (buscarBloque(cerca.dataset.b) === que.bloque && !que.pieza) return { texto: 'Se queda donde está' };
+      const r = cerca.getBoundingClientRect(), caja = Object.assign(document.createElement('div'), { className: 'cruz' });
+      caja.innerHTML = '<i></i><div data-l="arr">↑</div><i></i><div data-l="izq">←</div><div data-l="junto">Juntar</div><div data-l="der">→</div><i></i><div data-l="aba">↓</div><i></i>';
+      Object.assign(caja.style, { left: r.left + r.width / 2 - 76 + 'px', top: r.top + r.height / 2 - 64 + 'px' });
+      document.body.append(caja);
+      cruz = { caja, cerca };
+    }
+  }
+  const casillas = [...cruz.caja.querySelectorAll('div')], cual = casillas.find((c) => dentroDe(c.getBoundingClientRect(), x, y));
+  casillas.forEach((c) => c.classList.toggle('elegida', c === cual));
+  const b = buscarBloque(cruz.cerca.dataset.b);
+  if (!cual) return { texto: 'Suéltalo en una casilla' };
+  if (cual.dataset.l !== 'junto') return alLado(que, cruz.cerca, b, cual.dataset.l);
+  if (que.bloque === b) return { texto: 'Ya está en este grupo' };
+  return { a: { junto: b }, texto: `Juntar con ${nombreDe(b)}`, marca: cruz.cerca };
+}
+
+// ---- Ratón --------------------------------------------------------------------------------
+/** Sigue el ratón desde que se pulsa hasta que se suelta. Escape lo deja como estaba. */
+function seguir(e, alMover, alSoltar) {
+  const fin = (bien, m) => {
+    removeEventListener('pointermove', mueve); removeEventListener('pointerup', suelta); removeEventListener('pointercancel', cancela); removeEventListener('keydown', tecla);
+    alSoltar(bien, m);
+  };
+  const mueve = (m) => alMover(m), suelta = (m) => fin(true, m), cancela = () => fin(false), tecla = (t) => t.key === 'Escape' && fin(false);
+  addEventListener('pointermove', mueve); addEventListener('pointerup', suelta); addEventListener('pointercancel', cancela); addEventListener('keydown', tecla);
+}
+mesa.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  const asa = e.target.closest('.asa, [data-poner]'), tirador = e.target.closest('.tirador'), cabeza = e.target.closest('.cabeza');
+  if (asa) arrastrar(e, asa); else if (tirador) estirar(e, tirador); else if (cabeza && !e.target.closest('.ic')) llevarWidget(e, cabeza.parentElement);
+});
+function queLleva(asa) {
+  if (asa.dataset.poner) return { pieza: asa.dataset.poner };
+  const b = buscarBloque(asa.closest('.grupo').dataset.b);
+  return 'pieza' in asa.dataset ? { bloque: b, pieza: asa.closest('.pieza').dataset.p } : { bloque: b };
+}
+function arrastrar(e, asa) {
+  const que = queLleva(asa), nombre = que.pieza ? PIEZAS[que.pieza][0] : nombreDe(que.bloque);
+  const fantasma = Object.assign(document.createElement('div'), { className: 'fantasma' }), raya = Object.assign(document.createElement('div'), { className: 'sitio' }), hueco = Object.assign(document.createElement('div'), { className: 'fuera' });
+  let d = null, marca = null;
+  const limpiar = () => { marca?.classList.remove('destino'); raya.remove(); hueco.remove(); };
+  seguir(e, (m) => {
+    if (!d && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 5) return;
+    limpiar();
+    d = destino(que, m.clientX, m.clientY);
+    const origen = que.bloque && mesa.querySelector(`[data-b="${que.bloque.id}"]${que.pieza ? ` [data-p="${que.pieza}"]` : ''}`);
+    origen?.classList.add('viaja');
+    marca = d.marca;
+    marca?.classList.add('destino');
+    if (d.raya) { const [l, t, w, h] = d.raya; Object.assign(raya.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px' }); document.body.append(raya); }
+    if (d.hueco) { Object.assign(hueco.style, { left: d.hueco.x + 'px', top: d.hueco.y + 'px' }); mesa.append(hueco); }
+    fantasma.innerHTML = `<b>${nombre.replace(/</g, '&lt;')}</b><span>${d.texto.replace(/</g, '&lt;')}</span>`;
+    document.body.append(fantasma);
+    Object.assign(fantasma.style, { left: Math.min(innerWidth - fantasma.offsetWidth - 8, m.clientX + 16) + 'px', top: m.clientY + (estado.gesto === 'zonas' ? 90 : 16) + 'px' });
+  }, (bien) => {
+    limpiar(); quitarCruz(); fantasma.remove();
+    if (!d) return; // No se ha movido: es una pulsación.
+    if (bien && d.a) mover(que, d.a); else pintar();
+  });
+}
+function llevarWidget(e, caja) {
+  const v = estado.widgets.find((w) => w.id === +caja.dataset.v), x = caja.offsetLeft, y = caja.offsetTop;
+  seguir(e, (m) => Object.assign(caja.style, { left: x + m.clientX - e.clientX + 'px', top: y + m.clientY - e.clientY + 'px' }),
+    (bien) => { if (bien) fijarSitio(v, caja.offsetLeft, caja.offsetTop, caja.offsetWidth); colocar(); });
+}
+function estirar(e, tirador) {
+  const caja = tirador.closest('.widget'), v = estado.widgets.find((w) => w.id === +caja.dataset.v), ancho = v.ancho, signo = v.lado === 'der' ? -1 : 1;
+  const borde = v.lado === 'der' ? caja.offsetLeft + caja.offsetWidth : caja.offsetLeft, arriba = caja.offsetTop;
+  // Las marcas de los anchos que se pueden elegir.
+  const marcas = PASOS.map((p) => {
+    const marca = Object.assign(document.createElement('div'), { className: 'marca', innerHTML: `<span>${p}</span>` });
+    Object.assign(marca.style, { left: borde + signo * p + 'px', top: Math.max(20, arriba) + 'px', height: caja.offsetHeight + 'px' });
+    mesa.append(marca);
+    return marca;
+  });
+  const poner = (pide) => {
+    v.ancho = PASOS.reduce((c, p) => (Math.abs(p - pide) < Math.abs(c - pide) ? p : c));
+    caja.style.width = v.ancho + 'px';
+    marcas.forEach((m, i) => m.classList.toggle('puesta', PASOS[i] === v.ancho));
+    colocar();
+  };
+  poner(ancho);
+  seguir(e, (m) => poner(ancho + (m.clientX - e.clientX) * signo), (bien) => { if (!bien) v.ancho = ancho; pintar(); });
+}
+
+// ---- Botones y teclado --------------------------------------------------------------------
+mesa.addEventListener('click', (e) => {
+  const boton = e.target.closest('button');
+  if (!boton) return;
+  const d = boton.dataset, v = estado.widgets.find((w) => w.id === +boton.closest('.widget').dataset.v), b = buscarBloque(boton.closest('.grupo')?.dataset.b);
+  const antes = new Map(estado.widgets.map((w) => [w, pesoTotal(w.cols)]));
+  if ('editar' in d) estado.edita = !estado.edita;
+  else if ('devolver' in d) volcar(v, estado.widgets.find((w) => w.principal));
+  else if (d.vista) v.vista = d.vista;
+  else if (d.poner) return void mover({ pieza: d.poner }, { dentro: v });
+  else if ('sacar' in d) return void sacar(b);
+  else if ('fila' in d) { b.fila = !b.fila; ordenar(antes); }
+  else if ('quitar' in d) { b.piezas = b.piezas.filter((p) => p !== boton.closest('.pieza').dataset.p); ordenar(antes); }
+  else if ('separar' in d) { const c = columnaDe(b); c.splice(c.indexOf(b), 1, ...b.piezas.map((p) => bloque([p]))); ordenar(antes); }
+  else return;
+  pintar();
+});
+mesa.addEventListener('change', (e) => { if ('nombre' in e.target.dataset) { buscarBloque(e.target.closest('.grupo').dataset.b).nombre = e.target.value.trim().slice(0, 40); pintar(); } });
+mesa.addEventListener('keydown', (e) => {
+  const lado = { ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'arr', ArrowDown: 'aba' }[e.key];
+  const asa = e.target.closest('.asa'), tirador = e.target.closest('.tirador');
+  if (!lado || (!asa && !tirador)) return;
+  e.preventDefault();
+  if (tirador) {
+    const v = estado.widgets.find((w) => w.id === +tirador.closest('.widget').dataset.v), crece = (lado === 'der' || lado === 'arr') ? 1 : -1;
+    v.ancho = PASOS[Math.max(0, Math.min(PASOS.length - 1, PASOS.indexOf(v.ancho) + crece))];
+    pintar();
+    return elementoDe(v).querySelector('.tirador').focus();
+  }
+  const que = queLleva(asa), b = que.bloque, atras = lado === 'izq' || lado === 'arr';
+  let queda = b;
+  if (que.pieza) {
+    // Dentro del grupo cambia de orden; al llegar al final, sale de él por ese lado.
+    const i = b.piezas.indexOf(que.pieza), va = i + (atras ? -1 : 1), alLargo = b.fila === (lado === 'izq' || lado === 'der');
+    if (alLargo && b.piezas[va]) { [b.piezas[i], b.piezas[va]] = [b.piezas[va], b.piezas[i]]; pintar(); }
+    else queda = mover(que, { lado, de: b });
+  } else {
+    const v = widgetDe(b), c = columnaDe(b), vertical = lado === 'arr' || lado === 'aba';
+    const otraCol = v.cols[v.cols.indexOf(c) + (atras ? -1 : 1)];
+    const vecino = vertical ? c[c.indexOf(b) + (atras ? -1 : 1)] : otraCol?.[Math.min(c.indexOf(b), otraCol.length - 1)];
+    if (e.shiftKey) { if (!vecino) return; mover(que, { junto: vecino }); queda = vecino; }
+    else if (vertical) { if (!vecino) return; mover(que, { lado, de: vecino }); }
+    else if (c.length > 1) mover(que, { lado, de: c.find((o) => o !== b) });
+    else { if (!vecino) return; mover(que, { lado: 'aba', de: otraCol.at(-1) }); }
+  }
+  const caja = mesa.querySelector(`[data-b="${queda.id}"]`);
+  ((que.pieza && caja.querySelector(`[data-p="${que.pieza}"] .asa`)) || caja.querySelector('.asa')).focus();
+});
+addEventListener('resize', colocar);
+pintar();
+</script>
+</body>
+</html>

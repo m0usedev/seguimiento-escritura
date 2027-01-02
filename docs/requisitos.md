@@ -909,7 +909,9 @@ La fase 4 se hace en cuatro entregas, también con su rama, su instalador y su v
   - [ ] Borrar en GitHub la rama `fase-4-estadisticas`, ya integrada.
 - En marcha: `v0.5.3`, las estadísticas en el widget. Rama `fase-4-widget-estadisticas`, creada desde `main`.
   - [x] Muestra con cuatro alternativas, que se pueden mover, agrupar y estirar: `docs/demo-widget-estadisticas.html`.
-  - [ ] El usuario elige una, y si el ancho va a saltos o es libre.
+  - [x] Elegidas la 3 y la 4 juntas, con el ancho a saltos. Lo decidido está en el apartado de la `v0.5.3`.
+  - [x] Segunda muestra, con los gestos de agrupar, poner al lado y sacar del widget: `docs/demo-widget-grupos.html`.
+  - [ ] El usuario la prueba y decide: agrupar por cercanía o con casillas, uno o varios widgets aparte, y qué hace la ✕ del widget aparte.
   - [ ] Plan detallado y su visto bueno. Nada programado hasta entonces.
 - Antes de empezar la `v0.5.3` se detalla y se espera el visto bueno. La `v0.5.3` tiene una decisión pendiente, que está en su apartado.
 - Qué leer: este documento, `DESIGN.md`, `docs/objetivos.md`, `docs/widget-de-objetivos.md`, `docs/panel.md`, `docs/fase-3.md` y `pruebas-app/README.md`.
@@ -979,7 +981,18 @@ Pedido para la `v0.5.3`, las estadísticas en el widget (2 de enero de 2027). Se
 - **En el widget actual. Por decidir,** quizá con unas demos, como se hizo con el panel:
   - A: una sección más. El widget pasa a tener estadísticas, objetivos y sesión.
   - B: un elemento de estadísticas que se puede añadir, si se quiere, en la parte de objetivos.
-- **Ideas del usuario para la muestra** (2 de enero de 2027), por decidir al verla:
+- **Decidido por el usuario al ver la primera muestra** (2 de enero de 2027):
+  - El ancho cambia a saltos, no libre. En la muestra son 280, 440, 600 y 840 px.
+  - Objetivos, calendario y estadísticas son paneles del mismo widget, y se pueden mezclar.
+  - Varios paneles se juntan en un grupo arrastrando uno muy cerca de otro, y el grupo se mueve entero. Si no se acerca tanto, queda al lado sin entrar en el grupo.
+  - Un panel o un grupo se puede arrastrar fuera y pasa a ser un widget separado. Se activa o se quita en Ajustes.
+  - Si el widget principal se queda sin paneles, desaparece la sección «Objetivos» y queda solo la sesión. Al añadir uno, vuelve.
+  - Descartadas la sección aparte para estadísticas y la lista única en vertical: no dejan verlo todo a la vez o crecen demasiado hacia abajo.
+- **Por decidir con la segunda muestra,** con lo que se propone:
+  - Cómo se agrupa: por cercanía (propuesto) o con casillas que salen al arrastrar.
+  - Cuántos widgets aparte: uno (propuesto, por la memoria) o varios.
+  - La ✕ del widget aparte: cerrarlo y devolver sus paneles al principal (propuesto).
+- **Ideas del usuario para la primera muestra** (2 de enero de 2027):
   - Cambiar el ancho del widget, hoy fijo, como el de las gráficas: libre o a saltos. El alto sigue ajustándose al contenido.
   - Juntar los elementos en grupos (objetivos, calendario, estadísticas) y ponerlos también a la izquierda o a la derecha de otros, no solo encima o debajo.
   - Sacar un elemento de su grupo y ponerlo en otro: una estadística junto a los objetivos, por ejemplo.
