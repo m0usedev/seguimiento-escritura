@@ -1,0 +1,85 @@
+<div class="fila">
+  <ng-content select="[data-asa]" />
+  <h3 class="subtitulo" [title]="ficha().nombre">
+    @if (ficha().color; as color) {
+      <span class="muestra" [style.--color]="color"></span>
+    }
+    {{ ficha().nombre }}
+  </h3>
+  <ng-content />
+</div>
+<!-- Si ya se llama como lo que mide, no se repite -->
+@if (nota() !== ficha().nombre) {
+  <p class="ayuda nota" [title]="nota()">{{ nota() }}</p>
+}
+
+@if (fallo(); as fallo) {
+  <p class="ayuda" role="status">{{ fallo }}</p>
+}
+
+@if (visto(); as visto) {
+  @if (visto.ficha.tipo !== 'cifra' && visto.hay) {
+    <p class="total" [class.ofuscado]="tapada()" [attr.aria-hidden]="tapada()">
+      <strong class="cifra">{{ visto.total }}</strong>
+      <span class="ayuda">{{ visto.queEs }}</span>
+    </p>
+  }
+
+  <div class="cuerpo">
+    <div class="dentro" [class.ofuscado]="tapada()" [inert]="tapada()">
+      @if (!visto.hay) {
+        <p class="centro ayuda">{{ textos.sinDatos }}</p>
+      } @else if (visto.ficha.tipo === 'cifra') {
+        <div class="centro">
+          <p class="enorme">
+            @if (cifra(); as cifra) {
+              <app-cifra [valor]="cifra.valor" />
+              <span class="unidad">{{ cifra.unidad }}</span>
+            } @else {
+              {{ visto.total }}
+            }
+          </p>
+          <p class="ayuda">{{ visto.queEs }}</p>
+        </div>
+      } @else if (enTabla() || !visto.seDibuja) {
+        <app-tabla-grafica [ficha]="visto.ficha" [serie]="visto.serie" />
+      } @else {
+        <!-- ECharts pesa: llega cuando la gráfica está a la vista -->
+        @defer (on viewport) {
+          <app-lienzo
+            role="img"
+            [attr.aria-label]="resumen()"
+            [ficha]="visto.ficha"
+            [serie]="visto.serie"
+          />
+        } @placeholder {
+          <div class="hueco"></div>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="pie">
+    <p class="ayuda">
+      {{ visto.fechas }}
+      @if (tapada()) {
+        · {{ textos.tapada }}
+      }
+      @if (visto.repiteSesiones) {
+        <br />{{ textos.avisoEtiquetas }}
+      }
+    </p>
+    @if (visto.seDibuja && visto.hay) {
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        size="sm"
+        data-sonido="pestana"
+        (click)="enTabla.set(!enTabla())"
+      >
+        {{ enTabla() ? textos.verGrafica : textos.verTabla }}
+      </button>
+    }
+  </div>
+}

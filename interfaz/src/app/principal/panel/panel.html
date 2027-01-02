@@ -4,7 +4,7 @@
     type="button"
     hlmBtn
     data-sonido="abrir"
-    [disabled]="!calendarios() || creando()"
+    [disabled]="!lista.guardadas() || lista.creando()"
     (click)="crear()"
   >
     <ng-icon name="lucidePlus" />
@@ -14,34 +14,39 @@
 
 <app-fallo [texto]="peticion.fallo()" />
 
-@if (calendarios()) {
-  <app-filtros-panel
-    class="tarjeta"
-    role="group"
-    [attr.aria-label]="textos.filtros.titulo"
-    [filtros]="filtros()"
-    [proyectos]="proyectos()"
-    [plantillas]="plantillas()"
-    (cambio)="filtrar($event)"
-  />
+@if (lista.guardadas()) {
+  <div class="tarjeta barra" role="group" [attr.aria-label]="textos.filtros.titulo">
+    <app-filtros-panel
+      [filtros]="filtros()"
+      [proyectos]="proyectos()"
+      [plantillas]="plantillas()"
+      (cambio)="filtrar($event)"
+    />
+    <app-filtro-fechas
+      [fechas]="fechas()"
+      [dias]="seleccion.dias()"
+      (cambio)="filtrarFechas($event)"
+    />
+  </div>
 
-  @if (aviso(); as aviso) {
+  @if (lista.aviso(); as aviso) {
     <p class="ayuda aviso" role="status">{{ aviso }}</p>
   }
 
   <!-- Al cambiar una de sitio, la entrada se repetiría: solo se ve la primera vez -->
-  <ul class="calendarios" #cuadricula [class.por-piezas]="!movidas()">
-    @for (tarjeta of tarjetas(); track tarjeta.id) {
+  <ul class="tarjetas calendarios" #cuadricula [class.por-piezas]="!lista.movidas()">
+    @for (tarjeta of lista.tarjetas(); track tarjeta.id) {
       <li
         class="tarjeta"
         [class.editando]="tarjeta.editando"
-        [class.estirando]="silueta()?.id === tarjeta.id"
+        [class.estirando]="lista.silueta()?.id === tarjeta.id"
         [attr.data-tarjeta]="tarjeta.editando ? null : tarjeta.id"
         [attr.data-ancho]="tarjeta.ficha.ancho"
         [attr.data-alto]="tarjeta.ficha.alto"
-        (pointerdown)="coger($event, tarjeta)"
+        (pointerdown)="lista.coger($event, tarjeta)"
       >
         <app-calendario-panel
+          class="contenido"
           [ficha]="tarjeta.ficha"
           [filtros]="filtros()"
           [seleccion]="seleccion"
@@ -51,60 +56,19 @@
           (cambiarVista)="cambiarVista(tarjeta, $event)"
         >
           @if (!tarjeta.editando) {
-            <button
-              type="button"
-              hlmBtn
-              variant="ghost"
-              size="icon"
-              class="asa"
+            <app-asa-tarjeta
               data-asa
-              data-sonido="ninguno"
-              [attr.aria-label]="con(textos.mover, tarjeta.ficha)"
-              [title]="con(textos.mover, tarjeta.ficha)"
-              (keydown)="moverConTecla($event, tarjeta)"
-            >
-              <ng-icon name="lucideGripVertical" />
-            </button>
+              [nombre]="tarjeta.ficha.nombre"
+              (tecla)="lista.moverConTecla($event, tarjeta)"
+            />
           }
           @if (!tarjeta.editando) {
-            <div class="botones">
-              <button
-                type="button"
-                hlmBtn
-                variant="ghost"
-                size="icon"
-                data-sonido="abrir"
-                [attr.aria-label]="con(textos.configurar, tarjeta.ficha)"
-                [title]="con(textos.configurar, tarjeta.ficha)"
-                (click)="editar(tarjeta)"
-              >
-                <ng-icon name="lucidePencil" />
-              </button>
-              <button
-                type="button"
-                hlmBtn
-                variant="ghost"
-                size="icon"
-                data-sonido="abrir"
-                [attr.aria-label]="con(textos.duplicar, tarjeta.ficha)"
-                [title]="con(textos.duplicar, tarjeta.ficha)"
-                (click)="duplicar(tarjeta)"
-              >
-                <ng-icon name="lucideCopy" />
-              </button>
-              <button
-                type="button"
-                hlmBtn
-                variant="ghost"
-                size="icon"
-                data-sonido="quitar"
-                [attr.aria-label]="con(textos.borrar, tarjeta.ficha)"
-                [title]="con(textos.borrar, tarjeta.ficha)"
-                (click)="borrar(tarjeta)"
-              >
-                <ng-icon name="lucideTrash2" />
-              </button>
-            </div>
+            <app-botones-tarjeta
+              [nombre]="tarjeta.ficha.nombre"
+              (configurar)="lista.editar(tarjeta)"
+              (duplicar)="lista.duplicar(tarjeta)"
+              (borrar)="lista.borrar(tarjeta)"
+            />
           }
         </app-calendario-panel>
         @if (tarjeta.editando) {
@@ -116,38 +80,22 @@
             [campos]="campos()"
             [objetivos]="objetivos()"
             [ocupado]="peticion.ocupado()"
-            (cambio)="probar($event)"
-            (guardar)="guardar(tarjeta.id, $event)"
-            (cancelar)="cancelar()"
+            (cambio)="lista.probar($event)"
+            (guardar)="lista.guardar(tarjeta.id, $event)"
+            (cancelar)="lista.cancelar()"
           />
         } @else {
-          <div class="tirador lado" (pointerdown)="tirar($event, tarjeta, 'lado')"></div>
-          <div class="tirador pie" (pointerdown)="tirar($event, tarjeta, 'pie')"></div>
-          <button
-            type="button"
-            class="tirador esquina"
-            data-sonido="ninguno"
-            [attr.aria-label]="conTamano(tarjeta.ficha)"
-            [title]="conTamano(tarjeta.ficha)"
-            (pointerdown)="tirar($event, tarjeta, 'esquina')"
-            (keydown)="estirarConTecla($event, tarjeta)"
-          ></button>
-          @if (silueta(); as silueta) {
-            @if (silueta.id === tarjeta.id) {
-              <div
-                class="silueta"
-                [style.width.px]="silueta.mideAncho"
-                [style.height.px]="silueta.mideAlto"
-              >
-                <span>{{ tamano(silueta) }}</span>
-              </div>
-            }
-          }
+          <app-tiradores-tarjeta
+            [ficha]="tarjeta.ficha"
+            [silueta]="lista.silueta()?.id === tarjeta.id ? lista.silueta() : null"
+            (tirar)="lista.tirar($event.suceso, tarjeta, $event.tirador)"
+            (tecla)="lista.estirarConTecla($event, tarjeta)"
+          />
         }
       </li>
     }
   </ul>
-  @if (!tarjetas().length && !aviso()) {
+  @if (!lista.tarjetas().length && !lista.aviso()) {
     <p class="vacio">{{ textos.vacio }}</p>
   }
 
@@ -159,6 +107,14 @@
       (cerrar)="seleccion.quitar()"
     />
   }
+
+  <app-graficas-panel
+    [conocido]="conocido()"
+    [filtros]="filtros()"
+    [fechas]="fechas()"
+    [dias]="seleccion.dias()"
+    [version]="version()"
+  />
 } @else {
   <app-cargando [peticion]="peticion" />
 }

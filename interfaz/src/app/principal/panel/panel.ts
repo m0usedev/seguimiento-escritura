@@ -11,75 +11,57 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  lucideCopy,
-  lucideGripVertical,
-  lucidePencil,
-  lucidePlus,
-  lucideTrash2,
-} from '@ng-icons/lucide';
+import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { hoy, rellenar } from '../../formato';
-import { deslizar } from '../../movimiento/deslizar';
-import { FLECHAS } from '../../movimiento/flechas';
+import { hoy } from '../../formato';
 import { NucleoService } from '../../nucleo.service';
 import { ESPERA_DEL_CALENDARIO } from '../../objetivos/lineas';
-import { llevado } from '../../objetivos/orden-de-lista';
 import { Peticion } from '../../peticion';
 import { SonidoService } from '../../sonido.service';
 import { TEXTOS } from '../../textos';
 import { Cargando } from '../comun/cargando';
-import { ofrecerDeshacer } from '../comun/deshacer';
 import { Fallo } from '../comun/fallo';
 import { Campo, DatosService, Plantilla, Proyecto } from '../datos.service';
 import { EtiquetasService } from '../etiquetas.service';
+import { AsaTarjeta } from './asa-tarjeta';
+import { BotonesTarjeta } from './botones-tarjeta';
 import { CalendarioPanel } from './calendario-panel';
-import { seVe } from './casar';
+import { Conocido, seVe } from './casar';
 import { DetalleDias } from './detalle-dias';
-import { EstirarTarjeta, Tirador } from './estirar-tarjeta';
+import { DE_PARTIDA, FiltroFechas } from './filtro-fechas';
 import { FiltrosPanel } from './filtros-panel';
 import { FormularioCalendario } from './formulario-calendario';
+import { decirFiltros } from './frases-del-panel';
+import { GraficasPanel } from './graficas/graficas-panel';
+import { Fechas } from './graficas/tipos';
 import { calendarioNuevo } from './leer-calendario';
-import { MoverTarjeta } from './mover-tarjeta';
+import { ListaDeTarjetas, Tarjeta } from './lista-de-tarjetas';
 import { PanelService } from './panel.service';
-import { Seleccion } from './seleccion';
-import { Tamano, entreLosTres } from './tamanos';
-import { Calendario, DetalleDeDias, FichaCalendario, Filtros, SIN_FILTROS, Vista } from './tipos';
+import { ANTES_DE_PEDIR, Seleccion } from './seleccion';
+import { TiradoresTarjeta } from './tiradores-tarjeta';
+import { DetalleDeDias, FichaCalendario, Filtros, SIN_FILTROS, Vista } from './tipos';
 
-/** Lo que se espera sin elegir otro día antes de pedir el detalle: al arrastrar cambian muchos. */
-const ANTES_DE_PEDIR = 120;
-
-/** Una tarjeta: un calendario guardado o, sin número, el que se está creando. */
-interface Tarjeta {
-  id: number | null;
-  ficha: FichaCalendario;
-  editando: boolean;
-}
-
-/** Cómo voy: los calendarios, sus filtros y el detalle de los días que se elijan. */
+/** Cómo voy: los calendarios, el detalle de los días que se elijan y las gráficas. */
 @Component({
   selector: 'app-panel',
   imports: [
+    AsaTarjeta,
+    BotonesTarjeta,
     CalendarioPanel,
     Cargando,
     DetalleDias,
     Fallo,
+    FiltroFechas,
     FiltrosPanel,
     FormularioCalendario,
+    GraficasPanel,
     HlmButtonImports,
     NgIcon,
+    TiradoresTarjeta,
   ],
-  viewProviders: [
-    provideIcons({
-      lucideCopy,
-      lucideGripVertical,
-      lucidePencil,
-      lucidePlus,
-      lucideTrash2,
-    }),
-  ],
+  viewProviders: [provideIcons({ lucidePlus })],
   templateUrl: './panel.html',
-  styleUrl: './panel.css',
+  styleUrls: ['./tarjetas.css', './panel.css'],
   // Con la ventana abierta de un día para otro, hoy ya no sería hoy.
   host: { '(window:focus)': 'releer()' },
 })
@@ -87,7 +69,6 @@ export class Panel {
   private readonly panel = inject(PanelService);
   private readonly datos = inject(DatosService);
   private readonly etiquetas = inject(EtiquetasService);
-  private readonly sonido = inject(SonidoService);
   private readonly vista = inject(ChangeDetectorRef);
   private readonly sesion = inject(NucleoService).sesion;
 
@@ -96,16 +77,15 @@ export class Panel {
   protected readonly peticion = new Peticion();
   protected readonly seleccion = new Seleccion();
 
-  protected readonly calendarios = signal<Calendario[] | null>(null);
   protected readonly filtros = signal<Filtros>(SIN_FILTROS);
+  /** Solo limitan las gráficas. */
+  protected readonly fechas = signal<Fechas>(DE_PARTIDA);
   protected readonly proyectos = signal<Proyecto[]>([]);
   protected readonly plantillas = signal<Plantilla[]>([]);
   protected readonly campos = signal<Campo[]>([]);
   protected readonly objetivos = signal<ReadonlyMap<number, string>>(new Map());
   /** Lo que cuenta en cada objetivo. */
   private readonly deObjetivos = signal<ReadonlyMap<number, Filtros>>(new Map());
-  /** El que se está creando o cambiando, tal como va quedando. */
-  private readonly borrador = signal<{ id: number | null; ficha: FichaCalendario } | null>(null);
   protected readonly detalle = signal<{ dias: readonly string[]; suyo: DetalleDeDias } | null>(
     null,
   );
@@ -114,67 +94,34 @@ export class Panel {
   private espera?: ReturnType<typeof setTimeout>;
   private readonly situacion = computed(() => this.sesion().situacion);
 
-  /** Los que no tienen nada que contar con los filtros puestos. El que se cambia se ve siempre. */
-  private readonly ocultos = computed(() => {
-    const conocido = {
-      plantillas: this.plantillas(),
-      etiquetas: this.etiquetas.todas(),
-      objetivos: this.deObjetivos(),
-    };
-    return (this.calendarios() ?? []).filter(
-      (uno) => uno.id !== this.borrador()?.id && !seVe(uno, this.filtros(), conocido),
-    );
-  });
-  protected readonly aviso = computed(() => {
-    const nombres = this.ocultos().map(({ nombre }) => `«${nombre}»`);
-    if (!nombres.length) return null;
-    const texto = nombres.length === 1 ? this.textos.oculto : this.textos.ocultos;
-    return rellenar(texto, { nombres: nombres.join(', ') });
-  });
-
-  protected readonly tarjetas = computed<Tarjeta[]>(() => {
-    const ocultos = this.ocultos();
-    const borrador = this.borrador();
-    const guardados = (this.calendarios() ?? [])
-      .filter((calendario) => !ocultos.includes(calendario))
-      .map((calendario) => {
-        const editando = borrador?.id === calendario.id;
-        return { id: calendario.id, ficha: editando ? borrador.ficha : calendario, editando };
-      });
-    if (borrador?.id !== null) return guardados;
-    return [...guardados, { id: null, ficha: borrador.ficha, editando: true }];
-  });
-  protected readonly creando = computed(() => this.borrador()?.id === null);
+  protected readonly conocido = computed<Conocido>(() => ({
+    proyectos: this.proyectos(),
+    plantillas: this.plantillas(),
+    etiquetas: this.etiquetas.todas(),
+    objetivos: this.deObjetivos(),
+    campos: this.campos(),
+  }));
   protected readonly ofuscado = computed(
     () => this.sesion().ofuscada && this.seleccion.dias().includes(hoy()),
   );
 
   private readonly cuadricula = viewChild.required<ElementRef<HTMLElement>>('cuadricula');
-  /** Si ya se ha cambiado alguna de sitio o de tamaño. */
-  protected readonly movidas = signal(false);
-  /** Cómo estaban antes de coger una, por si no se puede guardar o se deja a medias. */
-  private antes: Calendario[] = [];
-  private readonly movimiento = new MoverTarjeta(() => this.cuadricula().nativeElement, {
-    alCoger: () => {
-      this.recordar();
-      this.sonido.tocar('coger');
+  protected readonly lista = new ListaDeTarjetas<FichaCalendario>({
+    ordenes: {
+      listar: () => this.panel.calendarios(),
+      guardar: (id, ficha) => this.panel.guardarCalendario(id, ficha),
+      cambiarTamano: (id, tamano) => this.panel.cambiarTamano(id, tamano),
+      ordenar: (ids) => this.panel.ordenar(ids),
+      borrar: (id) => this.panel.borrar(id),
+      recuperar: (id) => this.panel.recuperar(id),
     },
-    alPasar: (una, otra) => {
-      this.llevar(una, otra);
-      this.sonido.tocar('hueco');
-    },
-    alSoltar: () => {
-      this.sonido.tocar('soltar');
-      this.guardarOrden();
-    },
-    alCancelar: () => this.devolver(),
+    peticion: this.peticion,
+    sonido: inject(SonidoService),
+    pintar: () => this.vista.detectChanges(),
+    cuadricula: () => this.cuadricula().nativeElement,
+    seVe: (uno) => seVe(uno, this.filtros(), this.conocido()),
+    borrada: this.textos.borrado,
   });
-  private readonly tiron = new EstirarTarjeta(() => this.cuadricula().nativeElement, {
-    alCambiar: (id, tamano) => this.medir(id, tamano),
-    alSoltar: (id) => this.guardarTamano(id),
-    alCancelar: () => this.deslizar(() => this.devolver()),
-  });
-  protected readonly silueta = this.tiron.silueta;
 
   constructor() {
     // Al abrirse, y otra vez al empezar o acabar una sesión.
@@ -206,30 +153,30 @@ export class Panel {
       this.espera ??= setTimeout(() => this.releer(), ESPERA_DEL_CALENDARIO);
     });
     inject(DestroyRef).onDestroy(() => {
-      this.movimiento.cancelar();
-      this.tiron.cancelar();
+      this.lista.dejar();
       clearTimeout(this.espera);
       void escucha.then((dejar) => dejar());
     });
   }
 
   private async cargar(): Promise<void> {
-    const [filtros, proyectos, plantillas, campos, objetivos, calendarios] = await Promise.all([
+    const [filtros, fechas, proyectos, plantillas, campos, objetivos] = await Promise.all([
       this.panel.filtros(),
+      this.panel.fechas(),
       this.datos.proyectos(),
       this.datos.plantillas(),
       this.datos.campos(),
       this.datos.objetivos(),
-      this.panel.calendarios(),
       this.etiquetas.cargar(),
     ]);
     this.filtros.set(filtros);
+    this.fechas.set(fechas);
     this.proyectos.set(proyectos);
     this.plantillas.set(plantillas);
     this.campos.set(campos);
     this.deObjetivos.set(new Map(objetivos.map((objetivo) => [objetivo.id, objetivo])));
     this.objetivos.set(new Map(objetivos.map(({ id, nombre }) => [id, nombre])));
-    this.calendarios.set(calendarios);
+    await this.lista.cargar();
     this.releer();
   }
 
@@ -244,193 +191,24 @@ export class Panel {
     void this.peticion.ejecutar(() => this.panel.guardarFiltros(filtros));
   }
 
-  /** Los filtros propios de un calendario, para que se sepa que no cuenta todo. */
-  protected nota({ filtros }: FichaCalendario): string | null {
-    const { proyecto, plantilla, etiquetas } = filtros;
-    const suyo = this.proyectos().find(({ id }) => id === proyecto);
-    if (proyecto !== null && !suyo) return this.textos.proyectoPerdido;
-    const partes = [
-      suyo?.nombre,
-      this.plantillas().find(({ id }) => id === plantilla)?.nombre,
-      ...this.etiquetas
-        .todas()
-        .filter(({ id }) => etiquetas.includes(id))
-        .map(({ nombre }) => nombre),
-    ].filter(Boolean);
-    return partes.length ? rellenar(this.textos.solo, { filtros: partes.join(' · ') }) : null;
+  protected filtrarFechas(fechas: Fechas): void {
+    this.fechas.set(fechas);
+    void this.peticion.ejecutar(() => this.panel.guardarFechas(fechas));
   }
 
-  protected con(texto: string, { nombre }: FichaCalendario): string {
-    return rellenar(texto, { nombre });
+  protected nota({ filtros }: FichaCalendario): string | null {
+    return decirFiltros(filtros, this.conocido());
   }
 
   // --- Cambiar los calendarios ---
 
   protected crear(): void {
-    this.borrador.set({ id: null, ficha: calendarioNuevo() });
-  }
-
-  protected editar({ id, ficha }: Tarjeta): void {
-    this.borrador.set({ id, ficha });
-  }
-
-  protected probar(ficha: FichaCalendario): void {
-    this.borrador.update((borrador) => borrador && { ...borrador, ficha });
-  }
-
-  protected cancelar(): void {
-    this.borrador.set(null);
+    this.lista.crear(calendarioNuevo());
   }
 
   /** Mientras se configura se guarda con lo demás. Si no, en el momento. */
-  protected cambiarVista({ id, ficha, editando }: Tarjeta, vista: Vista): void {
-    if (editando) this.probar({ ...ficha, vista });
-    else if (id !== null) void this.cambiar(() => this.panel.cambiarVista(id, vista));
-  }
-
-  protected async guardar(id: number | null, ficha: FichaCalendario): Promise<void> {
-    const bien = await this.cambiar(async () => {
-      await this.panel.guardarCalendario(id, ficha);
-    });
-    if (bien) this.borrador.set(null);
-  }
-
-  protected duplicar({ ficha }: Tarjeta): void {
-    const { color, vista, medidas, combinacion, filtros, ancho, alto, datos } = ficha;
-    const copia = { color, vista, medidas, combinacion, filtros, ancho, alto, datos };
-    const nombre = this.con(this.textos.copia, ficha).slice(0, 120);
-    void this.cambiar(async () => {
-      await this.panel.guardarCalendario(null, { ...copia, nombre });
-    });
-  }
-
-  // --- Moverlos ---
-
-  /** Se coge por la cabecera: por el asa o por donde no haya un botón. */
-  protected coger(suceso: PointerEvent, { id, editando }: Tarjeta): void {
-    const donde = suceso.target as Element;
-    const boton = donde.closest('button');
-    if (id === null || editando || !donde.closest('.fila')) return;
-    if (!boton || boton.classList.contains('asa')) this.movimiento.preparar(suceso, id);
-  }
-
-  /** Lo cambia de sitio con el de al lado, de los que se ven. */
-  protected moverConTecla(suceso: KeyboardEvent, { id }: Tarjeta): void {
-    const pasos = FLECHAS[suceso.key] as number | undefined;
-    if (!pasos || id === null) return;
-    suceso.preventDefault();
-    const visibles = this.tarjetas().map((tarjeta) => tarjeta.id);
-    const otra = visibles[visibles.indexOf(id) + Math.sign(pasos)] ?? null;
-    if (otra === null) return;
-    const asa = suceso.currentTarget as HTMLElement;
-    this.recordar();
-    this.deslizar(() => this.llevar(id, otra));
-    // Al cambiar de sitio pierde el foco.
-    asa.focus();
-    this.sonido.tocar('hueco');
-    this.guardarOrden();
-  }
-
-  /** Pone una en el sitio de otra. Las que no se ven por los filtros también están en la lista. */
-  private llevar(una: number, otra: number): void {
-    const lista = this.calendarios() ?? [];
-    const lugar = (id: number) => lista.findIndex((uno) => uno.id === id);
-    this.calendarios.set(llevado(lista, lugar(una), lugar(otra)));
-    this.vista.detectChanges();
-  }
-
-  private guardarOrden(): void {
-    const ids = (this.calendarios() ?? []).map(({ id }) => id);
-    if (ids.join() === this.antes.map(({ id }) => id).join()) return;
-    void this.guardarColocado(() => this.panel.ordenar(ids));
-  }
-
-  // --- Cambiar su tamaño ---
-
-  protected tirar(suceso: PointerEvent, { id, ficha }: Tarjeta, tirador: Tirador): void {
-    if (id === null) return;
-    this.recordar();
-    this.tiron.empezar(suceso, id, { ancho: ficha.ancho, alto: ficha.alto }, tirador);
-  }
-
-  /** Las flechas de los lados cambian el ancho, y las otras, el alto. */
-  protected estirarConTecla(suceso: KeyboardEvent, { id, ficha }: Tarjeta): void {
-    const pasos = FLECHAS[suceso.key] as number | undefined;
-    if (!pasos || id === null) return;
-    suceso.preventDefault();
-    const aLoAncho = Math.abs(pasos) === 1;
-    const paso = Math.sign(pasos);
-    this.recordar();
-    this.medir(id, {
-      ancho: entreLosTres(ficha.ancho + (aLoAncho ? paso : 0)),
-      alto: entreLosTres(ficha.alto + (aLoAncho ? 0 : paso)),
-    });
-    this.guardarTamano(id);
-  }
-
-  private medir(id: number, tamano: Tamano): void {
-    this.deslizar(() => {
-      this.calendarios.update(
-        (todos) => todos && todos.map((uno) => (uno.id === id ? { ...uno, ...tamano } : uno)),
-      );
-      this.vista.detectChanges();
-    });
-    this.sonido.tocar('hueco');
-  }
-
-  private guardarTamano(id: number): void {
-    const suyo = (lista: Calendario[]) => lista.find((uno) => uno.id === id);
-    const [ahora, antes] = [suyo(this.calendarios() ?? []), suyo(this.antes)];
-    if (!ahora || (ahora.ancho === antes?.ancho && ahora.alto === antes.alto)) return;
-    void this.guardarColocado(() => this.panel.cambiarTamano(id, ahora));
-  }
-
-  /** «Mediano» o «mediano de ancho, pequeño de alto». */
-  protected tamano({ ancho, alto }: Tamano): string {
-    const [a, b] = [this.textos.iguales[ancho - 1], this.textos.iguales[alto - 1]];
-    return ancho === alto ? a : rellenar(this.textos.distintos, { ancho: a, alto: b });
-  }
-
-  protected conTamano(ficha: FichaCalendario): string {
-    const datos = { nombre: ficha.nombre, tamano: this.tamano(ficha) };
-    return rellenar(this.textos.tamano, datos);
-  }
-
-  private recordar(): void {
-    this.antes = this.calendarios() ?? [];
-    this.movidas.set(true);
-  }
-
-  private devolver(): void {
-    this.calendarios.set(this.antes);
-    this.vista.detectChanges();
-  }
-
-  private deslizar(cambio: () => void): void {
-    deslizar(this.cuadricula().nativeElement, cambio);
-  }
-
-  /** Guarda cómo han quedado. Ya se ven así: si falla, vuelven a como estaban. */
-  private async guardarColocado(accion: () => Promise<void>): Promise<void> {
-    const antes = this.antes;
-    if (!(await this.peticion.ejecutar(accion))) this.calendarios.set(antes);
-  }
-
-  protected async borrar({ id }: Tarjeta): Promise<void> {
-    if (id === null) return;
-    const bien = await this.cambiar(() => this.panel.borrar(id));
-    if (!bien) return;
-    ofrecerDeshacer(this.textos.borrado, async () => {
-      await this.panel.recuperar(id);
-      this.calendarios.set(await this.panel.calendarios());
-    });
-  }
-
-  /** Hace un cambio y vuelve a leer la lista. Devuelve si ha ido bien. */
-  private cambiar(accion: () => Promise<void>): Promise<boolean> {
-    return this.peticion.ejecutar(async () => {
-      await accion();
-      this.calendarios.set(await this.panel.calendarios());
-    });
+  protected cambiarVista({ id, ficha, editando }: Tarjeta<FichaCalendario>, vista: Vista): void {
+    if (editando) this.lista.probar({ ...ficha, vista });
+    else if (id !== null) void this.lista.cambiar(() => this.panel.cambiarVista(id, vista));
   }
 }

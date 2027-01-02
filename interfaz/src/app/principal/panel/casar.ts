@@ -1,12 +1,15 @@
-import { Etiqueta, Plantilla } from '../datos.service';
+import { Campo, Etiqueta, Plantilla, Proyecto } from '../datos.service';
+import { FichaGrafica } from './graficas/tipos';
 import { FichaCalendario, Filtros } from './tipos';
 
-/** Lo que hace falta saber para comparar dos juegos de filtros. */
+/** Lo que hay en la aplicación: hace falta para comparar y para nombrar unos filtros. */
 export interface Conocido {
+  proyectos: readonly Proyecto[];
   plantillas: readonly Plantilla[];
   etiquetas: readonly Etiqueta[];
   /** Los filtros de cada objetivo. */
   objetivos: ReadonlyMap<number, Filtros>;
+  campos: readonly Campo[];
 }
 
 /**
@@ -24,6 +27,18 @@ export function seVe(
   const suyo = otras.length ? null : (primera?.objetivo ?? null);
   const delObjetivo = suyo === null ? undefined : conocido.objetivos.get(suyo);
   return !delObjetivo || !choca(delObjetivo, barra, conocido);
+}
+
+/** Lo mismo con una gráfica. La desvinculada no hace caso de la barra. */
+export function seVeGrafica(
+  { filtros, desvinculada, campo }: FichaGrafica,
+  barra: Filtros,
+  conocido: Conocido,
+): boolean {
+  if (desvinculada) return true;
+  // La que mide un campo propio es del proyecto de ese campo.
+  const delCampo = conocido.campos.find(({ id }) => id === campo)?.proyecto_id ?? null;
+  return !choca({ ...filtros, proyecto: filtros.proyecto ?? delCampo }, barra, conocido);
 }
 
 function choca(suyos: Filtros, barra: Filtros, { plantillas, etiquetas }: Conocido): boolean {

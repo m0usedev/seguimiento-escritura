@@ -66,6 +66,28 @@ cambiar_vista_de_calendario:a=>{D.calendarios=D.calendarios.map(c=>c.id===a.id?{
 borrar_calendario:a=>{QUITADOS=D.calendarios.filter(c=>c.id===a.id);D.calendarios=D.calendarios.filter(c=>c.id!==a.id)},recuperar_calendario:()=>{D.calendarios=[...D.calendarios,...QUITADOS].sort((a,b)=>a.id-b.id)},
 detalle_de_dias:a=>{const t={escritas:0,borradas:0,modificadas:0,pegadas:0,avance:0,segundos:0,sesiones:0,metas:0};for(const d of a.dias){const c=cifrasDe(d);t.escritas+=c.e;t.avance+=Math.round(c.e*.9);t.borradas+=c.e-Math.round(c.e*.9);t.segundos+=c.s;t.sesiones+=c.n;t.metas+=c.n?1:0}
 const sesiones=Array.from({length:t.sesiones},(_,i)=>({...ficha(9,'Novela','#7c3aed',640),id:500+i,a_medias:i===1}));return{total:t,interrupciones:{pausas:t.sesiones*2,pausa_s:t.sesiones*340,salidas:t.sesiones,fuera_s:t.sesiones*120},sesiones}}});
+const gra=(id,nombre,medida,agrupacion,x={})=>({id,nombre,color:null,tipo:'barras',medida,campo:null,agrupacion,calculo:'suma',filtros:{proyecto:null,plantilla:null,etiquetas:[]},desvinculada:false,ancho:2,alto:1,...x});
+D.graficas=op.graficas?op.graficas.map((g,i)=>gra(i+1,g.nombre,g.medida,g.agrupacion,g)):(vacio?[]:[gra(1,'Palabras por día','escritas','dia'),gra(2,'Tiempo por semana','tiempo','semana'),gra(3,'Ritmo por hora del día','ritmo','hora'),gra(4,'Metas alcanzadas','metas','dia',{tipo:'cifra',ancho:1})]);
+let FEC=op.fechas||{periodo:'ultimos30',desde:null,hasta:null},SIN=[];
+const fecha=t=>new Date(t).toISOString().slice(0,10),masDias=(d,n)=>fecha(Date.parse(d)+n*864e5);
+const serie=({ficha:g,fechas:f,dias})=>{const hoy=fecha(Date.now()),n={ultimos7:7,ultimos30:30,ultimos90:90,este_anio:+hoy.slice(8)+30*(+hoy.slice(5,7)-1),todo:400}[f.periodo];
+const desde=dias.length?dias[0]:f.periodo==='entre'?f.desde:masDias(hoy,1-n),hasta=dias.length?dias.at(-1):f.periodo==='entre'?f.hasta:hoy;
+const esta=d=>!dias.length||dias.includes(d),de=c=>({escritas:c.e,modificadas:0,pegadas:0,borradas:Math.round(c.e*.1),avance:g.conNegativos?c.e-600:Math.round(c.e*.9),tiempo:c.s,pausa:c.n*340,fuera:c.n*120,salidas:c.n,sesiones:c.n,campo:c.n*3})[g.medida]??c.e;
+const grupos=new Map();let total=0,e=0,seg=0;const clave=d=>g.agrupacion==='semana'?masDias(d,-((new Date(d).getUTCDay()+6)%7)):g.agrupacion==='mes'?d.slice(0,8)+'01':d;
+for(let d=desde;d<=hasta;d=masDias(d,1)){const c=esta(d)?cifrasDe(d):{e:0,s:0,n:0},v=de(c),k=clave(d);const q=grupos.get(k)||{v:0,e:0,s:0};q.v+=v;q.e+=c.e;q.s+=c.s;grupos.set(k,q);total+=v;e+=c.e;seg+=c.s}
+const proporcion=(e,s)=>s?(g.medida==='metas'?60:e/s*3600):null,una=g.medida==='ritmo'||g.medida==='metas';if(una)total=proporcion(e,seg);
+const cosas={proyecto:[['1','Novela','#7c3aed'],['2','Relatos cortos','#ea580c'],[null,null,null]],etiqueta:[['3','noche','#aa3366'],...Array.from({length:14},(_,i)=>[String(20+i),'etiqueta con un nombre bastante largo '+(i+1),null])],plantilla:[['14','Mañanas',null],[null,null,null]],aplicacion:[['Obsidian','Obsidian',null],['Word','Word',null]]}[g.agrupacion];
+const P=(clave,valor,nombre=null,color=null)=>({clave,nombre,color,valor});let puntos;
+if(g.tipo==='cifra')puntos=[];else if(!total)puntos=cosas?[]:[...grupos].map(([k])=>P(k,una?null:0));
+else if(cosas)puntos=cosas.map(([k,n,c],i)=>P(k,total/(i+1.5),n,c));
+else if(g.agrupacion==='hora')puntos=Array.from({length:24},(_,i)=>P(String(i),i<7||i>22?(una?null:0):total*(una?.6+(i%5)/6:(i%5+1)/48)));
+else if(g.agrupacion==='dia_semana')puntos=Array.from({length:7},(_,i)=>P(String(i),una?total*(.7+i/10):total*(i+1)/28));
+else{let suma=0;puntos=[...grupos].map(([k,q])=>P(k,una?proporcion(q.e,q.s):g.calculo==='acumulado'?suma+=q.v:q.v))}
+return{puntos,total,desde,hasta}};
+Object.assign(O,{consultar_fechas:()=>FEC,guardar_fechas:a=>{FEC=a.fechas},listar_graficas:()=>D.graficas.map(g=>({...g})),serie_de_grafica:serie,
+guardar_grafica:a=>{const id=a.id??90+D.graficas.length,g={...a.ficha,id};D.graficas=a.id===null?[...D.graficas,g]:D.graficas.map(x=>x.id===id?g:x);return id},
+cambiar_tamano_de_grafica:a=>{D.graficas=D.graficas.map(g=>g.id===a.id?{...g,ancho:a.ancho,alto:a.alto}:g)},ordenar_graficas:a=>{D.graficas=a.ids.map(i=>D.graficas.find(g=>g.id===i))},
+borrar_grafica:a=>{SIN=D.graficas.filter(g=>g.id===a.id);D.graficas=D.graficas.filter(g=>g.id!==a.id)},recuperar_grafica:()=>{D.graficas=[...D.graficas,...SIN].sort((a,b)=>a.id-b.id)}});
 window.__TAURI_EVENT_PLUGIN_INTERNALS__={unregisterListener(){}};
 window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:op.ventana||'principal'}},transformCallback:f=>{cb[++n]=f;return n},invoke:async(c,a)=>{if(c==='plugin:event|listen'){(oyentes[a.event]??=[]).push(a.handler);return ++n}
  LLAMADAS.push([c,a]); const tarda=op.tardan?.[c]??op.tarda; if(tarda)await new Promise(r=>setTimeout(r,tarda)); if((op.fallan||[]).includes(c))throw 'No se ha podido leer la base de datos.'; return structuredClone(O[c]?.(a)??null)}};

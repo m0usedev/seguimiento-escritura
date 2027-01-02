@@ -1,0 +1,78 @@
+/* No ocupa nada: todo se coloca sobre la tarjeta, que es la que tiene la posición */
+:host {
+  display: contents;
+}
+
+.tirador {
+  position: absolute;
+  touch-action: none;
+}
+
+.lado {
+  top: 48px;
+  right: -8px;
+  bottom: 32px;
+  width: 12px;
+  cursor: ew-resize;
+}
+
+.pie {
+  right: 32px;
+  bottom: -10px;
+  left: 16px;
+  height: 12px;
+  cursor: ns-resize;
+}
+
+.esquina {
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  cursor: nwse-resize;
+}
+
+.esquina::after {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--muted-foreground);
+  border-width: 0 2px 2px 0;
+  border-radius: 0 0 4px;
+  content: '';
+}
+
+.esquina:hover::after {
+  border-color: var(--primary);
+}
+
+.silueta {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border: 2px dashed var(--primary);
+  border-radius: var(--radius-card);
+  pointer-events: none;
+}
+
+.silueta > span {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@container pagina (max-width: 640px) {
+  .lado {
+    display: none;
+  }
+}

@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import type { Mocked } from 'vitest';
 import { hoy, masDias } from '../../formato';
 import { NucleoService, SIN_SESION } from '../../nucleo.service';
@@ -11,7 +11,10 @@ import { describir, fondoDe, nombrarDias } from './frases-del-panel';
 import { DE_FABRICA } from './leer-calendario';
 import { Panel } from './panel';
 import { PanelService } from './panel.service';
-import { seVe } from './casar';
+import { seVe, seVeGrafica } from './casar';
+import { graficaNueva } from './graficas/combinaciones';
+import { DE_PARTIDA, FiltroFechas } from './filtro-fechas';
+import { Fechas, FichaGrafica } from './graficas/tipos';
 import { resumir } from './resumir';
 import { Seleccion } from './seleccion';
 import { masCercano, repartir, semanasDe } from './tamanos';
@@ -226,6 +229,8 @@ describe('lo que se ve con los filtros puestos', () => {
       { id: 4, nombre: 'escaleta', proyecto_id: 1 },
     ],
     objetivos: new Map([[5, con({ proyecto: 1 })]]),
+    proyectos: [],
+    campos: [{ id: 30, proyecto_id: 1 }] as unknown as Campo[],
   };
   const ve = (suyos: Partial<Filtros>, barra: Partial<Filtros>, objetivo: number | null = null) =>
     seVe(
@@ -263,6 +268,63 @@ describe('lo que se ve con los filtros puestos', () => {
   it('el que solo mide un objetivo es de lo que sea el objetivo', () => {
     expect(ve({}, { proyecto: 2 }, 5)).toBe(false);
     expect(ve({}, { proyecto: 1 }, 5)).toBe(true);
+  });
+
+  it('una gráfica se esconde igual, salvo que esté desvinculada', () => {
+    const veGrafica = (cambios: Partial<FichaGrafica>, proyecto: number) =>
+      seVeGrafica({ ...graficaNueva(), ...cambios }, con({ proyecto }), conocido);
+    const suyos = { filtros: con({ proyecto: 1 }) };
+    expect(veGrafica(suyos, 2)).toBe(false);
+    expect(veGrafica({ ...suyos, desvinculada: true }, 2)).toBe(true);
+    // Un campo propio es de un proyecto.
+    expect(veGrafica({ medida: 'campo', campo: 30 }, 2)).toBe(false);
+    expect(veGrafica({ medida: 'campo', campo: 30 }, 1)).toBe(true);
+  });
+});
+
+describe('el filtro de fechas', () => {
+  const montar = async (fechas: Fechas, dias: string[] = []) => {
+    const pantalla = TestBed.createComponent(FiltroFechas);
+    const cambio = vi.fn();
+    pantalla.componentInstance.cambio.subscribe(cambio);
+    pantalla.componentRef.setInput('fechas', fechas);
+    pantalla.componentRef.setInput('dias', dias);
+    await pantalla.whenStable();
+    const elemento = pantalla.nativeElement as HTMLElement;
+    const poner = async (campo: string, valor: string) => {
+      const suyo = elemento.querySelector<HTMLInputElement>(campo)!;
+      suyo.value = valor;
+      suyo.dispatchEvent(new Event('change', { bubbles: true }));
+      await pantalla.whenStable();
+    };
+    return { elemento, cambio, poner };
+  };
+
+  it('al pedir dos fechas propone los últimos 30 días', async () => {
+    const { cambio, poner } = await montar(DE_PARTIDA);
+    await poner('select', 'entre');
+    const [desde, hasta] = [masDias(hoy(), -29), hoy()];
+    expect(cambio).toHaveBeenCalledExactlyOnceWith({ periodo: 'entre', desde, hasta });
+  });
+
+  it('no acepta un año a medio teclear ni las fechas al revés', async () => {
+    const entre = { periodo: 'entre', desde: '2026-12-01', hasta: '2026-12-10' } as const;
+    const { elemento, cambio, poner } = await montar(entre);
+    await poner('[name=desde]', '0202-12-05');
+    await poner('[name=desde]', '2026-12-20');
+    expect(cambio).not.toHaveBeenCalled();
+    expect(elemento.textContent).toContain('tiene que ir antes');
+    await poner('[name=hasta]', '2026-12-25');
+    expect(cambio).toHaveBeenCalledExactlyOnceWith({
+      periodo: 'entre',
+      desde: '2026-12-20',
+      hasta: '2026-12-25',
+    });
+  });
+
+  it('avisa de que mandan los días elegidos', async () => {
+    const { elemento } = await montar(DE_PARTIDA, ['2026-12-01', '2026-12-02']);
+    expect(elemento.textContent).toContain('los 2 días elegidos');
   });
 });
 
@@ -395,6 +457,9 @@ describe('Panel', () => {
       return Promise.resolve(vi.fn());
     });
     panel.filtros.mockResolvedValue(SIN_FILTROS);
+    panel.fechas.mockResolvedValue({ periodo: 'ultimos30', desde: null, hasta: null });
+    // Las gráficas tienen sus pruebas en `graficas/graficas.spec.ts`.
+    panel.graficas.mockResolvedValue([]);
     panel.calendarios.mockResolvedValue([palabras, tiempo]);
     panel.dias.mockImplementation((_ficha, _filtros, desde, hasta) =>
       Promise.resolve(
@@ -410,6 +475,7 @@ describe('Panel', () => {
     );
     panel.detalle.mockResolvedValue(detalle(1));
     TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         { provide: DatosService, useValue: datos },
         { provide: PanelService, useValue: panel },

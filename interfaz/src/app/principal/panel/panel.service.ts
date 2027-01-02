@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { Fechas, FichaGrafica, Grafica, Serie } from './graficas/tipos';
 import { Tamano } from './tamanos';
 import {
   Calendario,
@@ -11,7 +12,7 @@ import {
   Vista,
 } from './tipos';
 
-/** Peticiones del panel. Cada una es una orden de `src-tauri/src/ordenes/panel.rs`. */
+/** Peticiones del panel. Cada una es una orden de `panel.rs` o `graficas.rs`, en `src-tauri/src/ordenes/`. */
 @Injectable({ providedIn: 'root' })
 export class PanelService {
   /** Los que se dejaron puestos la última vez. */
@@ -73,5 +74,49 @@ export class PanelService {
 
   detalle(filtros: Filtros, dias: readonly string[]): Promise<DetalleDeDias> {
     return invoke('detalle_de_dias', { filtros, dias });
+  }
+
+  // --- Las gráficas ---
+
+  fechas(): Promise<Fechas> {
+    return invoke('consultar_fechas');
+  }
+
+  guardarFechas(fechas: Fechas): Promise<void> {
+    return invoke('guardar_fechas', { fechas });
+  }
+
+  graficas(): Promise<Grafica[]> {
+    return invoke('listar_graficas');
+  }
+
+  /** Vale también para una que aún no se ha guardado. Los días elegidos mandan sobre las fechas. */
+  serie(
+    ficha: FichaGrafica,
+    filtros: Filtros,
+    fechas: Fechas,
+    dias: readonly string[],
+  ): Promise<Serie> {
+    return invoke('serie_de_grafica', { ficha, filtros, fechas, dias });
+  }
+
+  guardarGrafica(id: number | null, ficha: FichaGrafica): Promise<number> {
+    return invoke('guardar_grafica', { id, ficha });
+  }
+
+  cambiarTamanoDeGrafica(id: number, { ancho, alto }: Tamano): Promise<void> {
+    return invoke('cambiar_tamano_de_grafica', { id, ancho, alto });
+  }
+
+  ordenarGraficas(ids: number[]): Promise<void> {
+    return invoke('ordenar_graficas', { ids });
+  }
+
+  borrarGrafica(id: number): Promise<void> {
+    return invoke('borrar_grafica', { id });
+  }
+
+  recuperarGrafica(id: number): Promise<void> {
+    return invoke('recuperar_grafica', { id });
   }
 }

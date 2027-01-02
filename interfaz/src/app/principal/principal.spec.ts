@@ -220,6 +220,8 @@ describe('Principal', () => {
     sesion.set(SIN_SESION);
     datos.alGuardar.mockResolvedValue(vi.fn());
     panel.filtros.mockResolvedValue(SIN_FILTROS);
+    panel.fechas.mockResolvedValue({ periodo: 'ultimos30', desde: null, hasta: null });
+    panel.graficas.mockResolvedValue([]);
     panel.calendarios.mockResolvedValue([]);
     datos.logros.mockResolvedValue([]);
     datos.proyectos.mockResolvedValue([novela]);

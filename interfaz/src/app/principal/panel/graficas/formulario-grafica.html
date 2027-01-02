@@ -1,0 +1,132 @@
+@if (actual(); as actual) {
+  <form class="formulario" #formulario (submit)="enviar($event)">
+    <label class="campo ancho">
+      {{ comun.nombre }}
+      <input
+        hlmInput
+        name="nombre"
+        required
+        maxlength="120"
+        [placeholder]="textos.ejemplo"
+        [value]="ficha().nombre"
+        (input)="poner({ nombre: valor($event) })"
+      />
+    </label>
+    <label class="casilla">
+      <input
+        name="con_color"
+        type="checkbox"
+        [checked]="actual.color !== null"
+        (change)="conColor($event)"
+      />
+      {{ deCalendario.colorPropio }}
+    </label>
+    @if (actual.color; as color) {
+      <label class="campo">
+        {{ deCalendario.color }}
+        <input
+          hlmInput
+          name="color"
+          type="color"
+          [value]="color"
+          (input)="poner({ color: valor($event) })"
+        />
+      </label>
+    }
+
+    <fieldset class="formulario">
+      <label class="campo">
+        {{ textos.tipo }}
+        <select hlmInput name="tipo" (change)="elegir('tipo', $event)">
+          @for (tipo of tipos; track tipo) {
+            <option [value]="tipo" [selected]="tipo === actual.tipo">
+              {{ nombres.tipos[tipo] }}
+            </option>
+          }
+        </select>
+      </label>
+      <div class="campo">
+        <span class="con-info">
+          <label for="grafica-medida">{{ textos.medida }}</label>
+          <app-info [texto]="textos.info[actual.medida]" />
+        </span>
+        <select hlmInput id="grafica-medida" name="medida" (change)="elegir('medida', $event)">
+          @for (medida of medidas(); track medida) {
+            <option [value]="medida" [selected]="medida === actual.medida">
+              {{ nombres.medidas[medida] }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (actual.medida === 'campo') {
+        <label class="campo">
+          {{ textos.campo }}
+          <select hlmInput name="campo" (change)="elegirCampo($event)">
+            @for (campo of campos(); track campo.id) {
+              <option [value]="campo.id" [selected]="campo.id === actual.campo">
+                {{ campo.nombre }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      @if (actual.tipo !== 'cifra') {
+        <label class="campo">
+          {{ textos.agrupacion }}
+          <select hlmInput name="agrupacion" (change)="elegir('agrupacion', $event)">
+            @for (agrupacion of agrupaciones(actual); track agrupacion) {
+              <option [value]="agrupacion" [selected]="agrupacion === actual.agrupacion">
+                {{ nombres.agrupaciones[agrupacion] }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      @if (calculos(actual).length) {
+        <div class="campo">
+          <span class="con-info">
+            <label for="grafica-calculo">{{ textos.calculo }}</label>
+            <app-info [texto]="textos.ayudaCalculo" />
+          </span>
+          <select hlmInput id="grafica-calculo" name="calculo" (change)="elegir('calculo', $event)">
+            @for (calculo of calculos(actual); track calculo) {
+              <option [value]="calculo" [selected]="calculo === actual.calculo">
+                {{ nombres.calculos[calculo] }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend class="rotulo">{{ deCalendario.filtros }}</legend>
+      <p class="ayuda">{{ textos.ayudaFiltros }}</p>
+      <span class="con-info">
+        <label class="casilla">
+          <input
+            name="desvinculada"
+            type="checkbox"
+            [checked]="actual.desvinculada"
+            (change)="poner({ desvinculada: marcada($event) })"
+          />
+          {{ textos.desvinculada }}
+        </label>
+        <app-info [texto]="textos.infoDesvinculada" />
+      </span>
+      <app-filtros-panel
+        [filtros]="actual.filtros"
+        [proyectos]="conocido().proyectos"
+        [plantillas]="conocido().plantillas"
+        (cambio)="poner({ filtros: $event })"
+      />
+    </fieldset>
+
+    <div class="acciones">
+      <button type="submit" hlmBtn [disabled]="ocupado()">{{ textos.guardar }}</button>
+      <button type="button" hlmBtn variant="ghost" data-sonido="cerrar" (click)="cancelar.emit()">
+        {{ comun.cancelar }}
+      </button>
+    </div>
+  </form>
+}

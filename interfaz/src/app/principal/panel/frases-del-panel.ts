@@ -1,7 +1,8 @@
 import { conMillares, diaConNombre, diaYMes, diasEntre, duracion, rellenar } from '../../formato';
 import { conPalabra } from '../../objetivos/frases';
 import { TEXTOS } from '../../textos';
-import { DiaDeCalendario, MedidaDeDia, MedidaElegida } from './tipos';
+import { Conocido } from './casar';
+import { DiaDeCalendario, Filtros, MedidaDeDia, MedidaElegida } from './tipos';
 
 const textos = TEXTOS.panel;
 
@@ -49,4 +50,19 @@ export function nombrarDias(dias: readonly string[]): string {
 export function fondoDe(nivel: number, color: string | null): string {
   if (!color || nivel === 0) return `var(--heat-${nivel})`;
   return `color-mix(in srgb, ${color} ${nivel * 25}%, var(--card))`;
+}
+
+/** Los filtros propios de una tarjeta, para que se sepa que no cuenta todo. */
+export function decirFiltros(
+  { proyecto, plantilla, etiquetas }: Filtros,
+  conocido: Pick<Conocido, 'proyectos' | 'plantillas' | 'etiquetas'>,
+): string | null {
+  const suyo = conocido.proyectos.find(({ id }) => id === proyecto);
+  if (proyecto !== null && !suyo) return textos.proyectoPerdido;
+  const partes = [
+    suyo?.nombre,
+    conocido.plantillas.find(({ id }) => id === plantilla)?.nombre,
+    ...conocido.etiquetas.filter(({ id }) => etiquetas.includes(id)).map(({ nombre }) => nombre),
+  ].filter(Boolean);
+  return partes.length ? rellenar(textos.solo, { filtros: partes.join(' · ') }) : null;
 }

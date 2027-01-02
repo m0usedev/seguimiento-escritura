@@ -20,6 +20,8 @@
   --warning: #b45309;
   --destructive: #b91c1c;
 
+  --chart-1: #0d9488; /* el color de una gráfica */
+
   --heat-0: #e8eded;
   --heat-1: #b5e3dc;
   --heat-2: #6cc5ba;
@@ -48,6 +50,8 @@
   --success: #4ade80;
   --warning: #fbbf24;
   --destructive: #f87171;
+
+  --chart-1: #0fa596;
 
   --heat-0: #22282b;
   --heat-1: #12443f;
